@@ -10,7 +10,12 @@ import { EnterpriseMiceSection } from '@/sections/enterprise-mice-section'
 import { FeaturedJourneysSection } from '@/sections/featured-journeys-section'
 import { DestinationsSection } from '@/sections/destinations-section'
 import { BrandCenterSection } from '@/sections/brand-center-section'
+import { LatestNewsSection } from '@/sections/latest-news-section'
 import { ConsultationInspirationSection } from '@/sections/consultation-inspiration-section'
+
+// Re-render at most every 5 minutes so newly published Content Hub
+// articles reach the homepage news block without a redeploy.
+export const revalidate = 300
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getHomepageContent()
@@ -42,6 +47,7 @@ export default async function HomePage() {
       <FeaturedJourneysSection />
       <DestinationsSection />
       <BrandCenterSection />
+      <LatestNewsSection />
       <ConsultationInspirationSection />
     </SiteChrome>
   )

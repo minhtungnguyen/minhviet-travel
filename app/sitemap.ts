@@ -2,6 +2,9 @@ import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/constants/seo'
 import { tours } from '@/lib/site-data'
 import { getCatalogService, getMasterDataService } from '@/lib/attraction-ticket/get-attraction-ticket-services'
+import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
+import { getSitemapContent } from '@/lib/content/content-public'
+import { CONTENT_BASE_PATH, articlePath, categoryPath } from '@/constants/content'
 
 const ATTRACTION_TICKET_WEBSITE_ID = '00000000-0000-4000-8000-000000000003'
 
@@ -26,6 +29,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/visa`, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/contact`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/insurance`, changeFrequency: 'weekly', priority: 0.6 },
+    { url: `${SITE_URL}/insurance/kien-thuc`, changeFrequency: 'weekly', priority: 0.5 },
+    { url: `${SITE_URL}${CONTENT_BASE_PATH}`, changeFrequency: 'daily', priority: 0.8 },
+  ]
+
+  // Existing insurance guides: live (200) since before the Content Hub but
+  // were missing here (CONTENT-HUB-AUDIT.md §6.1). URLs unchanged.
+  const insuranceArticleRoutes: MetadataRoute.Sitemap = (await getInsuranceArticles())
+    .filter((article) => article.isActive)
+    .map((article) => ({
+      url: `${SITE_URL}/insurance/kien-thuc/${article.slug}`,
+      lastModified: article.publishedAt,
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    }))
+
+  // Content Hub: only published articles and categories with enough
+  // articles to be indexable. getSitemapContent() never throws (empty when
+  // the database is unreachable).
+  const content = await getSitemapContent()
+  const contentRoutes: MetadataRoute.Sitemap = [
+    ...content.categories.map((slug) => ({ url: `${SITE_URL}${categoryPath(slug)}`, changeFrequency: 'daily' as const, priority: 0.6 })),
+    ...content.articles.map((article) => ({
+      url: `${SITE_URL}${articlePath(article.slug)}`,
+      lastModified: article.lastModified,
+      changeFrequency: 'weekly' as const,
+      priority: 0.6,
+    })),
   ]
 
   const tourRoutes: MetadataRoute.Sitemap = tours.map((tour) => ({
@@ -68,5 +99,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   })()
 
-  return [...staticRoutes, ...tourRoutes, ...attractionTicketRoutes]
+  // De-duplicate by URL: the sitemap must never list the same page twice.
+  const seen = new Set<string>()
+  return [...staticRoutes, ...tourRoutes, ...attractionTicketRoutes, ...insuranceArticleRoutes, ...contentRoutes].filter((entry) => {
+    if (seen.has(entry.url)) return false
+    seen.add(entry.url)
+    return true
+  })
 }

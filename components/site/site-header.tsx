@@ -104,7 +104,7 @@ export function SiteHeader() {
             <Link href="/about" className="transition-colors hover:text-mv-sky-cyan">
               Về chúng tôi
             </Link>
-            <Link href="/brand/news" className="transition-colors hover:text-mv-sky-cyan">
+            <Link href="/tin-tuc" className="transition-colors hover:text-mv-sky-cyan">
               Tin tức
             </Link>
             <Link href="/contact" className="transition-colors hover:text-mv-sky-cyan">

@@ -1,0 +1,371 @@
+import 'server-only'
+import { cache } from 'react'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { getPublicEnv } from '@/shared/env'
+import { SupabaseContentRepository } from '@/modules/content/infrastructure/content.repository'
+import type { ContentArticle, ContentAuthor, ContentCategory, ContentSchemaType } from '@/modules/content/domain/types'
+import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
+import { buildTableOfContents, foldVietnamese, type TocEntry } from '@/modules/content/domain/article-content'
+import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
+import {
+  CONTENT_CATEGORY_PRESETS,
+  CONTENT_WEBSITE_DOMAIN,
+  DEFAULT_ARTICLE_IMAGE,
+  MIN_ARTICLES_TO_INDEX_CATEGORY,
+  articlePath,
+} from '@/constants/content'
+
+/**
+ * The one seam every public Content Hub page (/tin-tuc/**, the homepage
+ * news block, sitemap) reads through.
+ *
+ * Sources, merged:
+ *   1. Published rows of content_articles (Supabase, anon key, RLS-gated).
+ *   2. The 6 existing "Kiến thức bảo hiểm" articles, shown as cards that
+ *      link to their CURRENT URLs (/insurance/kien-thuc/...). They are not
+ *      copied to /tin-tuc, so no URL changes and no duplicate content.
+ *
+ * Resilient by design: when Supabase is not configured (Preview without
+ * env vars) or migration 0020 is not applied yet, the database part is
+ * simply empty and the hub still renders categories + the legacy articles.
+ */
+
+export type PublicCategory = {
+  id: string | null
+  slug: string
+  name: string
+  description: string
+  fallbackImage: string
+  articleCount: number
+  isIndexable: boolean
+}
+
+export type PublicArticleCard = {
+  key: string
+  slug: string
+  href: string
+  title: string
+  excerpt: string
+  image: { src: string; alt: string }
+  publishedAt: string
+  category: { slug: string; name: string } | null
+  isFeatured: boolean
+  readingMinutes: number | null
+  source: 'cms' | 'legacy'
+}
+
+export type PublicAuthor = Pick<ContentAuthor, 'slug' | 'displayName' | 'positionTitle' | 'bio' | 'expertise' | 'sameAs'> & {
+  avatar: string | null
+}
+
+export type PublicArticleDetail = PublicArticleCard & {
+  id: string
+  body: ArticleBlock[]
+  toc: TocEntry[]
+  modifiedAt: string | null
+  schemaType: ContentSchemaType
+  author: PublicAuthor | null
+  reviewer: PublicAuthor | null
+  seo: {
+    title: string
+    description: string
+    ogTitle: string | null
+    ogDescription: string | null
+    ogImage: string | null
+    isIndexed: boolean
+    isFollowed: boolean
+    canonicalUrl: string | null
+  }
+  /** Resolved public URLs for image blocks that reference a media asset. */
+  mediaUrls: Record<string, string>
+}
+
+type HubContext = { db: SupabaseClient; repository: SupabaseContentRepository; websiteId: string; storageBaseUrl: string }
+
+let warned = false
+function warnOnce(message: string, error?: unknown) {
+  if (warned) return
+  warned = true
+  const detail = error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : ''
+  console.warn(`[content-hub] ${message}${detail ? `: ${detail}` : ''}`)
+}
+
+/** Cookie-less anon client, so public pages stay cacheable (ISR) and never act as a signed-in user. */
+const getHubContext = cache(async (): Promise<HubContext | null> => {
+  let env: ReturnType<typeof getPublicEnv>
+  try {
+    env = getPublicEnv()
+  } catch {
+    warnOnce('Supabase env not set: serving categories and legacy articles only')
+    return null
+  }
+  try {
+    const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    const { data, error } = await db.from('websites').select('id').ilike('domain', CONTENT_WEBSITE_DOMAIN).maybeSingle()
+    if (error || !data) {
+      warnOnce('Website not found for the Content Hub domain', error)
+      return null
+    }
+    // Probe once: if migration 0020 is not applied yet, the table is missing.
+    const probe = await db.from('content_categories').select('id').limit(1)
+    if (probe.error) {
+      warnOnce('content_* tables not reachable (migration 0020 not applied?)', probe.error)
+      return null
+    }
+    return {
+      db,
+      repository: new SupabaseContentRepository(db),
+      websiteId: (data as { id: string }).id,
+      storageBaseUrl: `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/`,
+    }
+  } catch (error) {
+    warnOnce('Content Hub database unavailable', error)
+    return null
+  }
+})
+
+async function safely<T>(fallback: T, run: (ctx: HubContext) => Promise<T>): Promise<T> {
+  const ctx = await getHubContext()
+  if (!ctx) return fallback
+  try {
+    return await run(ctx)
+  } catch (error) {
+    warnOnce('Content Hub query failed', error)
+    return fallback
+  }
+}
+
+// Legacy (static) articles -------------------------------------------------------
+
+const LEGACY_CATEGORY_SLUG = 'bao-hiem-du-lich'
+
+const getLegacyCards = cache(async (): Promise<PublicArticleCard[]> => {
+  const preset = CONTENT_CATEGORY_PRESETS.find((c) => c.slug === LEGACY_CATEGORY_SLUG)
+  const articles = await getInsuranceArticles()
+  return articles
+    .filter((a) => a.isActive)
+    .map((a) => ({
+      key: `legacy:${a.id}`,
+      slug: a.slug,
+      href: `/insurance/kien-thuc/${a.slug}`,
+      title: a.title,
+      excerpt: a.excerpt,
+      image: { src: a.image.src, alt: a.image.alt },
+      publishedAt: a.publishedAt,
+      category: preset ? { slug: preset.slug, name: preset.name } : null,
+      isFeatured: false,
+      readingMinutes: null,
+      source: 'legacy' as const,
+    }))
+})
+
+// Categories -------------------------------------------------------------------------
+
+const getDbCategories = cache(async (): Promise<{ categories: ContentCategory[]; counts: Map<string, number> } | null> =>
+  safely(null, async (ctx) => ({
+    categories: await ctx.repository.listCategories(ctx.websiteId, 'vi'),
+    counts: await ctx.repository.countPublishedByCategory(ctx.websiteId, 'vi'),
+  })),
+)
+
+export const getPublicCategories = cache(async (): Promise<PublicCategory[]> => {
+  const [db, legacy] = await Promise.all([getDbCategories(), getLegacyCards()])
+  const legacyCount = (slug: string) => legacy.filter((card) => card.category?.slug === slug).length
+  const presetBySlug = new Map(CONTENT_CATEGORY_PRESETS.map((p) => [p.slug, p]))
+
+  const base = db?.categories.length
+    ? db.categories
+        .filter((c) => c.parentId === null)
+        .map((c) => ({ id: c.id, slug: c.slug, name: c.name, description: c.description ?? presetBySlug.get(c.slug)?.description ?? '', dbCount: db.counts.get(c.id) ?? 0 }))
+    : CONTENT_CATEGORY_PRESETS.map((p) => ({ id: null, slug: p.slug, name: p.name, description: p.description, dbCount: 0 }))
+
+  return base.map((c) => {
+    const articleCount = c.dbCount + legacyCount(c.slug)
+    return {
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      description: c.description,
+      fallbackImage: presetBySlug.get(c.slug)?.fallbackImage ?? DEFAULT_ARTICLE_IMAGE,
+      articleCount,
+      // Legacy cards live on their own URLs, so only hub articles count toward indexing.
+      isIndexable: c.dbCount >= MIN_ARTICLES_TO_INDEX_CATEGORY,
+    }
+  })
+})
+
+export async function getPublicCategory(slug: string): Promise<PublicCategory | null> {
+  const categories = await getPublicCategories()
+  return categories.find((c) => c.slug === slug.toLowerCase()) ?? null
+}
+
+// Articles ----------------------------------------------------------------------------
+
+function toCard(article: ContentArticle, categories: PublicCategory[], mediaUrls: Map<string, string>): PublicArticleCard {
+  const category = categories.find((c) => c.id === article.primaryCategoryId) ?? null
+  const featured = article.featuredMediaId ? mediaUrls.get(article.featuredMediaId) : undefined
+  return {
+    key: `cms:${article.id}`,
+    slug: article.slug,
+    href: articlePath(article.slug),
+    title: article.title,
+    excerpt: article.excerpt ?? '',
+    image: { src: featured ?? category?.fallbackImage ?? DEFAULT_ARTICLE_IMAGE, alt: article.title },
+    publishedAt: article.publishedAt ?? article.createdAt,
+    category: category ? { slug: category.slug, name: category.name } : null,
+    isFeatured: article.isFeatured,
+    readingMinutes: article.readingMinutes,
+    source: 'cms',
+  }
+}
+
+async function resolveMediaUrls(ctx: HubContext, ids: (string | null | undefined)[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))]
+  const paths = await ctx.repository.findPublicMediaPaths(unique)
+  return new Map([...paths].map(([id, media]) => [id, ctx.storageBaseUrl + media.storagePath.split('/').map(encodeURIComponent).join('/')]))
+}
+
+/** Hub articles (DB) for a category/search, newest first, at most `limit`. */
+async function listDbCards(options: { categoryId?: string | null; search?: string; limit: number; excludeId?: string }): Promise<PublicArticleCard[]> {
+  if (options.categoryId === null) return []
+  return safely([], async (ctx) => {
+    const result = await ctx.repository.listPublishedArticles({
+      websiteId: ctx.websiteId,
+      locale: 'vi',
+      categoryId: options.categoryId ?? undefined,
+      search: options.search ? foldVietnamese(options.search) : undefined,
+      excludeId: options.excludeId,
+      page: 1,
+      pageSize: options.limit,
+    })
+    const [categories, mediaUrls] = await Promise.all([getPublicCategories(), resolveMediaUrls(ctx, result.items.map((a) => a.featuredMediaId))])
+    return result.items.map((a) => toCard(a, categories, mediaUrls))
+  })
+}
+
+export type ArticleListing = { items: PublicArticleCard[]; total: number; page: number; pageCount: number }
+
+/**
+ * Listing for /tin-tuc and /tin-tuc/[category]. Up to 500 recent hub
+ * articles are merged with the legacy cards and paginated in memory: fine
+ * for the launch volume, revisit (DB-side pagination only) past ~500.
+ */
+export async function listPublicArticles(options: { categorySlug?: string; search?: string; page?: number; pageSize: number }): Promise<ArticleListing> {
+  const category = options.categorySlug ? await getPublicCategory(options.categorySlug) : null
+  const search = options.search?.trim() || undefined
+  const [dbCards, legacy] = await Promise.all([
+    listDbCards({ categoryId: options.categorySlug ? category?.id ?? null : undefined, search, limit: 500 }),
+    getLegacyCards(),
+  ])
+  const foldedSearch = search ? foldVietnamese(search) : null
+  const legacyMatches = legacy.filter(
+    (card) =>
+      (!options.categorySlug || card.category?.slug === options.categorySlug) &&
+      (!foldedSearch || foldVietnamese(`${card.title} ${card.excerpt}`).includes(foldedSearch)),
+  )
+  const all = [...dbCards, ...legacyMatches].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || b.publishedAt.localeCompare(a.publishedAt))
+  const pageCount = Math.max(1, Math.ceil(all.length / options.pageSize))
+  const page = Math.min(Math.max(1, options.page ?? 1), pageCount)
+  return { items: all.slice((page - 1) * options.pageSize, page * options.pageSize), total: all.length, page, pageCount }
+}
+
+/** Latest N across hub + legacy, for the homepage block. */
+export async function getLatestArticles(limit: number): Promise<PublicArticleCard[]> {
+  return (await listPublicArticles({ pageSize: limit })).items
+}
+
+async function toPublicAuthor(ctx: HubContext, author: ContentAuthor | null): Promise<PublicAuthor | null> {
+  if (!author || author.status !== 'ACTIVE') return null
+  const media = author.avatarMediaId ? await resolveMediaUrls(ctx, [author.avatarMediaId]) : new Map<string, string>()
+  return {
+    slug: author.slug,
+    displayName: author.displayName,
+    positionTitle: author.positionTitle,
+    bio: author.bio,
+    expertise: author.expertise,
+    sameAs: author.sameAs,
+    avatar: author.avatarMediaId ? media.get(author.avatarMediaId) ?? null : null,
+  }
+}
+
+type SeoRow = {
+  title: string
+  meta_description: string | null
+  og_title: string | null
+  og_description: string | null
+  og_image_media_id: string | null
+  is_indexed: boolean
+  is_followed: boolean
+  canonical_url: string | null
+}
+
+export const getPublicArticle = cache(async (slug: string): Promise<PublicArticleDetail | null> =>
+  safely(null, async (ctx) => {
+    const article = await ctx.repository.findPublishedArticleBySlug(ctx.websiteId, 'vi', slug)
+    if (!article) return null
+    const [categories, seoResult, author, reviewer] = await Promise.all([
+      getPublicCategories(),
+      ctx.db
+        .from('seo_metadata')
+        .select('title, meta_description, og_title, og_description, og_image_media_id, is_indexed, is_followed, canonical_url')
+        .eq('entity_type', 'content_article')
+        .eq('entity_id', article.id)
+        .eq('locale', 'vi')
+        .maybeSingle(),
+      article.authorId ? ctx.repository.findAuthorById(article.authorId) : Promise.resolve(null),
+      article.reviewerId ? ctx.repository.findAuthorById(article.reviewerId) : Promise.resolve(null),
+    ])
+    const seo = (seoResult.data as SeoRow | null) ?? null
+    const imageBlockMediaIds = article.body.flatMap((block) => (block.type === 'image' && block.mediaId ? [block.mediaId] : []))
+    const mediaUrls = await resolveMediaUrls(ctx, [article.featuredMediaId, seo?.og_image_media_id, ...imageBlockMediaIds])
+    const card = toCard(article, categories, mediaUrls)
+    return {
+      ...card,
+      id: article.id,
+      body: article.body,
+      toc: buildTableOfContents(article.body),
+      modifiedAt: article.contentModifiedAt,
+      schemaType: article.schemaType,
+      author: await toPublicAuthor(ctx, author),
+      reviewer: await toPublicAuthor(ctx, reviewer),
+      seo: {
+        title: seo?.title ?? `${article.title} | Minh Việt Travel`,
+        description: seo?.meta_description ?? article.excerpt ?? '',
+        ogTitle: seo?.og_title ?? null,
+        ogDescription: seo?.og_description ?? null,
+        ogImage: seo?.og_image_media_id ? mediaUrls.get(seo.og_image_media_id) ?? null : null,
+        isIndexed: seo?.is_indexed ?? true,
+        isFollowed: seo?.is_followed ?? true,
+        canonicalUrl: seo?.canonical_url ?? null,
+      },
+      mediaUrls: Object.fromEntries(mediaUrls),
+    }
+  }),
+)
+
+/** Current slug for a renamed article, so /tin-tuc/[old] can 301. */
+export async function findRenamedArticleSlug(oldSlug: string): Promise<string | null> {
+  return safely(null, (ctx) => ctx.repository.findSlugRedirect(ctx.websiteId, 'vi', oldSlug))
+}
+
+export async function getRelatedArticles(article: PublicArticleDetail, limit = 3): Promise<PublicArticleCard[]> {
+  const category = article.category ? await getPublicCategory(article.category.slug) : null
+  const sameCategory = await listDbCards({ categoryId: category?.id ?? undefined, limit: limit + 1, excludeId: article.id })
+  if (sameCategory.length >= limit) return sameCategory.slice(0, limit)
+  const latest = (await listPublicArticles({ pageSize: limit + 4 })).items.filter(
+    (card) => card.key !== article.key && !sameCategory.some((c) => c.key === card.key),
+  )
+  return [...sameCategory, ...latest].slice(0, limit)
+}
+
+/** For sitemap.ts: every hub article URL + indexable category URLs. */
+export async function getSitemapContent(): Promise<{ articles: { slug: string; lastModified: string }[]; categories: string[] }> {
+  const categories = (await getPublicCategories()).filter((c) => c.isIndexable).map((c) => c.slug)
+  const articles = await safely([] as { slug: string; lastModified: string }[], async (ctx) => {
+    const result = await ctx.repository.listPublishedArticles({ websiteId: ctx.websiteId, locale: 'vi', page: 1, pageSize: 5000 })
+    return result.items.map((a) => ({ slug: a.slug, lastModified: a.contentModifiedAt ?? a.publishedAt ?? a.updatedAt }))
+  })
+  return { articles, categories }
+}

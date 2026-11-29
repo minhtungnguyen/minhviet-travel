@@ -1,0 +1,18 @@
+import type { NextRequest } from 'next/server'
+import { withParamsRoute } from '@/shared/http/handle-route'
+import { ok } from '@/shared/http/response'
+import { AppError } from '@/shared/errors/app-error'
+import { resolveActor } from '@/shared/auth/session'
+import { uuidSchema } from '@/shared/validation/common'
+import { categoryUpdateSchema } from '@/modules/content/schemas/content.schema'
+import { getContentService } from '@/lib/content/get-content-service'
+
+export const PATCH = withParamsRoute<{ id: string }>(async (req: NextRequest, { id }, requestId) => {
+  const idResult = uuidSchema.safeParse(id)
+  if (!idResult.success) throw AppError.validation('Invalid category id')
+  const parsed = categoryUpdateSchema.safeParse(await req.json())
+  if (!parsed.success) throw AppError.validation('Invalid category payload', { issues: parsed.error.issues })
+  const actor = await resolveActor()
+  const service = await getContentService()
+  return ok(await service.updateCategory(actor, idResult.data, parsed.data, requestId), requestId)
+})

@@ -2,8 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { SITE_URL } from '@/constants/seo'
-import { findProduct, getShowroomCatalog, groupByDestination, relatedProducts } from '@/lib/showroom/catalog-repository'
-import { showroomPageContent } from '@/lib/showroom/page-content'
+import { findProduct, getShowroomCatalog, getShowroomPage, groupByDestination, relatedProducts } from '@/lib/showroom/catalog-repository'
 import type { ShowroomKind } from '@/lib/showroom/schema'
 import {
   ShowroomBenefits,
@@ -36,13 +35,13 @@ function pageMetadata(path: string, title: string, description: string, image: s
 
 /* ------------------------------- Landing ------------------------------- */
 
-export function landingMetadata(kind: ShowroomKind): Metadata {
-  const c = showroomPageContent[kind]
+export async function landingMetadata(kind: ShowroomKind): Promise<Metadata> {
+  const c = await getShowroomPage(kind)
   return pageMetadata(c.basePath, c.seo.title, c.seo.description, c.seo.ogImage)
 }
 
 export async function ShowroomLandingPage({ kind }: { kind: ShowroomKind }) {
-  const content = showroomPageContent[kind]
+  const content = await getShowroomPage(kind)
   const groups = groupByDestination(await getShowroomCatalog(kind))
   return (
     <SiteChrome>
@@ -66,7 +65,7 @@ export async function destinationStaticParams(kind: ShowroomKind) {
 }
 
 export async function destinationMetadata(kind: ShowroomKind, destinationSlug: string): Promise<Metadata> {
-  const c = showroomPageContent[kind]
+  const c = await getShowroomPage(kind)
   const group = groupByDestination(await getShowroomCatalog(kind)).find((g) => g.destination.slug === destinationSlug)
   if (!group) return {}
   const d = group.destination
@@ -77,7 +76,7 @@ export async function destinationMetadata(kind: ShowroomKind, destinationSlug: s
 }
 
 export async function ShowroomDestinationPage({ kind, destinationSlug }: { kind: ShowroomKind; destinationSlug: string }) {
-  const base = showroomPageContent[kind]
+  const base = await getShowroomPage(kind)
   const all = groupByDestination(await getShowroomCatalog(kind))
   const group = all.find((g) => g.destination.slug === destinationSlug)
   if (!group) notFound()
@@ -116,7 +115,7 @@ export async function productStaticParams(kind: ShowroomKind) {
 }
 
 export async function productMetadata(kind: ShowroomKind, destinationSlug: string, productSlug: string): Promise<Metadata> {
-  const c = showroomPageContent[kind]
+  const c = await getShowroomPage(kind)
   const found = findProduct(await getShowroomCatalog(kind), productSlug)
   if (!found || found.destination.slug !== destinationSlug) return {}
   const { product, destination } = found
@@ -129,7 +128,7 @@ export async function productMetadata(kind: ShowroomKind, destinationSlug: strin
 }
 
 export async function ShowroomProductPage({ kind, destinationSlug, productSlug }: { kind: ShowroomKind; destinationSlug: string; productSlug: string }) {
-  const content = showroomPageContent[kind]
+  const content = await getShowroomPage(kind)
   const catalog = await getShowroomCatalog(kind)
   const found = findProduct(catalog, productSlug)
   if (!found || found.destination.slug !== destinationSlug) notFound()

@@ -23,7 +23,7 @@ SEO: metadata riêng từng trang, JSON-LD (TravelAgency, BreadcrumbList, ItemLi
 
 - Dữ liệu mặc định trong mã: `lib/showroom/combo-catalog.ts`, `lib/showroom/ticket-catalog.ts`. Nội dung trang (hero, Hỏi đáp, các bước): `lib/showroom/page-content.ts`. Nguồn tham khảo: `lib/showroom/sources.ts`.
 - Một schema chung `lib/showroom/schema.ts` kiểm tra cả dữ liệu mã và dữ liệu CMS.
-- **CMS (tùy chọn, đang tắt):** tạo trang CMS slug `combo` hoặc `ve-vui-choi` (locale `vi`), xuất bản, rồi đặt biến môi trường `CMS_SHOWROOM_SOURCE=database` trên Vercel.
+- **CMS (Admin → Nội dung trang):** mỗi tab là một trang CMS (slug `combo`, `ve-vui-choi`). Sửa được toàn bộ: SEO, ảnh bìa, tiêu đề, lợi ích, quy trình, hỏi đáp, danh sách điểm đến và từng combo/khu vui chơi (tên, ảnh, logo, màu `theme`, điểm đến, nội dung, đường dẫn đặt vé `bookingPath` trên vevuichoi.vn). Thêm, sửa, xóa đều qua form; chưa xuất bản gì thì trang dùng dữ liệu mặc định trong code. Định nghĩa trang: `lib/showroom/cms-pages.ts` (gộp vào `CMS_PAGES` của trình sửa trang bằng `...SHOWROOM_CMS_PAGES`). Không cần biến môi trường hay migration.
   - Section `products`: mỗi block `config` là một sản phẩm (cùng dạng như file seed). Trùng `slug` thì thay thế, `slug` mới thì thêm.
   - Section `destinations`: tương tự cho điểm đến.
   - `{ "slug": "...", "remove": true }` để ẩn một mục.

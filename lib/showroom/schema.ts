@@ -9,7 +9,7 @@ import { z } from 'zod'
  *
  * The same schema validates the code seed (lib/showroom/*-catalog.ts) and
  * any product JSON an editor publishes through the CMS (see
- * lib/showroom/cms-overrides.ts), so a bad CMS entry can never break a page.
+ * lib/showroom/cms-content.ts), so a bad CMS entry can never break a page.
  */
 
 export const showroomImageSchema = z.object({

@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { SafeImage as Image } from '@/components/showroom/safe-image'
 import Link from 'next/link'
 import { ArrowRight, MapPin } from 'lucide-react'
 import type { ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
@@ -18,6 +18,7 @@ export function ShowroomCard({ item, href, areaName }: { item: ShowroomItem; hre
       <Link href={href} className="relative block aspect-[4/3] overflow-hidden bg-mv-mist-blue after:absolute after:inset-x-0 after:bottom-0 after:h-1/3 after:bg-gradient-to-t after:from-black/30 after:to-transparent">
         {cover && (
           <Image
+            fallbackSrc={item.kind === 'HOTEL' ? '/images/combo/hotel-room.jpg' : '/images/combo/ha-long-cruise.jpg'}
             src={cover.src}
             alt={cover.alt}
             fill

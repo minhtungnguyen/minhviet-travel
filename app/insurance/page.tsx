@@ -6,6 +6,7 @@ import { ServiceFaq, ServiceFinalCta } from '@/components/service-page/service-u
 import { InsuranceHero } from '@/components/insurance/insurance-hero'
 import { InsuranceWhyBuySection } from '@/components/insurance/insurance-why-buy-section'
 import { InsuranceCalculatorSection } from '@/components/insurance/insurance-calculator-section'
+import { InsuranceZonesSection } from '@/components/insurance/insurance-zones-section'
 import { InsuranceProcessSection } from '@/components/insurance/insurance-process-section'
 import { InsuranceBenefitsSection } from '@/components/insurance/insurance-benefits-section'
 import { InsuranceCompareTable } from '@/components/insurance/insurance-compare-table'
@@ -71,6 +72,7 @@ export default async function InsurancePage() {
       />
       <InsuranceHero content={content.hero} />
       <InsuranceWhyBuySection content={content.whyBuy} />
+      <InsuranceZonesSection premiumRates={content.premiumRates} />
       <InsuranceCalculatorSection plans={content.plans} premiumRates={content.premiumRates} finalCtaContent={homepageFinalCta} serviceOptions={serviceOptions} />
       <InsuranceProcessSection providerHotline={content.provider.hotline} />
       <InsuranceBenefitsSection benefitRows={content.benefitRows} />

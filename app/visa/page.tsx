@@ -6,6 +6,7 @@ import { ServiceFaq, ServiceFinalCta } from '@/components/service-page/service-u
 import { ServiceConsultation } from '@/components/service-page/service-consultation'
 import {
   VISA_FORM_ID,
+  VisaAseanBand,
   VisaCountries,
   VisaCrossSell,
   VisaHero,
@@ -66,6 +67,7 @@ export default async function VisaPage() {
       <VisaScope />
       <VisaProcess />
       <VisaCountries />
+      <VisaAseanBand />
       <ServiceConsultation
         id={VISA_FORM_ID}
         title="Cho Minh Việt biết bạn định đi đâu"

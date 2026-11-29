@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { Calculator, CheckCircle2, Phone, ShieldCheck } from 'lucide-react'
 import { Breadcrumb, SkyBackdrop, ctaPrimary, ctaSecondary } from '@/components/service-page/service-ui'
 import { MV_HOTLINE_DISPLAY, MV_HOTLINE_TEL } from '@/lib/service-page/contact'
+import { formatVnd } from '@/lib/flight/flight-format'
 import type { InsuranceHeroContent } from '@/types/insurance'
 
 /**
@@ -10,7 +11,8 @@ import type { InsuranceHeroContent } from '@/types/insurance'
  * The photo is still a real Minh Việt destination photo used as a
  * placeholder until a "family on a safe trip" photo is sourced.
  */
-export function InsuranceHero({ content }: { content: InsuranceHeroContent }) {
+/** `minPremiumVnd` is read from the DBV rate table, so the badge never drifts from the calculator. */
+export function InsuranceHero({ content, minPremiumVnd }: { content: InsuranceHeroContent; minPremiumVnd: number }) {
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#dff2ff] via-[#f0f9ff] to-white">
       <SkyBackdrop />
@@ -65,13 +67,13 @@ export function InsuranceHero({ content }: { content: InsuranceHeroContent }) {
               <ShieldCheck className="size-5" aria-hidden />
             </span>
             <span className="leading-tight">
-              <span className="block text-xs text-mv-slate">Phí từ</span>
-              <span className="block font-display text-lg font-bold text-mv-deep-navy">140.000đ/người</span>
+              <span className="block text-xs text-mv-slate">{content.priceBadgeCaption}</span>
+              <span className="block font-display text-lg font-bold text-mv-deep-navy">{formatVnd(minPremiumVnd)}/người</span>
             </span>
           </div>
           <div className="absolute -bottom-6 left-4 hidden items-center gap-2 rounded-full bg-mv-journey-blue px-4 py-2 text-sm font-semibold text-white shadow-lg sm:flex">
             <Phone className="size-4" aria-hidden />
-            Trợ giúp 24/7 khi ở nước ngoài
+            {content.helpBadge}
           </div>
         </div>
       </div>

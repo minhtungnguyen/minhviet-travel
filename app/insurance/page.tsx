@@ -70,19 +70,19 @@ export default async function InsurancePage() {
         serviceType="Đại lý bảo hiểm du lịch"
         faqGroups={faqGroups}
       />
-      <InsuranceHero content={content.hero} />
+      <InsuranceHero content={content.hero} minPremiumVnd={Math.min(...content.premiumRates.map((rate) => rate.rate.vnd))} />
       <InsuranceWhyBuySection content={content.whyBuy} />
-      <InsuranceZonesSection premiumRates={content.premiumRates} />
-      <InsuranceCalculatorSection plans={content.plans} premiumRates={content.premiumRates} finalCtaContent={homepageFinalCta} serviceOptions={serviceOptions} />
-      <InsuranceProcessSection providerHotline={content.provider.hotline} />
-      <InsuranceBenefitsSection benefitRows={content.benefitRows} />
-      <InsuranceCompareTable plans={content.plans} rows={content.benefitRows} />
+      <InsuranceZonesSection content={content.zones} premiumRates={content.premiumRates} />
+      <InsuranceCalculatorSection content={content.calculator} plans={content.plans} premiumRates={content.premiumRates} finalCtaContent={homepageFinalCta} serviceOptions={serviceOptions} />
+      <InsuranceProcessSection content={content.process} providerHotline={content.provider.hotline} />
+      <InsuranceBenefitsSection content={content.benefits} benefitRows={content.benefitRows} />
+      <InsuranceCompareTable content={content.compare} plans={content.plans} rows={content.benefitRows} />
       <ServiceFaq
         groups={faqGroups}
-        title="Câu hỏi thường gặp về bảo hiểm du lịch"
-        description="Về quyền lợi, cách tính phí, dùng cho hồ sơ visa và thủ tục bồi thường. Chưa thấy câu trả lời? Gọi hotline để được hỗ trợ."
+        title={content.faqSection.title}
+        description={content.faqSection.description}
       />
-      <InsuranceArticlesSection articles={articles} />
+      <InsuranceArticlesSection content={content.articles} articles={articles} />
       <ServiceFinalCta
         icon={ShieldCheck}
         title={content.finalCta.headline}

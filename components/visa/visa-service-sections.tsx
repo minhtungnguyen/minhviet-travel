@@ -28,19 +28,20 @@ import {
 } from '@/components/service-page/service-ui'
 import { MV_HOTLINE_DISPLAY, MV_HOTLINE_TEL } from '@/lib/service-page/contact'
 import { cn } from '@/lib/utils'
-import {
-  aseanVisaFree,
-  commonVisaDocuments,
-  visaCountries,
-  visaRegions,
-  visaServiceScope,
-  visaSteps,
-} from '@/lib/visa/visa-service-content'
 import type { VisaSupportService } from '@/lib/visa/visa-catalog'
+import type { VisaPageContent, VisaPostcardTint } from '@/lib/visa/visa-page-content'
+
+/** Header gradient for a featured country without a photo. */
+const POSTCARD_TINT: Record<VisaPostcardTint, string> = {
+  cam: 'from-[#ff7a59] via-[#ff9f43] to-[#ffd166]',
+  ngoc: 'from-[#17c3b2] via-[#4cc9f0] to-[#4361ee]',
+  tim: 'from-[#3a86ff] via-[#5e60ce] to-[#ff6b9a]',
+}
 
 export const VISA_FORM_ID = 'nhan-tu-van'
 
-export function VisaHero() {
+export function VisaHero({ content, countries }: { content: VisaPageContent['hero']; countries: VisaPageContent['countries']['items'] }) {
+  const [tall, ...squares] = content.photos
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#dff2ff] via-[#f0f9ff] to-white">
       <SkyBackdrop />
@@ -49,22 +50,17 @@ export function VisaHero() {
           <Breadcrumb current="Visa" />
           <p className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-mv-journey-blue shadow-sm ring-1 ring-mv-journey-blue/15">
             <Stamp className="size-4" aria-hidden />
-            Dịch vụ visa · Minh Việt Travel Hải Phòng
+            {content.eyebrow}
           </p>
           <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.1] text-mv-deep-navy sm:text-5xl lg:text-[3.4rem]">
-            Làm visa du lịch, công tác{' '}
-            <span className="bg-gradient-to-r from-mv-journey-blue to-mv-sky-cyan bg-clip-text text-transparent">
-              hồ sơ rõ ràng, đúng quy định
-            </span>
+            {content.title}{' '}
+            <span className="bg-gradient-to-r from-mv-journey-blue to-mv-sky-cyan bg-clip-text text-transparent">{content.titleHighlight}</span>
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-mv-slate">
-            Hơn 30 quốc gia và vùng lãnh thổ, từ Hàn Quốc, Nhật Bản, châu Âu, Mỹ, Úc đến Dubai, Ấn Độ, Thổ Nhĩ Kỳ. Minh Việt tư vấn đúng
-            loại visa, gửi checklist theo hồ sơ của bạn và rà soát trước khi nộp.
-          </p>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-mv-slate">{content.description}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a href={`#${VISA_FORM_ID}`} className={ctaPrimary}>
               <ClipboardCheck className="size-5" aria-hidden />
-              Nhận tư vấn visa
+              {content.primaryCta}
             </a>
             <a href={MV_HOTLINE_TEL} className={ctaSecondary}>
               <Phone className="size-5" aria-hidden />
@@ -72,7 +68,7 @@ export function VisaHero() {
             </a>
           </div>
           <ul className="mt-8 flex flex-wrap gap-2">
-            {visaCountries.map((country) => (
+            {countries.map((country) => (
               <li key={country.id}>
                 <a
                   href={`#visa-${country.id}`}
@@ -89,54 +85,28 @@ export function VisaHero() {
         <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <div className="grid grid-cols-[1.25fr_1fr] gap-3 sm:gap-4">
             <div className="relative row-span-2 aspect-[3/4] overflow-hidden rounded-[2rem] shadow-[0_30px_60px_-20px_rgb(22_119_210/0.35)] ring-4 ring-white sm:ring-8">
-              <Image
-                src="/tour-tokyo.webp"
-                alt="Núi Phú Sĩ và Tokyo mùa hoa anh đào"
-                fill
-                priority
-                sizes="(min-width: 1024px) 330px, 55vw"
-                className="object-cover"
-              />
-              <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-mv-deep-navy">
-                Nhật Bản
-              </span>
+              <Image src={tall.src} alt={tall.alt} fill priority sizes="(min-width: 1024px) 330px, 55vw" className="object-cover" />
+              <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-mv-deep-navy">{tall.label}</span>
             </div>
-            <div className="relative aspect-square overflow-hidden rounded-3xl shadow-lg ring-4 ring-white">
-              <Image
-                src="/tour-europe.webp"
-                alt="Làng ven hồ dưới chân núi tuyết ở châu Âu"
-                fill
-                sizes="(min-width: 1024px) 260px, 45vw"
-                className="object-cover"
-              />
-              <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-mv-deep-navy">
-                Châu Âu
-              </span>
-            </div>
-            <div className="relative aspect-square overflow-hidden rounded-3xl shadow-lg ring-4 ring-white">
-              <Image
-                src="/tour-korea.webp"
-                alt="Cung điện cổ mùa lá đỏ ở Seoul"
-                fill
-                sizes="(min-width: 1024px) 260px, 45vw"
-                className="object-cover"
-              />
-              <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-mv-deep-navy">
-                Hàn Quốc
-              </span>
-            </div>
+            {squares.map((photo) => (
+              <div key={photo.src} className="relative aspect-square overflow-hidden rounded-3xl shadow-lg ring-4 ring-white">
+                <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 260px, 45vw" className="object-cover" />
+                <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-mv-deep-navy">{photo.label}</span>
+              </div>
+            ))}
           </div>
           <div className="absolute -top-5 right-3 flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-lg backdrop-blur sm:-right-6">
             <span className="flex size-10 items-center justify-center rounded-full bg-mv-ticket-orange/10 text-mv-ticket-orange">
               <FileCheck2 className="size-5" aria-hidden />
             </span>
             <span className="leading-tight">
-              <span className="block text-xs text-mv-slate">Checklist hồ sơ</span>
-              <span className="block font-display text-lg font-bold text-mv-deep-navy">theo từng nước</span>
+              <span className="block text-xs text-mv-slate">{content.badgeTop.caption}</span>
+              <span className="block font-display text-lg font-bold text-mv-deep-navy">{content.badgeTop.value}</span>
             </span>
           </div>
           <div className="absolute -bottom-5 left-4 hidden items-center gap-2 rounded-full bg-mv-ticket-orange px-4 py-2 text-sm font-semibold text-white shadow-lg sm:flex">
-            <Stamp className="size-4" aria-hidden />Hơn 30 quốc gia
+            <Stamp className="size-4" aria-hidden />
+            {content.badgeBottom}
           </div>
         </div>
       </div>
@@ -144,47 +114,20 @@ export function VisaHero() {
   )
 }
 
-export function VisaHighlights() {
-  return (
-    <HighlightsStrip
-      items={[
-        {
-          icon: Globe2,
-          title: 'Hơn 30 quốc gia',
-          text: 'Visa dán, e-visa, gia hạn',
-        },
-        {
-          icon: ClipboardCheck,
-          title: 'Checklist riêng',
-          text: 'Theo nghề nghiệp, độ tuổi, mục đích',
-        },
-        {
-          icon: BadgeCheck,
-          title: 'Rà soát trước khi nộp',
-          text: 'Hạn chế thiếu sót, phải bổ sung',
-        },
-        {
-          icon: Briefcase,
-          title: 'Đoàn doanh nghiệp',
-          text: 'Kết hợp vé, khách sạn, MICE',
-        },
-      ]}
-    />
-  )
+const HIGHLIGHT_ICONS = [Globe2, ClipboardCheck, BadgeCheck, Briefcase]
+
+export function VisaHighlights({ items }: { items: VisaPageContent['highlights'] }) {
+  return <HighlightsStrip items={items.map((item, index) => ({ ...item, icon: HIGHLIGHT_ICONS[index] ?? Globe2 }))} />
 }
 
-export function VisaScope() {
+export function VisaScope({ content }: { content: VisaPageContent['scope'] }) {
   const icons = [Info, ClipboardCheck, BadgeCheck, Plane]
   return (
     <section className="section-py-lg bg-white">
       <div className="container-mv">
-        <SectionTitle
-          eyebrow="Minh Việt hỗ trợ gì"
-          title="Đồng hành từ lúc chọn visa đến khi nhận hộ chiếu"
-          description="Như có người quen làm hồ sơ nhiều lần đi cùng: bạn biết cần gì, làm trước việc nào, tránh sai sót nào."
-        />
+        <SectionTitle eyebrow={content.eyebrow} title={content.title} description={content.description} />
         <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {visaServiceScope.map((item, index) => {
+          {content.items.map((item, index) => {
             const Icon = icons[index] ?? Info
             return (
               <li
@@ -195,7 +138,7 @@ export function VisaScope() {
                   <span className="flex size-12 items-center justify-center rounded-2xl bg-white text-mv-journey-blue shadow-sm ring-1 ring-mv-border-soft">
                     <Icon className="size-6" aria-hidden />
                   </span>
-                  <span className="font-display text-4xl font-extrabold text-mv-sky-cyan/25">0{index + 1}</span>
+                  <span className="font-display text-4xl font-extrabold text-mv-sky-cyan/25">{String(index + 1).padStart(2, '0')}</span>
                 </div>
                 <h3 className="mt-5 text-lg font-bold text-mv-deep-navy">{item.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-mv-slate">{item.text}</p>
@@ -205,24 +148,24 @@ export function VisaScope() {
         </ul>
         <p className="mt-6 flex items-start gap-2 text-sm text-mv-slate">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-mv-journey-blue" aria-hidden />
-          Quyết định cấp visa thuộc cơ quan lãnh sự của nước đến. Minh Việt không cam kết kết quả và không làm giấy tờ sai sự thật.
+          {content.disclaimer}
         </p>
       </div>
     </section>
   )
 }
 
-export function VisaProcess() {
+export function VisaProcess({ content }: { content: VisaPageContent['process'] }) {
   return (
     <section className="section-py-lg bg-gradient-to-b from-[#f0f9ff] to-white">
       <div className="container-mv grid gap-12 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <SectionTitle eyebrow="Quy trình" title="Làm visa cùng Minh Việt trong 5 bước" />
+          <SectionTitle eyebrow={content.eyebrow} title={content.title} />
           <div className="mt-8">
-            <StepList steps={visaSteps} />
+            <StepList steps={content.steps} />
           </div>
           <a href={`#${VISA_FORM_ID}`} className={`${ctaPrimary} mt-8`}>
-            Bắt đầu với bước 1
+            {content.cta}
             <ArrowRight className="size-5" aria-hidden />
           </a>
         </div>
@@ -230,27 +173,25 @@ export function VisaProcess() {
         <div className="self-start space-y-5">
           <div className="relative aspect-[16/10] overflow-hidden rounded-3xl shadow-lg ring-4 ring-white">
             <Image
-              src="/images/combo/trip-planning.jpg"
-              alt="Cùng nhau lên kế hoạch chuyến đi trên bản đồ"
+              src={content.photo.src}
+              alt={content.photo.alt}
               fill
               sizes="(min-width: 1024px) 480px, 100vw"
               className="object-cover"
             />
           </div>
           <div className="self-start rounded-3xl bg-white p-6 shadow-sm ring-1 ring-mv-border-soft sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-mv-journey-blue">Giấy tờ thường cần</p>
-            <h3 className="mt-2 font-display text-2xl font-bold text-mv-deep-navy">Checklist chung cho visa du lịch</h3>
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-mv-journey-blue">{content.checklistEyebrow}</p>
+            <h3 className="mt-2 font-display text-2xl font-bold text-mv-deep-navy">{content.checklistTitle}</h3>
             <ul className="mt-6 space-y-3">
-              {commonVisaDocuments.map((doc) => (
+              {content.checklist.map((doc) => (
                 <li key={doc} className="flex items-start gap-3 text-sm leading-relaxed text-mv-deep-navy">
                   <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-mv-sky-cyan" aria-hidden />
                   {doc}
                 </li>
               ))}
             </ul>
-            <p className="mt-5 text-sm text-mv-slate">
-              Mỗi nước có danh mục riêng, xem chi tiết bên dưới. Danh mục chính thức luôn theo cơ quan lãnh sự tại thời điểm nộp.
-            </p>
+            <p className="mt-5 text-sm text-mv-slate">{content.checklistNote}</p>
           </div>
         </div>
       </div>
@@ -258,19 +199,15 @@ export function VisaProcess() {
   )
 }
 
-export function VisaCountries() {
+export function VisaCountries({ content }: { content: VisaPageContent['countries'] }) {
   return (
     <section id="ho-so-theo-nuoc" className="section-py-lg scroll-mt-40 bg-white">
       <div className="container-mv">
-        <SectionTitle
-          eyebrow="Các nước được hỏi nhiều nhất"
-          title="Hồ sơ visa phổ biến: cách nộp và giấy tờ tham khảo"
-          description="Tóm tắt từ trang chính thức của đại sứ quán, trung tâm tiếp nhận thị thực và cổng thông tin chính phủ. Bấm vào nguồn để xem bản gốc."
-        />
+        <SectionTitle eyebrow={content.eyebrow} title={content.title} description={content.description} />
 
         <div className="mt-10 space-y-12">
-          {visaRegions.map((region) => {
-            const countries = visaCountries.filter((country) => country.region === region.id)
+          {content.regions.map((region) => {
+            const countries = content.items.filter((country) => country.region === region.id)
             if (countries.length === 0) return null
             return (
               <div key={region.id}>
@@ -285,7 +222,7 @@ export function VisaCountries() {
                       id={`visa-${country.id}`}
                       className="group flex scroll-mt-40 flex-col overflow-hidden rounded-3xl border border-mv-border-soft bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgb(22_119_210/0.45)]"
                     >
-                      <div className={cn('relative h-48 overflow-hidden sm:h-56', !country.image && cn('bg-gradient-to-br', country.tint))}>
+                      <div className={cn('relative h-48 overflow-hidden sm:h-56', !country.image && cn('bg-gradient-to-br', POSTCARD_TINT[country.tint ?? 'ngoc']))}>
                         {country.image ? (
                           <Image
                             src={country.image.src}
@@ -385,18 +322,18 @@ export function VisaCountries() {
         </div>
 
         <p className="mt-10 rounded-2xl bg-mv-ice-blue px-5 py-4 text-sm text-mv-slate">
-          Cần visa nước khác? Xem hơn 30 quốc gia ở mục{' '}
+          {content.moreNote}{' '}
           <a href="#tat-ca-visa" className="font-semibold text-mv-journey-blue hover:underline">
-            Tất cả visa Minh Việt nhận làm
-          </a>{' '}
-          ngay bên dưới.
+            {content.moreLink}
+          </a>
+          .
         </p>
       </div>
     </section>
   )
 }
 
-export function VisaAseanBand() {
+export function VisaAseanBand({ content }: { content: VisaPageContent['asean'] }) {
   return (
     <section className="section-py-md bg-white">
       <div className="container-mv">
@@ -405,27 +342,24 @@ export function VisaAseanBand() {
             <div>
               <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-semibold text-mv-ticket-orange shadow-sm">
                 <Plane className="size-4" aria-hidden />
-                Không cần xin visa
+                {content.eyebrow}
               </p>
               <h2 className="mt-4 font-display text-3xl font-bold leading-tight text-mv-deep-navy sm:text-4xl">
-                Đông Nam Á: xách vali lên là đi
+                {content.title}
               </h2>
-              <p className="mt-3 text-mv-slate">
-                Hộ chiếu phổ thông Việt Nam được miễn thị thực ngắn ngày khi du lịch các nước ASEAN. Chỉ cần hộ chiếu còn hạn từ 6 tháng, vé
-                khứ hồi và một gói bảo hiểm du lịch cho yên tâm.
-              </p>
+              <p className="mt-3 text-mv-slate">{content.description}</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link href="/insurance" className={ctaPrimary}>
+                <Link href={content.primary.href} className={ctaPrimary}>
                   <ShieldCheck className="size-5" aria-hidden />
-                  Bảo hiểm từ 140.000đ
+                  {content.primary.label}
                 </Link>
-                <Link href="/ve-may-bay" className={ctaSecondary}>
-                  Xem vé máy bay
+                <Link href={content.secondary.href} className={ctaSecondary}>
+                  {content.secondary.label}
                 </Link>
               </div>
             </div>
             <ul className="grid grid-cols-3 gap-3 sm:gap-4">
-              {aseanVisaFree.map((place, index) => (
+              {content.places.map((place, index) => (
                 <li
                   key={place.name}
                   className={cn(
@@ -454,46 +388,14 @@ export function VisaAseanBand() {
   )
 }
 
-export function VisaCrossSell() {
-  const items = [
-    {
-      icon: ShieldCheck,
-      image: {
-        src: '/images/combo/gia-dinh.jpg',
-        alt: 'Gia đình đi nghỉ dưỡng bên biển',
-      },
-      title: 'Bảo hiểm du lịch quốc tế',
-      text: 'Nhiều nước yêu cầu bảo hiểm trong hồ sơ visa. Tính phí theo hành trình trong 1 phút.',
-      href: '/insurance',
-      cta: 'Xem bảo hiểm du lịch',
-    },
-    {
-      icon: Plane,
-      image: {
-        src: '/images/combo/airplane-window.jpg',
-        alt: 'Hành khách ngắm cảnh qua cửa sổ máy bay',
-      },
-      title: 'Vé máy bay',
-      text: 'Đặt chỗ vé khứ hồi đúng lịch trình để nộp kèm hồ sơ, xuất vé khi có visa.',
-      href: '/ve-may-bay',
-      cta: 'Xem vé máy bay',
-    },
-    {
-      icon: Users,
-      image: {
-        src: '/images/combo/doanh-nghiep.jpg',
-        alt: 'Đoàn doanh nghiệp họp bàn trước chuyến công tác',
-      },
-      title: 'Đoàn doanh nghiệp, MICE',
-      text: 'Visa đoàn công tác, hội chợ, du lịch khen thưởng kết hợp vé, khách sạn, sự kiện.',
-      href: '/mice',
-      cta: 'Xem dịch vụ MICE',
-    },
-  ]
+const CROSS_SELL_ICONS = [ShieldCheck, Plane, Users]
+
+export function VisaCrossSell({ content }: { content: VisaPageContent['crossSell'] }) {
+  const items = content.items.map((item, index) => ({ ...item, icon: CROSS_SELL_ICONS[index] ?? Plane }))
   return (
     <section className="section-py-md bg-white">
       <div className="container-mv">
-        <SectionTitle eyebrow="Đi kèm hồ sơ visa" title="Chuẩn bị trọn chuyến đi ở một nơi" />
+        <SectionTitle eyebrow={content.eyebrow} title={content.title} />
         <ul className="mt-8 grid gap-5 md:grid-cols-3">
           {items.map(({ icon: Icon, image, title, text, href, cta }) => (
             <li key={href}>
@@ -530,7 +432,7 @@ export function VisaCrossSell() {
   )
 }
 
-export function VisaSupportServices({ items }: { items: VisaSupportService[] }) {
+export function VisaSupportServices({ content, items }: { content: VisaPageContent['supportServices']; items: VisaSupportService[] }) {
   return (
     <section className="section-py-md bg-white">
       <div className="container-mv">
@@ -540,9 +442,9 @@ export function VisaSupportServices({ items }: { items: VisaSupportService[] }) 
           <div className="relative">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
               <Users className="size-4" aria-hidden />
-              Khách, đối tác nước ngoài đến Việt Nam
+              {content.eyebrow}
             </p>
-            <h2 className="mt-4 max-w-2xl font-display text-3xl font-bold leading-tight sm:text-4xl">Visa và thủ tục cho người nước ngoài tại Việt Nam</h2>
+            <h2 className="mt-4 max-w-2xl font-display text-3xl font-bold leading-tight sm:text-4xl">{content.title}</h2>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {items.map((item) => (
                 <li key={item.title} className="rounded-2xl bg-white/12 p-5 ring-1 ring-white/25 backdrop-blur-sm">
@@ -555,7 +457,7 @@ export function VisaSupportServices({ items }: { items: VisaSupportService[] }) 
               href={`#${VISA_FORM_ID}`}
               className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-mv-brand-blue transition hover:bg-mv-mist-blue"
             >
-              Nhận báo giá cho khách của bạn
+              {content.cta}
               <ArrowRight className="size-5" aria-hidden />
             </a>
           </div>

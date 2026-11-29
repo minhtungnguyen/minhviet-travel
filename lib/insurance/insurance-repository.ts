@@ -11,9 +11,11 @@ import type { InsuranceArticle, InsuranceArticleTeaser, InsuranceFaqItem, Insura
  * /insurance/kien-thuc component calls this and depends only on
  * `InsuranceLandingContent`/`InsuranceArticle`, never a raw seed file.
  *
- * TODO: Replace with CMS Provider — swap the two `cache()`-wrapped
- * functions below for a real CMS/DB-backed fetch; every function
- * signature below is the contract a CMS implementation must satisfy.
+ * Page text and photos (every top-level key of the schema = one section)
+ * move to the shared Admin page editor: when it lands, the body of
+ * getInsuranceLandingContent becomes `getCmsPageContent('insurance',
+ * schema, seed)`, with published sections overriding the seed key by key.
+ * Hỏi đáp already comes from Admin → Hỏi đáp (see app/insurance/page.tsx).
  */
 
 export const getInsuranceLandingContent = cache(async (): Promise<InsuranceLandingContent> => {

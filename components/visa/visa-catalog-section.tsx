@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { CalendarClock, ChevronDown, MapPin, MessageCircle, Search, Stamp, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { VisaCatalogCountry, VisaCatalogRegion } from '@/lib/visa/visa-catalog'
+import type { VisaPageContent } from '@/lib/visa/visa-page-content'
 
 /** Bright gradient per region for countries without a photo. */
 const REGION_TINT: Record<VisaCatalogRegion, string> = {
@@ -37,7 +38,9 @@ export function VisaCatalogSection({
   countries,
   regions,
   quoteHref,
+  content,
 }: {
+  content: VisaPageContent['catalog']
   countries: VisaCatalogCountry[]
   regions: { id: VisaCatalogRegion; label: string }[]
   quoteHref: string
@@ -71,11 +74,9 @@ export function VisaCatalogSection({
       <div className="container-mv">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-mv-journey-blue">Hơn 30 quốc gia và vùng lãnh thổ</p>
-            <h2 className="mt-2 font-display text-3xl font-bold leading-tight text-mv-deep-navy sm:text-4xl">Tất cả visa Minh Việt nhận làm</h2>
-            <p className="mt-3 text-base leading-relaxed text-mv-slate sm:text-lg">
-              Visa dán, e-visa, du lịch, công tác, thăm thân, gia hạn. Chọn khu vực hoặc gõ tên nước, rồi bấm nhận báo giá cho hồ sơ của bạn.
-            </p>
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-mv-journey-blue">{content.eyebrow}</p>
+            <h2 className="mt-2 font-display text-3xl font-bold leading-tight text-mv-deep-navy sm:text-4xl">{content.title}</h2>
+            <p className="mt-3 text-base leading-relaxed text-mv-slate sm:text-lg">{content.description}</p>
           </div>
           <label className="relative w-full lg:max-w-xs">
             <span className="sr-only">Tìm theo tên nước</span>
@@ -84,7 +85,7 @@ export function VisaCatalogSection({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm nước, ví dụ: Dubai"
+              placeholder={content.searchPlaceholder}
               className="w-full rounded-full border border-mv-border-soft bg-white py-3 pl-12 pr-4 text-base text-mv-deep-navy shadow-sm outline-none transition focus:border-mv-sky-cyan focus:ring-4 focus:ring-mv-sky-cyan/20"
             />
           </label>
@@ -176,12 +177,10 @@ export function VisaCatalogSection({
 
         {visibleIds.size === 0 && (
           <p className="mt-8 rounded-2xl bg-white px-5 py-4 text-center text-mv-slate ring-1 ring-mv-border-soft">
-            Chưa thấy nước bạn cần? Gửi yêu cầu, chuyên viên sẽ kiểm tra và báo lại cho bạn.
+            {content.empty}
           </p>
         )}
-        <p className="mt-6 text-sm text-mv-slate">
-          Thời gian xét duyệt là dự kiến, không tính thứ Bảy, Chủ nhật, ngày lễ và tùy cơ quan lãnh sự. Quyết định cấp visa thuộc về cơ quan lãnh sự.
-        </p>
+        <p className="mt-6 text-sm text-mv-slate">{content.footnote}</p>
       </div>
     </section>
   )

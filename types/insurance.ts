@@ -75,6 +75,21 @@ export interface InsuranceHeroContent {
   primaryCta: { label: string; href: string }
   secondaryCta: { label: string; href: string }
   trustSignals: string[]
+  /** Caption over the lowest premium badge, e.g. "Phí từ". The amount is read from the rate table. */
+  priceBadgeCaption: string
+  /** Small pill under the photo. */
+  helpBadge: string
+}
+
+export interface ServiceImage {
+  src: string
+  alt: string
+}
+
+export interface InsuranceSectionHeading {
+  eyebrow: string
+  title: string
+  description: string
 }
 
 export interface InsuranceWhyBuyItem {
@@ -82,6 +97,8 @@ export interface InsuranceWhyBuyItem {
   icon: string
   title: string
   description: string
+  /** Card photo (Media Library). Brand rule: no hospital or accident imagery. */
+  image?: ServiceImage
 }
 
 export interface InsuranceFaqItem {
@@ -139,6 +156,25 @@ export interface InsuranceLandingContent {
   benefitRows: BenefitRow[]
   premiumRates: PremiumRate[]
   faqs: InsuranceFaqItem[]
+  zones: InsuranceSectionHeading & {
+    items: { zone: InsuranceZone; title: string; places: string; image: ServiceImage }[]
+  }
+  calculator: InsuranceSectionHeading & { formEyebrow: string; formTitle: string }
+  process: {
+    eyebrow: string
+    title: string
+    steps: { title: string; text: string }[]
+    cta: string
+    claimEyebrow: string
+    claimTitle: string
+    claimSteps: { title: string; text: string }[]
+    hotlineLabel: string
+    note: string
+  }
+  benefits: InsuranceSectionHeading
+  compare: { eyebrow: string; title: string }
+  faqSection: { title: string; description: string }
+  articles: InsuranceSectionHeading
   finalCta: {
     headline: string
     description: string

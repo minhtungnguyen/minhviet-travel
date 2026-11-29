@@ -76,4 +76,13 @@ Minh Việt xác nhận: có hợp đồng đại lý với DBV; đối tác nh�
 - Bảng: `database/migrations/0025_visa_catalog.sql`, quyền: `database/policies/0013_visa_catalog_policies.sql`. Kiểm thử: `scripts/db/test-visa-catalog.sh` (Postgres tạm, 11 kiểm thử).
 - **Chưa chạy trên Supabase production.** Chạy cùng các bảng khác khi deploy, sau khi được duyệt. Trước khi chạy, trang /visa vẫn dùng danh mục trong `lib/visa/visa-catalog.ts`; sau khi chạy mà chưa nạp, trang cũng vẫn dùng danh mục đó.
 
-Còn trong code (chưa sửa được trong Admin): hero, quy trình, hồ sơ 8 nước có nguồn chính thức, dải ASEAN, nội dung trang Bảo hiểm (trừ Hỏi đáp).
+## Toàn bộ chữ và ảnh của hai trang (29/11/2026)
+
+Mọi chữ và ảnh trên /visa và /insurance giờ nằm trong một bộ nội dung có kiểm tra (Zod), mỗi khóa cấp 1 là một khối trang:
+- Visa: `lib/visa/visa-page-content.ts` (seo, hero, highlights, scope, process, countries, catalog, supportServices, asean, consultation, faq, crossSell, finalCta), đọc qua `getVisaPageContent()`.
+- Bảo hiểm: `lib/insurance/insurance-content-seed.ts` + `insurance-schema.ts` (thêm zones, calculator, process, benefits, compare, faqSection, articles; ảnh thẻ "Vì sao nên mua"), đọc qua `getInsuranceLandingContent()`.
+- Ảnh là trường `{ src, alt }`; ô chọn ảnh từ thư viện Media sẽ ghi vào đây.
+
+Bước cuối do luồng "Rà soát nội dung web sửa được từ CMS" làm: trình sửa trang dạng ô nhập dùng chung (cms_pages slug `visa`, `insurance`, mỗi khối một section). Khi xong chỉ cần đổi thân hai hàm trên sang `getCmsPageContent(...)`. Khối nào chưa sửa hoặc sửa sai thì trang dùng nội dung trong code.
+
+Còn cố định trong code (không phải nội dung): nhãn ô nhập của máy tính phí, màu, biểu tượng, bố cục. Hotline/địa chỉ do PR "Thông tin công ty" chuyển sang Cài đặt.

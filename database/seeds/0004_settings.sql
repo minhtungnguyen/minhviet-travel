@@ -20,9 +20,9 @@ insert into setting_values (setting_definition_id, scope_level, scope_resource_i
 select sd.id, 'ORGANIZATION', '00000000-0000-4000-8000-000000000001', v.value
 from setting_definitions sd
 join (values
-  ('company.hotline', '"1900 xxxx"'::jsonb),
-  ('company.email', '"booking@minhviettravel.com"'::jsonb),
-  ('company.address', '"Hà Nội, Việt Nam"'::jsonb),
+  ('company.hotline', '"0934 368 132"'::jsonb),
+  ('company.email', '"info@minhviettravel.com"'::jsonb),
+  ('company.address', '"Tầng 3, Tòa nhà VCCI Duyên Hải Bắc Bộ, Số 464 Lạch Tray, Gia Viên, Hải Phòng"'::jsonb),
   ('feature_flag.ai_advisor_enabled', 'true'::jsonb)
 ) as v(key, value) on v.key = sd.key
 on conflict (setting_definition_id, scope_level, scope_resource_id) do update set value = excluded.value;

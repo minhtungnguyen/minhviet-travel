@@ -20,7 +20,7 @@ Phạm vi đã duyệt theo `docs/audit/CONTENT-HUB-AUDIT.md` §9.1. Không có 
 
 ## Thứ tự áp dụng lên database
 
-Người dùng duyệt đưa lên production ngày 29/11/2026.
+Người dùng duyệt đưa lên production ngày 29/11/2026. Đã chạy trên `mv-travel-os-prod` cùng ngày: 0020, policies_0008 (+ policies_0008b thu hồi EXECUTE của hàm trigger), 0021, seeds 0012 và 0013 (8 bài, đã đối chiếu md5 nội dung với file TS). `search_text` của 8 bài được tính bằng SQL; lần lưu đầu tiên trong CMS sẽ ghi lại theo hàm của app.
 
 1. Bản sửa RBAC (`policies/0007`, PR #3): chạy riêng khi PR #3 được duyệt.
 2. `migrations/0020_content_hub.sql` (đã chạy trên production 29/11/2026)

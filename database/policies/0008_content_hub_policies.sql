@@ -120,6 +120,8 @@ $$;
 create trigger content_articles_guard_workflow
   before insert or update on content_articles
   for each row execute function content_articles_guard_workflow();
+-- Trigger-only: never callable through /rest/v1/rpc (Supabase lint 0028/0029).
+revoke execute on function content_articles_guard_workflow() from public, anon, authenticated;
 
 -- join tables follow their article --------------------------------------------
 alter table content_article_tags enable row level security;

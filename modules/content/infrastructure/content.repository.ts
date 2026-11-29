@@ -42,6 +42,7 @@ export type ArticleWriteRow = {
   body?: ArticleBlock[]
   search_text?: string
   featured_media_id?: string | null
+  cover_image_path?: string | null
   schema_type?: string
   is_featured?: boolean
   reading_minutes?: number | null
@@ -122,6 +123,7 @@ type ArticleRow = {
   excerpt: string | null
   body: unknown
   featured_media_id: string | null
+  cover_image_path: string | null
   schema_type: ContentArticle['schemaType']
   is_featured: boolean
   reading_minutes: number | null
@@ -135,7 +137,7 @@ type ArticleRow = {
 }
 
 const ARTICLE_COLUMNS =
-  'id, website_id, locale, slug, primary_category_id, author_id, reviewer_id, status, title, excerpt, body, featured_media_id, schema_type, is_featured, reading_minutes, scheduled_publish_at, published_at, content_modified_at, created_at, updated_at, deleted_at, content_article_tags(tag_id)'
+  'id, website_id, locale, slug, primary_category_id, author_id, reviewer_id, status, title, excerpt, body, featured_media_id, cover_image_path, schema_type, is_featured, reading_minutes, scheduled_publish_at, published_at, content_modified_at, created_at, updated_at, deleted_at, content_article_tags(tag_id)'
 
 /** Listing rows skip the (potentially large) body. */
 const ARTICLE_LIST_COLUMNS = ARTICLE_COLUMNS.replace(' body,', '')
@@ -153,6 +155,7 @@ const mapArticle = (r: ArticleRow): ContentArticle => ({
   excerpt: r.excerpt,
   body: Array.isArray(r.body) ? (r.body as ArticleBlock[]) : [],
   featuredMediaId: r.featured_media_id,
+  coverImagePath: r.cover_image_path ?? null,
   schemaType: r.schema_type,
   isFeatured: r.is_featured,
   readingMinutes: r.reading_minutes,

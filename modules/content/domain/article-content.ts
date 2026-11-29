@@ -45,6 +45,8 @@ export function blockPlainText(block: ArticleBlock): string {
       return block.items.join(' ')
     case 'image':
       return [block.alt, block.caption].filter(Boolean).join(' ')
+    case 'gallery':
+      return [...block.images.map((image) => image.alt), block.caption].filter(Boolean).join(' ')
     case 'faq':
       return block.items.map((item) => `${item.question} ${item.answer}`).join(' ')
     case 'cta':

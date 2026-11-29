@@ -38,6 +38,21 @@ export const articleBlockSchema = z.discriminatedUnion('type', [
     })
     .strict()
     .refine((block) => Boolean(block.mediaId) !== Boolean(block.src), 'Image needs exactly one of mediaId or src'),
+  z
+    .object({
+      type: z.literal('gallery'),
+      images: z
+        .array(
+          z
+            .object({ mediaId: uuidSchema.optional(), src: sitePathSchema.optional(), alt: text(300) })
+            .strict()
+            .refine((image) => Boolean(image.mediaId) !== Boolean(image.src), 'Image needs exactly one of mediaId or src'),
+        )
+        .min(2)
+        .max(12),
+      caption: z.string().trim().max(300).optional(),
+    })
+    .strict(),
   z.object({ type: z.literal('quote'), text: text(2000), cite: z.string().trim().max(200).optional() }).strict(),
   z.object({ type: z.literal('callout'), tone: z.enum(['info', 'tip', 'warning']).default('info'), text: text(2000) }).strict(),
   z
@@ -76,6 +91,7 @@ export const articleCreateSchema = z
     excerpt: z.string().trim().max(500).optional(),
     body: articleBodySchema.default([]),
     featuredMediaId: uuidSchema.optional(),
+    coverImagePath: sitePathSchema.optional(),
     schemaType: contentSchemaTypeSchema.default('Article'),
     isFeatured: z.boolean().default(false),
     tagIds: z.array(uuidSchema).max(30).default([]),
@@ -89,6 +105,7 @@ export const articleUpdateSchema = articleCreateSchema
     authorId: uuidSchema.nullable().optional(),
     reviewerId: uuidSchema.nullable().optional(),
     featuredMediaId: uuidSchema.nullable().optional(),
+    coverImagePath: sitePathSchema.nullable().optional(),
     excerpt: z.string().trim().max(500).nullable().optional(),
     /** Optimistic lock: the `updatedAt` the editor loaded. Rejected with 409 if someone saved in between. */
     expectedUpdatedAt: isoTimestampSchema.optional(),

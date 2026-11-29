@@ -18,13 +18,17 @@ Phạm vi đã duyệt theo `docs/audit/CONTENT-HUB-AUDIT.md` §9.1. Không có 
 | Khối tin trên trang chủ | `sections/latest-news-section.tsx` |
 | Sitemap, robots, redirect `/brand/news*` | `app/sitemap.ts`, `app/robots.ts`, `next.config.mjs` |
 
-## Thứ tự áp dụng lên database (CẦN DUYỆT, chưa chạy)
+## Thứ tự áp dụng lên database
 
-1. Merge bản sửa RBAC (`policies/0007`, nhánh `claude/project-thread-v4lstm`).
-2. `migrations/0020_content_hub.sql`
+Người dùng duyệt đưa lên production ngày 29/11/2026.
+
+1. Bản sửa RBAC (`policies/0007`, PR #3): chạy riêng khi PR #3 được duyệt.
+2. `migrations/0020_content_hub.sql` (đã chạy trên production 29/11/2026)
 3. `policies/0008_content_hub_policies.sql` (thay policy `public_read_seo_metadata`: chỉ ẩn SEO của bài/chuyên mục chưa công khai, các loại khác giữ nguyên)
-4. `seeds/0012_content_hub.sql`
-5. Chạy lại `supabase gen types` rồi bỏ cast `untyped()` trong `content.repository.ts`.
+4. `migrations/0021_content_article_cover_path.sql` (ảnh bìa lấy từ `/public` khi chưa có Media upload)
+5. `seeds/0012_content_hub.sql`
+6. `seeds/0013_content_hub_articles.sql`: 8 bài ra mắt, SINH TỰ ĐỘNG từ `lib/content/seed-articles.ts`. Sửa file TS rồi chạy `UPDATE_ARTICLE_SEED=1 pnpm vitest run lib/content/seed-articles.test.ts`. Seed chỉ thêm slug chưa có, không ghi đè bài đã sửa trong CMS.
+7. Chạy lại `supabase gen types` rồi bỏ cast `untyped()` trong `content.repository.ts`.
 
 Chạy test RLS: `database/tests/run.sh` (đi kèm nhánh RBAC) dựng Postgres tạm, không chạm DB thật.
 

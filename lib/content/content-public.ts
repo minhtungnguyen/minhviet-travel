@@ -7,6 +7,8 @@ import type { ContentArticle, ContentAuthor, ContentCategory, ContentSchemaType 
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import { buildTableOfContents, foldVietnamese, type TocEntry } from '@/modules/content/domain/article-content'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
+import { SEED_ARTICLES, seedArticleBody, type SeedArticle } from '@/lib/content/seed-articles'
+import { estimateReadingMinutes } from '@/modules/content/domain/article-content'
 import {
   CONTENT_CATEGORY_PRESETS,
   CONTENT_WEBSITE_DOMAIN,
@@ -161,6 +163,56 @@ const getLegacyCards = cache(async (): Promise<PublicArticleCard[]> => {
     }))
 })
 
+// Launch articles when the database is unreachable -----------------------------------
+// Same content as database/seeds/0013 (lib/content/seed-articles.ts), so a
+// Preview without Supabase shows what production shows from the database.
+
+const isDatabaseOffline = cache(async (): Promise<boolean> => (await getHubContext()) === null)
+
+function seedCard(article: SeedArticle): PublicArticleCard {
+  const preset = CONTENT_CATEGORY_PRESETS.find((c) => c.slug === article.categorySlug)
+  return {
+    key: `seed:${article.slug}`,
+    slug: article.slug,
+    href: articlePath(article.slug),
+    title: article.title,
+    excerpt: article.excerpt,
+    image: { src: article.coverImagePath, alt: article.coverAlt },
+    publishedAt: new Date(article.publishedAt).toISOString(),
+    category: preset ? { slug: preset.slug, name: preset.name } : null,
+    isFeatured: article.isFeatured,
+    readingMinutes: estimateReadingMinutes(seedArticleBody(article)),
+    source: 'cms',
+  }
+}
+
+const getFallbackCards = cache(async (): Promise<PublicArticleCard[]> => ((await isDatabaseOffline()) ? SEED_ARTICLES.map(seedCard) : []))
+
+function seedDetail(article: SeedArticle): PublicArticleDetail {
+  const body = seedArticleBody(article)
+  return {
+    ...seedCard(article),
+    id: `seed-${article.slug}`,
+    body,
+    toc: buildTableOfContents(body),
+    modifiedAt: null,
+    schemaType: article.schemaType,
+    author: { slug: 'ban-bien-tap', displayName: 'Ban biên tập Minh Việt Travel', positionTitle: 'Ban biên tập', bio: null, expertise: [], sameAs: [], avatar: null },
+    reviewer: null,
+    seo: {
+      title: article.seoTitle,
+      description: article.seoDescription,
+      ogTitle: null,
+      ogDescription: null,
+      ogImage: null,
+      isIndexed: true,
+      isFollowed: true,
+      canonicalUrl: null,
+    },
+    mediaUrls: {},
+  }
+}
+
 // Categories -------------------------------------------------------------------------
 
 const getDbCategories = cache(async (): Promise<{ categories: ContentCategory[]; counts: Map<string, number> } | null> =>
@@ -171,15 +223,16 @@ const getDbCategories = cache(async (): Promise<{ categories: ContentCategory[];
 )
 
 export const getPublicCategories = cache(async (): Promise<PublicCategory[]> => {
-  const [db, legacy] = await Promise.all([getDbCategories(), getLegacyCards()])
+  const [db, legacy, fallback] = await Promise.all([getDbCategories(), getLegacyCards(), getFallbackCards()])
   const legacyCount = (slug: string) => legacy.filter((card) => card.category?.slug === slug).length
+  const fallbackCount = (slug: string) => fallback.filter((card) => card.category?.slug === slug).length
   const presetBySlug = new Map(CONTENT_CATEGORY_PRESETS.map((p) => [p.slug, p]))
 
   const base = db?.categories.length
     ? db.categories
         .filter((c) => c.parentId === null)
         .map((c) => ({ id: c.id, slug: c.slug, name: c.name, description: c.description ?? presetBySlug.get(c.slug)?.description ?? '', dbCount: db.counts.get(c.id) ?? 0 }))
-    : CONTENT_CATEGORY_PRESETS.map((p) => ({ id: null, slug: p.slug, name: p.name, description: p.description, dbCount: 0 }))
+    : CONTENT_CATEGORY_PRESETS.map((p) => ({ id: null, slug: p.slug, name: p.name, description: p.description, dbCount: fallbackCount(p.slug) }))
 
   return base.map((c) => {
     const articleCount = c.dbCount + legacyCount(c.slug)
@@ -212,7 +265,7 @@ function toCard(article: ContentArticle, categories: PublicCategory[], mediaUrls
     href: articlePath(article.slug),
     title: article.title,
     excerpt: article.excerpt ?? '',
-    image: { src: featured ?? category?.fallbackImage ?? DEFAULT_ARTICLE_IMAGE, alt: article.title },
+    image: { src: featured ?? article.coverImagePath ?? category?.fallbackImage ?? DEFAULT_ARTICLE_IMAGE, alt: article.title },
     publishedAt: article.publishedAt ?? article.createdAt,
     category: category ? { slug: category.slug, name: category.name } : null,
     isFeatured: article.isFeatured,
@@ -255,12 +308,13 @@ export type ArticleListing = { items: PublicArticleCard[]; total: number; page: 
 export async function listPublicArticles(options: { categorySlug?: string; search?: string; page?: number; pageSize: number }): Promise<ArticleListing> {
   const category = options.categorySlug ? await getPublicCategory(options.categorySlug) : null
   const search = options.search?.trim() || undefined
-  const [dbCards, legacy] = await Promise.all([
+  const [dbCards, legacy, fallback] = await Promise.all([
     listDbCards({ categoryId: options.categorySlug ? category?.id ?? null : undefined, search, limit: 500 }),
     getLegacyCards(),
+    getFallbackCards(),
   ])
   const foldedSearch = search ? foldVietnamese(search) : null
-  const legacyMatches = legacy.filter(
+  const legacyMatches = [...fallback, ...legacy].filter(
     (card) =>
       (!options.categorySlug || card.category?.slug === options.categorySlug) &&
       (!foldedSearch || foldVietnamese(`${card.title} ${card.excerpt}`).includes(foldedSearch)),
@@ -301,7 +355,15 @@ type SeoRow = {
   canonical_url: string | null
 }
 
-export const getPublicArticle = cache(async (slug: string): Promise<PublicArticleDetail | null> =>
+export const getPublicArticle = cache(async (slug: string): Promise<PublicArticleDetail | null> => {
+  if (await isDatabaseOffline()) {
+    const seed = SEED_ARTICLES.find((a) => a.slug === slug.toLowerCase())
+    return seed ? seedDetail(seed) : null
+  }
+  return getDbArticle(slug)
+})
+
+const getDbArticle = async (slug: string): Promise<PublicArticleDetail | null> =>
   safely(null, async (ctx) => {
     const article = await ctx.repository.findPublishedArticleBySlug(ctx.websiteId, 'vi', slug)
     if (!article) return null
@@ -318,7 +380,7 @@ export const getPublicArticle = cache(async (slug: string): Promise<PublicArticl
       article.reviewerId ? ctx.repository.findAuthorById(article.reviewerId) : Promise.resolve(null),
     ])
     const seo = (seoResult.data as SeoRow | null) ?? null
-    const imageBlockMediaIds = article.body.flatMap((block) => (block.type === 'image' && block.mediaId ? [block.mediaId] : []))
+    const imageBlockMediaIds = article.body.flatMap((block) => (block.type === 'image' && block.mediaId ? [block.mediaId] : block.type === 'gallery' ? block.images.flatMap((image) => (image.mediaId ? [image.mediaId] : [])) : []))
     const mediaUrls = await resolveMediaUrls(ctx, [article.featuredMediaId, seo?.og_image_media_id, ...imageBlockMediaIds])
     const card = toCard(article, categories, mediaUrls)
     return {
@@ -342,8 +404,7 @@ export const getPublicArticle = cache(async (slug: string): Promise<PublicArticl
       },
       mediaUrls: Object.fromEntries(mediaUrls),
     }
-  }),
-)
+  })
 
 /** Current slug for a renamed article, so /tin-tuc/[old] can 301. */
 export async function findRenamedArticleSlug(oldSlug: string): Promise<string | null> {
@@ -367,5 +428,8 @@ export async function getSitemapContent(): Promise<{ articles: { slug: string; l
     const result = await ctx.repository.listPublishedArticles({ websiteId: ctx.websiteId, locale: 'vi', page: 1, pageSize: 5000 })
     return result.items.map((a) => ({ slug: a.slug, lastModified: a.contentModifiedAt ?? a.publishedAt ?? a.updatedAt }))
   })
+  if (await isDatabaseOffline()) {
+    articles.push(...SEED_ARTICLES.map((a) => ({ slug: a.slug, lastModified: new Date(a.publishedAt).toISOString() })))
+  }
   return { articles, categories }
 }

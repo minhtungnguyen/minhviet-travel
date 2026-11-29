@@ -67,6 +67,25 @@ export function ArticleBody({ blocks, toc, mediaUrls }: { blocks: ArticleBlock[]
               </figure>
             )
           }
+          case 'gallery': {
+            const images = block.images.flatMap((image) => {
+              const src = image.mediaId ? mediaUrls[image.mediaId] : image.src
+              return src ? [{ src, alt: image.alt }] : []
+            })
+            if (!images.length) return null
+            return (
+              <figure key={index} className="my-2">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                  {images.map((image, i) => (
+                    <div key={i} className="relative aspect-[3/4] overflow-hidden rounded-xl bg-mv-mist-blue/40">
+                      <Image src={image.src} alt={image.alt} fill sizes="(min-width: 1024px) 360px, 50vw" className="object-cover" />
+                    </div>
+                  ))}
+                </div>
+                {block.caption && <figcaption className="mt-2 text-center text-sm text-muted-foreground">{block.caption}</figcaption>}
+              </figure>
+            )
+          }
           case 'quote':
             return (
               <blockquote key={index} className="border-l-4 border-mv-journey-blue bg-mv-mist-blue/40 px-5 py-4 italic">

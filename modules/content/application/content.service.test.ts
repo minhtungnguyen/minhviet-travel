@@ -40,6 +40,7 @@ function article(overrides: Partial<ContentArticle> = {}): ContentArticle {
     excerpt: null,
     body: [],
     featuredMediaId: null,
+    coverImagePath: null,
     schemaType: 'Article',
     isFeatured: false,
     readingMinutes: 1,

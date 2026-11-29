@@ -144,6 +144,7 @@ export class ContentService {
       body: input.body,
       search_text: buildSearchText(input.title, input.excerpt, input.body),
       featured_media_id: input.featuredMediaId ?? null,
+      cover_image_path: input.coverImagePath ?? null,
       schema_type: input.schemaType,
       is_featured: input.isFeatured,
       reading_minutes: estimateReadingMinutes(input.body),
@@ -194,6 +195,7 @@ export class ContentService {
       row.reading_minutes = estimateReadingMinutes(input.body)
     }
     if (input.featuredMediaId !== undefined) row.featured_media_id = input.featuredMediaId
+    if (input.coverImagePath !== undefined) row.cover_image_path = input.coverImagePath
     if (input.schemaType !== undefined) row.schema_type = input.schemaType
     if (input.isFeatured !== undefined) row.is_featured = input.isFeatured
     if (input.title !== undefined || input.excerpt !== undefined || input.body !== undefined) {
@@ -288,6 +290,7 @@ export class ContentService {
         excerpt: source.excerpt ?? undefined,
         body: source.body,
         featuredMediaId: source.featuredMediaId ?? undefined,
+        coverImagePath: source.coverImagePath ?? undefined,
         schemaType: source.schemaType,
         isFeatured: false,
         tagIds: source.tagIds,
@@ -397,6 +400,7 @@ function snapshotOf(article: ContentArticle): Record<string, unknown> {
     authorId: article.authorId,
     reviewerId: article.reviewerId,
     featuredMediaId: article.featuredMediaId,
+    coverImagePath: article.coverImagePath,
     schemaType: article.schemaType,
     isFeatured: article.isFeatured,
     status: article.status,

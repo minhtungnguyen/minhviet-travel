@@ -51,6 +51,8 @@ export type ContentArticle = {
   excerpt: string | null
   body: ArticleBlock[]
   featuredMediaId: string | null
+  /** Site image (/public path) used as cover when there is no featured media. */
+  coverImagePath: string | null
   schemaType: ContentSchemaType
   isFeatured: boolean
   readingMinutes: number | null

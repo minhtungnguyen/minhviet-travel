@@ -147,6 +147,7 @@ create trigger content_article_revisions_forbid_mutation
 create or replace function content_assert_slug_namespace()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   if new.deleted_at is not null then

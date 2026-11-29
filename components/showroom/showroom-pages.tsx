@@ -1,0 +1,144 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { SiteChrome } from '@/components/site/site-chrome'
+import { SITE_URL } from '@/constants/seo'
+import { findProduct, getShowroomCatalog, groupByDestination, relatedProducts } from '@/lib/showroom/showroom-repository'
+import { showroomPageContent } from '@/lib/showroom/page-content'
+import type { ShowroomKind } from '@/lib/showroom/schema'
+import {
+  ShowroomBenefits,
+  ShowroomFaq,
+  ShowroomHero,
+  ShowroomListing,
+  ShowroomQuoteSection,
+  ShowroomRelatedLinks,
+  ShowroomSteps,
+} from '@/components/showroom/showroom-sections'
+import { ProductDetailBody, ProductDetailHero, productFaqs } from '@/components/showroom/showroom-detail'
+import { ShowroomLandingJsonLd, ShowroomProductJsonLd } from '@/components/showroom/showroom-json-ld'
+
+/*
+ * Page assemblies for every showroom route. `app/combo/**` and
+ * `app/ve-vui-choi/**` are one-line wrappers around these, so both tabs
+ * (and any later quote-based tab) stay identical in structure.
+ */
+
+function pageMetadata(path: string, title: string, description: string, image: string): Metadata {
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { title, description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'website', images: [{ url: image }] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
+  }
+}
+
+/* ------------------------------- Landing ------------------------------- */
+
+export function landingMetadata(kind: ShowroomKind): Metadata {
+  const c = showroomPageContent[kind]
+  return pageMetadata(c.basePath, c.seo.title, c.seo.description, c.seo.ogImage)
+}
+
+export async function ShowroomLandingPage({ kind }: { kind: ShowroomKind }) {
+  const content = showroomPageContent[kind]
+  const groups = groupByDestination(await getShowroomCatalog(kind))
+  return (
+    <SiteChrome>
+      <ShowroomLandingJsonLd content={content} groups={groups} />
+      <ShowroomHero content={content} groups={groups} />
+      <ShowroomBenefits content={content} />
+      <ShowroomListing content={content} groups={groups} />
+      <ShowroomSteps content={content} />
+      <ShowroomFaq content={content} />
+      <ShowroomQuoteSection content={content} />
+      <ShowroomRelatedLinks current={content.basePath} />
+    </SiteChrome>
+  )
+}
+
+/* ----------------------------- Destination ----------------------------- */
+
+export async function destinationStaticParams(kind: ShowroomKind) {
+  return groupByDestination(await getShowroomCatalog(kind)).map((g) => ({ destinationSlug: g.destination.slug }))
+}
+
+export async function destinationMetadata(kind: ShowroomKind, destinationSlug: string): Promise<Metadata> {
+  const c = showroomPageContent[kind]
+  const group = groupByDestination(await getShowroomCatalog(kind)).find((g) => g.destination.slug === destinationSlug)
+  if (!group) return {}
+  const d = group.destination
+  const noun = kind === 'combo' ? 'Combo du lịch' : 'Vé vui chơi'
+  const title = `${noun} ${d.name} | Minh Việt Travel`
+  const description = `${noun} ${d.name}: ${group.products.map((p) => p.title).slice(0, 3).join(', ')}. Báo giá theo ngày đi, hotline 0934 368 132.`
+  return pageMetadata(`${c.basePath}/${d.slug}`, title, description, d.image?.src ?? c.seo.ogImage)
+}
+
+export async function ShowroomDestinationPage({ kind, destinationSlug }: { kind: ShowroomKind; destinationSlug: string }) {
+  const base = showroomPageContent[kind]
+  const all = groupByDestination(await getShowroomCatalog(kind))
+  const group = all.find((g) => g.destination.slug === destinationSlug)
+  if (!group) notFound()
+  const d = group.destination
+  const noun = kind === 'combo' ? 'Combo' : 'Vé vui chơi'
+  // Same page shell as the landing, narrowed to one destination.
+  const content = {
+    ...base,
+    hero: {
+      ...base.hero,
+      titleLead: `${noun} ${d.name}`,
+      titleAccent: kind === 'combo' ? 'chỉnh theo ngày và số người' : 'báo giá theo ngày đi',
+      description: `${d.tagline} Chọn ${kind === 'combo' ? 'combo' : 'vé'} bên dưới, Minh Việt kiểm tra lịch và gửi giá cho bạn.`,
+      image: d.image ?? base.hero.image,
+    },
+    listing: { eyebrow: `${d.name}, ${d.region}`, title: `${noun} tại ${d.name}`, description: d.tagline },
+  }
+  const path = `${base.basePath}/${d.slug}`
+  return (
+    <SiteChrome>
+      <ShowroomLandingJsonLd content={content} groups={[group]} path={path} />
+      <ShowroomHero content={content} groups={[group]} />
+      <ShowroomListing content={content} groups={[group]} />
+      <ShowroomSteps content={content} />
+      <ShowroomQuoteSection content={content} />
+      <ShowroomRelatedLinks current={base.basePath} />
+    </SiteChrome>
+  )
+}
+
+/* ------------------------------- Product ------------------------------- */
+
+export async function productStaticParams(kind: ShowroomKind) {
+  const catalog = await getShowroomCatalog(kind)
+  return groupByDestination(catalog).flatMap((g) => g.products.map((p) => ({ destinationSlug: g.destination.slug, productSlug: p.slug })))
+}
+
+export async function productMetadata(kind: ShowroomKind, destinationSlug: string, productSlug: string): Promise<Metadata> {
+  const c = showroomPageContent[kind]
+  const found = findProduct(await getShowroomCatalog(kind), productSlug)
+  if (!found || found.destination.slug !== destinationSlug) return {}
+  const { product, destination } = found
+  return pageMetadata(
+    `${c.basePath}/${destination.slug}/${product.slug}`,
+    `${product.title} | Minh Việt Travel`,
+    `${product.summary} Nhận báo giá qua hotline 0934 368 132 hoặc Zalo.`,
+    (product.image ?? destination.image)?.src ?? c.seo.ogImage,
+  )
+}
+
+export async function ShowroomProductPage({ kind, destinationSlug, productSlug }: { kind: ShowroomKind; destinationSlug: string; productSlug: string }) {
+  const content = showroomPageContent[kind]
+  const catalog = await getShowroomCatalog(kind)
+  const found = findProduct(catalog, productSlug)
+  if (!found || found.destination.slug !== destinationSlug) notFound()
+  const { product, destination } = found
+  return (
+    <SiteChrome>
+      <ShowroomProductJsonLd content={content} product={product} destination={destination} faqs={productFaqs(product)} />
+      <ProductDetailHero content={content} product={product} destination={destination} />
+      <ProductDetailBody content={content} product={product} related={relatedProducts(catalog, product)} destinations={catalog.destinations} />
+      <ShowroomQuoteSection content={content} productTitle={product.title} />
+      <ShowroomRelatedLinks current={content.basePath} />
+    </SiteChrome>
+  )
+}

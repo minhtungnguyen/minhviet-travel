@@ -1,0 +1,54 @@
+import type { ShowroomSource } from '@/lib/showroom/schema'
+
+/**
+ * Public pages the facts on /combo and /ve-vui-choi were checked against
+ * (2026-11-29). Operators' own pages first, then press and tourism portals.
+ * When a fact changes, update it here and in the product, never only one.
+ */
+const CHECKED = '2026-11-29'
+
+export const SOURCES = {
+  sunWorldHaLong: { label: 'Sun World Hạ Long (trang giới thiệu chính thức)', url: 'https://sunworld.vn/en/ha-long/about-us', checkedAt: CHECKED },
+  baoDauTuHaLong2016: {
+    label: 'Báo Đầu Tư, 26/06/2016: khánh thành Cáp treo Nữ Hoàng và Vòng quay Mặt Trời',
+    url: 'https://baodautu.vn/sungroup-khanh-thanh-cap-treo-nu-hoang-va-vong-quay-mat-troi-dat-2-ky-luc-guiness-tai-quang-ninh-d47423.html',
+    checkedAt: CHECKED,
+  },
+  sggpCatBaCable2020: {
+    label: 'Báo SGGP, 06/06/2020: khai trương cáp treo Cát Hải – Phù Long',
+    url: 'https://www.sggp.org.vn/sun-group-khai-truong-tuyen-cap-treo-3-day-hien-dai-tai-cat-ba-post557858.html',
+    checkedAt: CHECKED,
+  },
+  sunWorldCatBa: {
+    label: 'Sun World Cát Bà (bài giới thiệu chính thức, 04/08/2025)',
+    url: 'https://sunworld.vn/en/cat-ba/activities/sun-world-cat-ba-new-entertainment-paradise-in-lan-ha-bay-6937',
+    checkedAt: CHECKED,
+  },
+  sunWorldFansipan: { label: 'Sun World Fansipan Legend (trang giới thiệu chính thức)', url: 'https://sunworld.vn/en/fansipan/about-us', checkedAt: CHECKED },
+  sunWorldHonThomBaNa: {
+    label: 'Sun World, 26/02/2026: cáp treo Hòn Thơm và Bà Nà',
+    url: 'https://sunworld.vn/en/sunworld-news/hon-thom-and-ba-na-cable-cars-named-among-asias-most-spectacular-scenic-rides-17281',
+    checkedAt: CHECKED,
+  },
+  daNangBaNa: {
+    label: 'Cổng du lịch Đà Nẵng (Danang Fantasticity): Sun World Ba Na Hills',
+    url: 'https://danangfantasticity.com/sun-world-ba-na-hills-3',
+    checkedAt: CHECKED,
+  },
+  vinWondersAbout: { label: 'VinWonders (trang giới thiệu chính thức)', url: 'https://vinwonders.com/vi/about-us/', checkedAt: CHECKED },
+  vinWondersAttractions: {
+    label: 'VinWonders, 20/04/2025: các điểm vui chơi của VinWonders',
+    url: 'https://vinwonders.com/en/wonderpedia/news/vinwonders-attractions/',
+    checkedAt: CHECKED,
+  },
+  haLongRoutes: {
+    label: 'Sun Paradise Land, 01/10/2026: các tuyến tham quan vịnh Hạ Long',
+    url: 'https://sunparadiseland.com/SunParadiseLandQuangNinh/tin-tuc/cac-tuyen-tham-quan-vinh-ha-long-pho-bien-va-gia-ve-chi-tiet-31046',
+    checkedAt: CHECKED,
+  },
+  vinWondersHaLong: {
+    label: 'VinWonders, 31/07/2025: cẩm nang vịnh Hạ Long',
+    url: 'https://vinwonders.com/vi/wonderpedia/news/vinh-ha-long-quang-ninh/',
+    checkedAt: CHECKED,
+  },
+} satisfies Record<string, ShowroomSource>

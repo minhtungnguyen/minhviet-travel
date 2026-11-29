@@ -37,7 +37,7 @@ describe('showroom seed', () => {
   it('has the four cruises and two hotels asked for', () => {
     const names = showroomItemsSeed.map((item) => item.name)
     expect(names).toEqual(
-      expect.arrayContaining(['Ambassador Cruise', 'Halora Nova Cruise', 'Catba Dream Cruise', 'Panorama Cát Bà', 'Flamingo Cát Bà Beach Resort', 'Vinpearl Resort & Spa Hạ Long']),
+      expect.arrayContaining(['Ambassador Cruise I', 'Ambassador Signature', 'Halora Nova Cruise', 'Halora Elys', 'Catba Dream Cruise', 'Panorama Cát Bà', 'Flamingo Cát Bà Beach Resort', 'Vinpearl Resort & Spa Hạ Long']),
     )
   })
 })

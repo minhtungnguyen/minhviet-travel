@@ -71,6 +71,8 @@ export const showroomAreaSchema = z.object({
   /** Hotels only: the macro region the area belongs to ("Miền Bắc", ...). */
   region: z.string().trim().optional(),
   description: z.string().trim().optional(),
+  /** Wide banner photo for the area section. Falls back to an item photo. */
+  coverImage: z.string().trim().optional(),
   position: z.number().int(),
 })
 export type ShowroomArea = z.infer<typeof showroomAreaSchema>

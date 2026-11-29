@@ -76,14 +76,14 @@ export const SHOWROOM_EDITORIAL: Record<ShowroomKind, ShowroomEditorial> = {
       {
         title: 'Cặp đôi, tuần trăng mật',
         description: 'Chọn cabin có ban công riêng hoặc hạng suite, đi lịch 2 ngày 1 đêm để ngắm hoàng hôn và bình minh trên vịnh.',
-        suggestSlug: 'halora-nova-cruise',
-        suggestReason: 'tàu mới, cabin có ban công',
+        suggestSlug: 'halora-kairos-cruise',
+        suggestReason: 'cabin ban công, bồn tắm nhìn ra vịnh, có Honeymoon Suite',
       },
       {
         title: 'Đoàn doanh nghiệp, tiệc tri ân',
-        description: 'Cần tàu có nhà hàng lớn, đủ cabin cho cả đoàn, có thể tổ chức gala hoặc thuê trọn tàu vào mùa thấp điểm.',
-        suggestSlug: 'ambassador-cruise',
-        suggestReason: '46 cabin, sức chứa khoảng 120 khách',
+        description: 'Cần tàu có nhà hàng lớn, đủ cabin cho cả đoàn, có thể tổ chức gala hoặc thuê trọn tàu vào mùa thấp điểm. Nếu chỉ cần một buổi tiệc, tàu ăn tối không phải ngủ lại.',
+        suggestSlug: 'ambassador-dinner-cruise',
+        suggestReason: 'tàu tiệc tối có sân khấu, ban nhạc sống, pháo hoa cuối tuần',
       },
       {
         title: 'Khách chỉ có một ngày',

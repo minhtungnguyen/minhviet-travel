@@ -24,7 +24,7 @@ const j = (v) => `${q(JSON.stringify(v))}::jsonb`
 
 const areaRows = showroomAreasSeed.map(
   (a) =>
-    `  (${q(a.id)}, ${q(WEBSITE_ID)}, ${q(a.kind)}, ${q(a.slug)}, ${q(a.name)}, ${q(a.region)}, ${q(a.description)}, ${a.position})`,
+    `  (${q(a.id)}, ${q(WEBSITE_ID)}, ${q(a.kind)}, ${q(a.slug)}, ${q(a.name)}, ${q(a.region)}, ${q(a.description)}, ${q(a.coverImage)}, ${a.position})`,
 )
 
 const itemRows = showroomItemsSeed.map(
@@ -67,7 +67,7 @@ select r.id, p.id from roles r cross join permissions p
 where r.key in ('SALES', 'BOOKING', 'VIEWER') and p.key = 'showroom.read'
 on conflict do nothing;
 
-insert into showroom_areas (id, website_id, kind, slug, name, region, description, position) values
+insert into showroom_areas (id, website_id, kind, slug, name, region, description, cover_image, position) values
 ${areaRows.join(',\n')}
 on conflict (id) do nothing;
 

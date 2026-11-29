@@ -82,7 +82,7 @@ function databaseChannel(websiteId: string): DeliveryChannel<LeadPayload> {
           consentMarketing: false,
           consentPrivacy: false,
           idempotencyKey: leadIdempotencyKey(lead),
-          // Also kept in payload so nothing is lost before migration 0026 is applied.
+          // Also kept in payload so nothing is lost before migration 0027 is applied.
           payload: { ...rest, formSource: source, pageTitle, attribution },
         },
         `lead-${crypto.randomUUID()}`,

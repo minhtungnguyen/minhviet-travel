@@ -84,7 +84,7 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">Link nhóm Zalo</span>
           <input className={INPUT} placeholder="https://zalo.me/g/..." {...bind('zaloGroupUrl')} />
-          <span className="block text-xs text-muted-foreground">Để trống: các nút dẫn tới Zalo 0934 368 132.</span>
+          <span className="block text-xs text-muted-foreground">Hiện tại: https://zalo.me/g/iqjkjm489. Để trống thì nút dẫn tới Zalo 0934 368 132.</span>
         </label>
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">Tên nhóm Zalo</span>

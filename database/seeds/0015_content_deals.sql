@@ -12,7 +12,7 @@
 -- whose slug already exists is left untouched.
 
 insert into content_categories (website_id, locale, slug, name, description, position, landing)
-select w.id, 'vi', 'uu-dai', 'Ưu đãi', 'Chương trình khuyến mãi của Minh Việt Travel.', 9, '{"heroTitle":"Ưu đãi của Minh Việt Travel","heroHighlight":"săn sớm, đi vui, giá tốt","heroSubtitle":"Chương trình khuyến mãi do chính Minh Việt Travel xây dựng cùng đối tác: combo nghỉ dưỡng, du thuyền, tour đặt sớm và ưu đãi cho doanh nghiệp. Mỗi ưu đãi ghi rõ hạn chót và điều kiện áp dụng.","heroImages":["/images/combo/phu-quoc-sunset.jpg","/images/combo/ha-long-cruise.jpg","/images/combo/gia-dinh.jpg"],"zaloGroupName":"Ưu đãi du lịch Minh Việt","zaloGroupPitch":"Vào nhóm Zalo để nhận ưu đãi sớm hơn website, mã giảm giá riêng cho thành viên và suất giờ chót.","hotline":"0934 368 132"}'::jsonb
+select w.id, 'vi', 'uu-dai', 'Ưu đãi', 'Chương trình khuyến mãi của Minh Việt Travel.', 9, '{"heroTitle":"Ưu đãi của Minh Việt Travel","heroHighlight":"săn sớm, đi vui, giá tốt","heroSubtitle":"Chương trình khuyến mãi do chính Minh Việt Travel xây dựng cùng đối tác: combo nghỉ dưỡng, du thuyền, tour đặt sớm và ưu đãi cho doanh nghiệp. Mỗi ưu đãi ghi rõ hạn chót và điều kiện áp dụng.","heroImages":["/images/combo/phu-quoc-sunset.jpg","/images/combo/ha-long-cruise.jpg","/images/combo/gia-dinh.jpg"],"zaloGroupUrl":"https://zalo.me/g/iqjkjm489","zaloGroupName":"Ưu đãi du lịch Minh Việt","zaloGroupPitch":"Vào nhóm Zalo để nhận ưu đãi sớm hơn website, mã giảm giá riêng cho thành viên và suất giờ chót.","hotline":"0934 368 132"}'::jsonb
 from websites w
 where lower(w.domain) = 'minhviettravel.com'
 on conflict (website_id, locale, lower(slug)) where deleted_at is null

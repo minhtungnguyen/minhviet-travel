@@ -1,0 +1,48 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { ShowroomDetail } from '@/components/showroom/showroom-detail'
+import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
+import { getShowroom, getShowroomItem } from '@/lib/showroom/showroom-repository'
+import { SITE_URL } from '@/constants/seo'
+
+const config = SHOWROOM_CONFIG.CRUISE
+
+export const revalidate = 300
+/** New items added in the admin get a page on first visit, no redeploy needed. */
+export const dynamicParams = true
+
+export async function generateStaticParams() {
+  const { items } = await getShowroom('CRUISE')
+  return items.map((item) => ({ slug: item.slug }))
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const found = await getShowroomItem('CRUISE', slug)
+  if (!found) return { title: 'Không tìm thấy | Minh Việt Travel' }
+  const { item } = found
+  const title = item.seoTitle ?? `${item.name} | Minh Việt Travel`
+  const description = item.seoDescription ?? item.summary
+  const path = `${config.basePath}/${item.slug}`
+  const image = item.gallery[0]?.src
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}${path}`,
+      ...(image ? { images: [{ url: image, alt: item.name }] } : {}),
+      locale: 'vi_VN',
+      type: 'website',
+    },
+  }
+}
+
+export default async function CruiseDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const found = await getShowroomItem('CRUISE', slug)
+  if (!found) notFound()
+  return <ShowroomDetail config={config} item={found.item} area={found.area} related={found.related} />
+}

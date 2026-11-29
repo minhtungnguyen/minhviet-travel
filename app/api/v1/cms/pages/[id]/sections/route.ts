@@ -9,6 +9,7 @@ import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { cmsSectionCreateSchema } from '@/modules/cms/schemas/cms.schema'
 import { CmsService } from '@/modules/cms/application/cms.service'
 import { SupabaseCmsRepository } from '@/modules/cms/infrastructure/cms.repository'
+import { expireHomepageCmsCache } from '@/lib/cms/homepage-cache'
 
 async function getService() {
   const client = await getServerSupabaseClient()
@@ -33,5 +34,6 @@ export const POST = withParamsRoute<{ id: string }>(async (req: NextRequest, { i
   const actor = await resolveActor()
   const service = await getService()
   const section = await service.createSection(actor, idResult.data, parsed.data.sectionKey, parsed.data.position, requestId)
+  await expireHomepageCmsCache()
   return ok(section, requestId)
 })

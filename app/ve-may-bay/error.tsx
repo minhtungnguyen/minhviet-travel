@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Phone, RotateCcw } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { SiteChrome } from '@/components/site/site-chrome'
+import { HotlineButton, HotlineText } from '@/components/site/site-info-text'
 
 export default function FlightHomeError({
   error,
@@ -28,10 +29,10 @@ export default function FlightHomeError({
             <RotateCcw className="size-4" />
             Thử lại
           </MVButton>
-          <MVButton href="tel:0934368132" variant="outline" size="lg">
+          <HotlineButton variant="outline" size="lg">
             <Phone className="size-4" />
-            0934 368 132
-          </MVButton>
+            <HotlineText />
+          </HotlineButton>
         </div>
       </div>
     </SiteChrome>

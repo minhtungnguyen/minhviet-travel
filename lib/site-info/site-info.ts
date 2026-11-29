@@ -1,0 +1,303 @@
+import {
+  CONNECT_CHANNELS,
+  ORGANIZATION_ADDRESS,
+  ORGANIZATION_ADDRESS_LOCALITY,
+  ORGANIZATION_EMAIL,
+  ORGANIZATION_NAME,
+  ORGANIZATION_PHONE_DISPLAY,
+  ORGANIZATION_SAME_AS,
+  ORGANIZATION_STREET_ADDRESS,
+} from '@/constants/seo'
+
+/**
+ * Company facts shown on every page (hotline, address, Zalo, social
+ * links, QR channels, headline figures).
+ *
+ * Source of truth: Admin → Cài đặt (`setting_definitions` /
+ * `setting_values`, PUBLIC keys only, ORGANIZATION scope). The values in
+ * `constants/seo.ts` are only the fallback used when the database is not
+ * reachable or a key has not been filled in yet — like a spare key kept
+ * in a drawer, not the key you use every day.
+ */
+
+export type SiteChannelId = 'zalo-tu-van' | 'zalo-cong-dong' | 'zalo-oa' | 'fanpage' | 'van-phong'
+
+export interface SiteChannel {
+  id: SiteChannelId
+  label: string
+  description: string
+  href: string
+  /** Image URL (data URI generated from `href`, or the static /public/qr fallback). */
+  qr: string
+}
+
+export interface SiteStats {
+  groupYears: number
+  brandYears: number
+  enterpriseClients: number
+  travelersThousands: number
+  partners: number
+}
+
+export interface SiteInfo {
+  legalName: string
+  hotline: { display: string; tel: string }
+  hotlineSecondary: { display: string; tel: string } | null
+  landline: { display: string; tel: string } | null
+  email: string
+  address: string
+  streetAddress: string
+  locality: string
+  websiteDisplay: string
+  /** When the hotline answers, e.g. "24/7". */
+  supportHours: string
+  /** Office opening hours, e.g. "Thứ 2 – Thứ 7: 8:00 – 18:00". */
+  officeHours: string
+  zaloChatUrl: string
+  facebookUrl: string
+  youtubeUrl: string
+  linkedinUrl: string
+  /** m.me link for the Messenger button. Empty = button hidden. */
+  messengerUrl: string
+  tiktokUrl: string
+  googleBusinessUrl: string
+  /** Office GPS for JSON-LD and the map. Null = not filled in yet. */
+  geo: { latitude: number; longitude: number } | null
+  /** Places served, for JSON-LD `areaServed`. */
+  areaServed: string[]
+  channels: SiteChannel[]
+  stats: SiteStats
+}
+
+/** Setting key → where it lands in `SiteInfo`. Keep in sync with database/seeds/0016_site_info_settings.sql. */
+export const SITE_INFO_KEYS = {
+  legalName: 'company.legal_name',
+  hotline: 'company.hotline',
+  hotlineSecondary: 'company.hotline_secondary',
+  landline: 'company.landline',
+  email: 'company.email',
+  address: 'company.address',
+  streetAddress: 'company.street_address',
+  locality: 'company.address_locality',
+  websiteDisplay: 'company.website_display',
+  supportHours: 'website.support_hours',
+  officeHours: 'company.office_hours',
+  zaloChatUrl: 'company.social_zalo',
+  zaloGroupUrl: 'company.zalo_group_url',
+  zaloOaUrl: 'company.zalo_oa_url',
+  facebookUrl: 'company.social_facebook',
+  youtubeUrl: 'company.social_youtube',
+  linkedinUrl: 'company.social_linkedin',
+  messengerUrl: 'company.messenger_url',
+  tiktokUrl: 'company.social_tiktok',
+  googleBusinessUrl: 'google.business_profile_url',
+  geo: 'company.geo_coordinates',
+  areaServed: 'company.area_served',
+  mapUrl: 'company.map_url',
+  groupYears: 'stats.group_years',
+  brandYears: 'stats.brand_years',
+  enterpriseClients: 'stats.enterprise_clients',
+  travelersThousands: 'stats.travelers_thousands',
+  partners: 'stats.partners',
+} as const
+
+export const SITE_INFO_SETTING_KEYS: string[] = Object.values(SITE_INFO_KEYS)
+
+const channel = (id: SiteChannelId) => {
+  const found = CONNECT_CHANNELS.find((c) => c.id === id)
+  if (!found) throw new Error(`Unknown channel ${id}`)
+  return found
+}
+
+/** Digits only, with Vietnam's leading 0 turned into +84: "0934 368 132" → "+84934368132". */
+export function toTel(display: string): string {
+  const digits = display.replace(/[^\d+]/g, '')
+  if (digits.startsWith('+')) return digits
+  if (digits.startsWith('84')) return `+${digits}`
+  if (digits.startsWith('0')) return `+84${digits.slice(1)}`
+  return digits
+}
+
+/** A phone number a person could actually dial: 8+ digits and no placeholder letters like "1900 xxxx". */
+export function isDialable(display: string): boolean {
+  return /^[\d\s().+-]+$/.test(display) && display.replace(/\D/g, '').length >= 8
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+const phone = (display: string) => ({ display, tel: toTel(display) })
+
+/**
+ * "20.8461, 106.6880" (what Google Maps copies on right-click) →
+ * { latitude, longitude }. Null when empty or not a valid coordinate.
+ */
+export function parseCoordinates(value: string): { latitude: number; longitude: number } | null {
+  const match = value.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/)
+  if (!match) return null
+  const latitude = Number(match[1])
+  const longitude = Number(match[2])
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null
+  return { latitude, longitude }
+}
+
+/** "Hải Phòng, Duyên hải Bắc Bộ; Việt Nam" → ["Hải Phòng", "Duyên hải Bắc Bộ", "Việt Nam"]. */
+export function parseList(value: string): string[] {
+  return value
+    .split(/[,;\n]/)
+    .map((v) => v.trim())
+    .filter((v) => v !== '')
+    .slice(0, 20)
+}
+
+const isMessengerUrl = (v: string) => /^https:\/\/(m\.me|(www\.)?messenger\.com|(www\.)?facebook\.com)\//.test(v)
+
+export const SITE_INFO_FALLBACK: SiteInfo = {
+  legalName: ORGANIZATION_NAME,
+  hotline: phone(ORGANIZATION_PHONE_DISPLAY),
+  hotlineSecondary: phone('0973 421 858'),
+  landline: phone('(0225) 662 7777'),
+  email: ORGANIZATION_EMAIL,
+  address: ORGANIZATION_ADDRESS,
+  streetAddress: ORGANIZATION_STREET_ADDRESS,
+  locality: ORGANIZATION_ADDRESS_LOCALITY,
+  websiteDisplay: 'www.minhviettravel.com',
+  supportHours: '24/7',
+  officeHours: 'Thứ 2 – Thứ 7: 8:00 – 18:00',
+  zaloChatUrl: channel('zalo-tu-van').href,
+  facebookUrl: channel('fanpage').href,
+  youtubeUrl: '',
+  linkedinUrl: '',
+  messengerUrl: '',
+  tiktokUrl: '',
+  googleBusinessUrl: '',
+  geo: null,
+  areaServed: ['Hải Phòng', 'Duyên hải Bắc Bộ', 'Việt Nam'],
+  channels: CONNECT_CHANNELS.map((c) => ({ ...c })),
+  stats: { groupYears: 13, brandYears: 5, enterpriseClients: 50, travelersThousands: 10, partners: 150 },
+}
+
+// Unused in the fallback on purpose: ORGANIZATION_SAME_AS still lists the
+// YouTube/LinkedIn handles for JSON-LD, but the footer must not link to a
+// channel nobody has confirmed. Admin fills them in when they exist.
+void ORGANIZATION_SAME_AS
+
+/**
+ * Builds `SiteInfo` from raw setting values (key → JSON value).
+ *
+ * Every field is checked on its own: an empty, wrong-typed or
+ * placeholder value ("1900 xxxx", a URL without https://) keeps the
+ * fallback for that one field instead of breaking the page. Returns the
+ * keys it ignored so the caller can log them.
+ */
+export function buildSiteInfo(
+  values: Record<string, unknown>,
+  fallback: SiteInfo = SITE_INFO_FALLBACK,
+): { info: SiteInfo; ignored: string[] } {
+  const ignored: string[] = []
+
+  const text = (key: string, current: string, check?: (v: string) => boolean): string => {
+    if (!(key in values)) return current
+    const raw = values[key]
+    if (typeof raw !== 'string') {
+      ignored.push(key)
+      return current
+    }
+    const v = raw.trim()
+    if (v === '') return current
+    if (check && !check(v)) {
+      ignored.push(key)
+      return current
+    }
+    return v
+  }
+
+  /** Optional fields: an explicit empty string means "hide it". */
+  const optionalText = (key: string, current: string, check?: (v: string) => boolean): string => {
+    if (!(key in values)) return current
+    const raw = values[key]
+    if (typeof raw === 'string' && raw.trim() === '') return ''
+    return text(key, current, check)
+  }
+
+  const optionalPhone = (key: string, current: SiteInfo['landline']) => {
+    if (!(key in values)) return current
+    const raw = values[key]
+    if (typeof raw === 'string' && raw.trim() === '') return null
+    const v = text(key, current?.display ?? '', isDialable)
+    return v ? phone(v) : current
+  }
+
+  const count = (key: string, current: number): number => {
+    if (!(key in values)) return current
+    const raw = values[key]
+    const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN
+    if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) {
+      if (raw !== null && raw !== '' && raw !== 0) ignored.push(key)
+      return current
+    }
+    return n
+  }
+
+  const K = SITE_INFO_KEYS
+  const zaloChatUrl = text(K.zaloChatUrl, fallback.zaloChatUrl, isHttpUrl)
+  const facebookUrl = text(K.facebookUrl, fallback.facebookUrl, isHttpUrl)
+
+  const channelHref: Record<SiteChannelId, string> = {
+    'zalo-tu-van': zaloChatUrl,
+    'zalo-cong-dong': optionalText(K.zaloGroupUrl, fallback.channels.find((c) => c.id === 'zalo-cong-dong')?.href ?? '', isHttpUrl),
+    'zalo-oa': optionalText(K.zaloOaUrl, fallback.channels.find((c) => c.id === 'zalo-oa')?.href ?? '', isHttpUrl),
+    fanpage: facebookUrl,
+    'van-phong': optionalText(K.mapUrl, fallback.channels.find((c) => c.id === 'van-phong')?.href ?? '', isHttpUrl),
+  }
+
+  const info: SiteInfo = {
+    legalName: text(K.legalName, fallback.legalName),
+    hotline: phone(text(K.hotline, fallback.hotline.display, isDialable)),
+    hotlineSecondary: optionalPhone(K.hotlineSecondary, fallback.hotlineSecondary),
+    landline: optionalPhone(K.landline, fallback.landline),
+    email: text(K.email, fallback.email, (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)),
+    address: text(K.address, fallback.address),
+    streetAddress: text(K.streetAddress, fallback.streetAddress),
+    locality: text(K.locality, fallback.locality),
+    websiteDisplay: text(K.websiteDisplay, fallback.websiteDisplay),
+    supportHours: text(K.supportHours, fallback.supportHours),
+    officeHours: optionalText(K.officeHours, fallback.officeHours),
+    zaloChatUrl,
+    facebookUrl,
+    youtubeUrl: optionalText(K.youtubeUrl, fallback.youtubeUrl, isHttpUrl),
+    linkedinUrl: optionalText(K.linkedinUrl, fallback.linkedinUrl, isHttpUrl),
+    messengerUrl: optionalText(K.messengerUrl, fallback.messengerUrl, isMessengerUrl),
+    tiktokUrl: optionalText(K.tiktokUrl, fallback.tiktokUrl, isHttpUrl),
+    googleBusinessUrl: optionalText(K.googleBusinessUrl, fallback.googleBusinessUrl, isHttpUrl),
+    geo: (() => {
+      const raw = optionalText(K.geo, '', (v) => parseCoordinates(v) !== null)
+      return raw ? parseCoordinates(raw) : fallback.geo
+    })(),
+    areaServed: (() => {
+      const raw = text(K.areaServed, '')
+      return raw ? parseList(raw) : fallback.areaServed
+    })(),
+    channels: fallback.channels
+      .map((c) => {
+        const href = channelHref[c.id]
+        // A changed link must not keep showing the old printed QR.
+        return { ...c, href, qr: href === c.href ? c.qr : '' }
+      })
+      .filter((c) => c.href !== ''),
+    stats: {
+      groupYears: count(K.groupYears, fallback.stats.groupYears),
+      brandYears: count(K.brandYears, fallback.stats.brandYears),
+      enterpriseClients: count(K.enterpriseClients, fallback.stats.enterpriseClients),
+      travelersThousands: count(K.travelersThousands, fallback.stats.travelersThousands),
+      partners: count(K.partners, fallback.stats.partners),
+    },
+  }
+  return { info, ignored }
+}

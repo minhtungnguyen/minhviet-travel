@@ -1,0 +1,61 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { buildLeadTelegramMessage, getTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
+
+const lead = {
+  intent: 'individual' as const,
+  fullName: 'Nguyễn Văn <A>',
+  email: 'a@example.com',
+  phone: '0912 345 678',
+  serviceInterest: 'Tour đoàn',
+  message: 'Cho mình hỏi lịch khởi hành tháng sau từ Hải Phòng',
+  source: 'homepage',
+  submittedAt: '2026-11-29T07:00:00.000Z',
+  pageTitle: 'Tour Trương Gia Giới 5N4Đ',
+  pageUrl: 'https://www.minhviettravel.com/tour/truong-gia-gioi',
+  attribution: {
+    first: { channel: 'facebook' as const, at: '2026-11-20T00:00:00Z' },
+    last: { channel: 'tiktok' as const, campaign: 'tet-2027', at: '2026-11-29T06:59:00Z' },
+  },
+}
+
+describe('buildLeadTelegramMessage', () => {
+  it('follows the agreed format and escapes HTML', () => {
+    const text = buildLeadTelegramMessage(lead)
+    expect(text.split('\n')[0]).toBe('🔥 <b>[YÊU CẦU MỚI - TỪ TIKTOK]</b>')
+    expect(text).toContain('👤 Khách hàng: <b>Nguyễn Văn &lt;A&gt;</b> - 📞 <code>0912 345 678</code>')
+    expect(text).toContain('📌 Tại trang: Tour Trương Gia Giới 5N4Đ')
+    expect(text).toContain('🔗 Link: https://www.minhviettravel.com/tour/truong-gia-gioi')
+    expect(text).toContain('lần đầu: Facebook · lần này: TikTok · chiến dịch: tet-2027')
+    expect(text).not.toContain('<A>')
+  })
+
+  it('says WEBSITE when the source is unknown', () => {
+    const text = buildLeadTelegramMessage({ ...lead, attribution: undefined, pageTitle: undefined })
+    expect(text.split('\n')[0]).toBe('🔥 <b>[YÊU CẦU MỚI - TỪ WEBSITE]</b>')
+    expect(text).toContain('📌 Tại trang: Trang chủ')
+  })
+})
+
+describe('telegram config and send', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('needs both env vars', () => {
+    expect(getTelegramConfig({ TELEGRAM_BOT_TOKEN: 'x' })).toBeNull()
+    expect(getTelegramConfig({ TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_CHAT_ID: '-100' })).toEqual({ botToken: 'x', chatId: '-100' })
+  })
+
+  it('throws on a non-2xx answer without leaking the token', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ description: 'chat not found' }), { status: 400 })))
+    await expect(sendTelegramMessage({ botToken: 'SECRET', chatId: '-1' }, 'hi')).rejects.toThrow(/400: chat not found/)
+    await expect(sendTelegramMessage({ botToken: 'SECRET', chatId: '-1' }, 'hi')).rejects.not.toThrow(/SECRET/)
+  })
+
+  it('posts HTML to sendMessage', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await sendTelegramMessage({ botToken: 'T', chatId: '-1' }, '<b>x</b>')
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://api.telegram.org/botT/sendMessage')
+    expect(JSON.parse(init.body as string)).toMatchObject({ chat_id: '-1', parse_mode: 'HTML', text: '<b>x</b>' })
+  })
+})

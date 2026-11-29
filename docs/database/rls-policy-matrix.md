@@ -31,8 +31,8 @@ Legend: **anon** = unauthenticated public visitor. **auth (self)** = any authent
 |---|---|---|
 | `user_profiles`, `employee_profiles` | self, or `user.manage` | self (own profile) or `user.manage` |
 | `user_organization_memberships`, `user_website_access` | self, or `user.manage` | `user.manage` |
-| `roles`, `permissions`, `role_permissions` | any authenticated (not secret) | `role.manage` |
-| `user_roles`, `role_scopes` | self, or `user.manage` | `user.manage` |
+| `roles`, `permissions`, `role_permissions` | any authenticated (not secret) | see RBAC hardening below (`policies/0007`) |
+| `user_roles`, `role_scopes` | self, or `user.manage` | see RBAC hardening below (`policies/0007`) |
 | `organizations`, `brands`, `business_units`, `offices`, `departments`, `positions` | members of the organization (`auth_user_organization_ids()`) | `settings.organization.update` / `settings.brand.update` |
 | Master data lookups (`currencies`, `languages`, `countries`, `provinces`, `cities`, `product_types`, `customer_types`) | **anon + authenticated** (documented exception — harmless reference data) | `master_data.manage` |
 | `setting_definitions` | any authenticated | `settings.definition.manage` |
@@ -42,6 +42,21 @@ Legend: **anon** = unauthenticated public visitor. **auth (self)** = any authent
 | `redirect_rules` | anon+authenticated, `status='ACTIVE'` only | `seo.redirect.update` |
 | `slug_history` | `seo.metadata.update` | none (service-layer insert only) |
 | `audit_logs`, `audit_log_changes`, `security_events` | `audit.read` only, **no anon, no write policy of any kind** | none — the `forbid_mutation()` trigger blocks UPDATE/DELETE even for a role that somehow got a grant; inserts happen exclusively via the server-side audit logger using the service role |
+
+## RBAC hardening (`database/policies/0007_rbac_privilege_escalation_hardening.sql`)
+
+Supersedes the `user_roles` / `role_scopes` / `roles` / `permissions` / `role_permissions` write policies and `auth_has_permission()` from 0001/0003. Enforced in the database, so a direct PostgREST call cannot skip it:
+
+| Rule | Who / what |
+|---|---|
+| R1 | Nobody adds or removes a role on their own account (`user_roles`, `role_scopes`). |
+| R2 | Non-SUPER_ADMIN `user.manage` holders grant/revoke only roles whose permissions they all hold; SUPER_ADMIN is granted/revoked by SUPER_ADMIN only. `created_by` must be the caller. No UPDATE on `user_roles`. |
+| R3 | Follows from R1+R2: at least one active SUPER_ADMIN always remains. |
+| R4 | `permissions` writes: SUPER_ADMIN only. System roles (`is_system`) and their grants: SUPER_ADMIN only. `role.manage` holders edit only non-system roles they do not hold, and attach only permissions they hold. No UPDATE on `role_permissions`. |
+| R5 | `auth_has_permission()` / `auth_has_role()` return false for SUSPENDED/DISABLED/TERMINATED or soft-deleted accounts and for non-ACTIVE roles. |
+| R6 | Trigger on `user_profiles`: a user cannot change their own `account_status`/`deleted_at`/`id` or delete their own profile; only SUPER_ADMIN changes the status of / deletes a SUPER_ADMIN. |
+
+ADMIN = every permission except `role.manage`. Tests: `database/tests/run.sh` (local throw-away Postgres).
 
 ## Tables with no RLS policy — because they don't exist
 

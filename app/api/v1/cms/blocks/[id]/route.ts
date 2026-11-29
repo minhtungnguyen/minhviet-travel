@@ -9,6 +9,7 @@ import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { cmsBlockUpdateSchema } from '@/modules/cms/schemas/cms.schema'
 import { CmsService } from '@/modules/cms/application/cms.service'
 import { SupabaseCmsRepository } from '@/modules/cms/infrastructure/cms.repository'
+import { expireHomepageCmsCache } from '@/lib/cms/homepage-cache'
 
 async function getService() {
   const client = await getServerSupabaseClient()
@@ -24,6 +25,7 @@ export const PATCH = withParamsRoute<{ id: string }>(async (req: NextRequest, { 
   const actor = await resolveActor()
   const service = await getService()
   const block = await service.updateBlock(actor, idResult.data, parsed.data, requestId)
+  await expireHomepageCmsCache()
   return ok(block, requestId)
 })
 
@@ -33,5 +35,6 @@ export const DELETE = withParamsRoute<{ id: string }>(async (_req, { id }, reque
   const actor = await resolveActor()
   const service = await getService()
   await service.deleteBlock(actor, idResult.data, requestId)
+  await expireHomepageCmsCache()
   return ok({ deleted: true }, requestId)
 })

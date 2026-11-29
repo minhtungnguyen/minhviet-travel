@@ -1,0 +1,32 @@
+# Tab Ưu đãi (/uu-dai)
+
+Bảng tin khuyến mãi của Minh Việt Travel. Mỗi ưu đãi là **một bài viết của Tin tức** (chuyên mục `uu-dai`) kèm "nhãn ưu đãi" (`content_articles.deal`). Không có hệ thống riêng: dùng chung quy trình duyệt/đăng, lịch sử sửa, nhật ký và SEO của Content Hub (PR #6).
+
+## Sửa ở đâu (không cần sửa code)
+
+| Muốn đổi | Vào |
+|---|---|
+| Thêm / sửa / gỡ ưu đãi, ảnh bìa, nhãn, hạn chót, điều kiện, nút | Admin → **Ưu đãi** |
+| Tiêu đề trang, ảnh đầu trang, link + tên nhóm Zalo, hotline | Admin → Ưu đãi → *Cài đặt trang Ưu đãi* (lưu ở `content_categories.landing`) |
+| Ảnh mới | Admin → Media (ảnh công khai), rồi chọn trong form ưu đãi |
+
+- Hết hạn chót: ưu đãi tự chuyển xuống mục "Đã kết thúc" (trang tự làm mới tối đa 5 phút/lần; lưu trong Admin làm mới ngay).
+- Có ngày bắt đầu trong tương lai: hiện nhãn "Sắp mở" và đếm ngược tới ngày mở.
+- "Nổi bật": hiện khung lớn đầu trang.
+- "Nội dung mẫu": hiện nhãn mẫu, không cho Google lập chỉ mục, không vào sitemap.
+- Quyền: MARKETING soạn và gửi duyệt; MANAGER/ADMIN đăng. Sửa ưu đãi đang hiển thị (kể cả chỉ đổi hạn chót) cần quyền đăng bài (DB chặn ở `policies/0010`).
+
+## Database (chưa chạy lên production)
+
+Thứ tự, sau 0020/0021/policies 0008/seeds 0012 (đã có trên prod):
+1. `migrations/0023_content_deals.sql`: thêm cột `content_articles.deal`, `content_categories.landing` (chỉ thêm, không xoá gì).
+2. `policies/0010_content_deals_guard.sql`: CREATE OR REPLACE hàm guard, không DROP.
+3. `seeds/0015_content_deals.sql`: chuyên mục "Ưu đãi" + 7 ưu đãi MẪU ở trạng thái **nháp** (không tự lên web). Sinh từ `lib/deals/deal-seed.ts`: `UPDATE_DEAL_SEED=1 pnpm vitest run lib/deals/deal-seed.test.ts`.
+
+Khi DB chưa có 0023 (hoặc Preview không có Supabase), trang hiện 7 ưu đãi mẫu có nhãn "Nội dung mẫu" để duyệt giao diện. Khi đã có DB, trang chỉ hiện bài đã đăng; chưa có bài nào thì hiện ô mời vào nhóm Zalo.
+
+## Khác
+
+- `/deals` (link cũ ở menu, trước đây 404) chuyển 308 sang `/uu-dai`.
+- Bài ưu đãi vẫn xuất hiện trong luồng Tin tức nhưng link về `/uu-dai/[slug]`; `/tin-tuc/uu-dai` và `/tin-tuc/[bai-uu-dai]` chuyển hướng về đây.
+- Nhóm Zalo "Ưu đãi du lịch Minh Việt": https://zalo.me/g/iqjkjm489 (mặc định, đổi được trong Admin). Nếu xoá link trong Admin, nút dẫn tới Zalo 0934 368 132.

@@ -1,6 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
+import { HOMEPAGE_CMS_CACHE_TAG } from '@/lib/cms/homepage-cache'
 import { resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
@@ -19,6 +20,11 @@ function wrap(fn: () => Promise<unknown>, pageId: string): Promise<ActionResult>
   return fn()
     .then(() => {
       revalidatePath(`/admin/cms/${pageId}`)
+      // Publishing/archiving (or reordering a published version's sections)
+      // changes what the public homepage reads — drop its cached copy so the
+      // next visitor sees the new content instead of waiting for the ISR timer.
+      updateTag(HOMEPAGE_CMS_CACHE_TAG)
+      revalidatePath('/')
       return { ok: true as const }
     })
     .catch((error) => ({ ok: false as const, message: error instanceof Error ? error.message : 'Có lỗi xảy ra.' }))

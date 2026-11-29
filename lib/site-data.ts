@@ -15,92 +15,6 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export type NavColumn = {
-  heading: string
-  links: { label: string; href: string; desc?: string }[]
-}
-
-export const megaMenu: Record<string, NavColumn[]> = {
-  Tours: [
-    {
-      heading: 'Tour thiết kế riêng',
-      links: [
-        { label: 'Tour Thiết kế trọn gói', href: '/tours?type=custom', desc: 'Thiết kế theo yêu cầu riêng' },
-        { label: 'Tour Doanh nghiệp', href: '/tours?type=corporate', desc: 'Công tác, khảo sát, đối tác' },
-        { label: 'Tour Gia đình', href: '/tours?type=family', desc: 'Hành trình cho cả gia đình' },
-        { label: 'Tour MICE', href: '/mice', desc: 'Hội nghị, sự kiện doanh nghiệp' },
-      ],
-    },
-    {
-      heading: 'Tour ghép theo lịch',
-      links: [
-        { label: 'Tour Ghép Quốc tế', href: '/tours?type=intl', desc: 'Khởi hành định kỳ, ghép đoàn' },
-        { label: 'Tour Ghép Trong nước', href: '/tours?type=domestic', desc: 'Khắp ba miền Việt Nam' },
-        { label: 'Tour Team Building', href: '/mice#teambuilding', desc: 'Gắn kết đội ngũ' },
-      ],
-    },
-  ],
-  'Doanh nghiệp & MICE': [
-    {
-      heading: 'Giải pháp MICE',
-      links: [
-        { label: 'Hội nghị & Hội thảo', href: '/mice#meeting' },
-        { label: 'Team Building', href: '/mice#teambuilding' },
-        { label: 'Gala Dinner', href: '/mice#gala' },
-        { label: 'Incentive Travel', href: '/mice#incentive' },
-      ],
-    },
-    {
-      heading: 'Khách hàng',
-      links: [
-        { label: 'Khu công nghiệp & FDI', href: '/mice#fdi' },
-        { label: 'Cơ quan nhà nước', href: '/mice#gov' },
-        { label: 'Hiệp hội & Tổ chức', href: '/mice#association' },
-        { label: 'Corporate Travel', href: '/mice#corporate' },
-      ],
-    },
-  ],
-  'Dịch vụ': [
-    {
-      heading: 'Lưu trú & Di chuyển',
-      links: [
-        { label: 'Khách sạn', href: '/hotels' },
-        { label: 'Du thuyền', href: '/cruises' },
-        { label: 'Vé máy bay', href: '/flights' },
-        { label: 'Thuê xe', href: '/car-rental' },
-      ],
-    },
-    {
-      heading: 'Dịch vụ hỗ trợ',
-      links: [
-        { label: 'Vé vui chơi', href: '/tickets' },
-        { label: 'Visa', href: '/visa' },
-        { label: 'Bảo hiểm du lịch', href: '/insurance' },
-        { label: 'Điểm đến', href: '/destinations' },
-      ],
-    },
-  ],
-  'Công ty': [
-    {
-      heading: 'Về Minh Việt',
-      links: [
-        { label: 'Giới thiệu', href: '/about' },
-        { label: 'Dấu ấn Minh Việt', href: '/brand' },
-        { label: 'Ban lãnh đạo', href: '/brand/leadership' },
-        { label: 'Tuyển dụng', href: '/careers' },
-      ],
-    },
-    {
-      heading: 'Kết nối',
-      links: [
-        { label: 'Tin tức', href: '/brand/news' },
-        { label: 'Đối tác', href: '/partners' },
-        { label: 'Liên hệ', href: '/contact' },
-      ],
-    },
-  ],
-}
-
 export type Service = {
   icon: LucideIcon
   title: string
@@ -114,7 +28,7 @@ export const services: Service[] = [
   { icon: Sparkles, title: 'Dịch vụ lẻ', desc: 'Dịch vụ linh hoạt theo nhu cầu', href: '/services' },
   { icon: Building2, title: 'Khách sạn', desc: 'Hệ thống lưu trú cao cấp toàn cầu', href: '/hotels' },
   { icon: Ship, title: 'Du thuyền', desc: 'Hành trình nghỉ dưỡng sang trọng', href: '/cruises' },
-  { icon: Plane, title: 'Vé máy bay', desc: 'Đặt vé & tư vấn hành trình tối ưu', href: '/flights' },
+  { icon: Plane, title: 'Vé máy bay', desc: 'Đặt vé & tư vấn hành trình tối ưu', href: '/ve-may-bay' },
   { icon: Ticket, title: 'Vé vui chơi', desc: 'Công viên, show diễn, trải nghiệm', href: '/tickets' },
   { icon: FileCheck2, title: 'Visa', desc: 'Hồ sơ & tư vấn thị thực toàn diện', href: '/visa' },
 ]
@@ -294,13 +208,16 @@ export const destinations: Destination[] = [
  * a rounder or larger number invented for this page. See audit finding
  * 3.3 (fabricated metrics with no source/asOf).
  */
-export type WhyStat = { value: number; suffix: string; label: string; icon: LucideIcon; source: string; asOf: string }
+export type WhyStat = {
+  /** Which figure from Admin → Cài đặt (Số liệu) replaces `value`. */
+  statKey: 'groupYears' | 'enterpriseClients' | 'travelersThousands' | 'partners'
+  value: number; suffix: string; label: string; icon: LucideIcon; source: string; asOf: string }
 
 export const whyStats: WhyStat[] = [
-  { value: 15, suffix: '+', label: 'Năm kinh nghiệm', icon: Clock, source: 'Hồ sơ năng lực Minh Việt Travel', asOf: '2026' },
-  { value: 5000, suffix: '+', label: 'Doanh nghiệp tin tưởng', icon: Briefcase, source: 'CRM nội bộ Minh Việt, tổng lũy kế', asOf: '2026-Q2' },
-  { value: 200, suffix: 'K+', label: 'Khách hàng hài lòng', icon: Users, source: 'Báo cáo vận hành nội bộ', asOf: '2026-Q2' },
-  { value: 60, suffix: '+', label: 'Đối tác toàn cầu', icon: Globe, source: 'Danh mục đối tác Minh Việt', asOf: '2026-Q2' },
+  { statKey: 'groupYears', value: 13, suffix: '', label: 'Năm kinh nghiệm của Minh Việt', icon: Clock, source: 'Hồ sơ năng lực Minh Việt Travel', asOf: '2026' },
+  { statKey: 'enterpriseClients', value: 50, suffix: '+', label: 'Doanh nghiệp đã tin dùng', icon: Briefcase, source: 'CRM nội bộ Minh Việt, tổng lũy kế', asOf: '2026-Q2' },
+  { statKey: 'travelersThousands', value: 10, suffix: 'K+', label: 'Lượt khách được phục vụ', icon: Users, source: 'Báo cáo vận hành nội bộ', asOf: '2026-Q2' },
+  { statKey: 'partners', value: 150, suffix: '+', label: 'Đối tác lưu trú, vận chuyển', icon: Globe, source: 'Danh mục đối tác Minh Việt', asOf: '2026-Q2' },
 ]
 
 export type Experience = {

@@ -21,17 +21,17 @@ export function PageHero({
   ctas?: PageHeroCta[]
 }) {
   return (
-    <section className="relative overflow-hidden bg-deep">
+    <section className="relative overflow-hidden bg-mv-royal-deep">
       <div className="absolute inset-0">
         {image ? (
           <>
             <Image src={image} alt="" fill priority sizes="100vw" className="object-cover object-center" />
-            <div className="absolute inset-0 bg-gradient-to-r from-deep/95 via-deep/70 to-deep/40" />
-            <div className="absolute inset-0 bg-gradient-to-t from-deep via-transparent to-deep/50" />
+            <div className="absolute inset-0 bg-gradient-to-r from-mv-royal-deep/85 via-mv-royal-deep/55 to-mv-royal-deep/15" />
+            <div className="absolute inset-0 bg-gradient-to-t from-mv-royal-deep/70 via-transparent to-transparent" />
           </>
         ) : (
           <>
-            <div className="absolute inset-0 bg-gradient-to-br from-navy via-deep to-deep" />
+            <div className="absolute inset-0 bg-gradient-to-br from-mv-royal via-mv-royal-deep to-mv-royal-deep" />
             <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_85%_0%,rgb(53_169_224/0.16),transparent)]" />
             <div className="absolute inset-0 bg-[radial-gradient(50%_50%_at_10%_100%,rgb(199_168_107/0.12),transparent)]" />
           </>

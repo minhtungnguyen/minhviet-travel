@@ -1,16 +1,54 @@
+import { PHASE_PRODUCTION_BUILD } from 'next/constants.js'
+import { assertProductionEnv } from './scripts/check-production-env.mjs'
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
+    // Public Media Library files (bucket media-public) used by Content Hub articles,
+    // supplier media kits used in the cruise/hotel showroom (the person
+    // distributes these products and approved using their photos), and
+    // partner park photos and logos (Vé vui chơi).
+    remotePatterns: [
+      { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' },
+      { protocol: 'https', hostname: 'ambassadorcruise.com', pathname: '/wp-content/**' },
+      { protocol: 'https', hostname: 'sun-ecommerce-cdn.azureedge.net' },
+      { protocol: 'https', hostname: 'static.vinwonders.com' },
+    ],
   },
   async redirects() {
     return [
+      // Vé máy bay: one page, /ve-may-bay. /flights was the old placeholder
+      // linked from the header; booking itself happens on minhvietbooking.com.
+      { source: '/flights', destination: '/ve-may-bay', permanent: true },
+      // Mock search/booking flow (sample fares only) replaced by the booking
+      // site. Temporary, in case an in-house engine returns later.
+      { source: '/ve-may-bay/tim-kiem', destination: 'https://minhvietbooking.com', permanent: false },
+      { source: '/ve-may-bay/:step(chi-tiet|dat-ve|thanh-toan|thanh-cong|that-bai)/:id*', destination: '/ve-may-bay', permanent: false },
+      // Flight guide articles were linked but never written (404).
+      { source: '/cam-nang-bay/:slug*', destination: '/ve-may-bay#hoi-dap', permanent: false },
       // /tickets was the placeholder route before the real Vé vui chơi
       // module shipped (docs/mv-ticket/01-product-scope.md §5) — already
       // indexed via sitemap.ts, so redirect rather than break the URL.
       { source: '/tickets', destination: '/ve-vui-choi', permanent: true },
+      // Header/footer/homepage linked to /brand/news* before the Content Hub
+      // existed; those URLs returned 404 (CONTENT-HUB-AUDIT.md §6.1).
+      { source: '/brand/news', destination: '/tin-tuc', permanent: true },
+      // Individual stories are not written yet: temporary, so each one can
+      // later point at its own article without a cached permanent redirect.
+      { source: '/brand/news/:slug', destination: '/tin-tuc/tin-minh-viet', permanent: false },
+      // No team page yet. Temporary until /about has a leadership section.
+      { source: '/brand/leadership', destination: '/about', permanent: false },
+      // The "Ưu đãi" nav item pointed at /deals, which never existed (404).
+      { source: '/deals', destination: '/uu-dai', permanent: true },
+      { source: '/deals/:slug', destination: '/uu-dai/:slug', permanent: true },
     ]
   },
 }
 
-export default nextConfig
+export default function config(phase) {
+  // Fails a production `next build` when lead delivery / APP_URL would be
+  // broken at runtime (scripts/check-production-env.mjs). Dev is untouched.
+  if (phase === PHASE_PRODUCTION_BUILD) assertProductionEnv()
+  return nextConfig
+}

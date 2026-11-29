@@ -1,34 +1,91 @@
 import type { Metadata } from 'next'
-import { FileCheck2 } from 'lucide-react'
+import { Stamp } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
-import { PageHero } from '@/components/site/page-hero'
-import { PlaceholderSection } from '@/components/site/placeholder-section'
+import { ServicePageJsonLd } from '@/components/seo/service-page-json-ld'
+import { ServiceFaq, ServiceFinalCta } from '@/components/service-page/service-ui'
+import { ServiceConsultation } from '@/components/service-page/service-consultation'
+import {
+  VISA_FORM_ID,
+  VisaAseanBand,
+  VisaCountries,
+  VisaCrossSell,
+  VisaHero,
+  VisaHighlights,
+  VisaProcess,
+  VisaScope,
+  VisaSupportServices,
+} from '@/components/visa/visa-service-sections'
+import { VisaCatalogSection } from '@/components/visa/visa-catalog-section'
+import { visaCatalogRegions } from '@/lib/visa/visa-catalog'
+import { getPublicVisaCatalog } from '@/lib/visa/visa-catalog-repository'
+import { getVisaPageContent } from '@/lib/visa/visa-page-repository'
+import { visaServiceSeo, visaFaqGroups } from '@/lib/visa/visa-service-content'
+import { SITE_URL } from '@/constants/seo'
+import { getPublicFaqGroups } from '@/lib/faq/public-faq'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
-export const metadata: Metadata = {
-  title: 'Visa & Thủ tục xuất nhập cảnh | Minh Việt Travel',
-  description: 'Tư vấn và xử lý hồ sơ visa công tác, du lịch và đoàn doanh nghiệp với quy trình rõ ràng, tỷ lệ đậu cao.',
+/** Re-read the CMS (page text, Danh mục visa, Hỏi đáp) every 5 minutes; Admin edits also revalidate this path. */
+export const revalidate = 300
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = await getVisaPageContent()
+  const url = `${SITE_URL}${visaServiceSeo.canonicalPath}`
+  return {
+    title: seo.title,
+    description: seo.description,
+    alternates: { canonical: visaServiceSeo.canonicalPath },
+    openGraph: { title: seo.title, description: seo.description, url, locale: 'vi_VN', type: 'website', images: [{ url: seo.ogImage }] },
+    twitter: { card: 'summary_large_image', title: seo.title, description: seo.description, images: [seo.ogImage] },
+  }
 }
 
-export default function VisaPage() {
+/**
+ * Visa service page. Every word and photo comes from one of three seams:
+ * - getVisaPageContent(): page text and images (lib/visa/visa-page-content.ts,
+ *   moving to the shared Admin page editor),
+ * - getPublicVisaCatalog(): Admin → Danh mục visa,
+ * - getPublicFaqGroups('visa'): Admin → Hỏi đáp.
+ * Facts still to be confirmed: docs/visa/VISA-SERVICE-PAGE.md.
+ */
+export default async function VisaPage() {
+  const [content, catalog, cmsFaq] = await Promise.all([getVisaPageContent(), getPublicVisaCatalog(), getPublicFaqGroups('visa')])
+  const faqGroups = cmsFaq ?? visaFaqGroups
+
   return (
     <SiteChrome>
-      <PageHero
-        eyebrow="Visa & thủ tục xuất nhập cảnh"
-        title="Tư vấn & xử lý hồ sơ visa toàn diện"
-        description="Hỗ trợ hồ sơ visa công tác, du lịch và đoàn doanh nghiệp với quy trình rõ ràng, minh bạch."
-        breadcrumb="Visa"
+      <ServicePageJsonLd
+        path={visaServiceSeo.canonicalPath}
+        title={content.seo.title}
+        description={content.seo.description}
+        image={content.seo.ogImage}
+        breadcrumbName="Visa"
+        serviceName="Tư vấn và chuẩn bị hồ sơ visa"
+        serviceType="Dịch vụ hỗ trợ thị thực"
+        faqGroups={faqGroups}
       />
-      <PlaceholderSection
-        icon={FileCheck2}
-        eyebrow="Dịch vụ visa"
-        title="Hồ sơ minh bạch, đồng hành đến khi hoàn tất"
-        description="Đội ngũ chuyên viên visa của Minh Việt hỗ trợ chuẩn bị, rà soát và theo dõi hồ sơ cho từng thị trường cụ thể."
-        highlights={[
-          'Visa công tác, du lịch & đoàn doanh nghiệp',
-          'Tư vấn hồ sơ theo từng quốc gia',
-          'Theo dõi tiến độ & hỗ trợ bổ sung hồ sơ',
-          'Ưu tiên xử lý cho đoàn số lượng lớn',
-        ]}
+      <VisaHero content={content.hero} countries={content.countries.items} />
+      <VisaHighlights items={content.highlights} />
+      <PromoSlot placement="SERVICE_TOP" path="/visa" />
+      <VisaScope content={content.scope} />
+      <VisaProcess content={content.process} />
+      <VisaCountries content={content.countries} />
+      <VisaCatalogSection content={content.catalog} countries={catalog.countries} regions={visaCatalogRegions} quoteHref={`#${VISA_FORM_ID}`} />
+      <VisaSupportServices content={content.supportServices} items={catalog.supportServices} />
+      <VisaAseanBand content={content.asean} />
+      <ServiceConsultation
+        id={VISA_FORM_ID}
+        title={content.consultation.title}
+        description={content.consultation.description}
+        service={{ value: 'visa', label: 'Visa' }}
+        prefill={{ source: 'VISA_LANDING', landingIntent: 'VISA', serviceType: 'VISA' }}
+      />
+      <ServiceFaq groups={faqGroups} title={content.faq.title} description={content.faq.description} />
+      <VisaCrossSell content={content.crossSell} />
+      <ServiceFinalCta
+        icon={Stamp}
+        title={content.finalCta.title}
+        description={content.finalCta.description}
+        primary={{ label: content.finalCta.primary, href: `#${VISA_FORM_ID}` }}
       />
     </SiteChrome>
   )

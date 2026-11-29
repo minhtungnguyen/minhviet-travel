@@ -1,6 +1,9 @@
 'use server'
 
 import { leadFormSchema } from '@/lib/cms/schema'
+import { deliverToChannels } from '@/lib/leads/deliver'
+import { getLeadChannels, type LeadPayload } from '@/lib/leads/lead-channels'
+import { parseAttribution } from '@/lib/attribution/attribution'
 
 export type LeadActionState =
   | { status: 'idle' }
@@ -14,11 +17,35 @@ export type LeadActionState =
  * the payload server-side and hands it to a CRM webhook so a lead
  * actually reaches an owner (Volume 01 non-negotiable: Clear Ownership).
  *
- * `LEADS_WEBHOOK_URL` is the integration seam for the real CRM/inbox
- * endpoint. Until it's configured, submissions are logged server-side
- * so local development isn't blocked, and the visitor still gets an
- * honest, non-misleading confirmation state.
+ * Delivery channels (lib/leads/lead-channels.ts): the `form_submissions`
+ * table (system of record, needs SUPABASE_SERVICE_ROLE_KEY +
+ * DEFAULT_WEBSITE_ID), an email to `LEADS_NOTIFY_EMAIL` via Resend, and/or
+ * `LEADS_WEBHOOK_URL`. The visitor only sees
+ * success when at least one channel actually accepted the lead; if none
+ * is configured or all fail, they get an error with the hotline so the
+ * lead is never silently lost.
  */
+const SUCCESS_MESSAGE = 'Đã ghi nhận yêu cầu. Chuyên viên tư vấn Minh Việt sẽ phản hồi trong thời gian sớm nhất.'
+const FAILURE_MESSAGE =
+  'Hệ thống đang gặp sự cố khi gửi yêu cầu. Vui lòng gọi hotline 0934 368 132 hoặc thử lại sau ít phút.'
+
+function textOrUndefined(value: FormDataEntryValue | null, max: number): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const v = value.replace(/\s+/g, ' ').trim()
+  return v ? v.slice(0, max) : undefined
+}
+
+function httpUrlOrUndefined(value: FormDataEntryValue | null): string | undefined {
+  const v = textOrUndefined(value, 1000)
+  if (!v) return undefined
+  try {
+    const url = new URL(v)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export async function submitLeadAction(
   _prevState: LeadActionState,
   formData: FormData,
@@ -42,9 +69,7 @@ export async function submitLeadAction(
     }
   }
 
-  const webhookUrl = process.env.LEADS_WEBHOOK_URL
-
-  const payload = {
+  const payload: LeadPayload = {
     ...parsed.data,
     source: (formData.get('source') as string) || 'homepage',
     // Optional CRM-routing tags a landing page can attach without touching
@@ -61,42 +86,33 @@ export async function submitLeadAction(
     eventDate: (formData.get('eventDate') as string) || undefined,
     eventLocation: (formData.get('eventLocation') as string) || undefined,
     eventBudget: (formData.get('eventBudget') as string) || undefined,
+    // Added by useLeadForm in the browser (never typed by the visitor):
+    // the page they were on and where they came from. Length-capped and
+    // schema-checked because a bot can post anything here.
+    pageUrl: httpUrlOrUndefined(formData.get('pageUrl')),
+    pageTitle: textOrUndefined(formData.get('pageTitle'), 200),
+    attribution: parseAttribution(formData.get('attribution')) ?? undefined,
+    sessionId: textOrUndefined(formData.get('sessionId'), 100),
     submittedAt: new Date().toISOString(),
   }
 
-  if (!webhookUrl) {
-    console.warn(
-      '[submitLeadAction] LEADS_WEBHOOK_URL is not configured — lead was only logged server-side, not delivered to a CRM owner.',
-      payload,
-    )
-    return {
-      status: 'success',
-      message: 'Đã ghi nhận yêu cầu. Chuyên viên tư vấn Minh Việt sẽ phản hồi trong thời gian sớm nhất.',
+  const result = await deliverToChannels(getLeadChannels(), payload)
+
+  if (result.status === 'delivered') {
+    if (result.failed.length > 0) {
+      console.error('[submitLeadAction] lead delivered, but some channels failed', { delivered: result.delivered, failed: result.failed })
     }
+    return { status: 'success', message: SUCCESS_MESSAGE }
   }
 
-  try {
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(8000),
-    })
-
-    if (!response.ok) {
-      throw new Error(`CRM webhook responded with status ${response.status}`)
-    }
-
-    return {
-      status: 'success',
-      message: 'Đã ghi nhận yêu cầu. Chuyên viên tư vấn Minh Việt sẽ phản hồi trong thời gian sớm nhất.',
-    }
-  } catch (error) {
-    console.error('[submitLeadAction] failed to deliver lead to CRM webhook', error)
-    return {
-      status: 'error',
-      message:
-        'Hệ thống đang gặp sự cố khi gửi yêu cầu. Vui lòng gọi hotline 0934 368 132 hoặc thử lại sau ít phút.',
-    }
-  }
+  // Not delivered anywhere. Log the full payload at error level so it can
+  // still be recovered from the server logs, and tell the visitor the
+  // truth instead of a success message nobody will act on.
+  console.error(
+    result.status === 'not_configured'
+      ? '[submitLeadAction] LEAD NOT DELIVERED: no lead channel configured (set SUPABASE_SERVICE_ROLE_KEY + DEFAULT_WEBSITE_ID, RESEND_API_KEY + LEADS_NOTIFY_EMAIL, and/or LEADS_WEBHOOK_URL)'
+      : '[submitLeadAction] LEAD NOT DELIVERED: every lead channel failed',
+    { ...(result.status === 'failed' && { failed: result.failed }), payload },
+  )
+  return { status: 'error', message: FAILURE_MESSAGE }
 }

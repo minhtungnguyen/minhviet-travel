@@ -1,8 +1,8 @@
 import 'server-only'
 import { cache } from 'react'
-import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
+import { getCmsPageContent } from '@/lib/cms/page-content'
 import { insuranceArticlesSeed } from '@/lib/insurance/insurance-articles-seed'
-import { insuranceLandingContentSchema, insuranceArticleSchema } from '@/lib/insurance/insurance-schema'
+import { insuranceArticleSchema } from '@/lib/insurance/insurance-schema'
 import type { InsuranceArticle, InsuranceArticleTeaser, InsuranceFaqItem, InsuranceLandingContent } from '@/types/insurance'
 
 /**
@@ -11,14 +11,15 @@ import type { InsuranceArticle, InsuranceArticleTeaser, InsuranceFaqItem, Insura
  * /insurance/kien-thuc component calls this and depends only on
  * `InsuranceLandingContent`/`InsuranceArticle`, never a raw seed file.
  *
- * TODO: Replace with CMS Provider — swap the two `cache()`-wrapped
- * functions below for a real CMS/DB-backed fetch; every function
- * signature below is the contract a CMS implementation must satisfy.
+ * Page text and photos (every top-level key of the schema = one section)
+ * are edited in Admin → Nội dung trang → Bảo hiểm du lịch: published
+ * sections override the seed key by key (lib/cms/page-content.ts). Rates
+ * and benefits stay read-only there (CMS_PAGES.insurance.readOnlyKeys).
+ * Hỏi đáp already comes from Admin → Hỏi đáp (see app/insurance/page.tsx).
  */
 
 export const getInsuranceLandingContent = cache(async (): Promise<InsuranceLandingContent> => {
-  const raw: unknown = insuranceContentSeed
-  return insuranceLandingContentSchema.parse(raw)
+  return getCmsPageContent('insurance')
 })
 
 export const getInsuranceArticles = cache(async (): Promise<InsuranceArticle[]> => {

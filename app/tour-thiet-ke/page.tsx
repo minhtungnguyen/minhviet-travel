@@ -11,6 +11,7 @@ import { CaseStudyGallery } from '@/components/custom-tour/case-study-gallery'
 import { CustomTourFAQ } from '@/components/custom-tour/custom-tour-faq'
 import { CustomTourFinalCta } from '@/components/custom-tour/custom-tour-final-cta'
 import { CustomTourConsultationForm } from '@/components/custom-tour/custom-tour-consultation-form'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 export const metadata: Metadata = {
   title: 'Tour thiết kế trọn gói theo yêu cầu | Minh Việt Travel',
@@ -39,6 +40,7 @@ export default function CustomTourLandingPage() {
   return (
     <SiteChrome>
       <CustomTourHero />
+      <PromoSlot placement="SERVICE_TOP" path="/tour-thiet-ke" />
       <AudienceSection />
       <ProgramTypesSection />
       <ProcessSection />

@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   LayoutDashboard,
+  PencilRuler,
   FileText,
   Image as ImageIcon,
   Package,
@@ -11,6 +12,11 @@ import {
   Settings as SettingsIcon,
   ScrollText,
   Megaphone,
+  MessageCircleQuestion,
+  Ship,
+  Stamp,
+  BadgePercent,
+  GalleryHorizontalEnd,
 } from 'lucide-react'
 
 /**
@@ -32,6 +38,12 @@ export const ADMIN_NAV_ICONS = {
   roles: ShieldCheck,
   settings: SettingsIcon,
   auditLogs: ScrollText,
+  pageContent: PencilRuler,
+  banners: GalleryHorizontalEnd,
+  deals: BadgePercent,
+  faqs: MessageCircleQuestion,
+  showroom: Ship,
+  visa: Stamp,
 } satisfies Record<string, LucideIcon>
 
 export type AdminNavIconKey = keyof typeof ADMIN_NAV_ICONS
@@ -62,9 +74,15 @@ export type AdminNavItem = {
  */
 export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Dashboard', href: '/admin', icon: 'dashboard', permission: null },
+  { label: 'Nội dung trang', href: '/admin/noi-dung', icon: 'pageContent', permission: 'cms.page.read' },
   { label: 'Website CMS', href: '/admin/cms', icon: 'cms', permission: 'cms.page.read' },
   { label: 'Media', href: '/admin/media', icon: 'media', permission: 'media.asset.read' },
+  { label: 'Banner quảng cáo', href: '/admin/banner', icon: 'banners', permission: 'cms.banner.read' },
+  { label: 'Ưu đãi', href: '/admin/uu-dai', icon: 'deals', permission: 'content.article.read' },
   { label: 'Popup / Thông báo', href: '/admin/cms/announcements', icon: 'announcements', permission: 'cms.announcement.update' },
+  { label: 'Hỏi đáp', href: '/admin/cms/faqs', icon: 'faqs', permission: 'cms.faq.update' },
+  { label: 'Du thuyền & Khách sạn', href: '/admin/showroom', icon: 'showroom', permission: 'showroom.read' },
+  { label: 'Danh mục visa', href: '/admin/cms/visa', icon: 'visa', permission: ['cms.page.update', 'cms.page.read'] },
   { label: 'Products', href: '/admin/products', icon: 'products', permission: null, comingSoon: true },
   { label: 'Leads', href: '/admin/leads', icon: 'leads', permission: null, comingSoon: true },
   { label: 'Bookings', href: '/admin/bookings', icon: 'bookings', permission: null, comingSoon: true },

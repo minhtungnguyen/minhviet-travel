@@ -1,0 +1,20 @@
+# Applied to mv-travel-os-prod on 2026-11-29 (deploy of the combined preview),
+# on top of apply-order.txt + 0020, policies 0008(+0008b), 0021 and the
+# production seeds + seeds 0012/0013 that were already there.
+database/production/policies_0007_rbac_hardening_prod_variant.sql
+database/migrations/0022_showroom.sql
+database/policies/0009_showroom_policies.sql
+database/migrations/0023_content_deals.sql
+database/policies/0010_content_deals_guard.sql
+database/migrations/0025_visa_catalog.sql
+database/policies/0013_visa_catalog_policies.sql
+database/policies/0014_public_site_settings_read.sql
+database/migrations/0026_promo_banners.sql
+database/policies/0015_promo_banners_policies.sql
+database/migrations/0027_lead_attribution.sql
+database/seeds/0014_showroom.sql
+database/seeds/0015_content_deals.sql
+database/seeds/0016_site_info_settings.sql
+database/seeds/0018_promo_banners.sql
+database/seeds/0019_contact_dock_nap_settings.sql
+database/production/seed_contact_form.sql

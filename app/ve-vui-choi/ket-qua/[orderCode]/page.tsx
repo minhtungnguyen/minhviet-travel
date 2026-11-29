@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import Link from 'next/link'
 import { CheckCircle2, Clock, Download, Phone, XCircle } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
@@ -31,6 +32,7 @@ export default async function AttractionTicketOrderResultPage({
 }) {
   const { orderCode } = await params
   const { email } = await searchParams
+  const site = await getSiteInfo()
 
   if (!email) {
     return (
@@ -111,8 +113,8 @@ export default async function AttractionTicketOrderResultPage({
             )}
 
             <div className="mt-6 flex flex-col gap-3 border-t border-border pt-6 text-sm sm:flex-row sm:items-center sm:justify-center">
-              <a href="tel:19001234" className="inline-flex items-center justify-center gap-1.5 font-semibold text-mv-journey-blue">
-                <Phone className="size-4" /> Hotline hỗ trợ 1900 1234
+              <a href={`tel:${site.hotline.tel}`} className="inline-flex items-center justify-center gap-1.5 font-semibold text-mv-journey-blue">
+                <Phone className="size-4" /> Hotline hỗ trợ {site.hotline.display}
               </a>
               <span className="hidden text-border sm:inline">·</span>
               <Link href="/ve-vui-choi" className="font-semibold text-mv-journey-blue hover:underline">

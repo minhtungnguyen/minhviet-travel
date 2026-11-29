@@ -20,7 +20,7 @@ import type { FinalCtaContent } from '@/types/homepage'
  * scroll horizontally (below) is the trade-off that avoids that.
  */
 const TAB_TRIGGER_CLASS =
-  'shrink-0 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-mv-fast outline-none data-[active]:!bg-white data-[active]:!text-mv-deep-navy data-[active]:shadow-soft not-data-[active]:!text-white/70 not-data-[active]:hover:!text-white focus-visible:ring-2 focus-visible:ring-mv-sky-cyan/60'
+  'shrink-0 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-mv-fast outline-none data-[active]:!bg-mv-journey-blue data-[active]:!text-white data-[active]:shadow-soft not-data-[active]:!text-mv-slate not-data-[active]:hover:!text-mv-deep-navy focus-visible:ring-2 focus-visible:ring-mv-sky-cyan/60'
 
 /**
  * `keepMounted` on both panels is the fix for the brief's "không mất dữ
@@ -59,7 +59,7 @@ export function ConsultationTabs({
   return (
     <Tabs defaultValue={defaultTab} className="flex flex-col gap-5">
       <TabsList
-        className="inline-flex w-full max-w-full gap-1 overflow-x-auto rounded-full bg-white/10 p-1 [scrollbar-width:none] sm:w-fit [&::-webkit-scrollbar]:hidden"
+        className="inline-flex w-full max-w-full gap-1 overflow-x-auto rounded-full border border-mv-border-soft bg-white p-1 [scrollbar-width:none] sm:w-fit [&::-webkit-scrollbar]:hidden"
         aria-label="Chọn loại yêu cầu tư vấn"
       >
         <TabsTab value="organization" className={TAB_TRIGGER_CLASS}>

@@ -1,15 +1,16 @@
 import { ArrowUpRight, Phone } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { Reveal } from '@/components/mv/reveal'
+import { HotlineAnchor, HotlineText, SupportHoursText } from '@/components/site/site-info-text'
 
 export function FinalCTA() {
   return (
-    <section className="bg-deep py-20 lg:py-24">
+    <section className="bg-white py-20 lg:py-24">
       <div className="container-mv">
         <Reveal>
-          <div className="flex flex-col items-start justify-between gap-10 rounded-3xl border border-paper/10 bg-gradient-to-br from-navy to-deep p-10 sm:p-14 lg:flex-row lg:items-center lg:p-16">
+          <div className="flex flex-col items-start justify-between gap-10 rounded-3xl bg-gradient-mv-brand shadow-soft-lg p-10 sm:p-14 lg:flex-row lg:items-center lg:p-16">
             <div className="max-w-xl">
-              <p className="eyebrow text-[11px] font-semibold text-gold">
+              <p className="eyebrow text-[11px] font-semibold text-mv-gold-light">
                 Sẵn sàng đồng hành
               </p>
               <h2 className="mt-4 text-balance font-display text-3xl font-bold leading-[1.1] tracking-tight text-paper sm:text-4xl">
@@ -25,18 +26,19 @@ export function FinalCTA() {
               <MVButton href="/contact" variant="gold" size="lg">
                 Nhận tư vấn giải pháp <ArrowUpRight className="size-5" />
               </MVButton>
-              <a
-                href="tel:0934368132"
+              <HotlineAnchor
                 className="flex items-center gap-2.5 text-sm font-semibold text-paper"
               >
                 <span className="grid size-11 shrink-0 place-items-center rounded-full border border-paper/30">
                   <Phone className="size-4" />
                 </span>
                 <span>
-                  Hotline 24/7
-                  <span className="block text-base text-gold">0934 368 132</span>
+                  Hotline <SupportHoursText />
+                  <span className="block text-base text-mv-gold-light">
+                    <HotlineText />
+                  </span>
                 </span>
-              </a>
+              </HotlineAnchor>
             </div>
           </div>
         </Reveal>

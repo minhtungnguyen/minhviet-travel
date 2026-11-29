@@ -4,6 +4,14 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import { SkipLink } from '@/components/layout/skip-link'
 import { AnnouncementModal } from '@/components/site/announcement-modal'
 import { SITE_URL } from '@/constants/seo'
+import { SiteInfoProvider } from '@/components/site/site-info-provider'
+import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
+import { SiteMenuProvider } from '@/components/site/site-menu-provider'
+import { getSitewideBanners } from '@/lib/promo/get-promo-banners'
+import { PromoPopup, SitewidePromosProvider } from '@/components/promo/sitewide-promos'
+import { SiteJsonLd } from '@/components/seo/json-ld'
+import { AttributionCapture } from '@/components/analytics/attribution-capture'
 import './globals.css'
 
 const inter = Inter({
@@ -42,20 +50,30 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const [siteInfo, sitewideBanners, siteMenu] = await Promise.all([getSiteInfo(), getSitewideBanners(), getSiteMenu()])
   return (
     <html
       lang="vi"
       className={`${inter.variable} ${jakarta.variable} bg-background`}
     >
       <body className="font-sans antialiased">
-        <SkipLink />
-        {children}
-        <AnnouncementModal />
+        <SiteInfoProvider value={siteInfo}>
+          <SiteMenuProvider value={siteMenu}>
+            <SitewidePromosProvider banners={sitewideBanners}>
+              <SkipLink />
+              {children}
+              <AnnouncementModal />
+              <PromoPopup />
+            </SitewidePromosProvider>
+          </SiteMenuProvider>
+        </SiteInfoProvider>
+        <SiteJsonLd />
+        <AttributionCapture />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

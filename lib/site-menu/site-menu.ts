@@ -1,0 +1,165 @@
+import { z } from 'zod'
+
+/**
+ * Header menu shown on every public page (desktop bar + phone drawer).
+ *
+ * Edited in Admin → Nội dung trang → "Menu đầu trang". The seed below is
+ * what the site shows until something is published there, and the
+ * fallback if the CMS cannot be read — like the printed map at a mall
+ * entrance: staff can repaint it, but there is always one on the wall.
+ *
+ * Shape: each main item is either a plain link (no columns) or a group
+ * that opens a panel of columns. A group's own `href` becomes the
+ * "Xem tất cả" link at the bottom of its panel, because the top-level
+ * entry itself is a button (opens with mouse, Enter/Space or tap).
+ *
+ * Structure follows the brief (mục 01, 13, 16): Tour · Sự kiện & MICE ·
+ * Dịch vụ du lịch · Điểm đến · Ưu đãi · Về chúng tôi, plus a "Liên hệ"
+ * button. Mục 13/16 later only change targets and add pages, not this
+ * shape.
+ */
+
+const href = z.string().trim().min(1, 'Cần đường dẫn').max(300)
+const label = z.string().trim().min(1, 'Cần nhập chữ').max(60)
+
+export const siteMenuLinkSchema = z.object({
+  label,
+  href,
+  desc: z.string().trim().max(90).optional(),
+})
+
+export const siteMenuColumnSchema = z.object({
+  heading: z.string().trim().max(60),
+  links: z.array(siteMenuLinkSchema).min(1).max(10),
+})
+
+export const siteMenuItemSchema = z.object({
+  label,
+  /** Plain item: where it goes. Group: target of the "Xem tất cả" link in its panel. */
+  href,
+  /** Shown in Offer Red to stand out (Tour, Ưu đãi). */
+  highlight: z.boolean(),
+  /** Chữ link "Xem tất cả" cuối bảng (để trống = không hiện). */
+  viewAllLabel: z.string().trim().max(60).optional(),
+  /** Empty = plain link; one or more = drop-down group. */
+  columns: z.array(siteMenuColumnSchema).max(4),
+})
+
+export const siteMenuSchema = z.object({
+  utility: z.object({
+    /** Short service keywords centered in the thin top bar (desktop only). */
+    taglines: z.array(z.string().trim().min(1).max(40)).max(4),
+    showAccountLinks: z.boolean(),
+  }),
+  main: z.object({
+    items: z.array(siteMenuItemSchema).min(1).max(8),
+  }),
+  cta: z.object({
+    label,
+    href,
+  }),
+})
+
+export type SiteMenu = z.infer<typeof siteMenuSchema>
+export type SiteMenuItem = z.infer<typeof siteMenuItemSchema>
+export type SiteMenuLink = z.infer<typeof siteMenuLinkSchema>
+
+export const siteMenuSeed: SiteMenu = {
+  utility: {
+    taglines: ['Tour thiết kế trọn gói', 'MICE', 'Tour ghép quốc tế'],
+    showAccountLinks: true,
+  },
+  main: {
+    items: [
+      {
+        label: 'Tour',
+        href: '/tours',
+        highlight: true,
+        viewAllLabel: 'Xem tất cả tour',
+        columns: [
+          {
+            heading: 'Tour thiết kế riêng',
+            links: [
+              { label: 'Tour thiết kế trọn gói', href: '/tour-thiet-ke', desc: 'Lịch trình riêng theo yêu cầu' },
+              { label: 'Tour doanh nghiệp', href: '/tours?type=corporate', desc: 'Công tác, khảo sát, khen thưởng' },
+              { label: 'Tour gia đình', href: '/tours?type=family', desc: 'Hành trình cho cả nhà' },
+            ],
+          },
+          {
+            heading: 'Tour ghép theo lịch',
+            links: [
+              { label: 'Tour ghép trong nước', href: '/tours?type=domestic', desc: 'Khởi hành định kỳ khắp ba miền' },
+              { label: 'Tour ghép quốc tế', href: '/tours?type=intl', desc: 'Khởi hành định kỳ, ghép đoàn' },
+            ],
+          },
+        ],
+      },
+      {
+        label: 'Sự kiện & MICE',
+        href: '/mice',
+        highlight: false,
+        viewAllLabel: 'Xem giải pháp cho doanh nghiệp',
+        columns: [
+          {
+            heading: 'Sự kiện & MICE',
+            links: [
+              { label: 'MICE & Sự kiện', href: '/mice', desc: 'Hội nghị, hội thảo, gala, khen thưởng' },
+              { label: 'Team Building', href: '/mice#giai-phap-mice', desc: 'Gắn kết đội ngũ' },
+            ],
+          },
+          {
+            heading: 'Cho doanh nghiệp',
+            links: [
+              { label: 'Quy trình triển khai', href: '/mice#quy-trinh-mice' },
+              { label: 'Gửi yêu cầu báo giá', href: '/mice#mice-form', desc: 'Chuyên viên liên hệ lại' },
+            ],
+          },
+        ],
+      },
+      {
+        label: 'Dịch vụ du lịch',
+        href: '/contact',
+        highlight: false,
+        viewAllLabel: 'Cần tư vấn dịch vụ khác?',
+        columns: [
+          {
+            heading: 'Đặt dịch vụ',
+            links: [
+              { label: 'Vé máy bay', href: '/ve-may-bay' },
+              { label: 'Khách sạn & resort', href: '/hotels' },
+              { label: 'Du thuyền cao cấp', href: '/cruises' },
+              { label: 'Combo nghỉ dưỡng', href: '/combo' },
+              { label: 'Vé vui chơi giải trí', href: '/ve-vui-choi' },
+            ],
+          },
+          {
+            heading: 'Giấy tờ & di chuyển',
+            links: [
+              { label: 'Visa', href: '/visa' },
+              { label: 'Bảo hiểm du lịch', href: '/insurance' },
+              { label: 'Thuê xe', href: '/contact', desc: 'Tư vấn theo yêu cầu' },
+            ],
+          },
+        ],
+      },
+      { label: 'Điểm đến', href: '/#diem-den', highlight: false, columns: [] },
+      { label: 'Ưu đãi', href: '/uu-dai', highlight: true, columns: [] },
+      {
+        label: 'Về chúng tôi',
+        href: '/about',
+        highlight: false,
+        columns: [
+          {
+            heading: 'Minh Việt Travel',
+            links: [
+              { label: 'Giới thiệu', href: '/about' },
+              { label: 'Tin tức', href: '/tin-tuc' },
+              { label: 'Liên hệ', href: '/contact' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  cta: { label: 'Liên hệ tư vấn', href: '/contact' },
+}

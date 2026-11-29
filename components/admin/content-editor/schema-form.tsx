@@ -1,0 +1,310 @@
+'use client'
+
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import type { z } from 'zod'
+import { cn } from '@/lib/utils'
+import { ImageField, type ImageValue } from '@/components/admin/content-editor/media-picker'
+
+/**
+ * Builds a form straight from a page's Zod schema, so every page in
+ * lib/cms/page-registry.ts gets an editor without hand-written forms.
+ * Like a tailor working from the pattern: the schema says which pieces
+ * exist and how big they may be, the form just cuts to it.
+ *
+ * - object        → a group of fields
+ * - string        → text box (long text → textarea)
+ * - number        → number box
+ * - boolean       → checkbox
+ * - enum          → dropdown
+ * - array         → list with add / remove / move (unless the length is fixed)
+ * - { src, alt }  → image picker (Media Library or upload)
+ */
+
+type AnySchema = z.ZodType
+type Def = { type: string; shape?: Record<string, AnySchema>; element?: AnySchema; innerType?: AnySchema; entries?: Record<string, string> }
+const defOf = (schema: AnySchema) => (schema as unknown as { _zod: { def: Def; bag: Record<string, unknown> } })._zod
+
+/** optional/default/nullable/readonly wrappers → the schema inside. */
+export function unwrap(schema: AnySchema): { schema: AnySchema; optional: boolean } {
+  let current = schema
+  let optional = false
+  for (;;) {
+    const def = defOf(current).def
+    if (def.type === 'optional' || def.type === 'nullable' || def.type === 'default' || def.type === 'readonly' || def.type === 'prefault') {
+      if (def.type !== 'readonly') optional = true
+      current = def.innerType as AnySchema
+      continue
+    }
+    return { schema: current, optional }
+  }
+}
+
+function isImageSchema(schema: AnySchema): boolean {
+  const def = defOf(schema).def
+  if (def.type !== 'object' || !def.shape) return false
+  return 'src' in def.shape && 'alt' in def.shape
+}
+
+const LABELS: Record<string, string> = {
+  eyebrow: 'Dòng nhỏ phía trên',
+  title: 'Tiêu đề',
+  titleAccent: 'Tiêu đề (phần tô màu)',
+  titleHighlight: 'Tiêu đề (phần tô màu)',
+  headline: 'Tiêu đề lớn',
+  headlineAccent: 'Tiêu đề lớn (phần tô màu)',
+  subhead: 'Dòng mô tả',
+  subtitle: 'Phụ đề',
+  description: 'Mô tả',
+  text: 'Nội dung',
+  body: 'Nội dung',
+  note: 'Ghi chú',
+  label: 'Nhãn',
+  href: 'Đường dẫn',
+  url: 'Đường dẫn',
+  image: 'Ảnh',
+  images: 'Ảnh',
+  photos: 'Ảnh',
+  backgroundImage: 'Ảnh nền',
+  heroImage: 'Ảnh bìa',
+  ogImage: 'Ảnh khi chia sẻ (đường dẫn)',
+  items: 'Danh sách',
+  steps: 'Các bước',
+  cards: 'Thẻ',
+  points: 'Ý chính',
+  question: 'Câu hỏi',
+  answer: 'Trả lời',
+  name: 'Tên',
+  value: 'Giá trị',
+  suffix: 'Hậu tố (vd. +, K+)',
+  primaryCta: 'Nút chính',
+  secondaryCta: 'Nút phụ',
+  cta: 'Nút kêu gọi',
+  metaTitle: 'Tiêu đề SEO',
+  metaDescription: 'Mô tả SEO',
+  alt: 'Mô tả ảnh',
+  caption: 'Chú thích',
+  canonicalPath: 'Đường dẫn chuẩn (canonical)',
+  finalCta: 'Kêu gọi cuối trang',
+  faqs: 'Câu hỏi thường gặp',
+  faq: 'Hỏi đáp',
+  icon: 'Biểu tượng',
+  tag: 'Nhãn',
+  badge: 'Nhãn nổi bật',
+  ctaLabel: 'Chữ trên nút',
+  ctaHref: 'Đường dẫn nút',
+  // Menu đầu trang (lib/site-menu/site-menu.ts)
+  columns: 'Cột trong bảng xổ xuống (để trống = mục thường)',
+  links: 'Liên kết',
+  heading: 'Tiêu đề cột',
+  desc: 'Dòng mô tả nhỏ',
+  highlight: 'Tô đỏ nổi bật',
+  viewAllLabel: 'Chữ link "Xem tất cả" cuối bảng',
+  taglines: 'Từ khóa giữa thanh trên cùng',
+  showAccountLinks: 'Hiện Đăng nhập / Đăng ký',
+}
+
+function humanize(key: string): string {
+  if (LABELS[key]) return LABELS[key]
+  const words = key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+const LONG_KEYS = /description|text|body|answer|subhead|note|intro|summary|content|excerpt|howToApply/i
+
+export type FieldErrors = Map<string, string>
+
+type FieldProps = {
+  schema: AnySchema
+  value: unknown
+  onChange: (value: unknown) => void
+  path: string[]
+  label: string
+  errors: FieldErrors
+  readOnly: boolean
+}
+
+const INPUT =
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-mv-journey-blue focus:outline-none disabled:opacity-60'
+
+function ErrorText({ path, errors }: { path: string[]; errors: FieldErrors }) {
+  const message = errors.get(path.join('.'))
+  return message ? <p className="mt-1 text-xs text-destructive">{message}</p> : null
+}
+
+export function SchemaField(props: FieldProps) {
+  const { schema: raw, value, onChange, path, label, errors, readOnly } = props
+  const { schema, optional } = unwrap(raw)
+  const zod = defOf(schema)
+  const def = zod.def
+  const key = path[path.length - 1] ?? ''
+
+  if (isImageSchema(schema)) {
+    return (
+      <div>
+        <ImageField
+          label={label}
+          value={(value as ImageValue | undefined) ?? null}
+          optional={optional}
+          readOnly={readOnly}
+          onChange={(next) => onChange(next ?? undefined)}
+          extraKeys={Object.keys(def.shape ?? {}).filter((k) => !['src', 'alt', 'width', 'height'].includes(k))}
+        />
+        <ErrorText path={path} errors={errors} />
+        <ErrorText path={[...path, 'src']} errors={errors} />
+        <ErrorText path={[...path, 'alt']} errors={errors} />
+      </div>
+    )
+  }
+
+  if (def.type === 'object' && def.shape) {
+    const obj = (value as Record<string, unknown> | undefined) ?? {}
+    return (
+      <fieldset className={cn('space-y-3', path.length > 1 && 'rounded-xl border border-border/70 p-3')}>
+        {path.length > 1 && <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</legend>}
+        {Object.entries(def.shape).map(([childKey, childSchema]) => (
+          <SchemaField
+            key={childKey}
+            schema={childSchema}
+            value={obj[childKey]}
+            onChange={(v) => onChange({ ...obj, [childKey]: v })}
+            path={[...path, childKey]}
+            label={humanize(childKey)}
+            errors={errors}
+            readOnly={readOnly}
+          />
+        ))}
+      </fieldset>
+    )
+  }
+
+  if (def.type === 'array' && def.element) {
+    const list = Array.isArray(value) ? value : []
+    const bag = zod.bag as { minimum?: number; maximum?: number; length?: number }
+    const fixed = typeof bag.length === 'number'
+    const canAdd = !readOnly && !fixed && (bag.maximum === undefined || list.length < bag.maximum)
+    const canRemove = !readOnly && !fixed && list.length > (bag.minimum ?? 0)
+    const element = def.element
+    const elementIsScalar = ['string', 'number'].includes(defOf(unwrap(element).schema).def.type)
+    const move = (from: number, to: number) => {
+      const next = [...list]
+      const [item] = next.splice(from, 1)
+      next.splice(to, 0, item)
+      onChange(next)
+    }
+    return (
+      <div className="space-y-2">
+        <p className="text-sm font-medium text-foreground">
+          {label} <span className="font-normal text-muted-foreground">({list.length})</span>
+        </p>
+        {list.map((item, i) => (
+          <div key={i} className="flex gap-2 rounded-xl bg-secondary/30 p-2.5">
+            <div className="min-w-0 flex-1">
+              <SchemaField
+                schema={element}
+                value={item}
+                onChange={(v) => onChange(list.map((x, j) => (j === i ? v : x)))}
+                path={[...path, String(i)]}
+                label={elementIsScalar ? `${i + 1}.` : `${label} ${i + 1}`}
+                errors={errors}
+                readOnly={readOnly}
+              />
+            </div>
+            {!readOnly && (
+              <div className="flex shrink-0 flex-col gap-1">
+                <button type="button" aria-label="Đưa lên" disabled={i === 0} onClick={() => move(i, i - 1)} className="rounded-md p-1 text-muted-foreground hover:bg-secondary disabled:opacity-30">
+                  <ArrowUp className="size-4" />
+                </button>
+                <button type="button" aria-label="Đưa xuống" disabled={i === list.length - 1} onClick={() => move(i, i + 1)} className="rounded-md p-1 text-muted-foreground hover:bg-secondary disabled:opacity-30">
+                  <ArrowDown className="size-4" />
+                </button>
+                {canRemove && (
+                  <button type="button" aria-label="Xóa" onClick={() => onChange(list.filter((_, j) => j !== i))} className="rounded-md p-1 text-destructive hover:bg-destructive/10">
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+        {canAdd && (
+          <button
+            type="button"
+            onClick={() => onChange([...list, list.length > 0 ? structuredClone(list[list.length - 1]) : elementIsScalar ? '' : {}])}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-1.5 text-sm text-mv-journey-blue hover:bg-secondary/40"
+          >
+            <Plus className="size-4" /> Thêm
+          </button>
+        )}
+        <ErrorText path={path} errors={errors} />
+      </div>
+    )
+  }
+
+  if (def.type === 'boolean') {
+    return (
+      <label className="flex items-center gap-2 text-sm text-foreground">
+        <input type="checkbox" checked={Boolean(value)} disabled={readOnly} onChange={(e) => onChange(e.target.checked)} className="size-4" />
+        {label}
+      </label>
+    )
+  }
+
+  if (def.type === 'enum' && def.entries) {
+    return (
+      <label className="block text-sm">
+        <span className="mb-1 block font-medium text-foreground">{label}</span>
+        <select className={INPUT} value={String(value ?? '')} disabled={readOnly} onChange={(e) => onChange(e.target.value || undefined)}>
+          {optional && <option value="">(không chọn)</option>}
+          {Object.values(def.entries).map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <ErrorText path={path} errors={errors} />
+      </label>
+    )
+  }
+
+  if (def.type === 'number') {
+    return (
+      <label className="block text-sm">
+        <span className="mb-1 block font-medium text-foreground">{label}</span>
+        <input
+          type="number"
+          className={cn(INPUT, 'max-w-40')}
+          value={typeof value === 'number' ? value : ''}
+          disabled={readOnly}
+          onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+        />
+        <ErrorText path={path} errors={errors} />
+      </label>
+    )
+  }
+
+  if (def.type === 'string') {
+    const text = typeof value === 'string' ? value : ''
+    const long = LONG_KEYS.test(key) || text.length > 90
+    return (
+      <label className="block text-sm">
+        <span className="mb-1 block font-medium text-foreground">{label}</span>
+        {long ? (
+          <textarea className={INPUT} rows={Math.min(8, Math.max(2, Math.ceil(text.length / 90)))} value={text} disabled={readOnly} onChange={(e) => onChange(optional && e.target.value === '' ? undefined : e.target.value)} />
+        ) : (
+          <input className={INPUT} value={text} disabled={readOnly} onChange={(e) => onChange(optional && e.target.value === '' ? undefined : e.target.value)} />
+        )}
+        <ErrorText path={path} errors={errors} />
+      </label>
+    )
+  }
+
+  // Unions, records, literals: rare in page copy. Show the value, keep it unchanged.
+  return (
+    <div className="text-sm">
+      <span className="mb-1 block font-medium text-foreground">{label}</span>
+      <pre className="overflow-x-auto rounded-lg bg-secondary/40 p-2 text-xs text-muted-foreground">{JSON.stringify(value, null, 2)}</pre>
+    </div>
+  )
+}
+
+export { humanize }

@@ -13,11 +13,11 @@ import type { HomepageContent } from '@/types/homepage'
  */
 export const homepageContentSeed: HomepageContent = {
   hero: {
-    eyebrow: 'Minh Việt Travel · Enterprise Travel & MICE',
+    eyebrow: 'Du lịch doanh nghiệp & MICE',
     headline: 'Kiến tạo hành trình, nâng tầm trải nghiệm',
     headlineAccent: 'doanh nghiệp',
     subhead:
-      'Giải pháp du lịch, sự kiện và công tác trọn gói dành cho doanh nghiệp, tổ chức và khách hàng cao cấp — thẩm định bởi chuyên gia, hỗ trợ bởi AI.',
+      'Du lịch, sự kiện và công tác trọn gói cho doanh nghiệp, tổ chức và khách hàng cao cấp. Mỗi chương trình do chuyên viên Minh Việt trực tiếp thiết kế và theo sát đến ngày đoàn về.',
     primaryCta: { label: 'Thiết kế chương trình riêng', href: '/tour-thiet-ke' },
     secondaryCta: { label: 'Khám phá tour có sẵn', href: '#tour-ghep-quoc-te' },
     backgroundImage: {
@@ -36,11 +36,11 @@ export const homepageContentSeed: HomepageContent = {
     },
   },
   trustStrip: {
-    eyebrow: 'Được tin dùng bởi doanh nghiệp & tổ chức trên cả nước',
+    eyebrow: 'Khách hàng đang đồng hành cùng Minh Việt',
     positioning: {
-      headline: 'Minh Việt không chỉ bán tour — Minh Việt thiết kế và tổ chức toàn bộ hành trình.',
+      headline: 'Chúng tôi thiết kế và tổ chức trọn hành trình, từ buổi gặp đầu tiên đến ngày đoàn về.',
       description:
-        'Đội ngũ chuyên trách thiết kế chương trình riêng cho tour doanh nghiệp, MICE, hội nghị và tour gia đình — song song phân phối tour ghép quốc tế, vé máy bay, du thuyền, khách sạn, vé vui chơi, visa và bảo hiểm cho khách cần dịch vụ có sẵn.',
+        'Đội ngũ chuyên trách thiết kế chương trình riêng cho tour doanh nghiệp, MICE, hội nghị và tour gia đình. Nếu bạn chỉ cần dịch vụ có sẵn, Minh Việt cũng có tour ghép quốc tế, vé máy bay, du thuyền, khách sạn, vé vui chơi, visa và bảo hiểm.',
     },
     segments: [
       { id: 'fdi', label: 'Khu công nghiệp & FDI', icon: 'building' },
@@ -51,7 +51,7 @@ export const homepageContentSeed: HomepageContent = {
     stats: [
       {
         id: 'clients-served',
-        value: 200,
+        value: 50,
         suffix: '+',
         label: 'Doanh nghiệp đã tin dùng',
         source: 'CRM nội bộ Minh Việt, tổng lũy kế',
@@ -99,9 +99,9 @@ export const homepageContentSeed: HomepageContent = {
       },
       {
         id: 'ready-made',
-        label: 'Có sẵn — khám phá ngay',
+        label: 'Dịch vụ có sẵn',
         services: [
-          { id: 'flights', title: 'Vé máy bay', icon: 'plane', href: '/flights' },
+          { id: 'flights', title: 'Vé máy bay', icon: 'plane', href: '/ve-may-bay' },
           { id: 'hotels', title: 'Khách sạn', icon: 'building', href: '/hotels' },
           { id: 'tour-ghep-quoc-te', title: 'Tour ghép Quốc tế', icon: 'globe', href: '#tour-ghep-quoc-te' },
           { id: 'cruises', title: 'Du thuyền', icon: 'ship', href: '/cruises' },
@@ -113,11 +113,11 @@ export const homepageContentSeed: HomepageContent = {
   },
   enterpriseMice: {
     badge: 'Giải pháp doanh nghiệp & MICE',
-    title: 'Sự kiện đẳng cấp cho doanh nghiệp của bạn',
+    title: 'Sự kiện doanh nghiệp, chỉn chu từ đầu đến cuối',
     description:
-      'Hội nghị, team building, gala dinner và incentive — dàn dựng trọn gói, chuyên nghiệp, đạt tiêu chuẩn doanh nghiệp và tổ chức quốc tế.',
+      'Hội nghị, team building, gala dinner và incentive. Minh Việt lo trọn gói từ ý tưởng đến ngày diễn ra, theo chuẩn của doanh nghiệp và tổ chức quốc tế.',
     story:
-      'Từ tiếp nhận yêu cầu đến nghiệm thu sau sự kiện, một đội điều phối duy nhất đồng hành cùng doanh nghiệp qua từng bước — không bàn giao giữa chừng, không phát sinh đầu mối thứ hai.',
+      'Từ lúc nhận yêu cầu đến khi nghiệm thu, doanh nghiệp chỉ làm việc với một đội điều phối. Không đổi người giữa chừng, không thêm đầu mối thứ hai.',
     process: [
       'Tiếp nhận yêu cầu',
       'Lên Concept',
@@ -143,13 +143,13 @@ export const homepageContentSeed: HomepageContent = {
     cta: { label: 'Yêu cầu thiết kế chương trình', href: '/mice' },
   },
   aiAdvisor: {
-    eyebrow: 'Công nghệ & con người',
-    title: 'Trợ lý AI, thẩm định bởi',
-    titleAccent: 'chuyên gia thật',
+    eyebrow: 'Gợi ý hành trình',
+    title: 'Gợi ý nhanh,',
+    titleAccent: 'chuyên viên kiểm tra lại',
     description:
-      'Chọn ngân sách, quy mô đoàn và ưu tiên điểm đến — AI của Minh Việt đề xuất hành trình phù hợp kèm mức độ phù hợp và lý do cụ thể. Chuyên viên xác nhận trước khi triển khai.',
+      'Chọn ngân sách, quy mô đoàn và kiểu điểm đến bạn thích, hệ thống sẽ gợi ý vài hành trình phù hợp kèm lý do. Chuyên viên Minh Việt kiểm tra lại trước khi báo giá.',
     disclosureNote:
-      'Đây là gợi ý từ AI dựa trên dữ liệu bạn cung cấp, chưa phải xác nhận cuối cùng — chuyên viên Minh Việt sẽ liên hệ để xác nhận tính khả thi trước khi triển khai.',
+      'Đây là gợi ý tự động dựa trên thông tin bạn chọn, chưa phải báo giá. Chuyên viên Minh Việt sẽ liên hệ để xác nhận trước khi triển khai.',
     questions: [
       {
         id: 'budget',
@@ -200,7 +200,7 @@ export const homepageContentSeed: HomepageContent = {
     journeys: [
       {
         id: 'tokyo',
-        title: 'Tokyo — Núi Phú Sĩ — Hakone',
+        title: 'Tokyo · Núi Phú Sĩ · Hakone',
         country: 'Nhật Bản',
         category: 'asia',
         duration: '5N4Đ',
@@ -230,7 +230,7 @@ export const homepageContentSeed: HomepageContent = {
       },
       {
         id: 'korea',
-        title: 'Seoul — Nami — Everland mùa thu',
+        title: 'Seoul · Nami · Everland mùa thu',
         country: 'Hàn Quốc',
         category: 'asia',
         duration: '5N4Đ',
@@ -263,7 +263,7 @@ export const homepageContentSeed: HomepageContent = {
       },
       {
         id: 'europe',
-        title: 'Thụy Sĩ — Pháp — Ý cao cấp',
+        title: 'Thụy Sĩ · Pháp · Ý cao cấp',
         country: 'Châu Âu',
         category: 'europe',
         duration: '9N8Đ',
@@ -295,7 +295,7 @@ export const homepageContentSeed: HomepageContent = {
       },
       {
         id: 'bali',
-        title: 'Bali — Thiên đường nghỉ dưỡng',
+        title: 'Bali, thiên đường nghỉ dưỡng',
         country: 'Indonesia',
         category: 'asia',
         duration: '4N3Đ',
@@ -325,7 +325,7 @@ export const homepageContentSeed: HomepageContent = {
       },
       {
         id: 'phuquoc',
-        title: 'Phú Quốc — Nam Đảo — Hòn Thơm',
+        title: 'Phú Quốc · Nam Đảo · Hòn Thơm',
         country: 'Việt Nam',
         category: 'domestic',
         duration: '3N2Đ',
@@ -390,7 +390,7 @@ export const homepageContentSeed: HomepageContent = {
       },
       {
         id: 'singapore',
-        title: 'Singapore — Sentosa — Gardens by the Bay',
+        title: 'Singapore · Sentosa · Gardens by the Bay',
         country: 'Singapore',
         category: 'asia',
         duration: '4N3Đ',
@@ -439,9 +439,9 @@ export const homepageContentSeed: HomepageContent = {
   },
   brandCenter: {
     eyebrow: 'Năng lực',
-    title: 'Năng lực & uy tín được khẳng định',
+    title: 'Những việc Minh Việt đã làm',
     description:
-      'Trung tâm thương hiệu ghi nhận hành trình 14+ năm phát triển thương hiệu Minh Việt Travel, năng lực tổ chức, đội ngũ lãnh đạo và mạng lưới đối tác — không phải một trang blog.',
+      '13 năm của Minh Việt và 5 năm thương hiệu Minh Việt Travel, kể qua những dự án đã tổ chức, những con người đứng sau và các đối tác đã cùng đi.',
     stories: [
       {
         id: 'fdi-alliance',
@@ -457,7 +457,7 @@ export const homepageContentSeed: HomepageContent = {
         id: 'leadership-message',
         category: 'Lãnh đạo & chuyên gia',
         title: 'Thông điệp từ Ban điều hành về hành trình chuyển đổi số',
-        description: 'Tầm nhìn AI-first cho ngành du lịch doanh nghiệp.',
+        description: 'Ban điều hành chia sẻ cách Minh Việt dùng công nghệ để phục vụ khách doanh nghiệp tốt hơn.',
         date: '02.06.2026',
         image: { src: '/brand-leadership.webp', alt: 'Ban lãnh đạo Minh Việt', width: 800, height: 800 },
         href: '/brand/leadership',
@@ -480,9 +480,9 @@ export const homepageContentSeed: HomepageContent = {
     corporate: {
       eyebrow: 'DOANH NGHIỆP / TỔ CHỨC',
       label: 'Doanh nghiệp / Tổ chức',
-      title: 'Nâng tầm hành trình doanh nghiệp của bạn',
+      title: 'Đơn vị bạn đang chuẩn bị một chuyến đi?',
       description:
-        'Đội ngũ chuyên gia Minh Việt sẵn sàng thiết kế giải pháp du lịch, sự kiện và MICE phù hợp với quy mô, ngân sách và mục tiêu của tổ chức.',
+        'Để lại thông tin, chuyên viên Minh Việt sẽ liên hệ để hỏi kỹ về quy mô, ngân sách và mục tiêu, rồi gửi phương án phù hợp.',
       cta: { label: 'Gửi yêu cầu tư vấn', href: '#lead-form' },
     },
     individual: {
@@ -497,11 +497,11 @@ export const homepageContentSeed: HomepageContent = {
     zaloHref: 'https://zalo.me/0934368132',
   },
   seo: {
-    title: 'Minh Việt Travel — Kiến tạo hành trình, kết nối giá trị',
+    title: 'Minh Việt Travel | Kiến tạo hành trình, kết nối giá trị',
     description:
-      'Đối tác tin cậy của doanh nghiệp, tổ chức & khách hàng cao cấp. Tour đoàn, MICE & Sự kiện, Khách sạn, Du thuyền, Vé máy bay, Visa — trải nghiệm chuyên nghiệp, ứng dụng AI.',
+      'Đối tác du lịch của doanh nghiệp, tổ chức và khách hàng cao cấp: tour đoàn, MICE và sự kiện, khách sạn, du thuyền, vé máy bay, visa.',
     canonicalPath: '/',
-    organizationName: 'Công ty Cổ phần Thương mại & Dịch vụ Du lịch Minh Việt',
+    organizationName: 'Công ty Cổ phần Thương mại và Dịch vụ Du lịch Minh Việt (Minh Việt Travel)',
     organizationLogo: '/logo-minhviet.png',
     contactPhone: '+84934368132',
     contactEmail: 'info@minhviettravel.com',

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import type { Tour } from '@/lib/site-data'
 import type { AvailabilityStatus, PriceType } from '@/types/cms'
 import { contactHref } from '@/constants/routes'
+import { HotlineButton, SupportHoursText } from '@/components/site/site-info-text'
 
 const AVAILABILITY_COPY: Record<AvailabilityStatus, { label: string; variant: 'success' | 'warning' | 'neutral' | 'info' }> = {
   open: { label: 'Còn nhận khách', variant: 'success' },
@@ -56,9 +57,9 @@ export function TourBookingCard({
       <MVButton href={contactHref('individual')} variant="gold" size="lg" className="mt-7 w-full">
         Nhận tư vấn giải pháp
       </MVButton>
-      <MVButton href="tel:0934368132" variant="outline" size="lg" className="mt-3 w-full">
-        Gọi hotline 24/7
-      </MVButton>
+      <HotlineButton variant="outline" size="lg" className="mt-3 w-full">
+        Gọi hotline <SupportHoursText />
+      </HotlineButton>
       <p className="mt-4 text-center text-xs text-muted-foreground">
         Yêu cầu của bạn sẽ được chuyên viên Minh Việt xác nhận trước khi chốt dịch vụ.
       </p>

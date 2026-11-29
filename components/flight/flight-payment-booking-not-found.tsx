@@ -1,5 +1,6 @@
 import { FileSearch, Phone } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
+import { HotlineButton, HotlineText } from '@/components/site/site-info-text'
 
 /**
  * "Booking không tồn tại" (EPIC-005 §8 mandatory validation). Reached
@@ -19,10 +20,10 @@ export function FlightPaymentBookingNotFound() {
         <MVButton href="/ve-may-bay" variant="outline" size="md">
           Tìm chuyến bay
         </MVButton>
-        <MVButton href="tel:0934368132" variant="accent" size="md">
+        <HotlineButton variant="accent" size="md">
           <Phone className="size-4" />
-          0934 368 132
-        </MVButton>
+          <HotlineText />
+        </HotlineButton>
       </div>
     </div>
   )

@@ -66,6 +66,17 @@
   --color-mv-offer-red: var(--mv-offer-red);
   --color-mv-border-soft: var(--mv-border-soft);
 
+  /* Brand Gold — sampled from the "TRAVEL" wordmark of the 2026-11 logo.
+     Site-wide accent (~10%), replacing the old "gold = MICE only" rule.
+     `gold-deep` is the only tone allowed for small text on light
+     surfaces (AA 4.6:1 on white); `gold-light` is for dark surfaces. */
+  --color-mv-gold: var(--mv-gold);
+  --color-mv-gold-light: var(--mv-gold-light);
+  --color-mv-gold-deep: var(--mv-gold-deep);
+  --color-mv-cream: var(--mv-cream);
+  --color-mv-royal: var(--mv-royal);
+  --color-mv-royal-deep: var(--mv-royal-deep);
+
   /* Combo Emotion Layer (Volume 13 §13.2/13.3 — Combo = "Vacation",
      Sunset Orange/Sand Beige accent). Additive, same exception pattern as
      mv-mice-gold above: scoped to components/combo/* only, never a CTA
@@ -184,6 +195,14 @@
   --mv-mice-gold: #c89a36;
   --mv-offer-red: #d92d20;
   --mv-border-soft: #dce7f2;
+  --mv-gold: #d4a55a;
+  --mv-gold-light: #e1bc6e;
+  --mv-gold-deep: #94691f;
+  --mv-cream: #fbf7ef;
+  /* Royal blue — the brighter navy minhvietbooking.com uses; replaces
+     near-black Deep Navy on large surfaces (footer, MICE tile). */
+  --mv-royal: #1e4fa8;
+  --mv-royal-deep: #173f8a;
   --mv-shadow-color: rgba(7, 29, 58, 0.08);
 
   /* Combo module accent (Volume 13 §13.2/13.3 exception — see comment at
@@ -296,10 +315,10 @@
   .bg-gradient-mv-hero {
     background: linear-gradient(
       90deg,
-      rgba(7, 29, 58, 0.84) 0%,
-      rgba(7, 29, 58, 0.62) 36%,
-      rgba(22, 119, 210, 0.14) 70%,
-      rgba(37, 169, 224, 0.04) 100%
+      rgba(14, 44, 104, 0.7) 0%,
+      rgba(22, 64, 150, 0.42) 38%,
+      rgba(22, 119, 210, 0.08) 70%,
+      rgba(37, 169, 224, 0) 100%
     );
   }
   /* Bespoke "Tour Thiết Kế Trọn Gói" tile — Brand Blue → Journey Blue */
@@ -308,20 +327,32 @@
   }
   /* Consultation section — Deep Navy → Brand Blue, replaces flat bg-deep */
   .bg-gradient-mv-consultation {
-    background: linear-gradient(160deg, var(--mv-deep-navy) 0%, var(--mv-brand-blue) 130%);
+    background: var(--mv-cream);
   }
   /* MICE image overlay — navy-blue tinted (see enterprise-mice-section.tsx) */
   .bg-gradient-mv-mice {
     background: linear-gradient(
       90deg,
-      rgba(7, 29, 58, 0.94) 0%,
-      rgba(7, 29, 58, 0.82) 45%,
-      rgba(33, 72, 165, 0.35) 100%
+      rgba(20, 52, 120, 0.9) 0%,
+      rgba(26, 70, 160, 0.72) 45%,
+      rgba(33, 72, 165, 0.25) 100%
     );
   }
   /* Thin gradient divider — Brand Blue → Sky Cyan */
   .divider-mv-gradient {
     background: linear-gradient(90deg, var(--mv-brand-blue), var(--mv-sky-cyan));
+  }
+
+  /* Thin gradient divider — Brand Gold (logo "TRAVEL" wordmark) */
+  .divider-mv-gold {
+    background: linear-gradient(90deg, var(--mv-gold-deep), var(--mv-gold-light));
+  }
+  /* Gold script — accent word on dark (hero video) surfaces */
+  .text-gradient-gold {
+    background: linear-gradient(100deg, #f0d395, #e1bc6e 45%, #c8964a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   /* Thin uppercase editorial label */

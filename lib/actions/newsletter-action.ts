@@ -1,12 +1,25 @@
 'use server'
 
 import { newsletterSchema } from '@/lib/cms/schema'
+import { deliverToChannels, webhookChannel, type DeliveryChannel } from '@/lib/leads/deliver'
 
 export type NewsletterActionState =
   | { status: 'idle' }
   | { status: 'error'; message: string }
   | { status: 'success'; message: string }
 
+type Subscription = { email: string; subscribedAt: string }
+
+function getNewsletterChannels(): DeliveryChannel<Subscription>[] {
+  const url = process.env.NEWSLETTER_WEBHOOK_URL
+  return url ? [webhookChannel<Subscription>('webhook', url)] : []
+}
+
+/**
+ * Only shows success when `NEWSLETTER_WEBHOOK_URL` actually accepted the
+ * subscription. Previously an unset webhook still returned "Cảm ơn bạn
+ * đã đăng ký" while the email only reached a log line.
+ */
 export async function subscribeNewsletterAction(
   _prevState: NewsletterActionState,
   formData: FormData,
@@ -17,31 +30,18 @@ export async function subscribeNewsletterAction(
     return { status: 'error', message: 'Email không hợp lệ, vui lòng kiểm tra lại.' }
   }
 
-  const webhookUrl = process.env.NEWSLETTER_WEBHOOK_URL
+  const subscription = { ...parsed.data, subscribedAt: new Date().toISOString() }
+  const result = await deliverToChannels(getNewsletterChannels(), subscription)
 
-  if (!webhookUrl) {
-    console.warn(
-      '[subscribeNewsletterAction] NEWSLETTER_WEBHOOK_URL is not configured — subscription was only logged server-side.',
-      parsed.data,
-    )
+  if (result.status === 'delivered') {
     return { status: 'success', message: 'Cảm ơn bạn đã đăng ký nhận bản tin.' }
   }
 
-  try {
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...parsed.data, subscribedAt: new Date().toISOString() }),
-      signal: AbortSignal.timeout(8000),
-    })
-
-    if (!response.ok) {
-      throw new Error(`Newsletter webhook responded with status ${response.status}`)
-    }
-
-    return { status: 'success', message: 'Cảm ơn bạn đã đăng ký nhận bản tin.' }
-  } catch (error) {
-    console.error('[subscribeNewsletterAction] failed to deliver subscription', error)
-    return { status: 'error', message: 'Không thể đăng ký lúc này, vui lòng thử lại sau.' }
-  }
+  console.error(
+    result.status === 'not_configured'
+      ? '[subscribeNewsletterAction] SUBSCRIPTION NOT DELIVERED: NEWSLETTER_WEBHOOK_URL is not configured'
+      : '[subscribeNewsletterAction] SUBSCRIPTION NOT DELIVERED: webhook failed',
+    { ...(result.status === 'failed' && { failed: result.failed }), subscription },
+  )
+  return { status: 'error', message: 'Không thể đăng ký lúc này, vui lòng thử lại sau.' }
 }

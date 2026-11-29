@@ -2,20 +2,21 @@ import 'server-only'
 import { cache } from 'react'
 import { homepageContentSeed } from '@/lib/cms/content/homepage.seed'
 import { homepageContentSchema } from '@/lib/cms/schema'
+import { isHomepageCmsEnabled } from '@/lib/cms/homepage-cache'
+import { getCmsPageContent } from '@/lib/cms/page-content'
 import type { HomepageContent } from '@/types/homepage'
 
 /**
- * The single seam a real CMS integration needs to replace. Every
- * homepage section server component calls `getHomepageContent()` and
- * depends only on the `HomepageContent` type — swap the body below for
- * a Sanity/Contentful/Supabase fetch and nothing else in `sections/` or
- * `components/homepage/` needs to change.
+ * The single seam every homepage section server component reads from.
+ * Always starts from the validated static seed; when `CMS_HOMEPAGE_SOURCE`
+ * is `database`, what is published in Admin → Nội dung trang → Trang chủ is
+ * layered on top (lib/cms/page-content.ts, same rules as every other
+ * editable page: invalid sections keep the seed, a DB failure gives the seed).
  *
- * `cache()` de-dupes the fetch across the multiple section components
- * that each read their own slice of the same content within one
- * request/render pass.
+ * `cache()` de-dupes the work across the multiple section components that
+ * each read their own slice of the same content within one render pass.
  */
 export const getHomepageContent = cache(async (): Promise<HomepageContent> => {
-  const raw: unknown = homepageContentSeed
-  return homepageContentSchema.parse(raw)
+  if (!isHomepageCmsEnabled()) return homepageContentSchema.parse(homepageContentSeed as unknown)
+  return (await getCmsPageContent('home')) as HomepageContent
 })

@@ -36,10 +36,10 @@ export function SectionHeading({
           className={cn(
             'eyebrow flex items-center gap-3 text-[11px] font-semibold',
             align === 'center' && 'justify-center',
-            onDark ? 'text-paper/75' : 'text-mv-journey-blue',
+            onDark ? 'text-mv-gold-light' : 'text-mv-gold-deep',
           )}
         >
-          <span className={cn('h-px w-8', onDark ? 'bg-paper/40' : 'divider-mv-gradient')} />
+          <span className={cn('h-px w-8', onDark ? 'bg-mv-gold-light/60' : 'divider-mv-gold')} />
           {eyebrow}
         </p>
       )}

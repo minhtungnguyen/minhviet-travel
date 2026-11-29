@@ -176,9 +176,9 @@ create policy "publisher_insert_article_slug_history" on slug_history
 
 -- seo_metadata: stop leaking draft article SEO rows to anon (§7.3) ----------
 -- Other entity types keep the previous behaviour unchanged.
-drop policy if exists "public_read_seo_metadata" on seo_metadata;
-create policy "public_read_seo_metadata" on seo_metadata
-  for select to anon, authenticated
+-- ALTER (not drop + create) so the policy is never missing, even briefly.
+alter policy "public_read_seo_metadata" on seo_metadata
+  to anon, authenticated
   using (
     case entity_type
       when 'content_article' then exists (

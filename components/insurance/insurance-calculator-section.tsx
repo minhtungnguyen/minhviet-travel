@@ -71,7 +71,7 @@ export function InsuranceCalculatorSection({
     : undefined
 
   return (
-    <section id="insurance-calculator" className="scroll-mt-20 bg-mv-mist-blue/30 py-16 lg:py-24">
+    <section id="insurance-calculator" className="scroll-mt-40 bg-gradient-to-b from-[#f0f9ff] to-white py-16 lg:py-24">
       <div className="container-mv">
         <SectionHeading eyebrow="Tính phí bảo hiểm" title="Tính phí bảo hiểm du lịch của bạn" description="Chọn phạm vi, gói và thời gian chuyến đi để xem phí bảo hiểm ước tính ngay." align="center" className="mx-auto max-w-2xl" />
 
@@ -159,7 +159,7 @@ export function InsuranceCalculatorSection({
             </label>
           </div>
 
-          <div className="flex flex-col justify-center rounded-2xl bg-mv-deep-navy p-6 text-paper sm:p-8">
+          <div className="flex flex-col justify-center rounded-2xl bg-gradient-to-br from-mv-journey-blue to-[#1aa3dd] p-6 text-paper shadow-[0_20px_40px_-24px_rgb(22_119_210/0.6)] sm:p-8">
             {!tripStartDate || !tripEndDate ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-paper/70">
                 <CalendarDays className="size-8" strokeWidth={1.5} />
@@ -204,7 +204,7 @@ export function InsuranceCalculatorSection({
 
       </div>
 
-      <div id="insurance-form" className="scroll-mt-20 mt-16 bg-mv-deep-navy py-16 lg:py-20">
+      <div id="insurance-form" className="mt-16 scroll-mt-40 bg-gradient-to-br from-mv-journey-blue to-[#1aa3dd] py-16 lg:py-20">
         <div className="container-mv">
           <SectionHeading eyebrow="Gửi yêu cầu" title="Mua bảo hiểm hoặc nhận tư vấn" onDark align="center" className="mx-auto mb-8 max-w-xl" />
           <div className="mx-auto max-w-xl">

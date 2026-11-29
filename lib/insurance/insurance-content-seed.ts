@@ -52,28 +52,28 @@ export const insuranceContentSeed: InsuranceLandingContent = {
   seo: {
     title: 'Bảo hiểm du lịch quốc tế DBV | Minh Việt Travel',
     description:
-      'Bảo hiểm du lịch quốc tế DBV cho khách mua tour, visa, vé máy bay tại Minh Việt — quyền lợi đến 2,5 tỷ đồng, phí chỉ từ 140.000đ, hỗ trợ khẩn cấp 24/7.',
+      'Mua bảo hiểm du lịch quốc tế DBV tại Minh Việt Travel Hải Phòng: tính phí online theo hành trình, phí từ 140.000đ/người, chi phí y tế đến 2 tỷ đồng, trợ giúp 24/7, dùng nộp hồ sơ visa.',
     canonicalPath: '/insurance',
-    ogImage: '/images/hero/sapa-terraces.jpg',
+    ogImage: '/images/combo/gia-dinh.jpg',
   },
   hero: {
     eyebrow: 'Bảo hiểm du lịch quốc tế',
-    headline: 'An tâm trọn hành trình cùng bảo hiểm du lịch quốc tế DBV',
+    headline: 'Bảo hiểm du lịch quốc tế, an tâm suốt chuyến đi',
     subheadline:
-      'Đối tác bảo hiểm chính thức của Minh Việt Travel — quyền lợi bảo vệ đến 2.500.000.000 đồng, phí chỉ từ 140.000đ, hỗ trợ khẩn cấp 24/7 tại hơn 190 quốc gia.',
+      'Sản phẩm của Tập đoàn Bảo hiểm DBV, mua nhanh tại Minh Việt Travel. Tính phí theo đúng hành trình, nhận giấy chứng nhận để nộp hồ sơ visa và mang theo khi đi.',
     heroImage: {
-      src: '/images/hero/sapa-terraces.jpg',
-      alt: 'Ruộng bậc thang Sa Pa vào mùa lúa chín',
-      width: 1920,
-      height: 1080,
+      src: '/images/combo/gia-dinh.jpg',
+      alt: 'Gia đình đi nghỉ dưỡng bên bờ biển trong ngày nắng đẹp',
+      width: 1600,
+      height: 1066,
     },
     primaryCta: { label: 'Tính phí bảo hiểm ngay', href: '#insurance-calculator' },
-    secondaryCta: { label: 'Liên hệ tư vấn', href: '#insurance-form' },
+    secondaryCta: { label: 'Nhận tư vấn', href: '#insurance-form' },
     trustSignals: [
-      'Quyền lợi lên đến 2.500.000.000 đồng',
-      'Phí chỉ từ 140.000 đồng/người',
-      'Hợp lệ xin visa quốc tế',
-      'Hỗ trợ khẩn cấp 24/7',
+      'Chi phí y tế ở nước ngoài đến 2 tỷ đồng',
+      'Phí từ 140.000đ/người (Đông Nam Á, 1–5 ngày)',
+      'Dùng nộp hồ sơ xin visa',
+      'Trợ giúp y tế, chuyến đi 24/7'
     ],
   },
   whyBuy: {
@@ -91,8 +91,8 @@ export const insuranceContentSeed: InsuranceLandingContent = {
       {
         id: 'visa-requirement',
         icon: 'file-check-2',
-        title: 'Đáp ứng yêu cầu hồ sơ visa quốc tế',
-        description: 'Nhiều Đại sứ quán (đặc biệt khối Schengen) yêu cầu bảo hiểm du lịch còn hiệu lực khi nộp hồ sơ xin visa — chứng nhận bảo hiểm DBV được chấp nhận rộng rãi.',
+        title: 'Đáp ứng yêu cầu hồ sơ visa',
+        description: 'Nhiều nước, đặc biệt khối Schengen, yêu cầu bảo hiểm du lịch trong hồ sơ xin visa. Báo nước bạn xin visa để được chọn gói đúng yêu cầu.',
       },
       {
         id: 'trip-disruption',
@@ -104,7 +104,7 @@ export const insuranceContentSeed: InsuranceLandingContent = {
         id: 'assistance-247',
         icon: 'phone-call',
         title: 'Hỗ trợ khẩn cấp 24/7 mọi nơi trên thế giới',
-        description: 'Tổng đài hỗ trợ khẩn cấp của DBV luôn sẵn sàng khi bạn cần tư vấn y tế, thu xếp bệnh viện hoặc hỗ trợ khẩn cấp khác ở nước ngoài.',
+        description: 'Dịch vụ trợ giúp y tế và trợ giúp chuyến đi 24/7 của DBV sẵn sàng khi bạn cần tư vấn y tế, thu xếp bệnh viện hoặc hỗ trợ khẩn cấp khác ở nước ngoài.',
       },
     ],
   },

@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { getShowroom } from '@/lib/showroom/showroom-repository'
 import { SITE_URL } from '@/constants/seo'
 import { tours } from '@/lib/site-data'
+import { getActiveArticleTeasers } from '@/lib/insurance/insurance-repository'
 import { getCatalogService, getMasterDataService } from '@/lib/attraction-ticket/get-attraction-ticket-services'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
 import { getSitemapContent } from '@/lib/content/content-public'
@@ -26,7 +27,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/ve-may-bay`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${SITE_URL}/ve-vui-choi`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE_URL}/ve-vui-choi/tat-ca`, changeFrequency: 'daily', priority: 0.7 },
-    { url: `${SITE_URL}/visa`, changeFrequency: 'weekly', priority: 0.6 },
+    { url: `${SITE_URL}/visa`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/insurance`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/insurance/kien-thuc`, changeFrequency: 'weekly', priority: 0.5 },
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/contact`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/insurance`, changeFrequency: 'weekly', priority: 0.6 },
@@ -58,6 +61,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     })),
   ]
+
+  const insuranceArticleRoutes: MetadataRoute.Sitemap = (await getActiveArticleTeasers()).map((article) => ({
+    url: `${SITE_URL}${article.href}`,
+    lastModified: article.publishedAt,
+    changeFrequency: 'monthly',
+    priority: 0.5,
+  }))
 
   const tourRoutes: MetadataRoute.Sitemap = tours.map((tour) => ({
     url: `${SITE_URL}/tour/${tour.id}`,
@@ -117,7 +127,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // De-duplicate by URL: the sitemap must never list the same page twice.
   const seen = new Set<string>()
-  return [...staticRoutes, ...tourRoutes, ...attractionTicketRoutes, ...insuranceArticleRoutes, ...contentRoutes].filter((entry) => {
+  return [...staticRoutes, ...insuranceArticleRoutes, ...tourRoutes, ...attractionTicketRoutes, ...contentRoutes].filter((entry) => {
     if (seen.has(entry.url)) return false
     seen.add(entry.url)
     return true

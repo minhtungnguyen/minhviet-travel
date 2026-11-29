@@ -1,17 +1,23 @@
 import type { Metadata } from 'next'
+import { ShieldCheck } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
-import { InsuranceLandingJsonLd } from '@/components/seo/json-ld'
+import { ServicePageJsonLd } from '@/components/seo/service-page-json-ld'
+import { ServiceFaq, ServiceFinalCta } from '@/components/service-page/service-ui'
 import { InsuranceHero } from '@/components/insurance/insurance-hero'
 import { InsuranceWhyBuySection } from '@/components/insurance/insurance-why-buy-section'
 import { InsuranceCalculatorSection } from '@/components/insurance/insurance-calculator-section'
+import { InsuranceProcessSection } from '@/components/insurance/insurance-process-section'
 import { InsuranceBenefitsSection } from '@/components/insurance/insurance-benefits-section'
 import { InsuranceCompareTable } from '@/components/insurance/insurance-compare-table'
-import { InsuranceFaqSection } from '@/components/insurance/insurance-faq-section'
 import { InsuranceArticlesSection } from '@/components/insurance/insurance-articles-section'
-import { InsuranceFinalCta } from '@/components/insurance/insurance-final-cta'
-import { getInsuranceLandingContent, getActiveFaqs, getActiveArticleTeasers } from '@/lib/insurance/insurance-repository'
+import { getInsuranceLandingContent, getActiveArticleTeasers } from '@/lib/insurance/insurance-repository'
+import { insuranceFaqGroups } from '@/lib/insurance/insurance-service-content'
+import { getPublicFaqGroups } from '@/lib/faq/public-faq'
 import { getHomepageContent } from '@/lib/cms/client'
 import { SITE_URL } from '@/constants/seo'
+
+/** Re-read the CMS Hỏi đáp every 5 minutes; Admin edits also revalidate this path. */
+export const revalidate = 300
 
 const INSURANCE_SERVICE_OPTION = { value: 'insurance', label: 'Bảo hiểm du lịch' }
 
@@ -29,13 +35,22 @@ export async function generateMetadata(): Promise<Metadata> {
       type: 'website',
       images: [{ url: seo.ogImage }],
     },
+    twitter: { card: 'summary_large_image', title: seo.title, description: seo.description, images: [seo.ogImage] },
   }
 }
 
+/**
+ * Travel insurance (DBV) service page, bright look shared with /ve-may-bay
+ * and /visa. Product facts and rate tables: docs/insurance/Tờ rơi du lịch
+ * quốc tế DBV.pdf. Hỏi đáp is editable in Admin → Hỏi đáp (page key
+ * `insurance`), falling back to lib/insurance/insurance-service-content.ts.
+ * Articles under /insurance/kien-thuc are unchanged.
+ */
 export default async function InsurancePage() {
   const content = await getInsuranceLandingContent()
   const articles = await getActiveArticleTeasers()
   const { coreServices, finalCta: homepageFinalCta } = await getHomepageContent()
+  const faqGroups = (await getPublicFaqGroups('insurance')) ?? insuranceFaqGroups
 
   const existingServiceOptions = coreServices.groups.flatMap((group) => group.services).map((service) => ({ value: service.id, label: service.title }))
   const serviceOptions = existingServiceOptions.some((o) => o.value === INSURANCE_SERVICE_OPTION.value)
@@ -44,15 +59,34 @@ export default async function InsurancePage() {
 
   return (
     <SiteChrome>
-      <InsuranceLandingJsonLd content={content} />
+      <ServicePageJsonLd
+        path={content.seo.canonicalPath}
+        title={content.seo.title}
+        description={content.seo.description}
+        image={content.seo.ogImage}
+        breadcrumbName="Bảo hiểm du lịch"
+        serviceName="Bảo hiểm du lịch quốc tế DBV"
+        serviceType="Đại lý bảo hiểm du lịch"
+        faqGroups={faqGroups}
+      />
       <InsuranceHero content={content.hero} />
       <InsuranceWhyBuySection content={content.whyBuy} />
       <InsuranceCalculatorSection plans={content.plans} premiumRates={content.premiumRates} finalCtaContent={homepageFinalCta} serviceOptions={serviceOptions} />
+      <InsuranceProcessSection providerHotline={content.provider.hotline} />
       <InsuranceBenefitsSection benefitRows={content.benefitRows} />
       <InsuranceCompareTable plans={content.plans} rows={content.benefitRows} />
-      <InsuranceFaqSection faqs={getActiveFaqs(content)} />
+      <ServiceFaq
+        groups={faqGroups}
+        title="Câu hỏi thường gặp về bảo hiểm du lịch"
+        description="Về quyền lợi, cách tính phí, dùng cho hồ sơ visa và thủ tục bồi thường. Chưa thấy câu trả lời? Gọi hotline để được hỗ trợ."
+      />
       <InsuranceArticlesSection articles={articles} />
-      <InsuranceFinalCta finalCta={content.finalCta} provider={content.provider} />
+      <ServiceFinalCta
+        icon={ShieldCheck}
+        title={content.finalCta.headline}
+        description={`${content.finalCta.description} Tổng đài CSKH ${content.provider.name}: ${content.provider.hotline}.`}
+        primary={{ label: content.finalCta.primaryCta.label, href: content.finalCta.primaryCta.href }}
+      />
     </SiteChrome>
   )
 }

@@ -121,6 +121,14 @@ const halora = (file: string, alt: string) => ({
 const AMB = 'https://ambassadorcruise.com/wp-content'
 const amb = (path: string, alt: string) => ({ src: `${AMB}/${path}`, alt, credit: 'Ảnh: Ambassador Cruise', illustrative: false })
 
+// Flamingo Cát Bà photos as published on the Sun Paradise Land Cát Bà site.
+const flamingo = (id: string, file: string, alt: string) => ({
+  src: `https://sun-ecommerce-cdn.azureedge.net/ecommerce/service-sites/thumbnail/SunParadiseLandCatBa/POINT/N%C6%A1i%20%E1%BB%9F/${id}/image-thumb__${id}__1600/${file}`,
+  alt,
+  credit: 'Ảnh: Sun Paradise Land Cát Bà',
+  illustrative: false,
+})
+
 const HALORA_CATALOGUE = { label: 'Catalogue Halora Holdings (bản 20/11/2026)', url: 'https://www.haloraholdings.com' }
 
 export const showroomItemsSeed: ShowroomItem[] = [
@@ -845,7 +853,12 @@ export const showroomItemsSeed: ShowroomItem[] = [
       address: 'Bãi Cát Cò 1 & 2, thị trấn Cát Bà, Cát Hải, Hải Phòng',
       departure: 'Khoảng 36 km từ sân bay Cát Bi, có dịch vụ đưa đón',
     },
-    gallery: hotelPhotos,
+    gallery: [
+      flamingo('7071', 'Flamingo.jpg', 'Flamingo Cát Bà Beach Resort bên bãi Cát Cò'),
+      flamingo('7070', 'Flamingo%202.jpg', 'Không gian Flamingo Cát Bà Beach Resort'),
+      flamingo('7069', 'Flamingo%203.jpg', 'Flamingo Cát Bà Beach Resort nhìn ra vịnh'),
+      ...hotelPhotos,
+    ],
     sources: [
       { label: 'Vietnambooking: Flamingo Cát Bà Beach Resort', url: 'https://www.vietnambooking.com/khach-san/flamingo-cat-ba-beach-resort.html' },
       { label: 'Sun Paradise Land: Flamingo Cat Ba Beach Resort', url: 'https://sunparadiseland.com/SunParadiseLandCatBa/luu-tru/flamingo-cat-ba-beach-resort-3130' },

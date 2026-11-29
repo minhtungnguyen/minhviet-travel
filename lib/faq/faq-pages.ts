@@ -8,6 +8,8 @@
  */
 export const FAQ_PAGES = {
   've-may-bay': { label: 'Vé máy bay', path: '/ve-may-bay' },
+  visa: { label: 'Visa', path: '/visa' },
+  insurance: { label: 'Bảo hiểm du lịch', path: '/insurance' },
 } as const
 
 export type FaqPageKey = keyof typeof FAQ_PAGES

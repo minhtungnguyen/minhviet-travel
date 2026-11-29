@@ -91,13 +91,20 @@ const insuranceHeroSchema = z.object({
   primaryCta: ctaSchema,
   secondaryCta: ctaSchema,
   trustSignals: z.array(z.string().min(1)).min(1),
+  priceBadgeCaption: z.string().min(1),
+  helpBadge: z.string().min(1),
 })
+
+const serviceImageSchema = z.object({ src: z.string().min(1), alt: z.string().min(1) })
+const sectionHeadingSchema = z.object({ eyebrow: z.string().min(1), title: z.string().min(1), description: z.string().min(1) })
+const stepSchema = z.object({ title: z.string().min(1), text: z.string().min(1) })
 
 const insuranceWhyBuyItemSchema = z.object({
   id: z.string().min(1),
   icon: z.string().min(1),
   title: z.string().min(1),
   description: z.string().min(1),
+  image: serviceImageSchema.optional(),
 })
 
 const insuranceFaqItemSchema = z.object({
@@ -150,6 +157,25 @@ export const insuranceLandingContentSchema = z.object({
   benefitRows: z.array(benefitRowSchema).min(DURATION_BAND_COUNT),
   premiumRates: premiumRatesSchema,
   faqs: z.array(insuranceFaqItemSchema).min(1),
+  zones: sectionHeadingSchema.extend({
+    items: z.array(z.object({ zone: insuranceZoneSchema, title: z.string().min(1), places: z.string().min(1), image: serviceImageSchema })).length(ZONE_COUNT),
+  }),
+  calculator: sectionHeadingSchema.extend({ formEyebrow: z.string().min(1), formTitle: z.string().min(1) }),
+  process: z.object({
+    eyebrow: z.string().min(1),
+    title: z.string().min(1),
+    steps: z.array(stepSchema).min(1).max(8),
+    cta: z.string().min(1),
+    claimEyebrow: z.string().min(1),
+    claimTitle: z.string().min(1),
+    claimSteps: z.array(stepSchema).min(1).max(8),
+    hotlineLabel: z.string().min(1),
+    note: z.string().min(1),
+  }),
+  benefits: sectionHeadingSchema,
+  compare: z.object({ eyebrow: z.string().min(1), title: z.string().min(1) }),
+  faqSection: z.object({ title: z.string().min(1), description: z.string().min(1) }),
+  articles: sectionHeadingSchema,
   finalCta: z.object({
     headline: z.string().min(1),
     description: z.string().min(1),

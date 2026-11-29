@@ -42,8 +42,8 @@ begin
 end $$;
 
 -- Seed loaded
-insert into results select 'seed: 4 cruises + 2 hotels published',
-  count(*) = 6, count(*)::text from showroom_items where status = 'PUBLISHED';
+insert into results select 'seed: 13 cruises + 2 hotels published',
+  count(*) = 15, count(*)::text from showroom_items where status = 'PUBLISHED';
 
 -- Anonymous visitor
 select from pg_temp.check_sql('anon reads published public columns', 'anon', null,

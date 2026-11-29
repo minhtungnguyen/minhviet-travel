@@ -12,9 +12,9 @@ import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/show
  *
  * Rules followed: no prices; only figures a public source states; where
  * sources disagree the figure is left out and written in
- * `verificationNote` for staff to confirm with the supplier. Photos are
- * stand-ins already in /public, flagged `illustrative`, until official
- * photos from each supplier arrive.
+ * `verificationNote` for staff to confirm with the supplier. Halora photos
+ * come from the supplier's catalogue (credited); the others are stand-ins
+ * already in /public, flagged `illustrative`, until official photos arrive.
  */
 
 export const SHOWROOM_SEED_IDS = {
@@ -22,6 +22,8 @@ export const SHOWROOM_SEED_IDS = {
     haLong: '7a1c0000-0000-4000-8000-000000000001',
     lanHa: '7a1c0000-0000-4000-8000-000000000002',
     baiTuLong: '7a1c0000-0000-4000-8000-000000000003',
+    nhaTrang: '7a1c0000-0000-4000-8000-000000000004',
+    phuQuoc: '7a1c0000-0000-4000-8000-000000000005',
     catBa: '7a1c0000-0000-4000-8000-000000000011',
     haLongHotel: '7a1c0000-0000-4000-8000-000000000012',
   },
@@ -53,6 +55,22 @@ export const showroomAreasSeed: ShowroomArea[] = [
     name: 'Vịnh Bái Tử Long',
     description: 'Vùng vịnh yên tĩnh phía đông Hạ Long, ít tàu hơn.',
     position: 3,
+  },
+  {
+    id: A.nhaTrang,
+    kind: 'CRUISE',
+    slug: 'vinh-nha-trang',
+    name: 'Vịnh Nha Trang',
+    description: 'Vịnh biển Khánh Hòa với các đảo Hòn Mun, Hòn Tằm, nước trong quanh năm, hợp đi tàu trong ngày.',
+    position: 4,
+  },
+  {
+    id: A.phuQuoc,
+    kind: 'CRUISE',
+    slug: 'phu-quoc',
+    name: 'Phú Quốc',
+    description: 'Quần đảo An Thới ở Nam Phú Quốc, tàu xuất phát từ cảng Sun Harbour An Thới.',
+    position: 5,
   },
   {
     id: A.catBa,
@@ -92,50 +110,61 @@ const hotelPhotos = [
   { src: '/images/combo/resort-breakfast.jpg', alt: 'Bữa sáng tại khu nghỉ dưỡng', illustrative: true },
 ]
 
+const halora = (file: string, alt: string) => ({
+  src: `/images/showroom/halora/${file}.webp`,
+  alt,
+  credit: 'Ảnh: Halora Holdings',
+  illustrative: false,
+})
+
+const HALORA_CATALOGUE = { label: 'Catalogue Halora Holdings (bản 20/11/2026)', url: 'https://www.haloraholdings.com' }
+
 export const showroomItemsSeed: ShowroomItem[] = [
   // ---------------------------------------------------------------- Cruises
+  // Ambassador fleet (APC Group). Facts from ambassadorcruise.com, read
+  // 2026-11-29. Official photos are not reachable from our build yet, so
+  // these keep the stand-in photos until Minh Việt receives the photo pack.
   {
     id: '7a1c0000-0000-4000-8000-000000000101',
     kind: 'CRUISE',
     areaId: A.haLong,
     slug: 'ambassador-cruise',
-    name: 'Ambassador Cruise',
-    tagline: 'Du thuyền ngủ đêm · 46 cabin · 5 tầng',
+    name: 'Ambassador Cruise I',
+    tagline: 'Du thuyền ngủ đêm · cabin ban công · hồ bơi Jacuzzi',
     classLabel: 'Du thuyền 5 sao',
     summary:
-      'Du thuyền ngủ đêm trên vịnh Hạ Long, hạ thủy năm 2018, 46 cabin, sức chứa khoảng 120 khách. Có hồ bơi, jacuzzi ngoài trời, spa và thang máy giữa các tầng.',
+      'Tàu ngủ đêm của Ambassador trên vịnh Hạ Long, mọi cabin đều có ban công hoặc sân hiên riêng. Có hồ bơi Jacuzzi ngoài trời, hai sundeck, spa, piano lounge và quản gia phục vụ 24/7.',
     description:
-      'Ambassador Cruise khởi hành từ Cảng tàu khách Quốc tế Hạ Long, chạy các hành trình 2 ngày 1 đêm và 3 ngày 2 đêm qua những điểm quen thuộc nhất của vịnh: hang Sửng Sốt, hang Luồn và đảo Ti Tốp.\n\nTàu có 5 tầng, nhà hàng lớn và phòng chờ có nhạc sống, nên hợp cả gia đình lẫn đoàn doanh nghiệp muốn tổ chức tiệc nhỏ trên vịnh. Hai phòng cabin có thể nối thông nhau cho gia đình đi cùng con nhỏ.',
+      'Ambassador Cruise I chạy lịch 2 ngày 1 đêm và 3 ngày 2 đêm qua những điểm quen thuộc nhất của vịnh Hạ Long: hang Sửng Sốt, đảo Ti Tốp và hang Luồn (chèo kayak hoặc đi đò).\n\nCabin trải từ hạng Deluxe 30 m² ở tầng chính đến Presidential Suite 90 m² có phòng khách riêng ở tầng bốn. Các hạng suite có sân hiên riêng và bồn tắm. Tàu có nhà hàng lớn và phòng chờ nhạc piano, nên hợp cả gia đình lẫn đoàn doanh nghiệp muốn tổ chức tiệc nhỏ trên vịnh.',
     facts: [
+      { label: 'Đơn vị vận hành', value: 'APC Group' },
       { label: 'Hạ thủy', value: '2018' },
-      { label: 'Số cabin', value: '46 cabin' },
       { label: 'Số tầng', value: '5 tầng' },
       { label: 'Sức chứa', value: 'Khoảng 120 khách' },
       { label: 'Loại hành trình', value: '2 ngày 1 đêm · 3 ngày 2 đêm' },
     ],
     amenities: [
-      'Hồ bơi ngoài trời',
-      'Jacuzzi ngoài trời',
+      'Hồ bơi Jacuzzi ngoài trời',
       'Hai sundeck ngắm vịnh',
-      'Cầu kính trong suốt ở mũi tàu',
       'Atelier de Beauté Spa',
-      'Nhà hàng lớn',
-      'Piano lounge, nhạc sống buổi tối',
-      'Thang máy giữa các tầng',
-      'Kayak, câu mực đêm, Thái Cực Quyền buổi sáng, lớp nấu ăn',
+      'Nhà hàng, quầy bar',
+      'Piano lounge',
+      'Quản gia phục vụ 24/7',
+      'Cabin có ban công hoặc sân hiên riêng',
+      'Kayak, đi đò, leo núi ngắm vịnh',
     ],
     roomTypes: [
-      { name: 'Deluxe', size: '30 m²', description: '18 cabin, tầng 1' },
-      { name: 'Premium', size: '30 m²', description: '23 cabin, có ban công' },
-      { name: 'Ambassador Suite', size: '42 m²', description: '2 cabin, cuối tầng 2' },
-      { name: 'Captain Suite', size: '45 m²', description: '2 cabin, mũi tầng 2' },
-      { name: 'Presidential Suite', size: '90 m²', description: '1 cabin, tầng 4' },
+      { name: 'Ambassador Deluxe', size: '30 m²', description: 'Tầng chính, ban công riêng, giường đôi hoặc hai giường đơn' },
+      { name: 'Ambassador Premium', size: '30 m²', description: 'Tầng hai và tầng bốn, ban công riêng' },
+      { name: 'Ambassador Suite', size: '42 m²', description: 'Tầng hai, sân hiên riêng, bồn tắm' },
+      { name: 'Ambassador Captain Suite', size: '45 m²', description: 'Tầng hai, sân hiên riêng, bồn tắm' },
+      { name: 'Presidential Suite', size: '90 m²', description: 'Tầng bốn, phòng ngủ và phòng khách riêng, sân hiên, bồn tắm' },
       { name: 'Deluxe / Premium nối thông', size: '60 m²', description: 'Tối đa 4 khách, hợp gia đình' },
     ],
     itinerary: [
-      { title: 'Ngày 1: Lên tàu tại Cảng Quốc tế Hạ Long', description: 'Ăn trưa trên tàu, chèo kayak hoặc đi đò qua hang Luồn, ngắm hoàng hôn, lớp nấu ăn và câu mực buổi tối.' },
-      { title: 'Ngày 2: Hang Sửng Sốt hoặc đảo Ti Tốp', description: 'Thái Cực Quyền trên boong lúc bình minh, tham quan, ăn sáng muộn rồi về cảng.' },
-      { title: 'Lịch 3 ngày 2 đêm', description: 'Thêm ngày thứ hai đi trại ngọc Tùng Sâu và làng chài Cửa Vạn.' },
+      { title: 'Ngày 1: Lên tàu tại Hạ Long', description: 'Ăn trưa trên tàu, chèo kayak hoặc đi đò qua hang Luồn, ngắm hoàng hôn trên sundeck.' },
+      { title: 'Ngày 2: Hang Sửng Sốt hoặc đảo Ti Tốp', description: 'Leo đảo Ti Tốp ngắm toàn cảnh vịnh hoặc thăm hang Sửng Sốt, ăn sáng muộn rồi về cảng.' },
+      { title: 'Lịch 3 ngày 2 đêm', description: 'Thêm một ngày trên vịnh với các điểm xa hơn, theo chương trình của hãng.' },
     ],
     location: {
       address: 'Vịnh Hạ Long, Quảng Ninh',
@@ -143,75 +172,510 @@ export const showroomItemsSeed: ShowroomItem[] = [
     },
     gallery: haLongPhotos,
     sources: [
+      { label: 'Ambassador Cruise: Overnight Cruise I', url: 'https://ambassadorcruise.com/ambassador-overnight-cruise-i/' },
+      { label: 'Ambassador Cruise: tiện ích trên tàu', url: 'https://ambassadorcruise.com/ambassador-cruise-i-onboard-features/' },
       { label: 'BestPrice Travel: Ambassador Cruise', url: 'https://www.bestpricetravel.com/en-en/halong-bay-cruises/ambassador-cruise.html' },
-      { label: 'Izitour: Ambassador Cruise Halong Bay', url: 'https://izitour.com/en/blog/ambassador-cruise-halong-bay' },
-      { label: 'Vietnambooking: Du thuyền Ambassador', url: 'https://www.vietnambooking.com/hotel/vietnam/du-thuyen-ambassador-cruise.html' },
     ],
     verificationNote:
-      'Hãng có 3 tàu (Ambassador Cruise I, Ambassador Day Cruise II, Ambassador Signature trên Lan Hạ): xác nhận đang bán tàu nào. Vị trí jacuzzi (tầng 3 hay tầng 5) và lịch nhạc sống (mọi tối hay trừ thứ Hai) các nguồn ghi khác nhau, nên chưa ghi trên web. Thứ tự hang Sửng Sốt và Ti Tốp theo ngày cũng khác nhau giữa các nguồn.',
+      'Số cabin: trang tàu ghi 45, trang Media Center ghi 46, nên chưa đăng con số này. Năm hạ thủy 2018, 5 tầng, khoảng 120 khách và cabin nối thông lấy từ đại lý (BestPrice), trang hãng không ghi. Bến đón tàu ngủ đêm trang hãng không ghi, đang để Cảng Quốc tế Hạ Long như tàu ngày. Cần ảnh chính thức (bộ ảnh Google Drive trên Media Center).',
     isFeatured: true,
     position: 1,
     status: 'PUBLISHED',
-    seoTitle: 'Du thuyền Ambassador Hạ Long: 46 cabin, hồ bơi, spa | Minh Việt Travel',
+    seoTitle: 'Du thuyền Ambassador Cruise I vịnh Hạ Long: cabin ban công | Minh Việt Travel',
     seoDescription:
-      'Ambassador Cruise trên vịnh Hạ Long: hạ thủy 2018, 46 cabin, 5 tầng, hồ bơi và jacuzzi ngoài trời. Xem cabin, lịch trình 2N1Đ và nhận báo giá theo đoàn từ Minh Việt Travel.',
+      'Ambassador Cruise I ngủ đêm trên vịnh Hạ Long: cabin ban công, hồ bơi Jacuzzi, spa, quản gia 24/7. Xem hạng cabin, lịch trình 2 ngày 1 đêm và nhận báo giá theo đoàn từ Minh Việt Travel.',
   },
+  {
+    id: '7a1c0000-0000-4000-8000-000000000105',
+    kind: 'CRUISE',
+    areaId: A.lanHa,
+    slug: 'ambassador-signature',
+    name: 'Ambassador Signature',
+    tagline: 'Du thuyền ngủ đêm · 39 cabin ban công · sundeck 360 độ',
+    classLabel: 'Du thuyền 5 sao',
+    summary:
+      'Tàu mới nhất của Ambassador, chạy vịnh Lan Hạ với 39 cabin đều có ban công hoặc sân hiên. Sundeck 360 độ, sky bar, spa, piano lounge và quản gia 24/7.',
+    description:
+      'Ambassador Signature là tàu chị em của Ambassador Cruise I, nhưng chạy vùng vịnh Lan Hạ yên tĩnh hơn. Lịch 2 ngày 1 đêm và 3 ngày 2 đêm có đạp xe thăm làng cổ Việt Hải và chèo đò qua hang Sáng Tối.\n\nCabin rộng từ 28 đến 35 m². Hai hạng suite ở tầng trên có sân hiên riêng và bồn tắm. Hãng giới thiệu sundeck của tàu là rộng nhất vịnh Lan Hạ, có sky bar để ngắm hoàng hôn.',
+    facts: [
+      { label: 'Đơn vị vận hành', value: 'APC Group' },
+      { label: 'Số cabin', value: '39 cabin' },
+      { label: 'Diện tích cabin', value: '28 – 35 m²' },
+      { label: 'Loại hành trình', value: '2 ngày 1 đêm · 3 ngày 2 đêm' },
+    ],
+    amenities: [
+      'Sundeck 360 độ, sky bar',
+      'Atelier de Beauté Spa',
+      'Piano lounge',
+      'Quản gia phục vụ 24/7',
+      'Đồ uống không cồn miễn phí theo chương trình',
+      'Cabin có ban công hoặc sân hiên riêng',
+      'Đạp xe làng Việt Hải, chèo đò hang Sáng Tối',
+    ],
+    roomTypes: [
+      { name: 'Ambassador Balcony', size: '28 m²', description: 'Tầng chính, ban công riêng, giường đôi hoặc hai giường đơn' },
+      { name: 'Ambassador Executive Balcony', size: '28 m²', description: 'Tầng trên, ban công riêng' },
+      { name: 'Ambassador Balcony Suite', size: '35 m²', description: 'Tầng trên, sân hiên riêng, bồn tắm' },
+      { name: "Ambassador Captain's View Suite", size: '35 m²', description: 'Tầng trên, sân hiên riêng, bồn tắm' },
+    ],
+    itinerary: [
+      { title: 'Ngày 1: Lên tàu, vào vịnh Lan Hạ', description: 'Ăn trưa trên tàu, ngắm hoàng hôn trên sundeck 360 độ.' },
+      { title: 'Làng Việt Hải', description: 'Đạp xe vào làng cổ trong vườn quốc gia Cát Bà, thăm nhà cổ.' },
+      { title: 'Hang Sáng Tối', description: 'Chèo đò tre qua hang Sáng Tối rồi về bến.' },
+    ],
+    location: {
+      address: 'Vịnh Lan Hạ, Hải Phòng',
+    },
+    gallery: lanHaPhotos,
+    sources: [
+      { label: 'Ambassador Cruise: Ambassador Signature', url: 'https://ambassadorcruise.com/ambassador-signature/' },
+      { label: 'Ambassador Cruise: tiện ích Signature', url: 'https://ambassadorcruise.com/ambassador-signature-onboard-features/' },
+    ],
+    verificationNote:
+      'Trang hãng chưa ghi bến đón, năm hạ thủy, số tầng, sức chứa và số cabin từng hạng. Thứ tự Việt Hải và hang Sáng Tối theo ngày lấy từ phần "trải nghiệm nổi bật", chưa đọc file lịch trình PDF. Cần ảnh chính thức.',
+    isFeatured: true,
+    position: 1,
+    status: 'PUBLISHED',
+    seoTitle: 'Du thuyền Ambassador Signature vịnh Lan Hạ: 39 cabin ban công | Minh Việt Travel',
+    seoDescription:
+      'Ambassador Signature trên vịnh Lan Hạ: 39 cabin ban công 28 đến 35 m², sundeck 360 độ, spa, quản gia 24/7, đạp xe làng Việt Hải. Nhận báo giá theo đoàn từ Minh Việt Travel.',
+  },
+  {
+    id: '7a1c0000-0000-4000-8000-000000000106',
+    kind: 'CRUISE',
+    areaId: A.haLong,
+    slug: 'ambassador-day-cruise',
+    name: 'Ambassador Day Cruise',
+    tagline: 'Du thuyền ngày · khoảng 8 tiếng · Sửng Sốt, Luồn, Ti Tốp',
+    classLabel: 'Du thuyền ngày',
+    summary:
+      'Chuyến trong ngày khoảng 8 tiếng trên vịnh Hạ Long, đi đủ ba điểm hang Sửng Sốt, hang Luồn và đảo Ti Tốp. Tàu có hai nhà hàng, hai quầy bar, Jacuzzi ngoài trời và cầu kính 5 mét ở mũi tàu.',
+    description:
+      'Ambassador Day Cruise (hãng còn gọi là Ambassador Cruise II) đón khách tại sảnh chờ riêng ở Cảng tàu khách Quốc tế Hạ Long. Lịch trình dày nhưng không vội: sáng thăm hang Sửng Sốt, trưa ăn trên tàu, chiều qua hang Luồn và leo đảo Ti Tốp, rồi uống trà chiều trước khi về cảng.\n\nHai sundeck rộng trải trên hai tầng, có khu biểu diễn nhạc sống. Phù hợp với khách chỉ có một ngày ở Hạ Long và đoàn doanh nghiệp muốn đi vịnh trong ngày.',
+    facts: [
+      { label: 'Đơn vị vận hành', value: 'APC Group' },
+      { label: 'Loại hành trình', value: 'Đi trong ngày, khoảng 8 tiếng' },
+      { label: 'Giờ lên tàu', value: '9:45' },
+      { label: 'Giờ về cảng', value: '16:45' },
+    ],
+    amenities: [
+      'Hai nhà hàng, hai quầy bar',
+      'Jacuzzi ngoài trời',
+      'Cầu kính dài 5 mét ở mũi tàu',
+      'Hai sundeck trên hai tầng',
+      'Khu biểu diễn nhạc sống',
+      'Sảnh chờ riêng tại cảng',
+    ],
+    roomTypes: [],
+    itinerary: [
+      { title: '9:45 Làm thủ tục', description: 'Tại sảnh Ambassador, tầng 1 nhà ga Cảng tàu khách Quốc tế Hạ Long.' },
+      { title: '11:00 Hang Sửng Sốt', description: 'Tàu vào vịnh Hạ Long và Bái Tử Long, thăm hang Sửng Sốt.' },
+      { title: '12:30 Ăn trưa trên tàu', description: 'Bữa trưa tại nhà hàng trên tàu.' },
+      { title: '13:40 Hang Luồn', description: 'Chèo kayak hoặc đi đò qua hang Luồn.' },
+      { title: '14:40 Đảo Ti Tốp', description: 'Leo núi ngắm vịnh hoặc tắm biển.' },
+      { title: '15:40 Trà chiều, 16:45 về cảng', description: 'Trà chiều trên sundeck trước khi tàu cập bến.' },
+    ],
+    location: {
+      address: 'Vịnh Hạ Long, Quảng Ninh',
+      departure: 'Cảng tàu khách Quốc tế Hạ Long, phường Bãi Cháy',
+    },
+    gallery: [haLongPhotos[1], haLongPhotos[0], haLongPhotos[2]],
+    sources: [{ label: 'Ambassador Cruise: Day Cruise', url: 'https://ambassadorcruise.com/ambassador-day-cruise/' }],
+    verificationNote:
+      'Trang tàu ghi 37 cabin, Media Center ghi 39 cabin, nên chưa đăng. Xe đưa đón Hà Nội là dịch vụ thêm, không nằm trong giá gốc. Chưa có năm hạ thủy, sức chứa. Cần ảnh chính thức.',
+    isFeatured: false,
+    position: 2,
+    status: 'PUBLISHED',
+    seoTitle: 'Ambassador Day Cruise: du thuyền 1 ngày vịnh Hạ Long | Minh Việt Travel',
+    seoDescription:
+      'Ambassador Day Cruise đi vịnh Hạ Long trong ngày: hang Sửng Sốt, hang Luồn, đảo Ti Tốp, ăn trưa trên tàu, Jacuzzi và cầu kính. Nhận báo giá cho gia đình và đoàn từ Minh Việt Travel.',
+  },
+  {
+    id: '7a1c0000-0000-4000-8000-000000000107',
+    kind: 'CRUISE',
+    areaId: A.haLong,
+    slug: 'ambassador-dinner-cruise',
+    name: 'Ambassador Dinner Cruise',
+    tagline: 'Du thuyền ăn tối · khoảng 4 tiếng · ca nhạc, trình diễn ánh sáng',
+    classLabel: 'Du thuyền tối',
+    summary:
+      'Chuyến buổi tối khoảng 4 tiếng dọc vịnh Hạ Long, nhìn ra cầu Bãi Cháy. Ăn tối Á Âu, xem trình diễn ánh sáng, ban nhạc sống, DJ và vũ đoàn trên sân khấu sundeck. Tối thứ Sáu và thứ Bảy có pháo hoa.',
+    description:
+      'Ambassador Dinner Cruise là tàu tiệc tối lớn, chạy dọc vịnh sát bờ nên êm và gần thành phố. Khách lên tàu lúc chiều muộn, ăn tối khi trời tối dần rồi xem chương trình biểu diễn trên sân khấu ngoài trời.\n\nVì sức chứa lớn và có sân khấu, đây là lựa chọn hợp cho đoàn doanh nghiệp muốn một buổi gala hoặc tiệc tri ân trên vịnh mà không cần ngủ lại tàu.',
+    facts: [
+      { label: 'Đơn vị vận hành', value: 'APC Group' },
+      { label: 'Loại hành trình', value: 'Buổi tối, khoảng 4 tiếng' },
+      { label: 'Giờ lên tàu', value: '17:40' },
+      { label: 'Giờ về cảng', value: '21:00' },
+    ],
+    amenities: [
+      'Sân khấu trên sundeck',
+      'Trình diễn ánh sáng',
+      'Ban nhạc sống, DJ và vũ đoàn',
+      'Pháo hoa tối thứ Sáu, thứ Bảy',
+      'Bữa tối Á Âu',
+    ],
+    roomTypes: [],
+    itinerary: [
+      { title: '17:40 Làm thủ tục', description: 'Tại Cảng tàu khách Quốc tế Hạ Long, phường Bãi Cháy.' },
+      { title: '18:30 Ăn tối', description: 'Bữa tối Á Âu khi tàu chạy dọc vịnh, ngắm cầu Bãi Cháy.' },
+      { title: '19:30 Trình diễn', description: 'Ánh sáng, ban nhạc sống, sau đó DJ và vũ đoàn.' },
+      { title: '21:00 Về cảng', description: 'Tàu cập bến, kết thúc chương trình.' },
+    ],
+    location: {
+      address: 'Vịnh Hạ Long, Quảng Ninh',
+      departure: 'Cảng tàu khách Quốc tế Hạ Long, phường Bãi Cháy',
+    },
+    gallery: [haLongPhotos[2], haLongPhotos[0], haLongPhotos[1]],
+    sources: [{ label: 'Ambassador Cruise: Dinner Cruise', url: 'https://ambassadorcruise.com/ambassador-dinner-cruise/' }],
+    verificationNote:
+      'Sức chứa: trang tàu ghi 600 khách, Media Center ghi 500 khách, nên chưa đăng con số. Lịch pháo hoa thứ Sáu, thứ Bảy nên xác nhận lại theo mùa. Cần ảnh chính thức.',
+    isFeatured: false,
+    position: 3,
+    status: 'PUBLISHED',
+    seoTitle: 'Ambassador Dinner Cruise: ăn tối trên vịnh Hạ Long | Minh Việt Travel',
+    seoDescription:
+      'Ambassador Dinner Cruise: tàu tiệc tối trên vịnh Hạ Long, ăn tối Á Âu, ca nhạc, trình diễn ánh sáng, pháo hoa cuối tuần. Hợp gala doanh nghiệp. Nhận báo giá theo đoàn từ Minh Việt Travel.',
+  },
+  {
+    id: '7a1c0000-0000-4000-8000-000000000108',
+    kind: 'CRUISE',
+    areaId: A.haLong,
+    slug: 'ambassador-namaste',
+    name: 'Ambassador Namaste',
+    tagline: 'Du thuyền ngày · tối đa 99 khách · bếp Ấn Độ',
+    classLabel: 'Du thuyền ngày',
+    summary:
+      'Tàu ngày mới của Ambassador, bắt đầu chạy năm 2026, dành cho khách Ấn Độ: bếp do đầu bếp Ấn phụ trách, buffet một lượt cho cả tàu, tối đa 99 khách. Đi hang Sửng Sốt và hang Luồn.',
+    description:
+      'Ambassador Namaste có xe đón từ Hà Nội lúc 7:30, lên tàu khoảng 11:00 và ở trên vịnh gần 6 tiếng. Sau khi thăm hang Sửng Sốt, khách ăn buffet Ấn Độ, chiều chèo kayak hoặc đi đò qua hang Luồn rồi có giờ happy hour trước khi về cảng.\n\nPhù hợp với đoàn khách Ấn Độ hoặc khách ăn chay cần thực đơn Ấn, nhất là đoàn MICE inbound.',
+    facts: [
+      { label: 'Đơn vị vận hành', value: 'APC Group' },
+      { label: 'Bắt đầu khai thác', value: '2026' },
+      { label: 'Sức chứa', value: 'Tối đa 99 khách' },
+      { label: 'Loại hành trình', value: 'Đi trong ngày, gần 6 tiếng trên tàu' },
+    ],
+    amenities: [
+      'Đầu bếp Ấn Độ, bốn quầy buffet',
+      'Nhà hàng phục vụ một lượt cho cả tàu',
+      'Sundeck ngoài trời',
+      'Quầy bar mở cả ngày',
+      'Phòng thay đồ và nhà vệ sinh ở cả hai tầng',
+    ],
+    roomTypes: [],
+    itinerary: [
+      { title: '7:30 Đón tại Hà Nội', description: 'Xe đưa đón là dịch vụ chọn thêm.' },
+      { title: '11:00 Lên tàu', description: 'Tại Cảng tàu khách Quốc tế Hạ Long, tàu rời bến lúc 11:15.' },
+      { title: '11:45 Hang Sửng Sốt', description: 'Không bắt buộc.' },
+      { title: '12:45 Buffet trưa Ấn Độ', description: 'Một lượt cho toàn bộ khách trên tàu.' },
+      { title: '14:30 Hang Luồn', description: 'Đi đò tre hoặc chèo kayak.' },
+      { title: '16:00 Happy hour, 17:00 rời tàu', description: 'Về Hà Nội khoảng 19:30 nếu đi xe của hãng.' },
+    ],
+    location: {
+      address: 'Vịnh Hạ Long, Quảng Ninh',
+      departure: 'Cảng tàu khách Quốc tế Hạ Long',
+    },
+    gallery: [haLongPhotos[1], haLongPhotos[2], haLongPhotos[0]],
+    sources: [{ label: 'Ambassador Cruise: Ambassador Namaste', url: 'https://ambassadorcruise.com/ambassador-namaste/' }],
+    verificationNote:
+      'Thời gian trên tàu: trang ghi 6 tiếng, bảng thông tin ghi 5 tiếng 50 phút. Giờ rời tàu ghi 16:50 hoặc 17:00. Bảng thông tin trên trang còn ghi "liên hệ là dữ liệu mẫu", nên trang có thể chưa hoàn chỉnh: xác nhận với hãng trước khi bán. Cần ảnh chính thức.',
+    isFeatured: false,
+    position: 4,
+    status: 'PUBLISHED',
+    seoTitle: 'Ambassador Namaste: du thuyền ngày Hạ Long cho khách Ấn Độ | Minh Việt Travel',
+    seoDescription:
+      'Ambassador Namaste: du thuyền ngày trên vịnh Hạ Long với bếp Ấn Độ, tối đa 99 khách, hang Sửng Sốt và hang Luồn. Nhận báo giá cho đoàn khách Ấn Độ từ Minh Việt Travel.',
+  },
+
+  // Halora fleet. Facts and photos from the Halora Holdings catalogue
+  // (version 20/11/2026) the supplier sent Minh Việt. Catalogue prices are
+  // deliberately not used.
   {
     id: '7a1c0000-0000-4000-8000-000000000102',
     kind: 'CRUISE',
     areaId: A.lanHa,
     slug: 'halora-nova-cruise',
     name: 'Halora Nova Cruise',
-    tagline: 'Du thuyền ngủ đêm · 40 cabin ban công · hạ thủy 2026',
+    tagline: 'Du thuyền ngủ đêm · 40 cabin · hạ thủy 2026',
     classLabel: 'Du thuyền 5 sao',
     summary:
-      'Du thuyền mới hạ thủy năm 2026, vỏ thép, 40 cabin. Đón khách ở bến Tuần Châu rồi chạy sang vịnh Lan Hạ, có jacuzzi bốn mùa trên boong và thang máy.',
+      'Du thuyền mới hạ thủy năm 2026, 40 cabin, thiết kế phong cách Đông Dương với nhịp "sống chậm". Đón khách ở Cảng quốc tế Tuần Châu rồi chạy sang vịnh Lan Hạ, có hồ bơi, spa và cabin có bồn tắm.',
     description:
-      'Halora Nova là một trong những tàu mới nhất chạy tuyến Lan Hạ. Khách lên tàu ở Tuần Châu, buổi chiều đầu tiên đã vào khu Trà Báu (mùa hè) hoặc Ao Ếch (mùa đông) để chèo kayak và tắm biển.\n\nPhần lớn cabin có ban công riêng, có loại phòng ba người cho nhóm bạn hoặc gia đình. Lịch 3 ngày 2 đêm có thêm một ngày đi tàu nhỏ sang làng Việt Hải trên đảo Cát Bà.',
+      'Halora Nova là một trong những tàu mới nhất chạy tuyến Lan Hạ. Khách lên tàu ở Tuần Châu, buổi chiều đầu tiên đã vào khu Trà Báu (mùa hè) hoặc Ao Ếch (mùa đông) để chèo kayak và tắm biển.\n\nTàu có bốn hạng cabin từ Deluxe 35 m² đến Halora Grand Suite 65 m². Hạng Premium có loại phòng ba người cho nhóm bạn hoặc gia đình. Lịch 3 ngày 2 đêm có thêm một ngày đi tàu nhỏ sang làng Việt Hải trên đảo Cát Bà.',
     facts: [
+      { label: 'Đơn vị vận hành', value: 'Halora Holdings' },
       { label: 'Hạ thủy', value: '2026' },
       { label: 'Số cabin', value: '40 cabin' },
-      { label: 'Vỏ tàu', value: 'Thép' },
       { label: 'Loại hành trình', value: '2 ngày 1 đêm · 3 ngày 2 đêm' },
     ],
     amenities: [
-      'Jacuzzi bốn mùa trên boong',
-      'Sundeck rộng',
-      'Nhà hàng và quầy bar',
-      'Massage',
-      'Thang máy',
-      'Kayak, tắm biển, câu mực, lớp nấu ăn, Thái Cực Quyền',
+      'Hồ bơi trên boong',
+      'Spa & wellness',
+      'Nhà hàng',
+      'Cabin có bồn tắm',
+      'Kayak, tắm biển, lớp nấu ăn',
     ],
     roomTypes: [
-      { name: 'Deluxe Balcony', size: '30 m²', description: 'Tối đa 2 người lớn + 1 trẻ em' },
-      { name: 'Premium Balcony', size: '30 m²', description: 'Tối đa 2 người lớn + 1 trẻ em' },
-      { name: 'Premium Triple', size: '30 m²', description: 'Tối đa 3 người lớn' },
-      { name: 'Suite', size: '45 m²' },
-      { name: 'Grand Suite', size: '60 m²' },
+      { name: 'Deluxe', size: '35 – 44 m²', description: 'Giường đôi hoặc hai giường đơn' },
+      { name: 'Premium', size: '35 – 44 m²', description: 'Giường đôi, hai giường đơn hoặc phòng ba người' },
+      { name: 'Halora Suite', size: '40 – 55 m²', description: 'Giường đôi' },
+      { name: 'Halora Grand Suite', size: '65 m²', description: 'Giường đôi, hạng cao nhất' },
     ],
     itinerary: [
       { title: 'Ngày 1: Lên tàu tại Tuần Châu', description: 'Vào khu Trà Báu hoặc Ao Ếch tùy mùa, chèo kayak và tắm biển, lớp nấu ăn trên tàu.' },
       { title: 'Ngày 2: Hang Sáng Tối', description: 'Chèo kayak hoặc đi đò qua hang Sáng Tối rồi về Tuần Châu.' },
-      { title: 'Lịch 3 ngày 2 đêm', description: 'Ngày thứ hai đi tàu nhỏ sang làng Việt Hải, đạp xe xuyên rừng quốc gia Cát Bà.' },
+      { title: 'Lịch 3 ngày 2 đêm', description: 'Ngày thứ hai đi tàu nhỏ sang làng Việt Hải, đạp xe xuyên vườn quốc gia Cát Bà.' },
     ],
     location: {
       address: 'Vịnh Lan Hạ, Hải Phòng',
-      departure: 'Bến du thuyền Tuần Châu, Hạ Long (lô 29A)',
+      departure: 'Lounge số 29, Cảng tàu khách Quốc tế Tuần Châu',
     },
-    gallery: lanHaPhotos,
+    gallery: [
+      halora('nova-1', 'Du thuyền Halora Nova trên vịnh'),
+      halora('nova-2', 'Hồ bơi trên boong Halora Nova'),
+      halora('nova-3', 'Nhà hàng trên tàu Halora Nova'),
+      halora('nova-6', 'Cabin Halora Nova'),
+      halora('nova-4', 'Bồn tắm trong cabin Halora Nova'),
+      halora('nova-5', 'Spa trên tàu Halora Nova'),
+      halora('nova-7', 'Cabin hạng suite Halora Nova'),
+    ],
     sources: [
-      { label: 'Halong Bay Tours: Halora Nova Cruise', url: 'https://www.halongbaytours.com/cruise/halora-nova-cruise.html' },
-      { label: 'Travelocity: Halora Nova Cruise', url: 'https://www.travelocity.com/Ha-Long-Hotels-Halora-Nova-Cruise.h123203403.Hotel-Information' },
+      HALORA_CATALOGUE,
+      { label: 'Halong Bay Tours: Halora Nova Cruise (lịch trình)', url: 'https://www.halongbaytours.com/cruise/halora-nova-cruise.html' },
     ],
     verificationNote:
-      'Tên và diện tích hạng cabin khác nhau giữa các nguồn (Travelocity có Signature Studio, không có Grand Suite), đã dùng theo Halong Bay Tours. Chưa rõ có spa riêng hay chỉ massage. Hãng còn tàu Halora Kairos: báo nếu muốn thêm. Chưa có số tầng, chiều dài, tổng sức chứa.',
+      'Hạng cabin và diện tích theo catalogue Halora (11/2026), khác với đại lý (Halong Bay Tours ghi Deluxe Balcony 30 m², Suite 45 m², Grand Suite 60 m²). Lịch trình lấy từ Halong Bay Tours vì catalogue không có. Ảnh cắt từ catalogue nên độ phân giải thấp: xin hãng bản ảnh gốc.',
+    isFeatured: true,
+    position: 2,
+    status: 'PUBLISHED',
+    seoTitle: 'Du thuyền Halora Nova vịnh Lan Hạ: 40 cabin, hạ thủy 2026 | Minh Việt Travel',
+    seoDescription:
+      'Halora Nova Cruise hạ thủy 2026, 40 cabin phong cách Đông Dương, hồ bơi, spa, đón khách tại Tuần Châu đi vịnh Lan Hạ. Xem hạng cabin, lịch trình và nhận báo giá từ Minh Việt Travel.',
+  },
+  {
+    id: '7a1c0000-0000-4000-8000-000000000109',
+    kind: 'CRUISE',
+    areaId: A.lanHa,
+    slug: 'halora-zenith-cruise',
+    name: 'Halora Zenith Cruise',
+    tagline: 'Du thuyền ngủ đêm · 39 cabin hạng suite',
+    classLabel: 'Du thuyền cao cấp',
+    summary:
+      'Tàu cao cấp nhất của Halora trên vịnh Lan Hạ, 39 cabin, phòng nhỏ nhất đã rộng 35 m². Ba hạng phòng từ Premium đến Grand Suite 60 m².',
+    description:
+      'Halora Zenith là tàu chủ lực của Halora Holdings, đón khách tại lounge riêng của hãng ở Cảng quốc tế Tuần Châu rồi chạy sang vịnh Lan Hạ.\n\nTàu chỉ có ba hạng cabin, đều rộng: Premium 35 m², Executive Suite 45 m² và Grand Suite 60 m². Hợp với khách muốn không gian riêng rộng rãi, cặp đôi đi kỷ niệm hoặc lãnh đạo doanh nghiệp đi nghỉ.',
+    facts: [
+      { label: 'Đơn vị vận hành', value: 'Halora Holdings' },
+      { label: 'Số cabin', value: '39 cabin' },
+      { label: 'Diện tích cabin', value: '35 – 60 m²' },
+      { label: 'Loại hành trình', value: 'Ngủ đêm trên vịnh' },
+    ],
+    amenities: ['Cabin từ 35 m²', 'Hạng suite giường đôi', 'Lounge chờ riêng tại Tuần Châu'],
+    roomTypes: [
+      { name: 'Premium', size: '35 m²', description: 'Giường đôi hoặc hai giường đơn' },
+      { name: 'Executive Suite', size: '45 m²', description: 'Giường đôi' },
+      { name: 'Grand Suite', size: '60 m²', description: 'Giường đôi, hạng cao nhất' },
+    ],
+    itinerary: [],
+    location: {
+      address: 'Vịnh Lan Hạ, Hải Phòng',
+      departure: 'Lounge số 29, Cảng tàu khách Quốc tế Tuần Châu',
+    },
+    gallery: [
+      halora('zenith-1', 'Du thuyền Halora Zenith'),
+      halora('zenith-2', 'Cabin Premium Halora Zenith'),
+      halora('zenith-3', 'Cabin Executive Suite Halora Zenith'),
+      halora('zenith-4', 'Cabin Grand Suite Halora Zenith'),
+    ],
+    sources: [HALORA_CATALOGUE],
+    verificationNote:
+      'Catalogue viết "ZENTIH" ở trang tàu, đã dùng "Zenith" theo trang giới thiệu. Catalogue gọi tàu là "siêu du thuyền 6 sao", trên web chỉ ghi "cao cấp". Chưa có tiện ích trên tàu, lịch trình, năm hạ thủy, số tầng, sức chứa: xin hãng factsheet.',
+    isFeatured: false,
+    position: 3,
+    status: 'PUBLISHED',
+    seoTitle: 'Du thuyền Halora Zenith vịnh Lan Hạ: 39 cabin suite | Minh Việt Travel',
+    seoDescription:
+      'Halora Zenith Cruise trên vịnh Lan Hạ: 39 cabin từ 35 đến 60 m², hạng Premium, Executive Suite, Grand Suite, đón khách tại Tuần Châu. Nhận báo giá từ Minh Việt Travel.',
+  },
+  {
+    id: '7a1c0000-0000-4000-8000-000000000110',
+    kind: 'CRUISE',
+    areaId: A.lanHa,
+    slug: 'halora-kairos-cruise',
+    name: 'Halora Kairos Cruise',
+    tagline: 'Du thuyền ngủ đêm · 29 cabin ban công · bồn tắm nhìn ra vịnh',
+    classLabel: 'Du thuyền 5 sao',
+    summary:
+      'Tàu nhỏ 29 cabin của Halora trên vịnh Lan Hạ. Cabin có ban công riêng và bồn tắm nhìn thẳng ra vịnh, có hạng Honeymoon Suite 50 m² cho cặp đôi.',
+    description:
+      'Với 29 cabin, Halora Kairos đông vừa phải, không ồn như tàu lớn. Tàu có hồ bơi, spa và nhà hàng. Điểm khách hay nhắc là bồn tắm đặt cạnh cửa kính, nằm ngâm mình vẫn nhìn được núi đá ngoài vịnh.\n\nBốn hạng phòng: Junior Suite và Senior Suite 30 m², Executive Suite và Honeymoon Suite 50 m². Hợp với cặp đôi, tuần trăng mật và nhóm nhỏ muốn yên tĩnh.',
+    facts: [
+      { label: 'Đơn vị vận hành', value: 'Halora Holdings' },
+      { label: 'Số cabin', value: '29 cabin' },
+      { label: 'Diện tích cabin', value: '30 – 50 m²' },
+      { label: 'Loại hành trình', value: 'Ngủ đêm trên vịnh' },
+    ],
+    amenities: ['Hồ bơi', 'Spa & wellness', 'Nhà hàng', 'Cabin ban công riêng', 'Bồn tắm nhìn ra vịnh'],
+    roomTypes: [
+      { name: 'Junior Suite', size: '30 m²', description: 'Giường đôi hoặc hai giường đơn' },
+      { name: 'Senior Suite', size: '30 m²', description: 'Giường đôi hoặc hai giường đơn' },
+      { name: 'Executive Suite', size: '50 m²', description: 'Giường đôi' },
+      { name: 'Honeymoon Suite', size: '50 m²', description: 'Giường đôi, dành cho cặp đôi' },
+    ],
+    itinerary: [],
+    location: {
+      address: 'Vịnh Lan Hạ, Hải Phòng',
+      departure: 'Lounge số 29, Cảng tàu khách Quốc tế Tuần Châu',
+    },
+    gallery: [
+      halora('kairos-1', 'Du thuyền Halora Kairos'),
+      halora('kairos-2', 'Hồ bơi trên boong Halora Kairos'),
+      halora('kairos-5', 'Cabin Halora Kairos'),
+      halora('kairos-3', 'Nhà hàng trên tàu Halora Kairos'),
+      halora('kairos-4', 'Spa trên tàu Halora Kairos'),
+      halora('kairos-6', 'Cabin hạng suite Halora Kairos'),
+    ],
+    sources: [HALORA_CATALOGUE],
+    verificationNote:
+      'Catalogue chưa có lịch trình, năm hạ thủy, số tầng, sức chứa, bến đón riêng của tàu (đang để lounge Tuần Châu theo địa chỉ hãng). Ảnh cắt từ catalogue: xin bản gốc.',
+    isFeatured: false,
+    position: 4,
+    status: 'PUBLISHED',
+    seoTitle: 'Du thuyền Halora Kairos vịnh Lan Hạ: 29 cabin ban công | Minh Việt Travel',
+    seoDescription:
+      'Halora Kairos Cruise trên vịnh Lan Hạ: 29 cabin ban công, bồn tắm nhìn ra vịnh, Honeymoon Suite cho cặp đôi, hồ bơi và spa. Nhận báo giá từ Minh Việt Travel.',
+  },
+  {
+    id: '7a1c0000-0000-4000-8000-000000000111',
+    kind: 'CRUISE',
+    areaId: A.lanHa,
+    slug: 'halora-metta-cruise',
+    name: 'Halora Metta Cruise',
+    tagline: 'Du thuyền ngủ đêm · 25 cabin · hướng tới khách Ấn Độ',
+    classLabel: 'Du thuyền 5 sao',
+    summary:
+      'Tàu 25 cabin của Halora trên vịnh Lan Hạ, được hãng thiết kế cho khách du lịch Ấn Độ. Có hồ bơi, spa, nhà hàng, cabin từ 35 m² đến Honeymoon Suite 60 m².',
+    description:
+      'Halora Metta là tàu nhỏ nhất trong đội tàu ngủ đêm của Halora, chỉ 25 cabin, nên hợp để thuê trọn cho một đoàn. Hãng định vị tàu cho thị trường khách Ấn Độ.\n\nBốn hạng phòng: Junior Suite và Senior Suite 35 m², Executive Suite 45 m², Honeymoon Suite 60 m². Trên boong có hồ bơi nhìn ra vịnh, sundeck và lounge.',
+    facts: [
+      { label: 'Đơn vị vận hành', value: 'Halora Holdings' },
+      { label: 'Số cabin', value: '25 cabin' },
+      { label: 'Diện tích cabin', value: '35 – 60 m²' },
+      { label: 'Loại hành trình', value: 'Ngủ đêm trên vịnh' },
+    ],
+    amenities: ['Hồ bơi', 'Spa & wellness', 'Nhà hàng', 'Sundeck, lounge', 'Cabin có bồn tắm'],
+    roomTypes: [
+      { name: 'Junior Suite', size: '35 m²', description: 'Giường đôi hoặc hai giường đơn' },
+      { name: 'Senior Suite', size: '35 m²', description: 'Giường đôi hoặc hai giường đơn' },
+      { name: 'Executive Suite', size: '45 m²', description: 'Giường đôi' },
+      { name: 'Honeymoon Suite', size: '60 m²', description: 'Giường đôi, dành cho cặp đôi' },
+    ],
+    itinerary: [],
+    location: {
+      address: 'Vịnh Lan Hạ, Hải Phòng',
+      departure: 'Lounge số 29, Cảng tàu khách Quốc tế Tuần Châu',
+    },
+    gallery: [
+      halora('metta-1', 'Du thuyền Halora Metta'),
+      halora('metta-2', 'Hồ bơi nhìn từ trên cao, Halora Metta'),
+      halora('metta-3', 'Sundeck Halora Metta'),
+      halora('metta-6', 'Cabin Halora Metta'),
+      halora('metta-4', 'Nhà hàng trên tàu Halora Metta'),
+      halora('metta-5', 'Lounge trên tàu Halora Metta'),
+      halora('metta-7', 'Cabin hạng suite Halora Metta'),
+    ],
+    sources: [HALORA_CATALOGUE],
+    verificationNote:
+      'Catalogue chưa có lịch trình, năm hạ thủy, số tầng, sức chứa, thực đơn (có bếp Ấn hay không). Xác nhận có nhận khách Việt hay chỉ bán cho thị trường Ấn Độ.',
+    isFeatured: false,
+    position: 5,
+    status: 'PUBLISHED',
+    seoTitle: 'Du thuyền Halora Metta vịnh Lan Hạ: 25 cabin | Minh Việt Travel',
+    seoDescription:
+      'Halora Metta Cruise trên vịnh Lan Hạ: 25 cabin từ 35 đến 60 m², hồ bơi, spa, hợp thuê trọn tàu cho đoàn. Nhận báo giá từ Minh Việt Travel.',
+  },
+  {
+    id: '7a1c0000-0000-4000-8000-000000000112',
+    kind: 'CRUISE',
+    areaId: A.nhaTrang,
+    slug: 'halora-odyssea',
+    name: 'Halora Odyssea',
+    tagline: 'Du thuyền ngày · vịnh Nha Trang · 99 khách',
+    classLabel: 'Du thuyền ngày',
+    summary: 'Du thuyền đi trong ngày của Halora trên vịnh Nha Trang, sức chứa 99 khách.',
+    description:
+      'Halora Odyssea là tàu ngày của Halora Holdings tại Nha Trang. Minh Việt đang chờ hãng gửi lịch trình, tiện ích và bến đón chi tiết. Gửi ngày đi và số khách để Minh Việt kiểm tra chỗ và báo chương trình cụ thể.',
+    facts: [
+      { label: 'Đơn vị vận hành', value: 'Halora Holdings' },
+      { label: 'Sức chứa', value: '99 khách' },
+      { label: 'Loại hành trình', value: 'Đi trong ngày' },
+    ],
+    amenities: [],
+    roomTypes: [],
+    itinerary: [],
+    location: { address: 'Vịnh Nha Trang, Khánh Hòa' },
+    gallery: [halora('odyssea-1', 'Du thuyền Halora Odyssea trên vịnh Nha Trang')],
+    sources: [HALORA_CATALOGUE],
+    verificationNote: 'Catalogue chỉ có trang giới thiệu (99 khách). Cần lịch trình, bến đón, tiện ích và thêm ảnh.',
+    isFeatured: false,
+    position: 1,
+    status: 'PUBLISHED',
+    seoTitle: 'Du thuyền Halora Odyssea vịnh Nha Trang | Minh Việt Travel',
+    seoDescription:
+      'Halora Odyssea: du thuyền đi trong ngày trên vịnh Nha Trang, sức chứa 99 khách. Nhận báo giá cho gia đình và đoàn từ Minh Việt Travel.',
+  },
+  {
+    id: '7a1c0000-0000-4000-8000-000000000113',
+    kind: 'CRUISE',
+    areaId: A.phuQuoc,
+    slug: 'halora-elys',
+    name: 'Halora Elys',
+    tagline: 'Du thuyền ngày và hoàng hôn · Phú Quốc · 120 khách',
+    classLabel: 'Du thuyền ngày',
+    summary:
+      'Du thuyền của Halora tại Phú Quốc, xuất phát từ Sun Harbour An Thới, sức chứa 120 khách. Có chuyến ban ngày ra Hòn Gầm Ghì và chuyến hoàng hôn gần Hòn Thơm, trên tàu có hồ bơi, DJ và nhạc sống.',
+    description:
+      'Halora Elys chạy hai hải trình. Chuyến ban ngày đưa khách ra Hòn Gầm Ghì, nước biển xanh trong để lặn ngắm san hô và chơi thể thao biển. Chuyến hoàng hôn ra vùng biển gần Hòn Thơm, ngắm mặt trời lặn trên biển khi thành phố lên đèn.\n\nCả hai chuyến đều có đồ uống chào mừng, Wi-Fi, bữa ăn theo tiêu chuẩn quốc tế và chương trình biểu diễn DJ, violin, acoustic. Hợp với gia đình và đoàn doanh nghiệp nghỉ dưỡng ở Nam Phú Quốc.',
+    facts: [
+      { label: 'Đơn vị vận hành', value: 'Halora Holdings' },
+      { label: 'Sức chứa', value: '120 khách' },
+      { label: 'Loại hành trình', value: 'Chuyến ngày · chuyến hoàng hôn' },
+      { label: 'Bến khởi hành', value: 'Sun Harbour, An Thới' },
+    ],
+    amenities: [
+      'Hồ bơi trên tàu',
+      'Nhà hàng, bữa ăn tiêu chuẩn quốc tế',
+      'Đồ uống chào mừng, Wi-Fi',
+      'Thể thao biển, lặn ngắm san hô',
+      'DJ, violin, acoustic',
+    ],
+    roomTypes: [],
+    itinerary: [
+      { title: 'Day Cruise: Hòn Gầm Ghì', description: 'Ngắm biển xanh dưới nắng, khám phá Hòn Gầm Ghì, thể thao biển.' },
+      { title: 'Sunset Cruise: Hòn Thơm', description: 'Ngắm hoàng hôn trên biển gần Hòn Thơm khi thành phố lên đèn.' },
+    ],
+    location: {
+      address: 'Nam Phú Quốc, An Giang',
+      departure: 'Sun Harbour Phú Quốc, phường An Thới',
+    },
+    gallery: [
+      halora('elys-1', 'Du thuyền Halora Elys tại Phú Quốc'),
+      halora('elys-2', 'Halora Elys nhìn từ trên cao'),
+      halora('elys-3', 'Lặn ngắm san hô cùng Halora Elys'),
+      halora('elys-4', 'Đảo ở Nam Phú Quốc'),
+      halora('elys-5', 'Bữa ăn hải sản trên tàu Halora Elys'),
+    ],
+    sources: [HALORA_CATALOGUE],
+    verificationNote: 'Catalogue chưa ghi giờ chạy từng chuyến. Xác nhận hồ bơi có mở ở cả chuyến hoàng hôn không.',
     isFeatured: true,
     position: 1,
     status: 'PUBLISHED',
-    seoTitle: 'Du thuyền Halora Nova vịnh Lan Hạ: 40 cabin ban công | Minh Việt Travel',
+    seoTitle: 'Du thuyền Halora Elys Phú Quốc: chuyến ngày và hoàng hôn | Minh Việt Travel',
     seoDescription:
-      'Halora Nova Cruise hạ thủy 2026, 40 cabin, jacuzzi bốn mùa, đón khách tại Tuần Châu đi vịnh Lan Hạ. Xem hạng cabin, lịch trình và nhận báo giá từ Minh Việt Travel.',
+      'Halora Elys tại Phú Quốc: xuất phát Sun Harbour An Thới, chuyến ngày Hòn Gầm Ghì, chuyến hoàng hôn Hòn Thơm, hồ bơi, DJ, nhạc sống, 120 khách. Nhận báo giá từ Minh Việt Travel.',
   },
+
+  // Cát Bà day cruises, researched from agency pages.
   {
     id: '7a1c0000-0000-4000-8000-000000000103',
     kind: 'CRUISE',
@@ -252,7 +716,7 @@ export const showroomItemsSeed: ShowroomItem[] = [
     verificationNote:
       'Chỉ có 1 nguồn (đại lý). Chưa có năm hạ thủy, số tầng, sức chứa, đơn vị vận hành. Giờ chuyến hoàng hôn ghi 2 cách (14:00–18:00 và 14:00–20:00). Chưa rõ tàu có chuyến ngủ đêm không. Cần xác nhận tên viết chuẩn: "Catba Dream" hay "Cat Ba Dream".',
     isFeatured: false,
-    position: 2,
+    position: 6,
     status: 'PUBLISHED',
     seoTitle: 'Du thuyền Catba Dream: tour 1 ngày vịnh Lan Hạ từ Cát Bà | Minh Việt Travel',
     seoDescription:
@@ -302,7 +766,7 @@ export const showroomItemsSeed: ShowroomItem[] = [
     verificationNote:
       'Hai nguồn ghi lịch trình khác nhau (một nguồn có hang Luồn, nguồn kia có hòn Tây Kéo, hòn Pen). Chưa có đơn vị vận hành, năm hạ thủy, sức chứa. Xác nhận tên chính thức "Panorama Cruise" hay "Panorama Cát Bà".',
     isFeatured: false,
-    position: 3,
+    position: 7,
     status: 'PUBLISHED',
     seoTitle: 'Du thuyền Panorama Cát Bà: tour ngày vịnh Lan Hạ | Minh Việt Travel',
     seoDescription:

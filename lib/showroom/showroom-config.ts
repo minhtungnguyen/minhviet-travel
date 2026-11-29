@@ -31,13 +31,13 @@ export const SHOWROOM_CONFIG: Record<ShowroomKind, ShowroomKindConfig> = {
     label: 'Du thuyền',
     noun: 'tàu',
     heroEyebrow: 'Showroom du thuyền',
-    heroTitle: 'Các du thuyền Minh Việt cung cấp trên vịnh Hạ Long và Lan Hạ',
+    heroTitle: 'Các du thuyền Minh Việt cung cấp trên Hạ Long, Lan Hạ, Nha Trang và Phú Quốc',
     heroDescription:
       'Xem từng tàu: cabin, tiện ích và lịch trình. Giá du thuyền thay đổi theo mùa và số khách, nên Minh Việt báo giá riêng cho từng đoàn, thường trong ngày.',
     heroImage: '/images/combo/ha-long-cruise.jpg',
-    seoTitle: 'Du thuyền Hạ Long, Lan Hạ: Ambassador, Halora, Catba Dream | Minh Việt Travel',
+    seoTitle: 'Du thuyền Hạ Long, Lan Hạ, Phú Quốc: Ambassador, Halora | Minh Việt Travel',
     seoDescription:
-      'Showroom du thuyền vịnh Hạ Long và vịnh Lan Hạ: Ambassador, Halora Nova, Catba Dream, Panorama Cát Bà. Xem cabin, tiện ích, lịch trình và nhận báo giá theo đoàn từ Minh Việt Travel.',
+      'Showroom du thuyền Hạ Long, Lan Hạ, Nha Trang, Phú Quốc: đội tàu Ambassador, Halora (Nova, Zenith, Kairos, Elys), Catba Dream, Panorama. Xem cabin, tiện ích, lịch trình và nhận báo giá theo đoàn từ Minh Việt Travel.',
     roomTypesTitle: 'Hạng cabin',
     itineraryTitle: 'Lịch trình tham khảo',
     leadSource: 'CRUISE_SHOWROOM',

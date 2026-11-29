@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { generalStatusSchema, uuidSchema } from '@/shared/validation/common'
+import { ATTRIBUTION_CHANNELS, touchSchema } from '@/lib/attribution/attribution'
 
 const PAYLOAD_MAX_BYTES = 20_000
 
@@ -43,6 +44,13 @@ export const publicFormSubmissionSchema = z.object({
   consentPrivacy: z.boolean(),
   anonymousSessionId: z.string().max(200).optional(),
   idempotencyKey: z.string().max(200).optional(),
+  /** Where the visitor first came from / came from this time (lib/attribution). */
+  firstChannel: z.enum(ATTRIBUTION_CHANNELS).optional(),
+  lastChannel: z.enum(ATTRIBUTION_CHANNELS).optional(),
+  firstTouch: touchSchema.optional(),
+  lastTouch: touchSchema.optional(),
+  /** Main heading of the page the form was sent from. */
+  pageTitle: z.string().max(200).optional(),
   payload: z
     .record(z.string(), z.unknown())
     .default({})

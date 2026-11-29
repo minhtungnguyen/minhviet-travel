@@ -3,6 +3,7 @@
 import { leadFormSchema } from '@/lib/cms/schema'
 import { deliverToChannels } from '@/lib/leads/deliver'
 import { getLeadChannels, type LeadPayload } from '@/lib/leads/lead-channels'
+import { parseAttribution } from '@/lib/attribution/attribution'
 
 export type LeadActionState =
   | { status: 'idle' }
@@ -27,6 +28,23 @@ export type LeadActionState =
 const SUCCESS_MESSAGE = 'Đã ghi nhận yêu cầu. Chuyên viên tư vấn Minh Việt sẽ phản hồi trong thời gian sớm nhất.'
 const FAILURE_MESSAGE =
   'Hệ thống đang gặp sự cố khi gửi yêu cầu. Vui lòng gọi hotline 0934 368 132 hoặc thử lại sau ít phút.'
+
+function textOrUndefined(value: FormDataEntryValue | null, max: number): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const v = value.replace(/\s+/g, ' ').trim()
+  return v ? v.slice(0, max) : undefined
+}
+
+function httpUrlOrUndefined(value: FormDataEntryValue | null): string | undefined {
+  const v = textOrUndefined(value, 1000)
+  if (!v) return undefined
+  try {
+    const url = new URL(v)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : undefined
+  } catch {
+    return undefined
+  }
+}
 
 export async function submitLeadAction(
   _prevState: LeadActionState,
@@ -68,6 +86,13 @@ export async function submitLeadAction(
     eventDate: (formData.get('eventDate') as string) || undefined,
     eventLocation: (formData.get('eventLocation') as string) || undefined,
     eventBudget: (formData.get('eventBudget') as string) || undefined,
+    // Added by useLeadForm in the browser (never typed by the visitor):
+    // the page they were on and where they came from. Length-capped and
+    // schema-checked because a bot can post anything here.
+    pageUrl: httpUrlOrUndefined(formData.get('pageUrl')),
+    pageTitle: textOrUndefined(formData.get('pageTitle'), 200),
+    attribution: parseAttribution(formData.get('attribution')) ?? undefined,
+    sessionId: textOrUndefined(formData.get('sessionId'), 100),
     submittedAt: new Date().toISOString(),
   }
 

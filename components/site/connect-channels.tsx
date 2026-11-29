@@ -21,6 +21,9 @@ const ICONS: Record<SiteChannelId, LucideIcon | typeof FacebookIcon> = {
  * so QR tiles show from `lg` up. Below that, the same channels render as
  * tap buttons that open the link directly (you cannot scan your own screen).
  */
+/** Which presses count as a contact (see lib/attribution/contact-click-listener.ts). */
+const CONTACT_KIND: Partial<Record<SiteChannelId, string>> = { 'zalo-tu-van': 'zalo', 'van-phong': 'map' }
+
 export function ConnectChannels({ tone = 'dark', className }: { tone?: 'dark' | 'light'; className?: string }) {
   const dark = tone === 'dark'
   const { channels } = useSiteInfo()
@@ -32,6 +35,7 @@ export function ConnectChannels({ tone = 'dark', className }: { tone?: 'dark' | 
           <li key={c.id}>
             <a
               href={c.href}
+              data-contact={CONTACT_KIND[c.id]}
               target="_blank"
               rel="noopener noreferrer"
               className={cn(
@@ -67,6 +71,7 @@ export function ConnectChannels({ tone = 'dark', className }: { tone?: 'dark' | 
             <li key={c.id}>
               <a
                 href={c.href}
+                data-contact={CONTACT_KIND[c.id]}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(

@@ -10,6 +10,8 @@ import { webhookChannel, type DeliveryChannel } from '@/lib/leads/deliver'
 import { buildLeadEmail } from '@/lib/leads/lead-email'
 import { ResendEmailProvider } from '@/integrations/email/providers/resend-provider'
 import type { LeadFormInput } from '@/lib/cms/schema'
+import type { Attribution } from '@/lib/attribution/attribution'
+import { buildLeadTelegramMessage, getTelegramConfig, sendTelegramMessage, type TelegramConfig } from '@/lib/telegram'
 
 /** The form catalog row seeded in database/seeds/0005_cms_navigation_forms_seo.sql. */
 const LEAD_FORM_KEY = 'contact'
@@ -17,6 +19,13 @@ const LEAD_FORM_KEY = 'contact'
 export type LeadPayload = LeadFormInput & {
   source: string
   submittedAt: string
+  /** Full URL of the page the form was sent from. */
+  pageUrl?: string
+  /** Main heading of that page, e.g. the tour name. */
+  pageTitle?: string
+  /** First/last touch from the visitor's browser (30-day window). */
+  attribution?: Attribution
+  sessionId?: string
   [extra: string]: unknown
 }
 
@@ -42,7 +51,8 @@ function databaseChannel(websiteId: string): DeliveryChannel<LeadPayload> {
       if (!form || form.status !== 'ACTIVE') throw new Error(`Form "${LEAD_FORM_KEY}" is missing or inactive for website ${websiteId}`)
       const organizationId = await resolveWebsiteOrganizationId(admin, websiteId)
 
-      const { intent, fullName, email, phone, source, ...rest } = lead
+      const { intent, fullName, email, phone, source, pageUrl, pageTitle, attribution, sessionId, ...rest } = lead
+      const last = attribution?.last
       const service = new FormsService(repository, admin, recordAuditLog)
       await service.submitPublic(
         organizationId,
@@ -53,13 +63,27 @@ function databaseChannel(websiteId: string): DeliveryChannel<LeadPayload> {
           fullName,
           phone,
           email,
-          sourceUrl: source,
+          // The real page URL when the browser sent it; the form's origin tag otherwise.
+          sourceUrl: pageUrl ?? source,
+          referrer: last?.referrer,
+          utmSource: last?.source,
+          utmMedium: last?.medium,
+          utmCampaign: last?.campaign,
+          utmContent: last?.content,
+          utmTerm: last?.term,
+          anonymousSessionId: sessionId,
+          firstChannel: attribution?.first.channel,
+          lastChannel: last?.channel,
+          firstTouch: attribution?.first,
+          lastTouch: last,
+          pageTitle,
           // The current lead forms have no consent checkbox — recorded
           // as false rather than assumed.
           consentMarketing: false,
           consentPrivacy: false,
           idempotencyKey: leadIdempotencyKey(lead),
-          payload: rest,
+          // Also kept in payload so nothing is lost before migration 0026 is applied.
+          payload: { ...rest, formSource: source, pageTitle, attribution },
         },
         `lead-${crypto.randomUUID()}`,
       )
@@ -81,6 +105,15 @@ function emailChannel(apiKey: string, to: string, from: string): DeliveryChannel
   }
 }
 
+function telegramChannel(config: TelegramConfig): DeliveryChannel<LeadPayload> {
+  return {
+    name: 'telegram',
+    async deliver(lead) {
+      await sendTelegramMessage(config, buildLeadTelegramMessage(lead))
+    },
+  }
+}
+
 /**
  * Every lead channel that is configured in this environment. The DB is
  * the system of record (visible to staff via /api/v1/form-submissions);
@@ -96,6 +129,11 @@ export function getLeadChannels(): DeliveryChannel<LeadPayload>[] {
   if (resendKey && notifyTo) {
     channels.push(emailChannel(resendKey, notifyTo, process.env.LEADS_EMAIL_FROM || DEFAULT_LEADS_EMAIL_FROM))
   }
+  // Telegram rings the sales group within seconds. It runs in parallel
+  // with the others and has a 5 s timeout, so a Telegram outage never
+  // delays or loses the lead (the DB and email still get it).
+  const telegram = getTelegramConfig()
+  if (telegram) channels.push(telegramChannel(telegram))
   const webhookUrl = process.env.LEADS_WEBHOOK_URL
   if (webhookUrl) channels.push(webhookChannel<LeadPayload>('webhook', webhookUrl))
   return channels

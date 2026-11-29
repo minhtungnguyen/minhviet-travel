@@ -161,6 +161,11 @@ export class FormsService {
       consentPrivacy: input.consentPrivacy,
       anonymousSessionId: input.anonymousSessionId ?? null,
       idempotencyKey: input.idempotencyKey ?? null,
+      firstChannel: input.firstChannel ?? null,
+      lastChannel: input.lastChannel ?? null,
+      firstTouch: input.firstTouch ?? null,
+      lastTouch: input.lastTouch ?? null,
+      pageTitle: input.pageTitle ? stripTags(input.pageTitle) : null,
       payload: input.payload,
     })
 

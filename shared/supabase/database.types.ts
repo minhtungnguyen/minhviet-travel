@@ -1734,8 +1734,51 @@ export type Database = {
           },
         ]
       }
+      contact_click_events: {
+        Row: {
+          channel: string
+          created_at: string
+          first_channel: string | null
+          id: string
+          last_channel: string | null
+          page_path: string
+          page_title: string | null
+          session_id: string | null
+          website_id: string | null
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          first_channel?: string | null
+          id?: string
+          last_channel?: string | null
+          page_path: string
+          page_title?: string | null
+          session_id?: string | null
+          website_id?: string | null
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          first_channel?: string | null
+          id?: string
+          last_channel?: string | null
+          page_path?: string
+          page_title?: string | null
+          session_id?: string | null
+          website_id?: string | null
+        }
+        Relationships: []
+      }
       form_submissions: {
         Row: {
+          first_channel: string | null
+          first_touch: Json | null
+          is_read: boolean
+          last_channel: string | null
+          last_touch: Json | null
+          page_title: string | null
+          sales_stage: string
           anonymous_session_id: string | null
           consent_marketing: boolean
           consent_privacy: boolean
@@ -1764,6 +1807,13 @@ export type Database = {
           website_id: string
         }
         Insert: {
+          first_channel?: string | null
+          first_touch?: Json | null
+          is_read?: boolean
+          last_channel?: string | null
+          last_touch?: Json | null
+          page_title?: string | null
+          sales_stage?: string
           anonymous_session_id?: string | null
           consent_marketing?: boolean
           consent_privacy?: boolean
@@ -1792,6 +1842,13 @@ export type Database = {
           website_id: string
         }
         Update: {
+          first_channel?: string | null
+          first_touch?: Json | null
+          is_read?: boolean
+          last_channel?: string | null
+          last_touch?: Json | null
+          page_title?: string | null
+          sales_stage?: string
           anonymous_session_id?: string | null
           consent_marketing?: boolean
           consent_privacy?: boolean

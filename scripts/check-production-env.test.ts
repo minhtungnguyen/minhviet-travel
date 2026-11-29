@@ -34,6 +34,19 @@ describe('checkProductionEnv', () => {
     expect(checkProductionEnv({ ...BASE, ...DB, DEFAULT_WEBSITE_ID: 'main' }).errors.join()).toMatch(/No lead channel/)
   })
 
+  it('names the missing database piece without printing values', () => {
+    const quoted = checkProductionEnv({ ...BASE, ...DB, DEFAULT_WEBSITE_ID: '"00000000-0000-4000-8000-000000000003"' }).errors.join()
+    expect(quoted).toMatch(/DEFAULT_WEBSITE_ID \(set but not a bare uuid: 38 chars/)
+    expect(quoted).not.toMatch(/0000-4000/)
+    const noService = checkProductionEnv({ ...BASE, ...DB, SUPABASE_SERVICE_ROLE_KEY: '' }).errors.join()
+    expect(noService).toMatch(/SUPABASE_SERVICE_ROLE_KEY \(missing\)/)
+    expect(noService).not.toMatch(/DEFAULT_WEBSITE_ID \((missing|set)/)
+  })
+
+  it('points out a Resend key without LEADS_NOTIFY_EMAIL', () => {
+    expect(checkProductionEnv({ ...BASE, RESEND_API_KEY: 're_x' }).errors.join()).toMatch(/LEADS_NOTIFY_EMAIL is missing/)
+  })
+
   it('requires APP_URL and only warns for a missing newsletter webhook', () => {
     const result = checkProductionEnv({ ...DB })
     expect(result.errors.join()).toMatch(/APP_URL/)

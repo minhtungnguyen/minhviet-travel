@@ -45,6 +45,21 @@ export function checkProductionEnv(env) {
     errors.push(
       'No lead channel configured: set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY + SUPABASE_SERVICE_ROLE_KEY + DEFAULT_WEBSITE_ID (saves leads to form_submissions), RESEND_API_KEY + LEADS_NOTIFY_EMAIL (emails leads), and/or LEADS_WEBHOOK_URL. Without one, every contact-form lead fails.',
     )
+    // Say exactly which piece is missing (names only, never values), so a
+    // half-configured channel can be fixed from the build log alone.
+    const missing = []
+    if (!isUrl(env.NEXT_PUBLIC_SUPABASE_URL)) missing.push('NEXT_PUBLIC_SUPABASE_URL (missing or not an https URL)')
+    if (!env.NEXT_PUBLIC_SUPABASE_ANON_KEY) missing.push('NEXT_PUBLIC_SUPABASE_ANON_KEY (missing)')
+    if (!env.SUPABASE_SERVICE_ROLE_KEY) missing.push('SUPABASE_SERVICE_ROLE_KEY (missing)')
+    if (!UUID_RE.test(env.DEFAULT_WEBSITE_ID ?? '')) {
+      missing.push(
+        env.DEFAULT_WEBSITE_ID
+          ? `DEFAULT_WEBSITE_ID (set but not a bare uuid: ${env.DEFAULT_WEBSITE_ID.length} chars, expected 36, no quotes or spaces)`
+          : 'DEFAULT_WEBSITE_ID (missing)',
+      )
+    }
+    errors.push(`Database lead channel is incomplete. Fix: ${missing.join('; ')}.`)
+    if (env.RESEND_API_KEY && !env.LEADS_NOTIFY_EMAIL) errors.push('RESEND_API_KEY is set but LEADS_NOTIFY_EMAIL is missing, so the email lead channel is off too.')
   }
 
   if (!isUrl(env.APP_URL)) {

@@ -57,10 +57,10 @@ export const insuranceContentSeed: InsuranceLandingContent = {
     ogImage: '/images/combo/gia-dinh.jpg',
   },
   hero: {
-    eyebrow: 'Bảo hiểm du lịch quốc tế',
+    eyebrow: 'Đại lý chính thức Bảo hiểm DBV',
     headline: 'Bảo hiểm du lịch quốc tế, an tâm suốt chuyến đi',
     subheadline:
-      'Sản phẩm của Tập đoàn Bảo hiểm DBV, mua nhanh tại Minh Việt Travel. Tính phí theo đúng hành trình, nhận giấy chứng nhận để nộp hồ sơ visa và mang theo khi đi.',
+      'Minh Việt Travel là đại lý chính thức của Tập đoàn Bảo hiểm DBV. Tính phí theo đúng hành trình, nhận giấy chứng nhận để nộp hồ sơ visa và mang theo khi đi.',
     heroImage: {
       src: '/images/combo/gia-dinh.jpg',
       alt: 'Gia đình đi nghỉ dưỡng bên bờ biển trong ngày nắng đẹp',

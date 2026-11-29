@@ -88,7 +88,7 @@ export const visaCountries: VisaCountry[] = [
     visaType: 'Visa ngắn hạn (du lịch, thăm thân, công tác)',
     region: 'asia',
     howToApply:
-      'Hồ sơ visa du lịch được nộp qua các cơ quan ủy thác do Đại sứ quán Nhật Bản chỉ định, hoặc theo hướng dẫn hiện hành của Đại sứ quán.',
+      'Minh Việt nhận hồ sơ, hướng dẫn hoàn thiện giấy tờ và chuyển nộp theo đúng kênh tiếp nhận mà Đại sứ quán Nhật Bản quy định.',
     keyFacts: [
       'Đại sứ quán có thủ tục giản lược cho một số đối tượng (cán bộ cơ quan nhà nước, nhân viên doanh nghiệp niêm yết, giảng viên đại học...) và người thân của họ, lưu trú tối đa 30 ngày',
       'Ghi rõ mục đích chuyến đi trong tờ khai',
@@ -235,7 +235,7 @@ export const visaCountries: VisaCountry[] = [
   },
   {
     id: 'uc',
-    image: { src: '/dest-australia.webp', alt: 'Nhà hát Opera và cầu cảng Sydney lúc hoàng hôn' },
+    image: { src: '/images/visa/sydney.webp', alt: 'Nhà hát Opera và cầu cảng Sydney lúc hoàng hôn' },
     name: 'Úc',
     visaType: 'Visitor visa (subclass 600)',
     region: 'americas-oceania',
@@ -260,7 +260,7 @@ export const visaCountries: VisaCountry[] = [
 
 /** Visa-free short trips for Vietnamese ordinary passports (ASEAN). Photos from the site's library. */
 export const aseanVisaFree = [
-  { name: 'Singapore', image: { src: '/dest-singapore.webp', alt: 'Vịnh Marina Singapore về đêm' } },
+  { name: 'Singapore', image: { src: '/images/visa/singapore-marina-bay.webp', alt: 'Vịnh Marina Singapore về đêm' } },
   { name: 'Thái Lan', image: { src: '/dest-thailand.webp', alt: 'Chùa Wat Arun bên sông Chao Phraya, Bangkok' } },
   { name: 'Indonesia (Bali)', image: { src: '/tour-bali.webp', alt: 'Ruộng bậc thang và đền cổ ở Bali lúc bình minh' } },
 ]
@@ -303,6 +303,12 @@ export const visaFaqGroups: ServiceFaqGroup[] = [
         question: 'Nên chuẩn bị hồ sơ visa trước chuyến đi bao lâu?',
         answer:
           'Nên bắt đầu từ 1 đến 2 tháng trước ngày đi, sớm hơn vào mùa cao điểm. Mỗi nước có quy định riêng: ví dụ visa Schengen nộp sớm nhất 6 tháng và muộn nhất 15 ngày trước chuyến đi; visa Anh có thể nộp sớm tới 3 tháng. Cộng thêm thời gian xin giấy tờ (xác nhận công việc, sao kê ngân hàng) và thời gian xét của lãnh sự.',
+      },
+      {
+        id: 'visa-nuoc-nao',
+        question: 'Minh Việt làm visa cho những nước nào?',
+        answer:
+          'Hơn 30 quốc gia và vùng lãnh thổ: Hàn Quốc, Nhật Bản, Trung Quốc, Đài Loan, Hồng Kông, Ma Cao, khối Schengen, Anh, Nga, Thổ Nhĩ Kỳ, Mỹ, Canada, Úc, New Zealand, Dubai, Ả Rập Xê Út, Qatar, Oman, Ấn Độ, Ai Cập và nhiều nước khác, gồm cả e-visa và gia hạn visa. Minh Việt cũng hỗ trợ e-visa Việt Nam, miễn thị thực, thẻ tạm trú cho người nước ngoài. Xem danh sách đầy đủ ở mục "Tất cả visa Minh Việt nhận làm" trên trang này.',
       },
       {
         id: 'visa-dam-bao-dau',

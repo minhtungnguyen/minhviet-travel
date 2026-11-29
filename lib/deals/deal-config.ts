@@ -7,7 +7,9 @@ export const DEAL_CATEGORY_SLUG = 'uu-dai'
 
 export const DEAL_HOTLINE_DISPLAY = '0934 368 132'
 export const DEAL_HOTLINE_TEL = 'tel:0934368132'
-/** Personal Zalo of the booking desk. Used until a Zalo group link is set in Admin → Ưu đãi. */
+/** Zalo group "Ưu đãi du lịch Minh Việt" (given by Minh Việt Travel, 29/11/2026). Admin → Ưu đãi can change it. */
+export const DEAL_ZALO_GROUP_URL = 'https://zalo.me/g/iqjkjm489'
+/** Personal Zalo of the booking desk. Only used if the group link is cleared in Admin. */
 export const DEAL_ZALO_FALLBACK = 'https://zalo.me/0934368132'
 
 export function dealPath(slug: string): string {
@@ -55,7 +57,7 @@ export const DEFAULT_DEAL_LANDING: DealLanding = {
   heroSubtitle:
     'Chương trình khuyến mãi do chính Minh Việt Travel xây dựng cùng đối tác: combo nghỉ dưỡng, du thuyền, tour đặt sớm và ưu đãi cho doanh nghiệp. Mỗi ưu đãi ghi rõ hạn chót và điều kiện áp dụng.',
   heroImages: ['/images/combo/phu-quoc-sunset.jpg', '/images/combo/ha-long-cruise.jpg', '/images/combo/gia-dinh.jpg'],
-  zaloGroupUrl: undefined,
+  zaloGroupUrl: DEAL_ZALO_GROUP_URL,
   zaloGroupName: 'Ưu đãi du lịch Minh Việt',
   zaloGroupPitch: 'Vào nhóm Zalo để nhận ưu đãi sớm hơn website, mã giảm giá riêng cho thành viên và suất giờ chót.',
   hotline: DEAL_HOTLINE_DISPLAY,

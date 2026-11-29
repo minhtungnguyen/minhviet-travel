@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Phone, Mail, MapPin, Globe } from 'lucide-react'
 import { Logo } from '@/components/mv/logo'
 import { FacebookIcon, YoutubeIcon, LinkedinIcon } from '@/components/mv/social-icons'
+import { ORGANIZATION_ADDRESS, ORGANIZATION_EMAIL, ORGANIZATION_FANPAGE_URL } from '@/constants/seo'
+import { ConnectChannels } from '@/components/site/connect-channels'
 import { NewsletterForm } from '@/components/homepage/newsletter-form'
 
 const footerCols = [
@@ -73,13 +75,14 @@ export function SiteFooter() {
             </p>
             <div className="mt-6 flex gap-3">
               {[
-                { Icon: FacebookIcon, label: 'Facebook Minh Việt Travel' },
-                { Icon: YoutubeIcon, label: 'YouTube Minh Việt Travel' },
-                { Icon: LinkedinIcon, label: 'LinkedIn Minh Việt Travel' },
-              ].map(({ Icon, label }) => (
+                { Icon: FacebookIcon, label: 'Facebook Minh Việt Travel', href: ORGANIZATION_FANPAGE_URL },
+                { Icon: YoutubeIcon, label: 'YouTube Minh Việt Travel', href: '#' },
+                { Icon: LinkedinIcon, label: 'LinkedIn Minh Việt Travel', href: '#' },
+              ].map(({ Icon, label, href }) => (
                 <a
                   key={label}
-                  href="#"
+                  href={href}
+                  {...(href !== '#' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   aria-label={label}
                   className="grid size-10 place-items-center rounded-xl bg-white/10 text-white transition-colors duration-mv-fast hover:bg-mv-sky-cyan hover:text-white"
                 >
@@ -118,22 +121,32 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-3 text-sm text-white/65">
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-mv-sky-cyan" />
-                Tầng 3, Tòa nhà VCCI Duyên Hải Bắc Bộ, Số 464 Lạch Tray, Gia Viên, Hải Phòng
+                {ORGANIZATION_ADDRESS}
               </li>
-              <li className="flex items-center gap-3">
+              <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <Phone className="size-4 shrink-0 text-mv-sky-cyan" />
-                <span className="font-semibold text-white">0934 368 132</span>
+                <span className="whitespace-nowrap font-semibold text-white">0934 368 132</span>
                 <span className="text-white/45">·</span>
-                <span className="font-semibold text-white">(0225) 662 7777</span>
+                <span className="whitespace-nowrap font-semibold text-white">(0225) 662 7777</span>
               </li>
               <li className="flex items-center gap-3">
-                <Mail className="size-4 shrink-0 text-mv-sky-cyan" /> info@minhviettravel.com
+                <Mail className="size-4 shrink-0 text-mv-sky-cyan" /> {ORGANIZATION_EMAIL}
               </li>
               <li className="flex items-center gap-3">
                 <Globe className="size-4 shrink-0 text-mv-sky-cyan" /> www.minhviettravel.com
               </li>
             </ul>
           </div>
+        </div>
+      </div>
+
+      {/* Official channels: QR on desktop, tap buttons on mobile */}
+      <div className="border-t border-white/10">
+        <div className="container-mv py-10">
+          <h3 className="mb-5 font-display text-sm font-semibold uppercase tracking-wide text-mv-sky-cyan">
+            Kết nối với Minh Việt
+          </h3>
+          <ConnectChannels tone="dark" />
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ORGANIZATION_PHONE, ORGANIZATION_PHONE_DISPLAY } from '@/constants/seo'
 import Link from 'next/link'
 import { CheckCircle2, Clock, Download, Phone, XCircle } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
@@ -111,8 +112,8 @@ export default async function AttractionTicketOrderResultPage({
             )}
 
             <div className="mt-6 flex flex-col gap-3 border-t border-border pt-6 text-sm sm:flex-row sm:items-center sm:justify-center">
-              <a href="tel:19001234" className="inline-flex items-center justify-center gap-1.5 font-semibold text-mv-journey-blue">
-                <Phone className="size-4" /> Hotline hỗ trợ 1900 1234
+              <a href={`tel:${ORGANIZATION_PHONE}`} className="inline-flex items-center justify-center gap-1.5 font-semibold text-mv-journey-blue">
+                <Phone className="size-4" /> Hotline hỗ trợ {ORGANIZATION_PHONE_DISPLAY}
               </a>
               <span className="hidden text-border sm:inline">·</span>
               <Link href="/ve-vui-choi" className="font-semibold text-mv-journey-blue hover:underline">

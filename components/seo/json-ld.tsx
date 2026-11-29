@@ -5,6 +5,7 @@ import {
   ORGANIZATION_LOGO,
   ORGANIZATION_PHONE,
   ORGANIZATION_EMAIL,
+  ORGANIZATION_STREET_ADDRESS,
   ORGANIZATION_ADDRESS_LOCALITY,
   ORGANIZATION_ADDRESS_COUNTRY,
 } from '@/constants/seo'
@@ -49,6 +50,7 @@ export function HomepageJsonLd({ content }: { content: HomepageContent }) {
     email: seo.contactEmail,
     address: {
       '@type': 'PostalAddress',
+      streetAddress: ORGANIZATION_STREET_ADDRESS,
       addressLocality: seo.addressLocality,
       addressCountry: seo.addressCountry,
     },
@@ -121,6 +123,7 @@ export function TourDetailJsonLd({
     email: ORGANIZATION_EMAIL,
     address: {
       '@type': 'PostalAddress',
+      streetAddress: ORGANIZATION_STREET_ADDRESS,
       addressLocality: ORGANIZATION_ADDRESS_LOCALITY,
       addressCountry: ORGANIZATION_ADDRESS_COUNTRY,
     },
@@ -173,6 +176,7 @@ export function FlightHomeJsonLd({ content }: { content: FlightHomeContent }) {
     email: ORGANIZATION_EMAIL,
     address: {
       '@type': 'PostalAddress',
+      streetAddress: ORGANIZATION_STREET_ADDRESS,
       addressLocality: ORGANIZATION_ADDRESS_LOCALITY,
       addressCountry: ORGANIZATION_ADDRESS_COUNTRY,
     },
@@ -307,6 +311,7 @@ export function InsuranceLandingJsonLd({ content }: { content: InsuranceLandingC
     email: ORGANIZATION_EMAIL,
     address: {
       '@type': 'PostalAddress',
+      streetAddress: ORGANIZATION_STREET_ADDRESS,
       addressLocality: ORGANIZATION_ADDRESS_LOCALITY,
       addressCountry: ORGANIZATION_ADDRESS_COUNTRY,
     },

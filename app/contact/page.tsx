@@ -4,6 +4,8 @@ import { SiteChrome } from '@/components/site/site-chrome'
 import { PageHero } from '@/components/site/page-hero'
 import { ContactForm } from '@/components/site/contact-form'
 import { Reveal } from '@/components/mv/reveal'
+import { ORGANIZATION_ADDRESS, ORGANIZATION_EMAIL } from '@/constants/seo'
+import { ConnectChannels } from '@/components/site/connect-channels'
 
 export const metadata: Metadata = {
   title: 'Liên hệ | Minh Việt Travel',
@@ -11,9 +13,9 @@ export const metadata: Metadata = {
 }
 
 const info = [
-  { icon: MapPin, label: 'Địa chỉ', value: '60/384 Lạch Tray, P. Bạch Đằng, Q. Ngô Quyền, TP. Hải Phòng' },
+  { icon: MapPin, label: 'Địa chỉ', value: ORGANIZATION_ADDRESS },
   { icon: Phone, label: 'Hotline 24/7', value: '0934 368 132 · (0225) 662 7777' },
-  { icon: Mail, label: 'Email', value: 'info@minhviettravel.com' },
+  { icon: Mail, label: 'Email', value: ORGANIZATION_EMAIL },
   { icon: Clock, label: 'Giờ làm việc', value: 'Thứ 2 – Thứ 7: 8:00 – 18:00' },
 ]
 
@@ -55,6 +57,14 @@ export default function ContactPage() {
           <Reveal delay={100}>
             <ContactForm />
           </Reveal>
+        </div>
+
+        <div className="container-mv mt-16 lg:mt-20">
+          <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Kết nối nhanh với Minh Việt</h2>
+          <p className="mt-2 max-w-2xl text-sm text-mv-slate">
+            Nhắn Zalo cho chuyên viên, vào nhóm ưu đãi, theo dõi Zalo OA và Fanpage, hoặc mở bản đồ chỉ đường tới văn phòng. Trên máy tính, bạn quét mã bằng điện thoại.
+          </p>
+          <ConnectChannels tone="light" className="mt-8" />
         </div>
       </section>
     </SiteChrome>

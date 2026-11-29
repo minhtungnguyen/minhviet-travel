@@ -72,3 +72,25 @@ describe('buildSiteInfo', () => {
     expect(changed.zaloChatUrl).toBe('https://zalo.me/0912345678')
   })
 })
+
+describe('Đợt 1 settings', () => {
+  it('reads Messenger, TikTok, GPS and areas served', () => {
+    const { info, ignored } = buildSiteInfo({
+      'company.messenger_url': 'https://m.me/minhviettravel',
+      'company.social_tiktok': 'https://www.tiktok.com/@minhviettravel',
+      'company.geo_coordinates': '20.8461, 106.6880',
+      'company.area_served': 'Hải Phòng, Quảng Ninh; Việt Nam',
+    })
+    expect(ignored).toEqual([])
+    expect(info.messengerUrl).toBe('https://m.me/minhviettravel')
+    expect(info.geo).toEqual({ latitude: 20.8461, longitude: 106.688 })
+    expect(info.areaServed).toEqual(['Hải Phòng', 'Quảng Ninh', 'Việt Nam'])
+  })
+
+  it('rejects a non-Messenger link and bad coordinates', () => {
+    const { info, ignored } = buildSiteInfo({ 'company.messenger_url': 'https://example.com', 'company.geo_coordinates': '200, 300' })
+    expect(info.messengerUrl).toBe('')
+    expect(info.geo).toBeNull()
+    expect(ignored.sort()).toEqual(['company.geo_coordinates', 'company.messenger_url'])
+  })
+})

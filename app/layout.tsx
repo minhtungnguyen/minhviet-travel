@@ -6,6 +6,8 @@ import { AnnouncementModal } from '@/components/site/announcement-modal'
 import { SITE_URL } from '@/constants/seo'
 import { SiteInfoProvider } from '@/components/site/site-info-provider'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import { SiteJsonLd } from '@/components/seo/json-ld'
+import { AttributionCapture } from '@/components/analytics/attribution-capture'
 import './globals.css'
 
 const inter = Inter({
@@ -61,6 +63,8 @@ export default async function RootLayout({
           {children}
           <AnnouncementModal />
         </SiteInfoProvider>
+        <SiteJsonLd />
+        <AttributionCapture />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

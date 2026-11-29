@@ -501,7 +501,7 @@ export const homepageContentSeed: HomepageContent = {
     description:
       'Đối tác du lịch của doanh nghiệp, tổ chức và khách hàng cao cấp: tour đoàn, MICE và sự kiện, khách sạn, du thuyền, vé máy bay, visa.',
     canonicalPath: '/',
-    organizationName: 'Công ty Cổ phần Thương mại & Dịch vụ Du lịch Minh Việt',
+    organizationName: 'Công ty Cổ phần Thương mại và Dịch vụ Du lịch Minh Việt (Minh Việt Travel)',
     organizationLogo: '/logo-minhviet.png',
     contactPhone: '+84934368132',
     contactEmail: 'info@minhviettravel.com',

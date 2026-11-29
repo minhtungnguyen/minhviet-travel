@@ -18,13 +18,6 @@ export interface AudienceSegment {
   icon: 'building' | 'landmark' | 'users' | 'briefcase'
 }
 
-export interface PartnerLogo {
-  id: string
-  name: string
-  wordmarkImage?: CmsImage
-  category: 'airline' | 'hotel' | 'other'
-}
-
 export interface TrustStripContent {
   eyebrow: string
   positioning: {
@@ -33,7 +26,6 @@ export interface TrustStripContent {
   }
   segments: AudienceSegment[]
   stats: VerifiedStat[]
-  partners: PartnerLogo[]
 }
 
 export interface ServiceTile {

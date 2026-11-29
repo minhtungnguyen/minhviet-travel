@@ -41,22 +41,22 @@ function ConsultationFormPanel({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="eyebrow text-[11px] font-semibold text-mv-sky-cyan">{copy.eyebrow}</p>
-        <h2 className="mt-2 text-balance font-display text-2xl font-bold leading-tight text-white sm:text-[1.75rem]">
+        <p className="eyebrow text-[11px] font-semibold text-mv-gold-deep">{copy.eyebrow}</p>
+        <h2 className="mt-2 text-balance font-display text-2xl font-bold leading-tight text-mv-deep-navy sm:text-[1.75rem]">
           {copy.title}
         </h2>
-        <p className="mt-2 max-w-md text-pretty text-sm leading-relaxed text-white/78">{copy.description}</p>
+        <p className="mt-2 max-w-md text-pretty text-sm leading-relaxed text-mv-slate">{copy.description}</p>
       </div>
 
       <LeadForm intent={intent} serviceOptions={serviceOptions} {...prefill} />
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-semibold text-white/85">
-        <a href={`tel:${phone.replace(/\s/g, '')}`} className="flex items-center gap-2 hover:text-mv-sky-cyan">
-          <Phone className="size-4 text-mv-sky-cyan" /> Hotline 24/7 {phone}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-semibold text-mv-deep-navy">
+        <a href={`tel:${phone.replace(/\s/g, '')}`} className="flex items-center gap-2 hover:text-mv-journey-blue">
+          <Phone className="size-4 text-mv-journey-blue" /> Hotline 24/7 {phone}
         </a>
-        <span className="hidden h-4 w-px bg-white/20 sm:block" />
-        <a href={zaloHref} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-mv-sky-cyan">
-          <MessageCircle className="size-4 text-mv-sky-cyan" /> Zalo
+        <span className="hidden h-4 w-px bg-mv-border-soft sm:block" />
+        <a href={zaloHref} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-mv-journey-blue">
+          <MessageCircle className="size-4 text-mv-journey-blue" /> Zalo
         </a>
       </div>
     </div>

@@ -20,12 +20,12 @@ export async function CoreServicesSection() {
   return (
     <section className="section-py-md border-t border-border bg-background">
       <div className="container-mv">
-        <SectionHeading eyebrow={coreServices.eyebrow} title={coreServices.title} className="mb-6 max-w-2xl" />
+        <SectionHeading title={coreServices.title} className="mb-6 max-w-2xl" />
 
         <Reveal className="flex flex-col gap-6">
           {bespoke && (
             <div>
-              <p className="eyebrow mb-3 text-[11px] font-semibold text-mv-sky-cyan">{bespoke.label}</p>
+              <p className="eyebrow mb-3 text-[11px] font-semibold text-mv-gold-deep">{bespoke.label}</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {bespoke.services.map((service) => {
                   const Icon = SERVICE_ICONS[service.icon]
@@ -40,7 +40,7 @@ export async function CoreServicesSection() {
                       href={service.href}
                       className={cn(
                         'group flex items-center justify-between gap-6 rounded-2xl p-7 text-white transition-transform duration-300 hover:-translate-y-0.5 sm:p-8',
-                        isMice ? 'bg-mv-deep-navy' : 'bg-gradient-mv-brand',
+                        isMice ? 'bg-mv-royal-deep' : 'bg-gradient-mv-brand',
                       )}
                     >
                       <div className="flex items-center gap-5">

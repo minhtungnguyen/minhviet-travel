@@ -26,20 +26,20 @@ export function WhyChoose() {
   }, [])
 
   return (
-    <section className="bg-deep py-20 lg:py-24">
+    <section className="bg-mv-cream py-20 lg:py-24">
       <div className="container-mv" ref={ref}>
         <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:items-center">
           <div>
-            <p className="eyebrow flex items-center gap-3 text-[11px] font-semibold text-paper/60">
-              <span className="h-px w-8 bg-paper/40" />
+            <p className="eyebrow flex items-center gap-3 text-[11px] font-semibold text-mv-gold-deep">
+              <span className="h-px w-8 divider-mv-gold" />
               Vì sao chọn Minh Việt
             </p>
-            <h2 className="mt-5 text-balance font-display text-3xl font-bold leading-[1.1] tracking-tight text-paper sm:text-4xl lg:text-[2.75rem]">
-              Được tin tưởng bởi hàng nghìn doanh nghiệp
+            <h2 className="mt-5 text-balance font-display text-3xl font-bold leading-[1.1] tracking-tight text-mv-deep-navy sm:text-4xl lg:text-[2.75rem]">
+              Hơn 50 doanh nghiệp đã chọn đi cùng Minh Việt
             </h2>
-            <p className="mt-5 max-w-md text-pretty leading-relaxed text-paper/70">
-              Hơn một thập kỷ đồng hành, chúng tôi biến mỗi hành trình thành trải
-              nghiệm trọn vẹn — chuyên nghiệp, tận tâm và đẳng cấp.
+            <p className="mt-5 max-w-md text-pretty leading-relaxed text-mv-slate">
+              Chúng tôi làm du lịch theo cách của người làm dịch vụ lâu năm: nghe
+              kỹ nhu cầu, lên chương trình cẩn thận và có mặt khi đoàn cần.
             </p>
           </div>
 
@@ -49,24 +49,22 @@ export function WhyChoose() {
               return (
                 <div
                   key={s.label}
+                  title={`Nguồn: ${s.source} · ${s.asOf}`}
                   className={cn(
-                    'group border-t border-paper/20 pt-5 transition-all duration-700',
+                    'group border-t border-mv-border-soft pt-5 transition-all duration-700',
                     visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
                   )}
                   style={{ transitionDelay: `${i * 90}ms` }}
                 >
                   <Icon
-                    className="size-5 text-sky transition-transform duration-500 group-hover:scale-125"
+                    className="size-5 text-mv-gold transition-transform duration-500 group-hover:scale-125"
                     strokeWidth={1.5}
                     aria-hidden
                   />
-                  <p className="mt-4 text-4xl font-extrabold tracking-tight text-paper lg:text-5xl">
+                  <p className="mt-4 text-4xl font-extrabold tracking-tight text-mv-brand-blue lg:text-5xl">
                     <CountUp value={s.value} suffix={s.suffix} separator />
                   </p>
-                  <p className="mt-1 text-sm text-paper/60">{s.label}</p>
-                  <p className="mt-0.5 text-[11px] text-paper/40">
-                    Nguồn: {s.source} · {s.asOf}
-                  </p>
+                  <p className="mt-1 text-sm text-mv-slate">{s.label}</p>
                 </div>
               )
             })}

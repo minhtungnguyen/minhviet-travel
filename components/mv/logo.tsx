@@ -16,7 +16,7 @@ export function Logo({
   height?: number
   onDark?: boolean
 }) {
-  const ratio = 1.415
+  const ratio = 2.224
   const width = Math.round(height * ratio)
 
   const img = (

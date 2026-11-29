@@ -14,7 +14,7 @@ export async function TrustStripSection() {
   const { trustStrip } = await getHomepageContent()
 
   return (
-    <section className="section-py-sm border-b border-mv-border-soft bg-mv-ice-blue">
+    <section className="section-py-sm border-b border-mv-border-soft bg-mv-cream">
       <div className="container-mv">
         <Reveal>
           <div className="max-w-3xl border-b border-mv-border-soft pb-5">
@@ -29,7 +29,7 @@ export async function TrustStripSection() {
 
         <Reveal>
           <div className="mt-5 flex flex-col gap-4 border-b border-mv-border-soft pb-5 lg:flex-row lg:items-center lg:justify-between">
-            <p className="eyebrow text-[11px] font-semibold text-mv-journey-blue">{trustStrip.eyebrow}</p>
+            <p className="eyebrow text-[11px] font-semibold text-mv-gold-deep">{trustStrip.eyebrow}</p>
             <ul className="flex flex-wrap gap-2.5">
               {trustStrip.segments.map((segment) => {
                 const Icon = SEGMENT_ICONS[segment.icon]

@@ -9,7 +9,6 @@ export async function DestinationsSection() {
     <section className="section-py-lg border-t border-mv-border-soft bg-mv-mist-blue">
       <div className="container-mv">
         <SectionHeading
-          eyebrow={destinations.eyebrow}
           title={
             <>
               {destinations.title} <span className="text-mv-journey-blue">{destinations.titleAccent}</span>

@@ -4,81 +4,66 @@ import { unstable_cache } from 'next/cache'
 import { createClient } from '@supabase/supabase-js'
 import { SupabaseCmsRepository } from '@/modules/cms/infrastructure/cms.repository'
 import type { Database } from '@/shared/supabase/database.types'
-import { applyShowroomOverrides, type ShowroomCmsSection } from '@/lib/showroom/cms-overrides'
-import { comboCatalogSeed } from '@/lib/showroom/combo-catalog'
-import { ticketCatalogSeed } from '@/lib/showroom/ticket-catalog'
-import {
-  showroomCatalogSchema,
-  type ShowroomCatalog,
-  type ShowroomDestination,
-  type ShowroomKind,
-  type ShowroomProduct,
-} from '@/lib/showroom/schema'
+import { applyShowroomCms, showroomCmsSeed, toShowroomView, type ShowroomCmsSection } from '@/lib/showroom/cms-content'
+import type { ShowroomPageContent } from '@/lib/showroom/page-content'
+import type { ShowroomCatalog, ShowroomDestination, ShowroomKind, ShowroomProduct } from '@/lib/showroom/schema'
 
 /** `website_id` of "Minh Việt Travel" in database/seeds/0002_organization.sql. */
 const SEED_MAIN_WEBSITE_ID = '00000000-0000-4000-8000-000000000003'
 const LOCALE = 'vi'
 export const SHOWROOM_CMS_REVALIDATE_SECONDS = 300
 
-const seeds: Record<ShowroomKind, unknown> = {
-  combo: comboCatalogSeed,
-  've-vui-choi': ticketCatalogSeed,
+/** Same tag the Admin page editor expires on "Xuất bản". */
+export const showroomCacheTag = (kind: ShowroomKind) => `cms-page:${kind}`
+
+/**
+ * Published sections of the CMS page whose slug equals the showroom kind
+ * (edited in Admin → Nội dung trang). Cookie-less anon client so pages stay
+ * static (ISR) and only published versions can reach the site. Throws on a
+ * query error so a transient failure is never cached.
+ */
+function publishedSections(kind: ShowroomKind) {
+  return unstable_cache(
+    async (): Promise<ShowroomCmsSection[] | null> => {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      if (!url || !anonKey) return null
+      const client = createClient<Database>(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
+      const websiteId = process.env.DEFAULT_WEBSITE_ID || SEED_MAIN_WEBSITE_ID
+      const published = await new SupabaseCmsRepository(client).findPublishedPage(websiteId, LOCALE, kind)
+      if (!published) return null
+      return [...published.sections]
+        .sort((a, b) => a.position - b.position)
+        .map((section) => ({
+          sectionKey: section.sectionKey,
+          blocks: [...section.blocks].sort((a, b) => a.position - b.position).map((b) => ({ config: b.config })),
+        }))
+    },
+    ['showroom-cms-published-sections', kind],
+    { tags: [showroomCacheTag(kind)], revalidate: SHOWROOM_CMS_REVALIDATE_SECONDS },
+  )
 }
 
 /**
- * CMS layer is opt-in, like the homepage (`CMS_HOMEPAGE_SOURCE`): set
- * `CMS_SHOWROOM_SOURCE=database` on Vercel once the CMS page exists.
- * Off by default, so nothing changes in production until someone turns it on.
+ * The one seam every showroom page reads from: code seed with whatever is
+ * published in Admin layered on top. Never throws; any failure gives the seed.
  */
-function isShowroomCmsEnabled() {
-  return process.env.CMS_SHOWROOM_SOURCE === 'database'
-}
-
-/**
- * Published sections of the CMS page whose slug equals the showroom kind.
- * Cookie-less anon client so pages stay static (ISR) and only what RLS
- * exposes publicly (published versions) can reach the site.
- */
-const loadPublishedSections = unstable_cache(
-  async (kind: ShowroomKind): Promise<ShowroomCmsSection[] | null> => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    if (!url || !anonKey) return null
-    const client = createClient<Database>(url, anonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    })
-    const websiteId = process.env.DEFAULT_WEBSITE_ID || SEED_MAIN_WEBSITE_ID
-    const published = await new SupabaseCmsRepository(client).findPublishedPage(websiteId, LOCALE, kind)
-    if (!published) return null
-    return [...published.sections]
-      .sort((a, b) => a.position - b.position)
-      .map((section) => ({
-        sectionKey: section.sectionKey,
-        blocks: [...section.blocks].sort((a, b) => a.position - b.position).map((b) => ({ config: b.config })),
-      }))
-  },
-  ['showroom-cms-published-sections'],
-  { tags: ['cms-showroom'], revalidate: SHOWROOM_CMS_REVALIDATE_SECONDS },
-)
-
-/** The one seam every showroom page reads from: validated seed, optionally overlaid by the CMS. */
-export const getShowroomCatalog = cache(async (kind: ShowroomKind): Promise<ShowroomCatalog> => {
-  const seed = showroomCatalogSchema.parse(seeds[kind])
-  if (!isShowroomCmsEnabled()) return seed
-
-  let sections: ShowroomCmsSection[] | null
+export const getShowroomData = cache(async (kind: ShowroomKind): Promise<{ page: ShowroomPageContent; catalog: ShowroomCatalog }> => {
+  const seed = showroomCmsSeed(kind)
+  let sections: ShowroomCmsSection[] | null = null
   try {
-    sections = await loadPublishedSections(kind)
+    sections = await publishedSections(kind)()
   } catch (error) {
     console.error(`[showroom] Không đọc được trang "${kind}" từ CMS, dùng dữ liệu mặc định.`, error)
-    return seed
   }
-  if (!sections || sections.length === 0) return seed
-
-  const { catalog, rejected } = applyShowroomOverrides(seed, sections)
-  for (const r of rejected) console.warn(`[showroom] Bỏ qua mục CMS (${kind}/${r.sectionKey}#${r.position}): ${r.reason}`)
-  return catalog
+  if (!sections || sections.length === 0) return toShowroomView(kind, seed)
+  const { content, rejected } = applyShowroomCms(seed, sections)
+  for (const r of rejected) console.warn(`[showroom] Bỏ qua mục CMS (${kind}/${r.sectionKey}): ${r.reason}`)
+  return toShowroomView(kind, content)
 })
+
+export const getShowroomCatalog = async (kind: ShowroomKind) => (await getShowroomData(kind)).catalog
+export const getShowroomPage = async (kind: ShowroomKind) => (await getShowroomData(kind)).page
 
 export type ShowroomGroup = { destination: ShowroomDestination; products: ShowroomProduct[] }
 

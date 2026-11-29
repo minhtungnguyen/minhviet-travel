@@ -11,7 +11,7 @@ import type { MiceLandingContent } from '@/types/mice'
  *
  * Verified stats are merged in from the same `getHomepageContent()` the
  * Homepage already renders (`hero.proofStat` = 15+ years,
- * `trustStrip.stats[0]` = 5.000+ doanh nghiệp) so there is exactly one
+ * `trustStrip.stats[0]` = 50+ doanh nghiệp) so there is exactly one
  * source of truth. The "300+ chương trình MICE" stat
  * (`enterpriseMice.proofStat`) is deliberately excluded — its only
  * citation is an internal ops report with no external verification

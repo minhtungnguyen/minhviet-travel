@@ -51,7 +51,7 @@ export const homepageContentSeed: HomepageContent = {
     stats: [
       {
         id: 'clients-served',
-        value: 200,
+        value: 50,
         suffix: '+',
         label: 'Doanh nghiệp đã tin dùng',
         source: 'CRM nội bộ Minh Việt, tổng lũy kế',

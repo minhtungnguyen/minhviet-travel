@@ -44,7 +44,7 @@ export default function AboutPage() {
             <SectionHeader
               eyebrow="Dấu ấn Minh Việt"
               title="Hơn một thập kỷ kiến tạo hành trình"
-              description="Từ một công ty lữ hành khu vực Hải Phòng, Minh Việt Travel phát triển thành đối tác du lịch doanh nghiệp toàn diện — phục vụ hơn 5.000 tổ chức, từ khu công nghiệp FDI đến cơ quan nhà nước và tập đoàn đa quốc gia."
+              description="Từ một công ty lữ hành khu vực Hải Phòng, Minh Việt Travel phát triển thành đối tác du lịch doanh nghiệp toàn diện — phục vụ hơn 50 doanh nghiệp và tổ chức, từ khu công nghiệp FDI đến cơ quan nhà nước và tập đoàn đa quốc gia."
             />
             <div className="mt-10 grid gap-6 sm:grid-cols-3">
               {pillars.map((p) => {

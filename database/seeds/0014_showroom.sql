@@ -28,14 +28,14 @@ select r.id, p.id from roles r cross join permissions p
 where r.key in ('SALES', 'BOOKING', 'VIEWER') and p.key = 'showroom.read'
 on conflict do nothing;
 
-insert into showroom_areas (id, website_id, kind, slug, name, region, description, position) values
-  ('7a1c0000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'vinh-ha-long', 'Vịnh Hạ Long', null, 'Di sản thiên nhiên thế giới, tàu xuất phát từ Cảng tàu khách Quốc tế Hạ Long hoặc Tuần Châu.', 1),
-  ('7a1c0000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'vinh-lan-ha', 'Vịnh Lan Hạ', null, 'Vùng vịnh phía đông đảo Cát Bà, nước trong và nhiều bãi tắm nhỏ, hợp đi kayak và tắm biển.', 2),
-  ('7a1c0000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'vinh-bai-tu-long', 'Vịnh Bái Tử Long', null, 'Vùng vịnh yên tĩnh phía đông Hạ Long, ít tàu hơn.', 3),
-  ('7a1c0000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'vinh-nha-trang', 'Vịnh Nha Trang', null, 'Vịnh biển Khánh Hòa với các đảo Hòn Mun, Hòn Tằm, nước trong quanh năm, hợp đi tàu trong ngày.', 4),
-  ('7a1c0000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'phu-quoc', 'Phú Quốc', null, 'Quần đảo An Thới ở Nam Phú Quốc, tàu xuất phát từ cảng Sun Harbour An Thới.', 5),
-  ('7a1c0000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000003', 'HOTEL', 'cat-ba', 'Cát Bà', 'Miền Bắc', 'Đảo Cát Bà, Hải Phòng. Cửa ngõ ra vịnh Lan Hạ.', 1),
-  ('7a1c0000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000003', 'HOTEL', 'ha-long', 'Hạ Long', 'Miền Bắc', 'Thành phố Hạ Long, Quảng Ninh, bên vịnh Hạ Long.', 2)
+insert into showroom_areas (id, website_id, kind, slug, name, region, description, cover_image, position) values
+  ('7a1c0000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'vinh-ha-long', 'Vịnh Hạ Long', null, 'Di sản thiên nhiên thế giới, tàu xuất phát từ Cảng tàu khách Quốc tế Hạ Long hoặc Tuần Châu.', '/images/hero/ha-long-bay.jpg', 1),
+  ('7a1c0000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'vinh-lan-ha', 'Vịnh Lan Hạ', null, 'Vùng vịnh phía đông đảo Cát Bà, nước trong và nhiều bãi tắm nhỏ, hợp đi kayak và tắm biển.', '/images/combo/cat-ba.jpg', 2),
+  ('7a1c0000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'vinh-bai-tu-long', 'Vịnh Bái Tử Long', null, 'Vùng vịnh yên tĩnh phía đông Hạ Long, ít tàu hơn.', '/images/combo/ha-long-cruise.jpg', 3),
+  ('7a1c0000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'vinh-nha-trang', 'Vịnh Nha Trang', null, 'Vịnh biển Khánh Hòa với các đảo Hòn Mun, Hòn Tằm, nước trong quanh năm, hợp đi tàu trong ngày.', '/images/combo/nha-trang.jpg', 4),
+  ('7a1c0000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000003', 'CRUISE', 'phu-quoc', 'Phú Quốc', null, 'Quần đảo An Thới ở Nam Phú Quốc, tàu xuất phát từ cảng Sun Harbour An Thới.', '/images/combo/phu-quoc.jpg', 5),
+  ('7a1c0000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000003', 'HOTEL', 'cat-ba', 'Cát Bà', 'Miền Bắc', 'Đảo Cát Bà, Hải Phòng. Cửa ngõ ra vịnh Lan Hạ.', '/images/combo/cat-ba-kayak.jpg', 1),
+  ('7a1c0000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000003', 'HOTEL', 'ha-long', 'Hạ Long', 'Miền Bắc', 'Thành phố Hạ Long, Quảng Ninh, bên vịnh Hạ Long.', '/images/combo/ha-long-sunset.jpg', 2)
 on conflict (id) do nothing;
 
 insert into showroom_items (

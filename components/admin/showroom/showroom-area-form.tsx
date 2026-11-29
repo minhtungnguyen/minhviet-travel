@@ -15,6 +15,7 @@ export function ShowroomAreaForm({ websiteId, kind, nextPosition }: { websiteId:
   const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [region, setRegion] = useState('Miền Bắc')
+  const [coverImage, setCoverImage] = useState('')
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -26,10 +27,12 @@ export function ShowroomAreaForm({ websiteId, kind, nextPosition }: { websiteId:
         name,
         slug: slugify(name),
         region: kind === 'HOTEL' ? region : undefined,
+        coverImage: coverImage.trim() || undefined,
         position: nextPosition,
       })
       if (!result.ok) return setError(result.message)
       setName('')
+      setCoverImage('')
       router.refresh()
     })
   }
@@ -44,6 +47,7 @@ export function ShowroomAreaForm({ websiteId, kind, nextPosition }: { websiteId:
           ))}
         </select>
       )}
+      <input value={coverImage} onChange={(e) => setCoverImage(e.target.value)} placeholder="Link ảnh bìa (không bắt buộc)" className={INPUT} />
       <MVButton type="submit" size="sm" variant="secondary" loading={pending}>
         Thêm khu vực
       </MVButton>

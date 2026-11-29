@@ -25,7 +25,7 @@ type UntypedClient = SupabaseClient
 const PUBLIC_ITEM_COLUMNS =
   'id, kind, area_id, slug, name, tagline, summary, description, class_label, facts, amenities, room_types, itinerary, location, gallery, sources, is_featured, position, status, seo_title, seo_description, updated_at'
 const STAFF_ITEM_COLUMNS = `${PUBLIC_ITEM_COLUMNS}, verification_note`
-const AREA_COLUMNS = 'id, kind, slug, name, region, description, position'
+const AREA_COLUMNS = 'id, kind, slug, name, region, description, cover_image, position'
 
 type Row = Record<string, unknown>
 
@@ -72,6 +72,7 @@ export function mapAreaRow(row: Row): ShowroomArea | null {
     name: row.name,
     region: orUndefined(row.region),
     description: orUndefined(row.description),
+    coverImage: orUndefined(row.cover_image),
     position: row.position ?? 0,
   })
   return parsed.success ? parsed.data : null
@@ -213,6 +214,7 @@ export class ShowroomRepository {
         name: input.name,
         region: input.region ?? null,
         description: input.description ?? null,
+        cover_image: input.coverImage ?? null,
         position: input.position,
       })
       .select('id')

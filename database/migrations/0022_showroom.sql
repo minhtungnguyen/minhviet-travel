@@ -31,6 +31,8 @@ create table showroom_areas (
   name text not null,
   region text,
   description text,
+  -- Wide photo for the area banner on the listing (path under /public or https URL).
+  cover_image text,
   position integer not null default 0,
   status entity_status not null default 'ACTIVE',
   created_at timestamptz not null default now(),

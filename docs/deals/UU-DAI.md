@@ -29,4 +29,4 @@ Khi DB chưa có 0023 (hoặc Preview không có Supabase), trang hiện 7 ưu �
 
 - `/deals` (link cũ ở menu, trước đây 404) chuyển 308 sang `/uu-dai`.
 - Bài ưu đãi vẫn xuất hiện trong luồng Tin tức nhưng link về `/uu-dai/[slug]`; `/tin-tuc/uu-dai` và `/tin-tuc/[bai-uu-dai]` chuyển hướng về đây.
-- Link nhóm Zalo chưa có: các nút tạm dẫn tới Zalo 0934 368 132.
+- Nhóm Zalo "Ưu đãi du lịch Minh Việt": https://zalo.me/g/iqjkjm489 (mặc định, đổi được trong Admin). Nếu xoá link trong Admin, nút dẫn tới Zalo 0934 368 132.

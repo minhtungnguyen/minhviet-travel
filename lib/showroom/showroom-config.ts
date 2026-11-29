@@ -4,6 +4,8 @@ import type { ShowroomKind } from '@/modules/showroom/schemas/showroom.schema'
 export const SHOWROOM_HOTLINE_DISPLAY = '0934 368 132'
 export const SHOWROOM_HOTLINE_TEL = 'tel:0934368132'
 export const SHOWROOM_ZALO_URL = 'https://zalo.me/0934368132'
+/** Zalo group where Minh Việt posts deals (ưu đãi). */
+export const SHOWROOM_ZALO_DEALS_URL = 'https://zalo.me/g/iqjkjm489'
 
 export interface ShowroomKindConfig {
   kind: ShowroomKind

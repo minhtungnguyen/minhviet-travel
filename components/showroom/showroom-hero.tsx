@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { SafeImage as Image } from '@/components/showroom/safe-image'
 import Link from 'next/link'
 import { ChevronRight, MessageCircle, Phone } from 'lucide-react'
 import { SHOWROOM_HOTLINE_DISPLAY, SHOWROOM_HOTLINE_TEL, SHOWROOM_ZALO_URL } from '@/lib/showroom/showroom-config'

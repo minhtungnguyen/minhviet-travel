@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { SafeImage as Image } from '@/components/showroom/safe-image'
 import type { ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
 
 /** Large cover + up to four thumbnails. Stand-in photos carry an "Ảnh minh họa" tag. */

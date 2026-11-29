@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { SafeImage as Image } from '@/components/showroom/safe-image'
 import Link from 'next/link'
 import { Ship, Building2 } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'

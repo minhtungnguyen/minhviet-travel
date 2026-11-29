@@ -91,18 +91,12 @@ export const showroomAreasSeed: ShowroomArea[] = [
     id: A.haLongHotel,
     kind: 'HOTEL',
     slug: 'ha-long',
-    coverImage: '/images/combo/ha-long-sunset.jpg',
+    coverImage: '/images/showroom/vinpearl-ha-long/facade.webp',
     name: 'Hạ Long',
     region: 'Miền Bắc',
     description: 'Thành phố Hạ Long, Quảng Ninh, bên vịnh Hạ Long.',
     position: 2,
   },
-]
-
-const haLongPhotos = [
-  { src: '/images/combo/ha-long-cruise.jpg', alt: 'Du thuyền trên vịnh Hạ Long', illustrative: true },
-  { src: '/images/hero/ha-long-bay.jpg', alt: 'Toàn cảnh vịnh Hạ Long', illustrative: true },
-  { src: '/images/combo/ha-long-sunset.jpg', alt: 'Hoàng hôn trên vịnh Hạ Long', illustrative: true },
 ]
 
 const lanHaPhotos = [
@@ -124,13 +118,31 @@ const halora = (file: string, alt: string) => ({
   illustrative: false,
 })
 
+const AMB = 'https://ambassadorcruise.com/wp-content'
+const amb = (path: string, alt: string) => ({ src: `${AMB}/${path}`, alt, credit: 'Ảnh: Ambassador Cruise', illustrative: false })
+
+// Flamingo Cát Bà photos as published on the Sun Paradise Land Cát Bà site.
+const flamingo = (id: string, file: string, alt: string) => ({
+  src: `https://sun-ecommerce-cdn.azureedge.net/ecommerce/service-sites/thumbnail/SunParadiseLandCatBa/POINT/N%C6%A1i%20%E1%BB%9F/${id}/image-thumb__${id}__1600/${file}`,
+  alt,
+  credit: 'Ảnh: Sun Paradise Land Cát Bà',
+  illustrative: false,
+})
+
+const vinpearl = (file: string, alt: string) => ({
+  src: `/images/showroom/vinpearl-ha-long/${file}.webp`,
+  alt,
+  credit: 'Ảnh: Vinpearl',
+  illustrative: false,
+})
+
 const HALORA_CATALOGUE = { label: 'Catalogue Halora Holdings (bản 20/11/2026)', url: 'https://www.haloraholdings.com' }
 
 export const showroomItemsSeed: ShowroomItem[] = [
   // ---------------------------------------------------------------- Cruises
   // Ambassador fleet (APC Group). Facts from ambassadorcruise.com, read
-  // 2026-11-29. Official photos are not reachable from our build yet, so
-  // these keep the stand-in photos until Minh Việt receives the photo pack.
+  // 2026-11-29. Photos are served from the supplier's site (approved by the person, who
+  // distributes these ships); SafeImage falls back to a stand-in if one moves.
   {
     id: '7a1c0000-0000-4000-8000-000000000101',
     kind: 'CRUISE',
@@ -177,14 +189,22 @@ export const showroomItemsSeed: ShowroomItem[] = [
       address: 'Vịnh Hạ Long, Quảng Ninh',
       departure: 'Cảng tàu khách Quốc tế Hạ Long (Bãi Cháy)',
     },
-    gallery: haLongPhotos,
+    gallery: [
+      amb('uploads/2025/10/tau-1279.webp', 'Du thuyền Ambassador Cruise I trên vịnh Hạ Long'),
+      amb('uploads/2024/05/5-8.png', 'Hồ bơi Jacuzzi trên sundeck Ambassador Cruise I'),
+      amb('uploads/2024/05/Ambassador-Deluxe-Cabin.jpg', 'Cabin Ambassador Deluxe'),
+      amb('uploads/2024/05/Ambassador-Premium-Cabin.jpg', 'Cabin Ambassador Premium'),
+      amb('uploads/2024/05/Ambassador-Suite.jpg', 'Ambassador Suite'),
+      amb('uploads/2024/05/Ambassador-Captain-Suite.jpg', 'Ambassador Captain Suite'),
+      amb('uploads/2024/05/Presidential-Suite.jpg', 'Presidential Suite'),
+    ],
     sources: [
       { label: 'Ambassador Cruise: Overnight Cruise I', url: 'https://ambassadorcruise.com/ambassador-overnight-cruise-i/' },
       { label: 'Ambassador Cruise: tiện ích trên tàu', url: 'https://ambassadorcruise.com/ambassador-cruise-i-onboard-features/' },
       { label: 'BestPrice Travel: Ambassador Cruise', url: 'https://www.bestpricetravel.com/en-en/halong-bay-cruises/ambassador-cruise.html' },
     ],
     verificationNote:
-      'Số cabin: trang tàu ghi 45, trang Media Center ghi 46, nên chưa đăng con số này. Năm hạ thủy 2018, 5 tầng, khoảng 120 khách và cabin nối thông lấy từ đại lý (BestPrice), trang hãng không ghi. Bến đón tàu ngủ đêm trang hãng không ghi, đang để Cảng Quốc tế Hạ Long như tàu ngày. Cần ảnh chính thức (bộ ảnh Google Drive trên Media Center).',
+      'Số cabin: trang tàu ghi 45, trang Media Center ghi 46, nên chưa đăng con số này. Năm hạ thủy 2018, 5 tầng, khoảng 120 khách và cabin nối thông lấy từ đại lý (BestPrice), trang hãng không ghi. Bến đón tàu ngủ đêm trang hãng không ghi, đang để Cảng Quốc tế Hạ Long như tàu ngày.',
     isFeatured: true,
     position: 1,
     status: 'PUBLISHED',
@@ -233,13 +253,20 @@ export const showroomItemsSeed: ShowroomItem[] = [
     location: {
       address: 'Vịnh Lan Hạ, Hải Phòng',
     },
-    gallery: lanHaPhotos,
+    gallery: [
+      amb('uploads/2025/10/signature279.webp', 'Du thuyền Ambassador Signature trên vịnh Lan Hạ'),
+      amb('uploads/2025/10/banner-ambassador-signature-2560.webp', 'Ambassador Signature giữa vịnh Lan Hạ'),
+      amb('uploads/2024/05/Ambassador-Balcony-Cabin.jpg', 'Cabin Ambassador Balcony'),
+      amb('uploads/2024/05/Ambassador-Executive-Balcony-Cabin.jpg', 'Cabin Ambassador Executive Balcony'),
+      amb('uploads/2024/05/Ambassador-Balcony-Suite.jpg', 'Ambassador Balcony Suite'),
+      amb('uploads/2024/05/Ambassador-Captains-View-Suite.png', "Ambassador Captain's View Suite"),
+    ],
     sources: [
       { label: 'Ambassador Cruise: Ambassador Signature', url: 'https://ambassadorcruise.com/ambassador-signature/' },
       { label: 'Ambassador Cruise: tiện ích Signature', url: 'https://ambassadorcruise.com/ambassador-signature-onboard-features/' },
     ],
     verificationNote:
-      'Trang hãng chưa ghi bến đón, năm hạ thủy, số tầng, sức chứa và số cabin từng hạng. Thứ tự Việt Hải và hang Sáng Tối theo ngày lấy từ phần "trải nghiệm nổi bật", chưa đọc file lịch trình PDF. Cần ảnh chính thức.',
+      'Trang hãng chưa ghi bến đón, năm hạ thủy, số tầng, sức chứa và số cabin từng hạng. Thứ tự Việt Hải và hang Sáng Tối theo ngày lấy từ phần "trải nghiệm nổi bật", chưa đọc file lịch trình PDF.',
     isFeatured: true,
     position: 1,
     status: 'PUBLISHED',
@@ -286,10 +313,14 @@ export const showroomItemsSeed: ShowroomItem[] = [
       address: 'Vịnh Hạ Long, Quảng Ninh',
       departure: 'Cảng tàu khách Quốc tế Hạ Long, phường Bãi Cháy',
     },
-    gallery: [haLongPhotos[1], haLongPhotos[0], haLongPhotos[2]],
+    gallery: [
+      amb('uploads/2024/06/Ambassador-Day-Cruise.jpg', 'Ambassador Day Cruise trên vịnh Hạ Long'),
+      amb('uploads/2025/10/tau-2279-1.webp', 'Tàu Ambassador Day Cruise'),
+      amb('uploads/2024/05/Day-Cruise-2.jpg', 'Sundeck Ambassador Day Cruise'),
+    ],
     sources: [{ label: 'Ambassador Cruise: Day Cruise', url: 'https://ambassadorcruise.com/ambassador-day-cruise/' }],
     verificationNote:
-      'Trang tàu ghi 37 cabin, Media Center ghi 39 cabin, nên chưa đăng. Xe đưa đón Hà Nội là dịch vụ thêm, không nằm trong giá gốc. Chưa có năm hạ thủy, sức chứa. Cần ảnh chính thức.',
+      'Trang tàu ghi 37 cabin, Media Center ghi 39 cabin, nên chưa đăng. Xe đưa đón Hà Nội là dịch vụ thêm, không nằm trong giá gốc. Chưa có năm hạ thủy, sức chứa.',
     isFeatured: false,
     position: 2,
     status: 'PUBLISHED',
@@ -333,10 +364,13 @@ export const showroomItemsSeed: ShowroomItem[] = [
       address: 'Vịnh Hạ Long, Quảng Ninh',
       departure: 'Cảng tàu khách Quốc tế Hạ Long, phường Bãi Cháy',
     },
-    gallery: [haLongPhotos[2], haLongPhotos[0], haLongPhotos[1]],
+    gallery: [
+      amb('uploads/2025/08/19LITB_setup_LBH-3-scaled.jpg', 'Sân khấu trên sundeck Ambassador Dinner Cruise'),
+      amb('uploads/2024/05/Dinner-Cruise-banner.png', 'Ambassador Dinner Cruise buổi tối trên vịnh Hạ Long'),
+    ],
     sources: [{ label: 'Ambassador Cruise: Dinner Cruise', url: 'https://ambassadorcruise.com/ambassador-dinner-cruise/' }],
     verificationNote:
-      'Sức chứa: trang tàu ghi 600 khách, Media Center ghi 500 khách, nên chưa đăng con số. Lịch pháo hoa thứ Sáu, thứ Bảy nên xác nhận lại theo mùa. Cần ảnh chính thức.',
+      'Sức chứa: trang tàu ghi 600 khách, Media Center ghi 500 khách, nên chưa đăng con số. Lịch pháo hoa thứ Sáu, thứ Bảy nên xác nhận lại theo mùa.',
     isFeatured: false,
     position: 3,
     status: 'PUBLISHED',
@@ -382,10 +416,16 @@ export const showroomItemsSeed: ShowroomItem[] = [
       address: 'Vịnh Hạ Long, Quảng Ninh',
       departure: 'Cảng tàu khách Quốc tế Hạ Long',
     },
-    gallery: [haLongPhotos[1], haLongPhotos[2], haLongPhotos[0]],
+    gallery: [
+      amb('plugins/ambassador-namaste/assets/img/hero-1.jpg', 'Ambassador Namaste lúc hoàng hôn trên vịnh Hạ Long'),
+      amb('plugins/ambassador-namaste/assets/img/ship-3.jpg', 'Nhà hàng trên tàu Ambassador Namaste'),
+      amb('plugins/ambassador-namaste/assets/img/food-1.jpg', 'Quầy buffet Ấn Độ trên tàu'),
+      amb('plugins/ambassador-namaste/assets/img/ship-4.jpg', 'Sundeck Ambassador Namaste'),
+      amb('plugins/ambassador-namaste/assets/img/ship-6.jpg', 'Quầy bar trên tàu Ambassador Namaste'),
+    ],
     sources: [{ label: 'Ambassador Cruise: Ambassador Namaste', url: 'https://ambassadorcruise.com/ambassador-namaste/' }],
     verificationNote:
-      'Thời gian trên tàu: trang ghi 6 tiếng, bảng thông tin ghi 5 tiếng 50 phút. Giờ rời tàu ghi 16:50 hoặc 17:00. Bảng thông tin trên trang còn ghi "liên hệ là dữ liệu mẫu", nên trang có thể chưa hoàn chỉnh: xác nhận với hãng trước khi bán. Cần ảnh chính thức.',
+      'Thời gian trên tàu: trang ghi 6 tiếng, bảng thông tin ghi 5 tiếng 50 phút. Giờ rời tàu ghi 16:50 hoặc 17:00. Bảng thông tin trên trang còn ghi "liên hệ là dữ liệu mẫu", nên trang có thể chưa hoàn chỉnh: xác nhận với hãng trước khi bán.',
     isFeatured: false,
     position: 4,
     status: 'PUBLISHED',
@@ -820,7 +860,12 @@ export const showroomItemsSeed: ShowroomItem[] = [
       address: 'Bãi Cát Cò 1 & 2, thị trấn Cát Bà, Cát Hải, Hải Phòng',
       departure: 'Khoảng 36 km từ sân bay Cát Bi, có dịch vụ đưa đón',
     },
-    gallery: hotelPhotos,
+    gallery: [
+      flamingo('7071', 'Flamingo.jpg', 'Flamingo Cát Bà Beach Resort bên bãi Cát Cò'),
+      flamingo('7070', 'Flamingo%202.jpg', 'Không gian Flamingo Cát Bà Beach Resort'),
+      flamingo('7069', 'Flamingo%203.jpg', 'Flamingo Cát Bà Beach Resort nhìn ra vịnh'),
+      ...hotelPhotos,
+    ],
     sources: [
       { label: 'Vietnambooking: Flamingo Cát Bà Beach Resort', url: 'https://www.vietnambooking.com/khach-san/flamingo-cat-ba-beach-resort.html' },
       { label: 'Sun Paradise Land: Flamingo Cat Ba Beach Resort', url: 'https://sunparadiseland.com/SunParadiseLandCatBa/luu-tru/flamingo-cat-ba-beach-resort-3130' },
@@ -873,7 +918,18 @@ export const showroomItemsSeed: ShowroomItem[] = [
       address: 'Đảo Rều, phường Bãi Cháy, Hạ Long, Quảng Ninh',
       departure: 'Cano từ bến Bãi Cháy. Bay tới sân bay Vân Đồn hoặc Cát Bi, hoặc limousine từ Hà Nội khoảng 2,5 giờ',
     },
-    gallery: hotelPhotos,
+    gallery: [
+      vinpearl('sunset', 'Vinpearl Resort & Spa Hạ Long trên đảo Rều lúc hoàng hôn'),
+      vinpearl('facade', 'Toàn cảnh resort và hồ bơi ngoài trời nhìn từ trên cao'),
+      vinpearl('deluxe-ocean-view', 'Ban công phòng Deluxe Ocean View nhìn ra vịnh Hạ Long'),
+      vinpearl('indoor-pool', 'Hồ bơi trong nhà'),
+      vinpearl('family-suite', 'Phòng Family Suite'),
+      vinpearl('lobby', 'Sảnh đón khách'),
+      vinpearl('lobby-lounge', 'Lobby lounge'),
+      vinpearl('kids-club', 'Kids Club'),
+      vinpearl('business-center', 'Business Center'),
+      vinpearl('gym', 'Phòng gym'),
+    ],
     sources: [
       { label: 'Vinpearl: Vinpearl Resort & Spa Ha Long', url: 'https://vinpearl.com/en/vinpearl-resort-spa-ha-long' },
       { label: 'Vinpearl: hạng phòng', url: 'https://vinpearl.com/en/hotels/vinpearl-resort-spa-ha-long/rooms' },

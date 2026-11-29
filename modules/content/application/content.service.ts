@@ -147,12 +147,13 @@ export class ContentService {
       cover_image_path: input.coverImagePath ?? null,
       schema_type: input.schemaType,
       is_featured: input.isFeatured,
+      ...(input.deal ? { deal: input.deal } : {}),
       reading_minutes: estimateReadingMinutes(input.body),
       created_by: actor.userId,
       updated_by: actor.userId,
     })
     if (input.tagIds.length > 0) await this.repository.replaceArticleTags(article.id, input.tagIds)
-    await this.repository.insertRevision(article.id, snapshotOf(article), actor.userId)
+    await this.repository.insertRevision(article.id, { ...snapshotOf(article), ...(input.deal ? { deal: input.deal } : {}) }, actor.userId)
     await this.audit(actor, article.websiteId, 'content.article.created', 'content_article', article.id, requestId)
     return { ...article, tagIds: input.tagIds }
   }
@@ -198,6 +199,7 @@ export class ContentService {
     if (input.coverImagePath !== undefined) row.cover_image_path = input.coverImagePath
     if (input.schemaType !== undefined) row.schema_type = input.schemaType
     if (input.isFeatured !== undefined) row.is_featured = input.isFeatured
+    if (input.deal !== undefined) row.deal = input.deal
     if (input.title !== undefined || input.excerpt !== undefined || input.body !== undefined) {
       row.search_text = buildSearchText(title, excerpt, body)
       if (existing.status === 'PUBLISHED') row.content_modified_at = new Date().toISOString()
@@ -215,7 +217,7 @@ export class ContentService {
         changedBy: actor.userId,
       })
     }
-    await this.repository.insertRevision(id, snapshotOf(updated), actor.userId)
+    await this.repository.insertRevision(id, { ...snapshotOf(updated), ...(input.deal !== undefined ? { deal: input.deal } : {}) }, actor.userId)
     await this.audit(actor, existing.websiteId, 'content.article.updated', 'content_article', id, requestId)
     return { ...updated, tagIds: input.tagIds ?? updated.tagIds }
   }

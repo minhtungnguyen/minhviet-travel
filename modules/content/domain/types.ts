@@ -14,6 +14,8 @@ export type ContentCategory = {
   description: string | null
   position: number
   status: EntityStatus
+  /** Landing settings JSON (migration 0023), validated by the reader. */
+  landing?: unknown
 }
 
 export type ContentTag = {

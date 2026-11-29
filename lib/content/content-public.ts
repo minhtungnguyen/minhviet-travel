@@ -16,6 +16,7 @@ import {
   MIN_ARTICLES_TO_INDEX_CATEGORY,
   articlePath,
 } from '@/constants/content'
+import { DEAL_CATEGORY_SLUG, dealPath } from '@/lib/deals/deal-config'
 
 /**
  * The one seam every public Content Hub page (/tin-tuc/**, the homepage
@@ -82,7 +83,7 @@ export type PublicArticleDetail = PublicArticleCard & {
   mediaUrls: Record<string, string>
 }
 
-type HubContext = { db: SupabaseClient; repository: SupabaseContentRepository; websiteId: string; storageBaseUrl: string }
+export type HubContext = { db: SupabaseClient; repository: SupabaseContentRepository; websiteId: string; storageBaseUrl: string }
 
 let warned = false
 function warnOnce(message: string, error?: unknown) {
@@ -93,7 +94,7 @@ function warnOnce(message: string, error?: unknown) {
 }
 
 /** Cookie-less anon client, so public pages stay cacheable (ISR) and never act as a signed-in user. */
-const getHubContext = cache(async (): Promise<HubContext | null> => {
+export const getHubContext = cache(async (): Promise<HubContext | null> => {
   let env: ReturnType<typeof getPublicEnv>
   try {
     env = getPublicEnv()
@@ -127,6 +128,16 @@ const getHubContext = cache(async (): Promise<HubContext | null> => {
     return null
   }
 })
+
+/** Runs a read against the Content Hub database; returns `fallback` when it is offline or the query fails. */
+export async function readContentHub<T>(fallback: T, run: (ctx: HubContext) => Promise<T>): Promise<T> {
+  return safely(fallback, run)
+}
+
+/** True when the public pages are serving code fallbacks (no Supabase, or migration 0020 missing). */
+export async function isContentHubOffline(): Promise<boolean> {
+  return (await getHubContext()) === null
+}
 
 async function safely<T>(fallback: T, run: (ctx: HubContext) => Promise<T>): Promise<T> {
   const ctx = await getHubContext()
@@ -262,7 +273,8 @@ function toCard(article: ContentArticle, categories: PublicCategory[], mediaUrls
   return {
     key: `cms:${article.id}`,
     slug: article.slug,
-    href: articlePath(article.slug),
+    // Promotions live on the Ưu đãi board, which shows their deadline and conditions.
+    href: category?.slug === DEAL_CATEGORY_SLUG ? dealPath(article.slug) : articlePath(article.slug),
     title: article.title,
     excerpt: article.excerpt ?? '',
     image: { src: featured ?? article.coverImagePath ?? category?.fallbackImage ?? DEFAULT_ARTICLE_IMAGE, alt: article.title },
@@ -421,12 +433,16 @@ export async function getRelatedArticles(article: PublicArticleDetail, limit = 3
   return [...sameCategory, ...latest].slice(0, limit)
 }
 
-/** For sitemap.ts: every hub article URL + indexable category URLs. */
+/** For sitemap.ts: every hub article URL + indexable category URLs. Promotions are listed by lib/deals. */
 export async function getSitemapContent(): Promise<{ articles: { slug: string; lastModified: string }[]; categories: string[] }> {
-  const categories = (await getPublicCategories()).filter((c) => c.isIndexable).map((c) => c.slug)
+  const all = await getPublicCategories()
+  const categories = all.filter((c) => c.isIndexable && c.slug !== DEAL_CATEGORY_SLUG).map((c) => c.slug)
+  const dealCategoryId = all.find((c) => c.slug === DEAL_CATEGORY_SLUG)?.id ?? null
   const articles = await safely([] as { slug: string; lastModified: string }[], async (ctx) => {
     const result = await ctx.repository.listPublishedArticles({ websiteId: ctx.websiteId, locale: 'vi', page: 1, pageSize: 5000 })
-    return result.items.map((a) => ({ slug: a.slug, lastModified: a.contentModifiedAt ?? a.publishedAt ?? a.updatedAt }))
+    return result.items
+      .filter((a) => a.primaryCategoryId !== dealCategoryId)
+      .map((a) => ({ slug: a.slug, lastModified: a.contentModifiedAt ?? a.publishedAt ?? a.updatedAt }))
   })
   if (await isDatabaseOffline()) {
     articles.push(...SEED_ARTICLES.map((a) => ({ slug: a.slug, lastModified: new Date(a.publishedAt).toISOString() })))

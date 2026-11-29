@@ -4,6 +4,8 @@ import { tours } from '@/lib/site-data'
 import { getCatalogService, getMasterDataService } from '@/lib/attraction-ticket/get-attraction-ticket-services'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
 import { getSitemapContent } from '@/lib/content/content-public'
+import { getDealSitemapEntries } from '@/lib/deals/deals-public'
+import { DEALS_BASE_PATH } from '@/lib/deals/deal-config'
 import { CONTENT_BASE_PATH, articlePath, categoryPath } from '@/constants/content'
 
 const ATTRACTION_TICKET_WEBSITE_ID = '00000000-0000-4000-8000-000000000003'
@@ -48,8 +50,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Content Hub: only published articles and categories with enough
   // articles to be indexable. getSitemapContent() never throws (empty when
   // the database is unreachable).
-  const content = await getSitemapContent()
+  const [content, deals] = await Promise.all([getSitemapContent(), getDealSitemapEntries()])
   const contentRoutes: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}${DEALS_BASE_PATH}`, changeFrequency: 'daily' as const, priority: 0.8 },
+    ...deals.map((deal) => ({ url: `${SITE_URL}${deal.path}`, lastModified: deal.lastModified, changeFrequency: 'weekly' as const, priority: 0.6 })),
     ...content.categories.map((slug) => ({ url: `${SITE_URL}${categoryPath(slug)}`, changeFrequency: 'daily' as const, priority: 0.6 })),
     ...content.articles.map((article) => ({
       url: `${SITE_URL}${articlePath(article.slug)}`,

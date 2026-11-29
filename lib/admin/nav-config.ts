@@ -11,6 +11,7 @@ import {
   Settings as SettingsIcon,
   ScrollText,
   Megaphone,
+  BadgePercent,
 } from 'lucide-react'
 
 export type AdminNavItem = {
@@ -41,6 +42,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, permission: null },
   { label: 'Website CMS', href: '/admin/cms', icon: FileText, permission: 'cms.page.read' },
   { label: 'Media', href: '/admin/media', icon: ImageIcon, permission: 'media.asset.read' },
+  { label: 'Ưu đãi', href: '/admin/uu-dai', icon: BadgePercent, permission: 'content.article.read' },
   { label: 'Popup / Thông báo', href: '/admin/cms/announcements', icon: Megaphone, permission: 'cms.announcement.update' },
   { label: 'Products', href: '/admin/products', icon: Package, permission: null, comingSoon: true },
   { label: 'Leads', href: '/admin/leads', icon: Users, permission: null, comingSoon: true },

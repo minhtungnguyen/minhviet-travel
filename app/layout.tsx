@@ -6,6 +6,8 @@ import { AnnouncementModal } from '@/components/site/announcement-modal'
 import { SITE_URL } from '@/constants/seo'
 import { SiteInfoProvider } from '@/components/site/site-info-provider'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import { getSitewideBanners } from '@/lib/promo/get-promo-banners'
+import { PromoPopup, SitewidePromosProvider } from '@/components/promo/sitewide-promos'
 import './globals.css'
 
 const inter = Inter({
@@ -49,7 +51,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const siteInfo = await getSiteInfo()
+  const [siteInfo, sitewideBanners] = await Promise.all([getSiteInfo(), getSitewideBanners()])
   return (
     <html
       lang="vi"
@@ -57,9 +59,12 @@ export default async function RootLayout({
     >
       <body className="font-sans antialiased">
         <SiteInfoProvider value={siteInfo}>
-          <SkipLink />
-          {children}
-          <AnnouncementModal />
+          <SitewidePromosProvider banners={sitewideBanners}>
+            <SkipLink />
+            {children}
+            <AnnouncementModal />
+            <PromoPopup />
+          </SitewidePromosProvider>
         </SiteInfoProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

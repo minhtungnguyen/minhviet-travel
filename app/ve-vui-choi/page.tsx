@@ -14,6 +14,7 @@ import { getCatalogService, getMasterDataService } from '@/lib/attraction-ticket
 import { buildProductCardViewModels } from '@/lib/attraction-ticket/build-catalog-view-models'
 import type { AttractionSearchCatalog } from '@/lib/attraction-ticket/search-attraction-catalog'
 import { SITE_URL } from '@/constants/seo'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 const WEBSITE_ID = '00000000-0000-4000-8000-000000000003'
 const LOCALE = 'vi'
@@ -154,6 +155,7 @@ export default async function AttractionTicketLandingPage() {
   return (
     <SiteChrome>
       <AttractionTicketHero categories={categoryChips} searchCatalog={searchCatalog} featuredVenues={featuredVenues} seasonalBanner={SEASONAL_BANNER} />
+      <PromoSlot placement="SERVICE_TOP" path="/ve-vui-choi" />
       <AttractionTrustStrip />
       <AttractionBrandSection venues={brandTiles} />
       <AttractionCategorySection rails={categoryRails} />

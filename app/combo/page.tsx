@@ -10,6 +10,7 @@ import { ComboWhySection } from '@/components/combo/combo-why-section'
 import { ComboArticlesSection } from '@/components/combo/combo-articles-section'
 import { ComboFinalCta } from '@/components/combo/combo-final-cta'
 import { ComboConsultationForm } from '@/components/combo/combo-consultation-form'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getComboLandingContent()
@@ -60,6 +61,7 @@ export default async function ComboPage() {
   return (
     <SiteChrome>
       <ComboHero hero={content.hero} />
+      <PromoSlot placement="SERVICE_TOP" path="/combo" />
       <ComboFeaturedSection combos={combos} />
       <ComboCategorySection categories={categories} />
       <ComboDestinationExplorerSection

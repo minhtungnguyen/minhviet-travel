@@ -16,6 +16,7 @@ import { MiceCapabilitySection } from '@/components/mice/mice-capability-section
 import { MiceFaqSection } from '@/components/mice/mice-faq-section'
 import { MiceFinalCta } from '@/components/mice/mice-final-cta'
 import { MiceConsultationForm } from '@/components/mice/mice-consultation-form'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getMiceLandingContent()
@@ -63,6 +64,7 @@ export default async function MicePage() {
   return (
     <SiteChrome>
       <MiceHero hero={content.hero} />
+      <PromoSlot placement="SERVICE_TOP" path="/mice" />
       <MiceDefinitionSection solutions={content.solutions} />
       <MiceObjectivesSection objectives={content.objectives} />
       <MiceSolutionsSection solutions={content.solutions} />

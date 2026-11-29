@@ -6,6 +6,7 @@ import { DealEmpty, DealHero, DealHowTo, DealSpotlight, DealZaloBand, SectionTit
 import { getDealBoard } from '@/lib/deals/deals-public'
 import { DEALS_BASE_PATH } from '@/lib/deals/deal-config'
 import { SITE_URL } from '@/constants/seo'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 const TITLE = 'Ưu đãi du lịch, combo và khuyến mãi | Minh Việt Travel'
 const DESCRIPTION =
@@ -43,6 +44,7 @@ export default async function DealsPage() {
   return (
     <SiteChrome>
       <DealHero landing={board.landing} zaloHref={board.zaloGroupHref} activeCount={running.length} nearestEnd={running.map((d) => d.deal.endsAt).sort()[0] ?? null} />
+      <PromoSlot placement="SERVICE_TOP" path="/uu-dai" />
 
       {spotlight && <DealSpotlight item={spotlight} serverNow={serverNow} />}
 

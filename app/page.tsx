@@ -12,6 +12,7 @@ import { DestinationsSection } from '@/sections/destinations-section'
 import { BrandCenterSection } from '@/sections/brand-center-section'
 import { LatestNewsSection } from '@/sections/latest-news-section'
 import { ConsultationInspirationSection } from '@/sections/consultation-inspiration-section'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 // Re-render at most every 5 minutes so newly published Content Hub
 // articles reach the homepage news block without a redeploy.
@@ -43,9 +44,11 @@ export default async function HomePage() {
       <HeroSection />
       <TrustStripSection />
       <CoreServicesSection />
+      <PromoSlot placement="HOME_TOP" />
       <EnterpriseMiceSection />
       <FeaturedJourneysSection />
       <DestinationsSection />
+      <PromoSlot placement="HOME_MIDDLE" />
       <BrandCenterSection />
       <LatestNewsSection />
       <ConsultationInspirationSection />

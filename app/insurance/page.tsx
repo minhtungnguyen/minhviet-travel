@@ -16,6 +16,7 @@ import { insuranceFaqGroups } from '@/lib/insurance/insurance-service-content'
 import { getPublicFaqGroups } from '@/lib/faq/public-faq'
 import { getHomepageContent } from '@/lib/cms/client'
 import { SITE_URL } from '@/constants/seo'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 /** Re-read the CMS Hỏi đáp every 5 minutes; Admin edits also revalidate this path. */
 export const revalidate = 300
@@ -71,6 +72,7 @@ export default async function InsurancePage() {
         faqGroups={faqGroups}
       />
       <InsuranceHero content={content.hero} minPremiumVnd={Math.min(...content.premiumRates.map((rate) => rate.rate.vnd))} />
+      <PromoSlot placement="SERVICE_TOP" path="/insurance" />
       <InsuranceWhyBuySection content={content.whyBuy} />
       <InsuranceZonesSection content={content.zones} premiumRates={content.premiumRates} />
       <InsuranceCalculatorSection content={content.calculator} plans={content.plans} premiumRates={content.premiumRates} finalCtaContent={homepageFinalCta} serviceOptions={serviceOptions} />

@@ -7,6 +7,7 @@ import { SiteChrome } from '@/components/site/site-chrome'
 import { Breadcrumb, type Crumb } from '@/components/content/breadcrumb'
 import { ArticleListingView } from '@/components/content/article-listing-view'
 import { ArticleBody, TableOfContents } from '@/components/content/article-body'
+import { PromoSlot } from '@/components/promo/promo-slot'
 import { ArticleCard, formatArticleDate } from '@/components/content/article-card'
 import { AuthorBox } from '@/components/content/author-box'
 import { ConsultCta } from '@/components/content/consult-cta'
@@ -184,6 +185,7 @@ export default async function ContentSlugPage({ params, searchParams }: { params
               <TableOfContents entries={article.toc} />
             </div>
             <ArticleBody blocks={article.body} toc={article.toc} mediaUrls={article.mediaUrls} />
+            <PromoSlot placement="ARTICLE_INLINE" bare className="my-8" />
             <AuthorBox author={article.author} reviewer={article.reviewer} />
             <div className="mt-8 lg:hidden">
               <ConsultCta />
@@ -193,6 +195,7 @@ export default async function ContentSlugPage({ params, searchParams }: { params
             <div className="sticky top-52 flex flex-col gap-6">
               <TableOfContents entries={article.toc} />
               <ConsultCta />
+              <PromoSlot placement="NEWS_SIDEBAR" bare />
             </div>
           </aside>
         </div>

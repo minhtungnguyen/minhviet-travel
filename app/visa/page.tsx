@@ -1,34 +1,89 @@
 import type { Metadata } from 'next'
-import { FileCheck2 } from 'lucide-react'
+import { Stamp } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
-import { PageHero } from '@/components/site/page-hero'
-import { PlaceholderSection } from '@/components/site/placeholder-section'
+import { ServicePageJsonLd } from '@/components/seo/service-page-json-ld'
+import { ServiceFaq, ServiceFinalCta } from '@/components/service-page/service-ui'
+import { ServiceConsultation } from '@/components/service-page/service-consultation'
+import {
+  VISA_FORM_ID,
+  VisaCountries,
+  VisaCrossSell,
+  VisaHero,
+  VisaHighlights,
+  VisaProcess,
+  VisaScope,
+} from '@/components/visa/visa-service-sections'
+import { SITE_URL } from '@/constants/seo'
+import { getPublicFaqGroups } from '@/lib/faq/public-faq'
+import { visaFaqGroups, visaServiceSeo } from '@/lib/visa/visa-service-content'
+
+/** Re-read the CMS Hỏi đáp every 5 minutes; Admin edits also revalidate this path. */
+export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: 'Visa & Thủ tục xuất nhập cảnh | Minh Việt Travel',
-  description: 'Tư vấn và xử lý hồ sơ visa công tác, du lịch và đoàn doanh nghiệp với quy trình rõ ràng, tỷ lệ đậu cao.',
+  title: visaServiceSeo.title,
+  description: visaServiceSeo.description,
+  alternates: { canonical: visaServiceSeo.canonicalPath },
+  openGraph: {
+    title: visaServiceSeo.title,
+    description: visaServiceSeo.description,
+    url: `${SITE_URL}${visaServiceSeo.canonicalPath}`,
+    locale: 'vi_VN',
+    type: 'website',
+    images: [{ url: visaServiceSeo.ogImage }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: visaServiceSeo.title,
+    description: visaServiceSeo.description,
+    images: [visaServiceSeo.ogImage],
+  },
 }
 
-export default function VisaPage() {
+/**
+ * Visa service page: introduction, process, document checklists by
+ * country (each with its official source), Q&A and a "Nhận tư vấn" form.
+ * Content: lib/visa/visa-service-content.ts. Facts still to be confirmed:
+ * docs/visa/VISA-SERVICE-PAGE.md.
+ */
+export default async function VisaPage() {
+  const faqGroups = (await getPublicFaqGroups('visa')) ?? visaFaqGroups
+
   return (
     <SiteChrome>
-      <PageHero
-        eyebrow="Visa & thủ tục xuất nhập cảnh"
-        title="Tư vấn & xử lý hồ sơ visa toàn diện"
-        description="Hỗ trợ hồ sơ visa công tác, du lịch và đoàn doanh nghiệp với quy trình rõ ràng, minh bạch."
-        breadcrumb="Visa"
+      <ServicePageJsonLd
+        path={visaServiceSeo.canonicalPath}
+        title={visaServiceSeo.title}
+        description={visaServiceSeo.description}
+        image={visaServiceSeo.ogImage}
+        breadcrumbName="Visa"
+        serviceName="Tư vấn và chuẩn bị hồ sơ visa"
+        serviceType="Dịch vụ hỗ trợ thị thực"
+        faqGroups={faqGroups}
       />
-      <PlaceholderSection
-        icon={FileCheck2}
-        eyebrow="Dịch vụ visa"
-        title="Hồ sơ minh bạch, đồng hành đến khi hoàn tất"
-        description="Đội ngũ chuyên viên visa của Minh Việt hỗ trợ chuẩn bị, rà soát và theo dõi hồ sơ cho từng thị trường cụ thể."
-        highlights={[
-          'Visa công tác, du lịch & đoàn doanh nghiệp',
-          'Tư vấn hồ sơ theo từng quốc gia',
-          'Theo dõi tiến độ & hỗ trợ bổ sung hồ sơ',
-          'Ưu tiên xử lý cho đoàn số lượng lớn',
-        ]}
+      <VisaHero />
+      <VisaHighlights />
+      <VisaScope />
+      <VisaProcess />
+      <VisaCountries />
+      <ServiceConsultation
+        id={VISA_FORM_ID}
+        title="Cho Minh Việt biết bạn định đi đâu"
+        description="Để lại nước đến, ngày dự kiến đi và số người. Chuyên viên gọi lại, tư vấn loại visa và gửi checklist giấy tờ cho bạn."
+        service={{ value: 'visa', label: 'Visa' }}
+        prefill={{ source: 'VISA_LANDING', landingIntent: 'VISA', serviceType: 'VISA' }}
+      />
+      <ServiceFaq
+        groups={faqGroups}
+        title="Câu hỏi thường gặp về visa"
+        description="Giải đáp về thời gian, chi phí, hồ sơ, từng nước và visa đoàn doanh nghiệp. Chưa thấy câu trả lời? Gọi hotline để được hỗ trợ."
+      />
+      <VisaCrossSell />
+      <ServiceFinalCta
+        icon={Stamp}
+        title="Sẵn sàng chuẩn bị hồ sơ visa?"
+        description="Gửi yêu cầu để nhận checklist theo hồ sơ của bạn, hoặc nhắn Zalo, gọi hotline để chuyên viên tư vấn ngay."
+        primary={{ label: 'Nhận tư vấn visa', href: `#${VISA_FORM_ID}` }}
       />
     </SiteChrome>
   )

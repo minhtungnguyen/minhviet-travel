@@ -18,6 +18,8 @@ import {
   type FaqPageKey,
 } from '@/lib/faq/faq-pages'
 import { flightFaqGroups } from '@/lib/flight/flight-service-content'
+import { visaFaqGroups } from '@/lib/visa/visa-service-content'
+import { insuranceFaqGroups } from '@/lib/insurance/insurance-service-content'
 
 export type ActionResult = { ok: true } | { ok: false; message: string }
 
@@ -26,6 +28,8 @@ const PERMISSION = 'cms.faq.update'
 /** Copy shipped in code per page: what "Nạp nội dung hiện có" imports. */
 const DEFAULT_CONTENT: Record<FaqPageKey, { id: string; title: string; items: { question: string; answer: string }[] }[]> = {
   've-may-bay': flightFaqGroups,
+  visa: visaFaqGroups,
+  insurance: insuranceFaqGroups,
 }
 
 const titleSchema = z.string().trim().min(2, 'Tên nhóm quá ngắn.').max(80, 'Tên nhóm tối đa 80 ký tự.')

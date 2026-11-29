@@ -96,7 +96,7 @@ export function LeadForm({
         <FieldLabel>Nhu cầu quan tâm</FieldLabel>
         <Select name="serviceInterest" defaultValue={defaultServiceInterest ?? serviceOptions[0]?.value ?? null}>
           <SelectTrigger aria-label="Nhu cầu quan tâm">
-            <SelectValue />
+            <SelectValue>{(value: string) => serviceOptions.find((option) => option.value === value)?.label ?? value}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {serviceOptions.map((option) => (

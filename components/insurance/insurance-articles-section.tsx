@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
-import { SectionHeading } from '@/components/homepage/section-heading'
-import { Reveal } from '@/components/homepage/reveal'
+import { SectionTitle } from '@/components/service-page/service-ui'
 import { FlightArticleCard } from '@/components/flight/flight-article-card'
 import type { InsuranceArticleTeaser } from '@/types/insurance'
 
@@ -10,15 +9,13 @@ export function InsuranceArticlesSection({ articles }: { articles: InsuranceArti
   if (articles.length === 0) return null
 
   return (
-    <section className="bg-background py-16 lg:py-24">
+    <section className="section-py-lg bg-white">
       <div className="container-mv">
-        <SectionHeading eyebrow="Kiến thức bảo hiểm" title="Bài viết nổi bật" description="Kinh nghiệm chọn gói, thủ tục bồi thường và các câu hỏi thường gặp về bảo hiểm du lịch." align="center" className="mx-auto max-w-2xl" />
+        <SectionTitle eyebrow="Kiến thức bảo hiểm" title="Bài viết nổi bật" description="Kinh nghiệm chọn gói, thủ tục bồi thường và các câu hỏi thường gặp về bảo hiểm du lịch." center />
 
         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {articles.map((article, index) => (
-            <Reveal key={article.id} delay={index * 60}>
-              <FlightArticleCard article={article} />
-            </Reveal>
+          {articles.map((article) => (
+            <FlightArticleCard key={article.id} article={article} />
           ))}
         </div>
 

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/constants/seo'
 import { tours } from '@/lib/site-data'
+import { getActiveArticleTeasers } from '@/lib/insurance/insurance-repository'
 import { getCatalogService, getMasterDataService } from '@/lib/attraction-ticket/get-attraction-ticket-services'
 
 const ATTRACTION_TICKET_WEBSITE_ID = '00000000-0000-4000-8000-000000000003'
@@ -22,10 +23,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/ve-may-bay`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${SITE_URL}/ve-vui-choi`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE_URL}/ve-vui-choi/tat-ca`, changeFrequency: 'daily', priority: 0.7 },
-    { url: `${SITE_URL}/visa`, changeFrequency: 'weekly', priority: 0.6 },
+    { url: `${SITE_URL}/visa`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/insurance`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/insurance/kien-thuc`, changeFrequency: 'weekly', priority: 0.5 },
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/contact`, changeFrequency: 'monthly', priority: 0.5 },
   ]
+
+  const insuranceArticleRoutes: MetadataRoute.Sitemap = (await getActiveArticleTeasers()).map((article) => ({
+    url: `${SITE_URL}${article.href}`,
+    lastModified: article.publishedAt,
+    changeFrequency: 'monthly',
+    priority: 0.5,
+  }))
 
   const tourRoutes: MetadataRoute.Sitemap = tours.map((tour) => ({
     url: `${SITE_URL}/tour/${tour.id}`,
@@ -67,5 +77,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   })()
 
-  return [...staticRoutes, ...tourRoutes, ...attractionTicketRoutes]
+  return [...staticRoutes, ...insuranceArticleRoutes, ...tourRoutes, ...attractionTicketRoutes]
 }

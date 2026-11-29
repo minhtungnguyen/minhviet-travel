@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Phone, Sparkles, X } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
+import { useSiteInfo } from '@/components/site/site-info-provider'
 
 const STORAGE_KEY = 'mv-announcement-dismissed-until'
 const DISMISS_DURATION_MS = 24 * 60 * 60 * 1000
 const ANIMATION_MS = 240
-const PRIMARY_PHONE = '0934368132'
-const SECONDARY_PHONE = '0973421858'
 
 /**
  * Native `<dialog>` (same choice as `components/homepage/video-modal.tsx`)
@@ -20,6 +19,7 @@ const SECONDARY_PHONE = '0973421858'
 export function AnnouncementModal() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [visible, setVisible] = useState(false)
+  const { hotline, hotlineSecondary } = useSiteInfo()
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -106,19 +106,21 @@ export function AnnouncementModal() {
 
         <div className="mt-4 flex flex-col gap-2 border-y border-border py-4 sm:flex-row sm:items-center sm:gap-6">
           <a
-            href={`tel:${PRIMARY_PHONE}`}
+            href={`tel:${hotline.tel}`}
             onClick={dismiss}
             className="flex items-center gap-2 text-sm font-semibold text-primary transition-colors hover:text-accent"
           >
-            <Phone className="size-4 text-accent" /> 0934 368 132
+            <Phone className="size-4 text-accent" /> {hotline.display}
           </a>
-          <a
-            href={`tel:${SECONDARY_PHONE}`}
-            onClick={dismiss}
-            className="flex items-center gap-2 text-sm font-semibold text-primary transition-colors hover:text-accent"
-          >
-            <Phone className="size-4 text-accent" /> 0973 421 858
-          </a>
+          {hotlineSecondary && (
+            <a
+              href={`tel:${hotlineSecondary.tel}`}
+              onClick={dismiss}
+              className="flex items-center gap-2 text-sm font-semibold text-primary transition-colors hover:text-accent"
+            >
+              <Phone className="size-4 text-accent" /> {hotlineSecondary.display}
+            </a>
+          )}
         </div>
 
         <p className="mt-4 text-pretty text-sm leading-relaxed text-muted-foreground">
@@ -131,18 +133,20 @@ export function AnnouncementModal() {
           </MVButton>
 
           {/* Mobile / tablet: one call action, to the primary hotline */}
-          <MVButton href={`tel:${PRIMARY_PHONE}`} onClick={dismiss} variant="accent" size="md" className="w-full lg:hidden">
+          <MVButton href={`tel:${hotline.tel}`} onClick={dismiss} variant="accent" size="md" className="w-full lg:hidden">
             <Phone className="size-4" /> Gọi ngay
           </MVButton>
 
           {/* Desktop: both hotlines available as direct call actions */}
           <div className="hidden gap-3 lg:flex lg:flex-1">
-            <MVButton href={`tel:${PRIMARY_PHONE}`} onClick={dismiss} variant="accent" size="md" className="flex-1">
-              <Phone className="size-4" /> 0934 368 132
+            <MVButton href={`tel:${hotline.tel}`} onClick={dismiss} variant="accent" size="md" className="flex-1">
+              <Phone className="size-4" /> {hotline.display}
             </MVButton>
-            <MVButton href={`tel:${SECONDARY_PHONE}`} onClick={dismiss} variant="outline" size="md" className="flex-1">
-              <Phone className="size-4" /> 0973 421 858
-            </MVButton>
+            {hotlineSecondary && (
+              <MVButton href={`tel:${hotlineSecondary.tel}`} onClick={dismiss} variant="outline" size="md" className="flex-1">
+                <Phone className="size-4" /> {hotlineSecondary.display}
+              </MVButton>
+            )}
           </div>
         </div>
       </div>

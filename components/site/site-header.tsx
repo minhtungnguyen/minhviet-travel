@@ -8,6 +8,7 @@ import { megaMenu } from '@/lib/site-data'
 import { Logo } from '@/components/mv/logo'
 import { MVButton } from '@/components/mv/mv-button'
 import { LanguageSwitcher } from '@/components/site/language-switcher'
+import { useSiteInfo } from '@/components/site/site-info-provider'
 
 /**
  * `promo: true` drives the Offer Red treatment (`--mv-offer-red`) in both
@@ -44,6 +45,7 @@ const navItems = [
  * the exact budget breakdown.
  */
 export function SiteHeader() {
+  const { hotline, supportHours } = useSiteInfo()
   const [scrolled, setScrolled] = useState(false)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -78,8 +80,10 @@ export function SiteHeader() {
         <div className="container-mv grid h-10 grid-cols-[auto_1fr_auto] items-center gap-2 text-[12px] text-muted-foreground xl:gap-4">
           <div className="flex items-center gap-2 whitespace-nowrap">
             <Phone className="size-3.5 text-accent" />
-            <span>Hotline 24/7</span>
-            <span className="font-bold text-primary">0934 368 132</span>
+            <span>Hotline {supportHours}</span>
+            <a href={`tel:${hotline.tel}`} className="font-bold text-primary hover:underline">
+              {hotline.display}
+            </a>
           </div>
 
           <div className="flex items-center justify-center gap-1.5 whitespace-nowrap xl:gap-2">
@@ -272,7 +276,10 @@ export function SiteHeader() {
             </div>
             <div className="flex items-center gap-2 border-t border-border px-5 py-4 text-sm text-muted-foreground">
               <Phone className="size-4 text-accent" />
-              Hotline: <span className="font-bold text-primary">0934 368 132</span>
+              Hotline:{' '}
+              <a href={`tel:${hotline.tel}`} className="font-bold text-primary">
+                {hotline.display}
+              </a>
             </div>
           </div>
         </>

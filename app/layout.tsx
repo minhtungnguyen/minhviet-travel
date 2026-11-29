@@ -4,6 +4,8 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import { SkipLink } from '@/components/layout/skip-link'
 import { AnnouncementModal } from '@/components/site/announcement-modal'
 import { SITE_URL } from '@/constants/seo'
+import { SiteInfoProvider } from '@/components/site/site-info-provider'
+import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import './globals.css'
 
 const inter = Inter({
@@ -42,20 +44,23 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const siteInfo = await getSiteInfo()
   return (
     <html
       lang="vi"
       className={`${inter.variable} ${jakarta.variable} bg-background`}
     >
       <body className="font-sans antialiased">
-        <SkipLink />
-        {children}
-        <AnnouncementModal />
+        <SiteInfoProvider value={siteInfo}>
+          <SkipLink />
+          {children}
+          <AnnouncementModal />
+        </SiteInfoProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

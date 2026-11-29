@@ -1,5 +1,6 @@
 import { SearchX, Phone } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
+import { HotlineButton, HotlineText } from '@/components/site/site-info-text'
 
 /**
  * "Flight not found" state (EPIC-003 §9) — a malformed or stale `flightId`
@@ -21,10 +22,10 @@ export function FlightDetailNotFound({ backHref }: { backHref: string }) {
         <MVButton href={backHref} variant="outline" size="md">
           Quay lại tìm kiếm
         </MVButton>
-        <MVButton href="tel:0934368132" variant="accent" size="md">
+        <HotlineButton variant="accent" size="md">
           <Phone className="size-4" />
-          0934 368 132
-        </MVButton>
+          <HotlineText />
+        </HotlineButton>
       </div>
     </div>
   )

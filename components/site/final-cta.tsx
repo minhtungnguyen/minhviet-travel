@@ -1,6 +1,7 @@
 import { ArrowUpRight, Phone } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { Reveal } from '@/components/mv/reveal'
+import { HotlineAnchor, HotlineText, SupportHoursText } from '@/components/site/site-info-text'
 
 export function FinalCTA() {
   return (
@@ -25,18 +26,19 @@ export function FinalCTA() {
               <MVButton href="/contact" variant="gold" size="lg">
                 Nhận tư vấn giải pháp <ArrowUpRight className="size-5" />
               </MVButton>
-              <a
-                href="tel:0934368132"
+              <HotlineAnchor
                 className="flex items-center gap-2.5 text-sm font-semibold text-paper"
               >
                 <span className="grid size-11 shrink-0 place-items-center rounded-full border border-paper/30">
                   <Phone className="size-4" />
                 </span>
                 <span>
-                  Hotline 24/7
-                  <span className="block text-base text-mv-gold-light">0934 368 132</span>
+                  Hotline <SupportHoursText />
+                  <span className="block text-base text-mv-gold-light">
+                    <HotlineText />
+                  </span>
                 </span>
-              </a>
+              </HotlineAnchor>
             </div>
           </div>
         </Reveal>

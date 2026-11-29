@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { whyStats } from '@/lib/site-data'
 import { CountUp } from '@/components/mv/count-up'
 import { cn } from '@/lib/utils'
+import { useSiteInfo } from '@/components/site/site-info-provider'
 
 export function WhyChoose() {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
+  const { stats } = useSiteInfo()
 
   useEffect(() => {
     const el = ref.current
@@ -35,7 +37,7 @@ export function WhyChoose() {
               Vì sao chọn Minh Việt
             </p>
             <h2 className="mt-5 text-balance font-display text-3xl font-bold leading-[1.1] tracking-tight text-mv-deep-navy sm:text-4xl lg:text-[2.75rem]">
-              Hơn 50 doanh nghiệp đã chọn đi cùng Minh Việt
+              Hơn {stats.enterpriseClients} doanh nghiệp đã chọn đi cùng Minh Việt
             </h2>
             <p className="mt-5 max-w-md text-pretty leading-relaxed text-mv-slate">
               Chúng tôi làm du lịch theo cách của người làm dịch vụ lâu năm: nghe
@@ -62,7 +64,7 @@ export function WhyChoose() {
                     aria-hidden
                   />
                   <p className="mt-4 text-4xl font-extrabold tracking-tight text-mv-brand-blue lg:text-5xl">
-                    <CountUp value={s.value} suffix={s.suffix} separator />
+                    <CountUp value={stats[s.statKey] ?? s.value} suffix={s.suffix} separator />
                   </p>
                   <p className="mt-1 text-sm text-mv-slate">{s.label}</p>
                 </div>

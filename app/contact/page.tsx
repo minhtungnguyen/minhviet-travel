@@ -4,7 +4,7 @@ import { SiteChrome } from '@/components/site/site-chrome'
 import { PageHero } from '@/components/site/page-hero'
 import { ContactForm } from '@/components/site/contact-form'
 import { Reveal } from '@/components/mv/reveal'
-import { ORGANIZATION_ADDRESS, ORGANIZATION_EMAIL } from '@/constants/seo'
+import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { ConnectChannels } from '@/components/site/connect-channels'
 
 export const metadata: Metadata = {
@@ -12,14 +12,15 @@ export const metadata: Metadata = {
   description: 'Kết nối với đội ngũ chuyên viên tư vấn giải pháp du lịch doanh nghiệp & MICE của Minh Việt Travel.',
 }
 
-const info = [
-  { icon: MapPin, label: 'Địa chỉ', value: ORGANIZATION_ADDRESS },
-  { icon: Phone, label: 'Hotline 24/7', value: '0934 368 132 · (0225) 662 7777' },
-  { icon: Mail, label: 'Email', value: ORGANIZATION_EMAIL },
-  { icon: Clock, label: 'Giờ làm việc', value: 'Thứ 2 – Thứ 7: 8:00 – 18:00' },
-]
-
-export default function ContactPage() {
+export default async function ContactPage() {
+  const site = await getSiteInfo()
+  const phones = [site.hotline, site.hotlineSecondary, site.landline].filter((p) => p !== null)
+  const info = [
+    { icon: MapPin, label: 'Địa chỉ', value: site.address },
+    { icon: Phone, label: `Hotline ${site.supportHours}`, value: phones.map((p) => p.display).join(' · ') },
+    { icon: Mail, label: 'Email', value: site.email },
+    ...(site.officeHours ? [{ icon: Clock, label: 'Giờ làm việc', value: site.officeHours }] : []),
+  ]
   return (
     <SiteChrome>
       <PageHero

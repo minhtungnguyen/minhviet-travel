@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Phone, MessageCircle, Sparkles } from 'lucide-react'
-import { ORGANIZATION_PHONE, ORGANIZATION_ZALO_URL } from '@/constants/seo'
+import { ORGANIZATION_PHONE, ORGANIZATION_ZALO_CHAT_URL } from '@/constants/seo'
 
 export function MobileCTA() {
   return (
@@ -14,7 +14,7 @@ export function MobileCTA() {
           Gọi ngay
         </a>
         <a
-          href={ORGANIZATION_ZALO_URL}
+          href={ORGANIZATION_ZALO_CHAT_URL}
           target="_blank"
           rel="noreferrer"
           className="flex flex-col items-center gap-1 py-2.5 text-xs font-semibold text-foreground/80"

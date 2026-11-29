@@ -5,6 +5,7 @@ import { PageHero } from '@/components/site/page-hero'
 import { ContactForm } from '@/components/site/contact-form'
 import { Reveal } from '@/components/mv/reveal'
 import { ORGANIZATION_ADDRESS, ORGANIZATION_EMAIL } from '@/constants/seo'
+import { ConnectChannels } from '@/components/site/connect-channels'
 
 export const metadata: Metadata = {
   title: 'Liên hệ | Minh Việt Travel',
@@ -56,6 +57,14 @@ export default function ContactPage() {
           <Reveal delay={100}>
             <ContactForm />
           </Reveal>
+        </div>
+
+        <div className="container-mv mt-16 lg:mt-20">
+          <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Kết nối nhanh với Minh Việt</h2>
+          <p className="mt-2 max-w-2xl text-sm text-mv-slate">
+            Nhắn Zalo cho chuyên viên, vào nhóm ưu đãi, theo dõi Zalo OA và Fanpage, hoặc mở bản đồ chỉ đường tới văn phòng. Trên máy tính, bạn quét mã bằng điện thoại.
+          </p>
+          <ConnectChannels tone="light" className="mt-8" />
         </div>
       </section>
     </SiteChrome>

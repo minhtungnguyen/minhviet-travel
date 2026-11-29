@@ -7,6 +7,7 @@ import { uuidSchema } from '@/shared/validation/common'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { CmsService } from '@/modules/cms/application/cms.service'
 import { SupabaseCmsRepository } from '@/modules/cms/infrastructure/cms.repository'
+import { expireHomepageCmsCache } from '@/lib/cms/homepage-cache'
 
 export const POST = withParamsRoute<{ id: string }>(async (_req, { id }, requestId) => {
   const idResult = uuidSchema.safeParse(id)
@@ -15,5 +16,6 @@ export const POST = withParamsRoute<{ id: string }>(async (_req, { id }, request
   const client = await getServerSupabaseClient()
   const service = new CmsService(new SupabaseCmsRepository(client), client, recordAuditLog)
   const version = await service.archivePage(actor, idResult.data, requestId)
+  await expireHomepageCmsCache()
   return ok(version, requestId)
 })

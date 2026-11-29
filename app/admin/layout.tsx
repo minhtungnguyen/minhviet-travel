@@ -3,6 +3,9 @@ import { getCurrentApplicationUser } from '@/shared/auth/session'
 import { AdminShell } from '@/components/admin/admin-shell'
 import { visibleNavItems } from '@/lib/admin/nav-config'
 
+// Every admin page is per-user and session-bound: never prerender it at build time.
+export const dynamic = 'force-dynamic'
+
 /**
  * `proxy.ts` already redirects an unauthenticated request away from
  * `/admin/**` before this ever renders — this layout's own

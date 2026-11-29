@@ -51,7 +51,10 @@ on conflict (id) do nothing;
 
 insert into cms_blocks (id, section_id, block_definition_id, position, config)
 select '00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000102', bd.id, 1,
-  '{"headline": "Kiến tạo hành trình doanh nghiệp đẳng cấp"}'::jsonb
+  -- Partial override of the homepage `hero` slice (lib/cms/homepage-overrides.ts):
+  -- kept identical to lib/cms/content/homepage.seed.ts so turning on
+  -- CMS_HOMEPAGE_SOURCE=database does not change the visible headline.
+  '{"headline": "Kiến tạo hành trình, nâng tầm trải nghiệm", "headlineAccent": "doanh nghiệp"}'::jsonb
 from cms_block_definitions bd where bd.key = 'HERO'
 on conflict (id) do nothing;
 

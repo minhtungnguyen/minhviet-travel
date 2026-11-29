@@ -15,8 +15,12 @@ import { getPublicEnv } from '@/shared/env'
  * caller in this codebase awaits it (see each module's application-layer usage).
  */
 export async function getServerSupabaseClient() {
-  const env = getPublicEnv()
+  // `cookies()` must come first: during `next build` it is what marks the
+  // calling route as dynamic (so it is never prerendered). Reading env
+  // first threw "Missing Supabase env" while prerendering /admin and
+  // failed the whole build whenever NEXT_PUBLIC_SUPABASE_* was unset.
   const cookieStore = await cookies()
+  const env = getPublicEnv()
 
   return createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     cookies: {

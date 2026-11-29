@@ -7,6 +7,7 @@ import { CmsService } from '@/modules/cms/application/cms.service'
 import { SupabaseCmsRepository } from '@/modules/cms/infrastructure/cms.repository'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { paginationQuerySchema } from '@/shared/validation/pagination'
+import { isHomepageCmsEnabled } from '@/lib/cms/homepage-cache'
 
 export const metadata: Metadata = { title: 'Website CMS | Minh Việt Travel Admin' }
 
@@ -41,7 +42,10 @@ export default async function AdminCmsPagesPage({
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">Website CMS</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {result.total} trang. Đây là màn hình biên soạn cấu trúc trang (Homepage Builder) — chưa kết nối vào trang chủ công khai.
+            {result.total} trang.{' '}
+            {isHomepageCmsEnabled()
+              ? 'Trang HOME (slug "home") đã xuất bản đang được dùng cho trang chủ công khai.'
+              : 'Trang chủ công khai đang dùng nội dung mặc định; bật CMS_HOMEPAGE_SOURCE=database để dùng nội dung đã xuất bản tại đây.'}
           </p>
         </div>
         {websites && websites.length > 1 && (

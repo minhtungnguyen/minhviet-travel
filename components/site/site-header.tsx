@@ -26,7 +26,7 @@ const navItems = [
   { label: 'Khách sạn', href: '/hotels' },
   { label: 'Du thuyền', href: '/cruises' },
   { label: 'Combo', href: '/combo' },
-  { label: 'Vé máy bay', href: '/flights' },
+  { label: 'Vé máy bay', href: '/ve-may-bay' },
   { label: 'Vé vui chơi', href: '/ve-vui-choi' },
   { label: 'Visa', href: '/visa' },
   { label: 'Bảo hiểm', href: '/insurance' },

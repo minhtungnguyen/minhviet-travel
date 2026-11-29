@@ -101,7 +101,7 @@ export const homepageContentSeed: HomepageContent = {
         id: 'ready-made',
         label: 'Dịch vụ có sẵn',
         services: [
-          { id: 'flights', title: 'Vé máy bay', icon: 'plane', href: '/flights' },
+          { id: 'flights', title: 'Vé máy bay', icon: 'plane', href: '/ve-may-bay' },
           { id: 'hotels', title: 'Khách sạn', icon: 'building', href: '/hotels' },
           { id: 'tour-ghep-quoc-te', title: 'Tour ghép Quốc tế', icon: 'globe', href: '#tour-ghep-quoc-te' },
           { id: 'cruises', title: 'Du thuyền', icon: 'ship', href: '/cruises' },

@@ -91,7 +91,7 @@ export const showroomAreasSeed: ShowroomArea[] = [
     id: A.haLongHotel,
     kind: 'HOTEL',
     slug: 'ha-long',
-    coverImage: '/images/combo/ha-long-sunset.jpg',
+    coverImage: '/images/showroom/vinpearl-ha-long/facade.webp',
     name: 'Hạ Long',
     region: 'Miền Bắc',
     description: 'Thành phố Hạ Long, Quảng Ninh, bên vịnh Hạ Long.',
@@ -126,6 +126,13 @@ const flamingo = (id: string, file: string, alt: string) => ({
   src: `https://sun-ecommerce-cdn.azureedge.net/ecommerce/service-sites/thumbnail/SunParadiseLandCatBa/POINT/N%C6%A1i%20%E1%BB%9F/${id}/image-thumb__${id}__1600/${file}`,
   alt,
   credit: 'Ảnh: Sun Paradise Land Cát Bà',
+  illustrative: false,
+})
+
+const vinpearl = (file: string, alt: string) => ({
+  src: `/images/showroom/vinpearl-ha-long/${file}.webp`,
+  alt,
+  credit: 'Ảnh: Vinpearl',
   illustrative: false,
 })
 
@@ -911,7 +918,18 @@ export const showroomItemsSeed: ShowroomItem[] = [
       address: 'Đảo Rều, phường Bãi Cháy, Hạ Long, Quảng Ninh',
       departure: 'Cano từ bến Bãi Cháy. Bay tới sân bay Vân Đồn hoặc Cát Bi, hoặc limousine từ Hà Nội khoảng 2,5 giờ',
     },
-    gallery: hotelPhotos,
+    gallery: [
+      vinpearl('sunset', 'Vinpearl Resort & Spa Hạ Long trên đảo Rều lúc hoàng hôn'),
+      vinpearl('facade', 'Toàn cảnh resort và hồ bơi ngoài trời nhìn từ trên cao'),
+      vinpearl('deluxe-ocean-view', 'Ban công phòng Deluxe Ocean View nhìn ra vịnh Hạ Long'),
+      vinpearl('indoor-pool', 'Hồ bơi trong nhà'),
+      vinpearl('family-suite', 'Phòng Family Suite'),
+      vinpearl('lobby', 'Sảnh đón khách'),
+      vinpearl('lobby-lounge', 'Lobby lounge'),
+      vinpearl('kids-club', 'Kids Club'),
+      vinpearl('business-center', 'Business Center'),
+      vinpearl('gym', 'Phòng gym'),
+    ],
     sources: [
       { label: 'Vinpearl: Vinpearl Resort & Spa Ha Long', url: 'https://vinpearl.com/en/vinpearl-resort-spa-ha-long' },
       { label: 'Vinpearl: hạng phòng', url: 'https://vinpearl.com/en/hotels/vinpearl-resort-spa-ha-long/rooms' },

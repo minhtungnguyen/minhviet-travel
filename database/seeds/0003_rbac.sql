@@ -51,9 +51,12 @@ insert into role_permissions (role_id, permission_id)
 select r.id, p.id from roles r cross join permissions p where r.key = 'SUPER_ADMIN'
 on conflict do nothing;
 
--- ADMIN: every permission.
+-- ADMIN: every permission EXCEPT role.manage. Editing what a role can do
+-- is SUPER_ADMIN-only (policies/0007_rbac_privilege_escalation_hardening.sql);
+-- before 2026-11 ADMIN got every permission and was SUPER_ADMIN in all but name.
 insert into role_permissions (role_id, permission_id)
-select r.id, p.id from roles r cross join permissions p where r.key = 'ADMIN'
+select r.id, p.id from roles r cross join permissions p
+where r.key = 'ADMIN' and p.key <> 'role.manage'
 on conflict do nothing;
 
 insert into role_permissions (role_id, permission_id)

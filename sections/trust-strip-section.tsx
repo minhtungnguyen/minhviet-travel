@@ -1,6 +1,6 @@
 import { getHomepageContent } from '@/lib/cms/client'
 import { VerifiedStat } from '@/components/homepage/verified-stat'
-import { LogoGrid } from '@/components/homepage/logo-grid'
+import { PartnerLogoStrip } from '@/components/partners/partner-logo-strip'
 import { SEGMENT_ICONS } from '@/components/homepage/icon-map'
 import { Reveal } from '@/components/homepage/reveal'
 
@@ -54,7 +54,7 @@ export async function TrustStripSection() {
         </div>
 
         <Reveal className="mt-6 border-t border-border pt-5">
-          <LogoGrid partners={trustStrip.partners} />
+          <PartnerLogoStrip homeOnly />
         </Reveal>
       </div>
     </section>

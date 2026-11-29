@@ -35,13 +35,6 @@ const audienceSegmentSchema = z.object({
   icon: z.enum(['building', 'landmark', 'users', 'briefcase']),
 })
 
-const partnerLogoSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  wordmarkImage: cmsImageSchema.optional(),
-  category: z.enum(['airline', 'hotel', 'other']),
-})
-
 const serviceTileSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
@@ -143,7 +136,6 @@ export const homepageContentSchema = z.object({
     }),
     segments: z.array(audienceSegmentSchema).min(1),
     stats: z.array(verifiedStatSchema).min(1),
-    partners: z.array(partnerLogoSchema).min(1),
   }),
   coreServices: z.object({
     eyebrow: z.string().min(1),

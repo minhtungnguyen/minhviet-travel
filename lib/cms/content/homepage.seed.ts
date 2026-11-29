@@ -74,16 +74,6 @@ export const homepageContentSeed: HomepageContent = {
         asOf: '2026-Q2',
       },
     ],
-    partners: [
-      { id: 'vietnam-airlines', name: 'Vietnam Airlines', category: 'airline' },
-      { id: 'singapore-airlines', name: 'Singapore Airlines', category: 'airline' },
-      { id: 'korean-air', name: 'Korean Air', category: 'airline' },
-      { id: 'ana', name: 'ANA', category: 'airline' },
-      { id: 'marriott', name: 'Marriott', category: 'hotel' },
-      { id: 'accor', name: 'Accor', category: 'hotel' },
-      { id: 'intercontinental', name: 'InterContinental', category: 'hotel' },
-      { id: 'vinpearl', name: 'Vinpearl', category: 'hotel' },
-    ],
   },
   coreServices: {
     eyebrow: 'Dịch vụ cốt lõi',

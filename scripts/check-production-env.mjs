@@ -8,6 +8,7 @@
  * hosts. Preview/local builds just print the same findings as warnings.
  */
 
+const EMAIL_LIST_RE = /^\s*[^\s@,]+@[^\s@,]+\.[^\s@,]+\s*(,\s*[^\s@,]+@[^\s@,]+\.[^\s@,]+\s*)*$/
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function isUrl(value) {
@@ -31,11 +32,14 @@ export function checkProductionEnv(env) {
     Boolean(env.SUPABASE_SERVICE_ROLE_KEY) &&
     UUID_RE.test(env.DEFAULT_WEBSITE_ID ?? '')
   const leadWebhook = isUrl(env.LEADS_WEBHOOK_URL)
+  const leadEmail = Boolean(env.RESEND_API_KEY) && EMAIL_LIST_RE.test(env.LEADS_NOTIFY_EMAIL ?? '')
 
   if (env.LEADS_WEBHOOK_URL && !leadWebhook) errors.push('LEADS_WEBHOOK_URL is set but is not a valid http(s) URL.')
-  if (!leadDb && !leadWebhook) {
+  if (env.LEADS_NOTIFY_EMAIL && !EMAIL_LIST_RE.test(env.LEADS_NOTIFY_EMAIL)) errors.push('LEADS_NOTIFY_EMAIL is not a valid (comma-separated) email list.')
+  if (env.LEADS_NOTIFY_EMAIL && !env.RESEND_API_KEY) errors.push('LEADS_NOTIFY_EMAIL is set but RESEND_API_KEY is missing, so no lead email would be sent.')
+  if (!leadDb && !leadWebhook && !leadEmail) {
     errors.push(
-      'No lead channel configured: set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY + SUPABASE_SERVICE_ROLE_KEY + DEFAULT_WEBSITE_ID (saves leads to form_submissions) and/or LEADS_WEBHOOK_URL. Without one, every contact-form lead fails.',
+      'No lead channel configured: set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY + SUPABASE_SERVICE_ROLE_KEY + DEFAULT_WEBSITE_ID (saves leads to form_submissions), RESEND_API_KEY + LEADS_NOTIFY_EMAIL (emails leads), and/or LEADS_WEBHOOK_URL. Without one, every contact-form lead fails.',
     )
   }
 

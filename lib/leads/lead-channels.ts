@@ -7,6 +7,8 @@ import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { FormsService } from '@/modules/forms/application/forms.service'
 import { SupabaseFormsRepository } from '@/modules/forms/infrastructure/forms.repository'
 import { webhookChannel, type DeliveryChannel } from '@/lib/leads/deliver'
+import { buildLeadEmail } from '@/lib/leads/lead-email'
+import { ResendEmailProvider } from '@/integrations/email/providers/resend-provider'
 import type { LeadFormInput } from '@/lib/cms/schema'
 
 /** The form catalog row seeded in database/seeds/0005_cms_navigation_forms_seo.sql. */
@@ -65,15 +67,35 @@ function databaseChannel(websiteId: string): DeliveryChannel<LeadPayload> {
   }
 }
 
+/** Default sender works without a verified domain, but Resend then only delivers to the Resend account's own email. */
+const DEFAULT_LEADS_EMAIL_FROM = 'Minh Việt Travel <onboarding@resend.dev>'
+
+function emailChannel(apiKey: string, to: string, from: string): DeliveryChannel<LeadPayload> {
+  const provider = new ResendEmailProvider(apiKey, from)
+  return {
+    name: 'email',
+    async deliver(lead) {
+      const { subject, html, replyTo } = buildLeadEmail(lead)
+      await provider.send({ to, subject, html, replyTo })
+    },
+  }
+}
+
 /**
  * Every lead channel that is configured in this environment. The DB is
  * the system of record (visible to staff via /api/v1/form-submissions);
- * the webhook is an optional push to a CRM/inbox.
+ * email (Resend) notifies the sales inbox, e.g. minhvietbooking@gmail.com;
+ * the webhook is an optional push to a CRM.
  */
 export function getLeadChannels(): DeliveryChannel<LeadPayload>[] {
   const channels: DeliveryChannel<LeadPayload>[] = []
   const db = getLeadDatabaseEnv()
   if (db) channels.push(databaseChannel(db.websiteId))
+  const resendKey = process.env.RESEND_API_KEY
+  const notifyTo = process.env.LEADS_NOTIFY_EMAIL
+  if (resendKey && notifyTo) {
+    channels.push(emailChannel(resendKey, notifyTo, process.env.LEADS_EMAIL_FROM || DEFAULT_LEADS_EMAIL_FROM))
+  }
   const webhookUrl = process.env.LEADS_WEBHOOK_URL
   if (webhookUrl) channels.push(webhookChannel<LeadPayload>('webhook', webhookUrl))
   return channels

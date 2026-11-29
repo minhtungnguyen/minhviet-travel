@@ -18,7 +18,8 @@ export type LeadActionState =
  *
  * Delivery channels (lib/leads/lead-channels.ts): the `form_submissions`
  * table (system of record, needs SUPABASE_SERVICE_ROLE_KEY +
- * DEFAULT_WEBSITE_ID) and/or `LEADS_WEBHOOK_URL`. The visitor only sees
+ * DEFAULT_WEBSITE_ID), an email to `LEADS_NOTIFY_EMAIL` via Resend, and/or
+ * `LEADS_WEBHOOK_URL`. The visitor only sees
  * success when at least one channel actually accepted the lead; if none
  * is configured or all fail, they get an error with the hotline so the
  * lead is never silently lost.
@@ -84,7 +85,7 @@ export async function submitLeadAction(
   // truth instead of a success message nobody will act on.
   console.error(
     result.status === 'not_configured'
-      ? '[submitLeadAction] LEAD NOT DELIVERED: no lead channel configured (set SUPABASE_SERVICE_ROLE_KEY + DEFAULT_WEBSITE_ID and/or LEADS_WEBHOOK_URL)'
+      ? '[submitLeadAction] LEAD NOT DELIVERED: no lead channel configured (set SUPABASE_SERVICE_ROLE_KEY + DEFAULT_WEBSITE_ID, RESEND_API_KEY + LEADS_NOTIFY_EMAIL, and/or LEADS_WEBHOOK_URL)'
       : '[submitLeadAction] LEAD NOT DELIVERED: every lead channel failed',
     { ...(result.status === 'failed' && { failed: result.failed }), payload },
   )

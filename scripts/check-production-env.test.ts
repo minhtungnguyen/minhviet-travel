@@ -22,6 +22,14 @@ describe('checkProductionEnv', () => {
     expect(checkProductionEnv({ ...BASE, LEADS_WEBHOOK_URL: 'https://hooks.example.com/l' }).errors).toEqual([])
   })
 
+  it('accepts the email channel alone', () => {
+    expect(checkProductionEnv({ ...BASE, RESEND_API_KEY: 're_x', LEADS_NOTIFY_EMAIL: 'minhvietbooking@gmail.com' }).errors).toEqual([])
+  })
+
+  it('flags a notify email without a Resend key', () => {
+    expect(checkProductionEnv({ ...BASE, ...DB, LEADS_NOTIFY_EMAIL: 'a@b.com' }).errors.join()).toMatch(/RESEND_API_KEY is missing/)
+  })
+
   it('does not count the database channel when DEFAULT_WEBSITE_ID is not a uuid', () => {
     expect(checkProductionEnv({ ...BASE, ...DB, DEFAULT_WEBSITE_ID: 'main' }).errors.join()).toMatch(/No lead channel/)
   })

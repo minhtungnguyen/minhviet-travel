@@ -13,6 +13,7 @@ import {
   Megaphone,
   MessageCircleQuestion,
   Ship,
+  Stamp,
 } from 'lucide-react'
 
 export type AdminNavItem = {
@@ -46,6 +47,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Popup / Thông báo', href: '/admin/cms/announcements', icon: Megaphone, permission: 'cms.announcement.update' },
   { label: 'Hỏi đáp', href: '/admin/cms/faqs', icon: MessageCircleQuestion, permission: 'cms.faq.update' },
   { label: 'Du thuyền & Khách sạn', href: '/admin/showroom', icon: Ship, permission: 'showroom.read' },
+  { label: 'Danh mục visa', href: '/admin/cms/visa', icon: Stamp, permission: ['cms.page.update', 'cms.page.read'] },
   { label: 'Products', href: '/admin/products', icon: Package, permission: null, comingSoon: true },
   { label: 'Leads', href: '/admin/leads', icon: Users, permission: null, comingSoon: true },
   { label: 'Bookings', href: '/admin/bookings', icon: CalendarClock, permission: null, comingSoon: true },

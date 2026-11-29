@@ -16,12 +16,13 @@ import {
   VisaSupportServices,
 } from '@/components/visa/visa-service-sections'
 import { VisaCatalogSection } from '@/components/visa/visa-catalog-section'
-import { visaCatalog, visaCatalogRegions } from '@/lib/visa/visa-catalog'
+import { visaCatalogRegions } from '@/lib/visa/visa-catalog'
+import { getPublicVisaCatalog } from '@/lib/visa/visa-catalog-repository'
 import { SITE_URL } from '@/constants/seo'
 import { getPublicFaqGroups } from '@/lib/faq/public-faq'
 import { visaFaqGroups, visaServiceSeo } from '@/lib/visa/visa-service-content'
 
-/** Re-read the CMS Hỏi đáp every 5 minutes; Admin edits also revalidate this path. */
+/** Re-read the CMS (Hỏi đáp, Danh mục visa) every 5 minutes; Admin edits also revalidate this path. */
 export const revalidate = 300
 
 export const metadata: Metadata = {
@@ -47,11 +48,13 @@ export const metadata: Metadata = {
 /**
  * Visa service page: introduction, process, document checklists by
  * country (each with its official source), Q&A and a "Nhận tư vấn" form.
- * Content: lib/visa/visa-service-content.ts. Facts still to be confirmed:
+ * Content: lib/visa/visa-service-content.ts; catalogue from Admin → Danh mục
+ * visa with lib/visa/visa-catalog.ts as fallback. Facts still to be confirmed:
  * docs/visa/VISA-SERVICE-PAGE.md.
  */
 export default async function VisaPage() {
   const faqGroups = (await getPublicFaqGroups('visa')) ?? visaFaqGroups
+  const catalog = await getPublicVisaCatalog()
 
   return (
     <SiteChrome>
@@ -70,8 +73,8 @@ export default async function VisaPage() {
       <VisaScope />
       <VisaProcess />
       <VisaCountries />
-      <VisaCatalogSection countries={visaCatalog} regions={visaCatalogRegions} quoteHref={`#${VISA_FORM_ID}`} />
-      <VisaSupportServices />
+      <VisaCatalogSection countries={catalog.countries} regions={visaCatalogRegions} quoteHref={`#${VISA_FORM_ID}`} />
+      <VisaSupportServices items={catalog.supportServices} />
       <VisaAseanBand />
       <ServiceConsultation
         id={VISA_FORM_ID}

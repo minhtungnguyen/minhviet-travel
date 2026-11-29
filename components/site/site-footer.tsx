@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Phone, Mail, MapPin, Globe } from 'lucide-react'
 import { Logo } from '@/components/mv/logo'
 import { FacebookIcon, YoutubeIcon, LinkedinIcon } from '@/components/mv/social-icons'
+import { ORGANIZATION_ADDRESS, ORGANIZATION_EMAIL } from '@/constants/seo'
 import { NewsletterForm } from '@/components/homepage/newsletter-form'
 
 const footerCols = [
@@ -118,7 +119,7 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-3 text-sm text-white/65">
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-mv-sky-cyan" />
-                Tầng 3, Tòa nhà VCCI Duyên Hải Bắc Bộ, Số 464 Lạch Tray, Gia Viên, Hải Phòng
+                {ORGANIZATION_ADDRESS}
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="size-4 shrink-0 text-mv-sky-cyan" />
@@ -127,7 +128,7 @@ export function SiteFooter() {
                 <span className="font-semibold text-white">(0225) 662 7777</span>
               </li>
               <li className="flex items-center gap-3">
-                <Mail className="size-4 shrink-0 text-mv-sky-cyan" /> info@minhviettravel.com
+                <Mail className="size-4 shrink-0 text-mv-sky-cyan" /> {ORGANIZATION_EMAIL}
               </li>
               <li className="flex items-center gap-3">
                 <Globe className="size-4 shrink-0 text-mv-sky-cyan" /> www.minhviettravel.com

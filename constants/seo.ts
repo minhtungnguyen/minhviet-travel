@@ -18,5 +18,10 @@ export const ORGANIZATION_NAME = 'Công ty Cổ phần Thương mại & Dịch v
 export const ORGANIZATION_LOGO = '/logo-minhviet.png'
 export const ORGANIZATION_PHONE = '+84934368132'
 export const ORGANIZATION_EMAIL = 'info@minhviettravel.com'
+/** Official office address, confirmed by Minh Việt on 2026-11-29. */
+export const ORGANIZATION_ADDRESS = 'Tầng 3, Tòa nhà VCCI Duyên Hải Bắc Bộ, Số 464 Lạch Tray, Gia Viên, Hải Phòng'
+export const ORGANIZATION_STREET_ADDRESS = 'Tầng 3, Tòa nhà VCCI Duyên Hải Bắc Bộ, Số 464 Lạch Tray, Gia Viên'
+export const ORGANIZATION_PHONE_DISPLAY = '0934 368 132'
+export const ORGANIZATION_ZALO_URL = 'https://zalo.me/0934368132'
 export const ORGANIZATION_ADDRESS_LOCALITY = 'Hải Phòng'
 export const ORGANIZATION_ADDRESS_COUNTRY = 'VN'

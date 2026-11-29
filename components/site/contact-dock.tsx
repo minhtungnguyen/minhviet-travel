@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MessageCircle, Phone, Sparkles } from 'lucide-react'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import { getPageTitle, getPageUrl } from '@/lib/attribution/browser'
@@ -53,21 +53,18 @@ function buildQuestion(): string | null {
 export function ContactDock() {
   const { hotline, zaloChatUrl, messengerUrl } = useSiteInfo()
   const [note, setNote] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current)
-  }, [])
+  useEffect(() => {
+    if (!note) return
+    const timer = setTimeout(() => setNote(null), 4500)
+    return () => clearTimeout(timer)
+  }, [note])
 
   const copyQuestion = () => {
     const question = buildQuestion()
     if (!question || !navigator.clipboard) return
     navigator.clipboard.writeText(question).then(
-      () => {
-        setNote('Đã chép câu hỏi về trang này. Dán vào khung chat để gửi.')
-        if (timer.current) clearTimeout(timer.current)
-        timer.current = setTimeout(() => setNote(null), 4500)
-      },
+      () => setNote('Đã chép câu hỏi về trang này. Dán vào khung chat để gửi.'),
       () => {},
     )
   }

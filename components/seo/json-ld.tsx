@@ -31,7 +31,7 @@ const SCHEMA_AVAILABILITY: Record<TourAvailabilityStatus, string> = {
  */
 export async function HomepageJsonLd({ content }: { content: HomepageContent }) {
   const site = await getSiteInfo()
-  const { seo, featuredJourneys } = content
+  const { featuredJourneys } = content
 
   const organization = buildTravelAgencySchema(site)
 

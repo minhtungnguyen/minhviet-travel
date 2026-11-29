@@ -6,6 +6,7 @@ import { ContactForm } from '@/components/site/contact-form'
 import { Reveal } from '@/components/mv/reveal'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { ConnectChannels } from '@/components/site/connect-channels'
+import { LazyOfficeMap } from '@/components/site/lazy-office-map'
 
 export const metadata: Metadata = {
   title: 'Liên hệ | Minh Việt Travel',
@@ -35,7 +36,7 @@ export default async function ContactPage() {
           <Reveal>
             <div className="rounded-3xl bg-gradient-to-br from-navy to-deep p-8 shadow-soft-lg sm:p-9">
               <p className="eyebrow text-[11px] font-semibold text-gold">Thông tin liên hệ</p>
-              <h2 className="mt-3 font-display text-xl font-bold text-paper">Minh Việt Travel</h2>
+              <h2 className="mt-3 font-display text-xl font-bold text-paper">{site.legalName}</h2>
               <ul className="mt-7 space-y-6">
                 {info.map((i) => {
                   const Icon = i.icon
@@ -66,6 +67,14 @@ export default async function ContactPage() {
             Nhắn Zalo cho chuyên viên, vào nhóm ưu đãi, theo dõi Zalo OA và Fanpage, hoặc mở bản đồ chỉ đường tới văn phòng. Trên máy tính, bạn quét mã bằng điện thoại.
           </p>
           <ConnectChannels tone="light" className="mt-8" />
+        </div>
+
+        <div className="container-mv mt-16 lg:mt-20">
+          <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Đường tới văn phòng</h2>
+          <p className="mt-2 max-w-2xl text-sm text-mv-slate">Bấm Chỉ đường để Google Maps dẫn đường từ chỗ bạn tới văn phòng.</p>
+          <div className="mt-8">
+            <LazyOfficeMap />
+          </div>
         </div>
       </section>
     </SiteChrome>

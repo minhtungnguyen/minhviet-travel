@@ -33,11 +33,15 @@ export function checkProductionEnv(env) {
     UUID_RE.test(env.DEFAULT_WEBSITE_ID ?? '')
   const leadWebhook = isUrl(env.LEADS_WEBHOOK_URL)
   const leadEmail = Boolean(env.RESEND_API_KEY) && EMAIL_LIST_RE.test(env.LEADS_NOTIFY_EMAIL ?? '')
+  const leadTelegram = Boolean(env.TELEGRAM_BOT_TOKEN) && /^-?\d+$|^@\w+$/.test(env.TELEGRAM_CHAT_ID ?? '')
 
   if (env.LEADS_WEBHOOK_URL && !leadWebhook) errors.push('LEADS_WEBHOOK_URL is set but is not a valid http(s) URL.')
   if (env.LEADS_NOTIFY_EMAIL && !EMAIL_LIST_RE.test(env.LEADS_NOTIFY_EMAIL)) errors.push('LEADS_NOTIFY_EMAIL is not a valid (comma-separated) email list.')
   if (env.LEADS_NOTIFY_EMAIL && !env.RESEND_API_KEY) errors.push('LEADS_NOTIFY_EMAIL is set but RESEND_API_KEY is missing, so no lead email would be sent.')
-  if (!leadDb && !leadWebhook && !leadEmail) {
+  if (env.TELEGRAM_BOT_TOKEN && !env.TELEGRAM_CHAT_ID) errors.push('TELEGRAM_BOT_TOKEN is set but TELEGRAM_CHAT_ID is missing, so no Telegram alert would be sent.')
+  if (env.TELEGRAM_CHAT_ID && !leadTelegram) errors.push('TELEGRAM_CHAT_ID must be a numeric chat id (e.g. -1001234567890) or @channelname, with TELEGRAM_BOT_TOKEN set.')
+  if (!env.TELEGRAM_BOT_TOKEN && !env.TELEGRAM_CHAT_ID) warnings.push('TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are not set: new leads will not ring the sales Telegram group.')
+  if (!leadDb && !leadWebhook && !leadEmail && !leadTelegram) {
     errors.push(
       'No lead channel configured: set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY + SUPABASE_SERVICE_ROLE_KEY + DEFAULT_WEBSITE_ID (saves leads to form_submissions), RESEND_API_KEY + LEADS_NOTIFY_EMAIL (emails leads), and/or LEADS_WEBHOOK_URL. Without one, every contact-form lead fails.',
     )

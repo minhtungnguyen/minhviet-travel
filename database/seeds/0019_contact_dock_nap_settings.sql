@@ -1,4 +1,4 @@
--- 0018_contact_dock_nap_settings.sql
+-- 0019_contact_dock_nap_settings.sql
 -- Purpose (Đợt 1): new Admin → Cài đặt fields for the floating contact
 -- buttons and the TravelAgency schema, plus the confirmed NAP update.
 -- Read by lib/site-info (SITE_INFO_KEYS). Apply after 0016.

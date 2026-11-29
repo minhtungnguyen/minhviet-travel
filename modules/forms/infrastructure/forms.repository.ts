@@ -190,7 +190,7 @@ export class SupabaseFormsRepository implements FormsRepository {
   async createSubmission(input: NewFormSubmission): Promise<FormSubmission> {
     const first = await this.insertSubmission(input, true)
     // PGRST204 = column not in the schema cache: the attribution migration
-    // (0026) is not applied yet. Save the lead without those columns
+    // (0027) is not applied yet. Save the lead without those columns
     // rather than lose it; the same data is still inside `payload`.
     const { data, error } = first.error?.code === 'PGRST204' ? await this.insertSubmission(input, false) : first
     if (error) throw mapDatabaseError(error, 'FormSubmission')
@@ -229,7 +229,7 @@ export class SupabaseFormsRepository implements FormsRepository {
         consent_privacy: input.consentPrivacy,
         anonymous_session_id: input.anonymousSessionId,
         idempotency_key: input.idempotencyKey,
-        // Columns from database/migrations/0026_lead_attribution.sql.
+        // Columns from database/migrations/0027_lead_attribution.sql.
         ...attributionColumns,
         payload: input.payload as never,
       })

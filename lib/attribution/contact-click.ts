@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { ATTRIBUTION_CHANNELS } from '@/lib/attribution/attribution'
 
-/** Which contact button was pressed. Kept in sync with the check in database/migrations/0026_lead_attribution.sql. */
+/** Which contact button was pressed. Kept in sync with the check in database/migrations/0027_lead_attribution.sql. */
 export const CONTACT_CLICK_CHANNELS = ['zalo', 'phone', 'messenger', 'map', 'contact_form'] as const
 export type ContactClickChannel = (typeof CONTACT_CLICK_CHANNELS)[number]
 

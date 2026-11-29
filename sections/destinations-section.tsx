@@ -6,7 +6,7 @@ export async function DestinationsSection() {
   const { destinations } = await getHomepageContent()
 
   return (
-    <section className="section-py-lg border-t border-mv-border-soft bg-mv-mist-blue">
+    <section id="diem-den" className="section-py-lg scroll-mt-28 lg:scroll-mt-48 border-t border-mv-border-soft bg-mv-mist-blue">
       <div className="container-mv">
         <SectionHeading
           title={

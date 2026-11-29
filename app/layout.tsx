@@ -6,6 +6,8 @@ import { AnnouncementModal } from '@/components/site/announcement-modal'
 import { SITE_URL } from '@/constants/seo'
 import { SiteInfoProvider } from '@/components/site/site-info-provider'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
+import { SiteMenuProvider } from '@/components/site/site-menu-provider'
 import { getSitewideBanners } from '@/lib/promo/get-promo-banners'
 import { PromoPopup, SitewidePromosProvider } from '@/components/promo/sitewide-promos'
 import { SiteJsonLd } from '@/components/seo/json-ld'
@@ -53,7 +55,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [siteInfo, sitewideBanners] = await Promise.all([getSiteInfo(), getSitewideBanners()])
+  const [siteInfo, sitewideBanners, siteMenu] = await Promise.all([getSiteInfo(), getSitewideBanners(), getSiteMenu()])
   return (
     <html
       lang="vi"
@@ -61,12 +63,14 @@ export default async function RootLayout({
     >
       <body className="font-sans antialiased">
         <SiteInfoProvider value={siteInfo}>
-          <SitewidePromosProvider banners={sitewideBanners}>
-            <SkipLink />
-            {children}
-            <AnnouncementModal />
-            <PromoPopup />
-          </SitewidePromosProvider>
+          <SiteMenuProvider value={siteMenu}>
+            <SitewidePromosProvider banners={sitewideBanners}>
+              <SkipLink />
+              {children}
+              <AnnouncementModal />
+              <PromoPopup />
+            </SitewidePromosProvider>
+          </SiteMenuProvider>
         </SiteInfoProvider>
         <SiteJsonLd />
         <AttributionCapture />

@@ -5,6 +5,7 @@ import { visaPageContentSchema, visaPageContentSeed } from '@/lib/visa/visa-page
 import { insuranceLandingContentSchema } from '@/lib/insurance/insurance-schema'
 import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
 import { SHOWROOM_CMS_PAGES } from '@/lib/showroom/cms-pages'
+import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -110,6 +111,21 @@ export const CMS_PAGES = {
     readOnlyKeys: ['plans', 'benefitRows', 'premiumRates', 'eligibility', 'provider', 'faqs'],
   }),
   ...SHOWROOM_CMS_PAGES,
+  // Not a page of its own: the header menu on every page. Publishing it
+  // expires `cms-page:site-menu`, which the root layout reads with.
+  'site-menu': definePage({
+    key: 'site-menu',
+    label: 'Menu đầu trang (mọi trang)',
+    path: '/',
+    pageType: 'STATIC_PAGE',
+    schema: siteMenuSchema,
+    seed: siteMenuSeed,
+    sectionLabels: {
+      utility: 'Thanh trên cùng (máy tính)',
+      main: 'Các mục menu chính',
+      cta: 'Nút liên hệ bên phải',
+    },
+  }),
 } satisfies Record<string, CmsPageDefinition>
 
 export type CmsPageKey = keyof typeof CMS_PAGES

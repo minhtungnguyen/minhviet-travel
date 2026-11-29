@@ -92,6 +92,15 @@ const LABELS: Record<string, string> = {
   badge: 'Nhãn nổi bật',
   ctaLabel: 'Chữ trên nút',
   ctaHref: 'Đường dẫn nút',
+  // Menu đầu trang (lib/site-menu/site-menu.ts)
+  columns: 'Cột trong bảng xổ xuống (để trống = mục thường)',
+  links: 'Liên kết',
+  heading: 'Tiêu đề cột',
+  desc: 'Dòng mô tả nhỏ',
+  highlight: 'Tô đỏ nổi bật',
+  viewAllLabel: 'Chữ link "Xem tất cả" cuối bảng',
+  taglines: 'Từ khóa giữa thanh trên cùng',
+  showAccountLinks: 'Hiện Đăng nhập / Đăng ký',
 }
 
 function humanize(key: string): string {

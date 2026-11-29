@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Phone, RotateCcw } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
+import { HotlineButton, HotlineText } from '@/components/site/site-info-text'
 
 /**
  * Search Results failed to load (EPIC-002 §2 / `TECH-007-Error-Handling.md`
@@ -21,10 +22,10 @@ export function FlightErrorState({ onRetry }: { onRetry: () => void }) {
           <RotateCcw className="size-4" />
           Thử lại
         </MVButton>
-        <MVButton href="tel:0934368132" variant="outline" size="lg">
+        <HotlineButton variant="outline" size="lg">
           <Phone className="size-4" />
-          0934 368 132
-        </MVButton>
+          <HotlineText />
+        </HotlineButton>
       </div>
     </div>
   )

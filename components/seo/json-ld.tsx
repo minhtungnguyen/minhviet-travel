@@ -1,14 +1,10 @@
 import {
   SITE_URL,
-  ORGANIZATION_SAME_AS,
-  ORGANIZATION_NAME,
   ORGANIZATION_LOGO,
-  ORGANIZATION_PHONE,
-  ORGANIZATION_EMAIL,
-  ORGANIZATION_STREET_ADDRESS,
-  ORGANIZATION_ADDRESS_LOCALITY,
   ORGANIZATION_ADDRESS_COUNTRY,
 } from '@/constants/seo'
+import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import type { SiteInfo } from '@/lib/site-info/site-info'
 import type { HomepageContent, JourneyContent } from '@/types/homepage'
 import type { Tour } from '@/lib/site-data'
 import type { AvailabilityStatus } from '@/types/cms'
@@ -24,6 +20,11 @@ import type { InsuranceArticle, InsuranceLandingContent } from '@/types/insuranc
  * the sale window itself ended, which reads to a shopper the same as
  * SoldOut even though the tour "resumes" aren't ruled out.
  */
+/** Official social profiles from Admin → Cài đặt (empty ones left out). */
+function siteSameAs(site: SiteInfo): string[] {
+  return [site.facebookUrl, site.youtubeUrl, site.linkedinUrl].filter((url) => url !== '')
+}
+
 const SCHEMA_AVAILABILITY: Record<TourAvailabilityStatus, string> = {
   AVAILABLE: 'https://schema.org/InStock',
   LIMITED: 'https://schema.org/LimitedAvailability',
@@ -37,24 +38,25 @@ const SCHEMA_AVAILABILITY: Record<TourAvailabilityStatus, string> = {
  * across sections, so the schema stays a single reviewable artifact —
  * see the redesign plan's SEO Structure section.
  */
-export function HomepageJsonLd({ content }: { content: HomepageContent }) {
+export async function HomepageJsonLd({ content }: { content: HomepageContent }) {
+  const site = await getSiteInfo()
   const { seo, featuredJourneys } = content
 
   const organization = {
     '@type': 'TravelAgency',
     '@id': `${SITE_URL}/#organization`,
-    name: seo.organizationName,
+    name: site.legalName,
     url: SITE_URL,
     logo: `${SITE_URL}${seo.organizationLogo}`,
-    telephone: seo.contactPhone,
-    email: seo.contactEmail,
+    telephone: site.hotline.tel,
+    email: site.email,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: ORGANIZATION_STREET_ADDRESS,
-      addressLocality: seo.addressLocality,
+      streetAddress: site.streetAddress,
+      addressLocality: site.locality,
       addressCountry: seo.addressCountry,
     },
-    sameAs: ORGANIZATION_SAME_AS,
+    sameAs: siteSameAs(site),
   }
 
   const itemList = {
@@ -104,7 +106,7 @@ function parsePriceToNumber(price: string): number {
  * plus its featured-journeys ItemList; a tour page needs its own
  * standalone TouristTrip + Offer describing that specific product.
  */
-export function TourDetailJsonLd({
+export async function TourDetailJsonLd({
   tour,
   images,
   availability,
@@ -113,21 +115,22 @@ export function TourDetailJsonLd({
   images: string[]
   availability: AvailabilityStatus
 }) {
+  const site = await getSiteInfo()
   const organization = {
     '@type': 'TravelAgency',
     '@id': `${SITE_URL}/#organization`,
-    name: ORGANIZATION_NAME,
+    name: site.legalName,
     url: SITE_URL,
     logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
-    telephone: ORGANIZATION_PHONE,
-    email: ORGANIZATION_EMAIL,
+    telephone: site.hotline.tel,
+    email: site.email,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: ORGANIZATION_STREET_ADDRESS,
-      addressLocality: ORGANIZATION_ADDRESS_LOCALITY,
+      streetAddress: site.streetAddress,
+      addressLocality: site.locality,
       addressCountry: ORGANIZATION_ADDRESS_COUNTRY,
     },
-    sameAs: ORGANIZATION_SAME_AS,
+    sameAs: siteSameAs(site),
   }
 
   const trip = {
@@ -162,32 +165,33 @@ export function TourDetailJsonLd({
  * BreadcrumbList in addition to Organization/WebSite, so all five are
  * emitted here rather than deferred like MICE's FAQ schema was.
  */
-export function FlightHomeJsonLd({ content }: { content: FlightHomeContent }) {
+export async function FlightHomeJsonLd({ content }: { content: FlightHomeContent }) {
+  const site = await getSiteInfo()
   const { seo, faqs } = content
   const canonicalUrl = `${SITE_URL}${seo.canonicalPath}`
 
   const organization = {
     '@type': 'TravelAgency',
     '@id': `${SITE_URL}/#organization`,
-    name: ORGANIZATION_NAME,
+    name: site.legalName,
     url: SITE_URL,
     logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
-    telephone: ORGANIZATION_PHONE,
-    email: ORGANIZATION_EMAIL,
+    telephone: site.hotline.tel,
+    email: site.email,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: ORGANIZATION_STREET_ADDRESS,
-      addressLocality: ORGANIZATION_ADDRESS_LOCALITY,
+      streetAddress: site.streetAddress,
+      addressLocality: site.locality,
       addressCountry: ORGANIZATION_ADDRESS_COUNTRY,
     },
-    sameAs: ORGANIZATION_SAME_AS,
+    sameAs: siteSameAs(site),
   }
 
   const website = {
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
     url: SITE_URL,
-    name: ORGANIZATION_NAME,
+    name: site.legalName,
     potentialAction: {
       '@type': 'SearchAction',
       /**
@@ -298,24 +302,25 @@ export function FlightSearchResultsJsonLd({
  * Structured data for /insurance (Organization + BreadcrumbList + FAQPage,
  * same graph shape as `FlightHomeJsonLd`).
  */
-export function InsuranceLandingJsonLd({ content }: { content: InsuranceLandingContent }) {
+export async function InsuranceLandingJsonLd({ content }: { content: InsuranceLandingContent }) {
+  const site = await getSiteInfo()
   const canonicalUrl = `${SITE_URL}${content.seo.canonicalPath}`
 
   const organization = {
     '@type': 'TravelAgency',
     '@id': `${SITE_URL}/#organization`,
-    name: ORGANIZATION_NAME,
+    name: site.legalName,
     url: SITE_URL,
     logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
-    telephone: ORGANIZATION_PHONE,
-    email: ORGANIZATION_EMAIL,
+    telephone: site.hotline.tel,
+    email: site.email,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: ORGANIZATION_STREET_ADDRESS,
-      addressLocality: ORGANIZATION_ADDRESS_LOCALITY,
+      streetAddress: site.streetAddress,
+      addressLocality: site.locality,
       addressCountry: ORGANIZATION_ADDRESS_COUNTRY,
     },
-    sameAs: ORGANIZATION_SAME_AS,
+    sameAs: siteSameAs(site),
   }
 
   const breadcrumbList = {
@@ -346,11 +351,12 @@ export function InsuranceLandingJsonLd({ content }: { content: InsuranceLandingC
 }
 
 /** Structured data for `/insurance/kien-thuc/[slug]` — Organization + BreadcrumbList + Article, mirrors `FlightDetailJsonLd`'s shape. */
-export function InsuranceArticleJsonLd({ article, pageUrl }: { article: InsuranceArticle; pageUrl: string }) {
+export async function InsuranceArticleJsonLd({ article, pageUrl }: { article: InsuranceArticle; pageUrl: string }) {
+  const site = await getSiteInfo()
   const organization = {
     '@type': 'TravelAgency',
     '@id': `${SITE_URL}/#organization`,
-    name: ORGANIZATION_NAME,
+    name: site.legalName,
     url: SITE_URL,
     logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
   }

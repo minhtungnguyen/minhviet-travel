@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { withParamsRoute } from '@/shared/http/handle-route'
 import { ok } from '@/shared/http/response'
@@ -8,6 +9,13 @@ import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { settingValueDeleteQuerySchema, settingValuePutSchema } from '@/modules/settings/schemas/settings.schema'
 import { SettingsService } from '@/modules/settings/application/settings.service'
 import { SupabaseSettingsRepository } from '@/modules/settings/infrastructure/settings.repository'
+import { SITE_INFO_CACHE_TAG } from '@/lib/site-info/get-site-info'
+import { SITE_INFO_SETTING_KEYS } from '@/lib/site-info/site-info'
+
+/** A saved company fact (hotline, address, Zalo…) must show on the site right away, not after the 5-minute cache. */
+function expireSiteInfoIfNeeded(fullKey: string) {
+  if (SITE_INFO_SETTING_KEYS.includes(fullKey)) revalidateTag(SITE_INFO_CACHE_TAG, { expire: 0 })
+}
 
 /**
  * `setting_definitions.key` is already the full dotted key (e.g.
@@ -47,6 +55,7 @@ export const PUT = withParamsRoute<{ namespace: string; key: string }>(
       parsed.data.value,
       requestId,
     )
+    expireSiteInfoIfNeeded(toFullKey(namespace, key))
     return ok(setting, requestId)
   },
 )
@@ -64,6 +73,7 @@ export const DELETE = withParamsRoute<{ namespace: string; key: string }>(
       parsed.data.scopeResourceId ?? null,
       requestId,
     )
+    expireSiteInfoIfNeeded(toFullKey(namespace, key))
     return ok({ deleted: true }, requestId)
   },
 )

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Phone, Copy, Check, RotateCcw } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
+import { HotlineButton, HotlineText } from '@/components/site/site-info-text'
 
 /**
  * Action Buttons (EPIC-005 §4) — contextual per outcome. "Tra cứu đơn"
@@ -39,10 +40,10 @@ export function FlightPaymentActionButtons({
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
           {copied ? 'Đã sao chép mã đơn' : 'Tra cứu đơn (sao chép mã đơn)'}
         </MVButton>
-        <MVButton href="tel:0934368132" variant="accent" size="lg">
+        <HotlineButton variant="accent" size="lg">
           <Phone className="size-4" />
-          0934 368 132
-        </MVButton>
+          <HotlineText />
+        </HotlineButton>
       </div>
     )
   }
@@ -55,10 +56,10 @@ export function FlightPaymentActionButtons({
           Thử lại
         </MVButton>
       )}
-      <MVButton href="tel:0934368132" variant="outline" size="lg">
+      <HotlineButton variant="outline" size="lg">
         <Phone className="size-4" />
         Liên hệ hỗ trợ
-      </MVButton>
+      </HotlineButton>
     </div>
   )
 }

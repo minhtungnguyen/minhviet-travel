@@ -69,7 +69,7 @@ async function uploadToLibrary(file: File): Promise<MediaImageOption> {
   }
 }
 
-function LibraryDialog({ onPick, onClose }: { onPick: (option: MediaImageOption) => void; onClose: () => void }) {
+export function LibraryDialog({ onPick, onClose }: { onPick: (option: MediaImageOption) => void; onClose: () => void }) {
   const [items, setItems] = useState<MediaImageOption[] | null>(null)
   const [search, setSearch] = useState('')
   const [error, setError] = useState<string | null>(null)

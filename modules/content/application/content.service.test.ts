@@ -71,6 +71,7 @@ function makeRepository(seed: ContentArticle[] = []) {
     excerpt: row.excerpt !== undefined ? row.excerpt : base.excerpt,
     body: row.body ?? base.body,
     primaryCategoryId: row.primary_category_id ?? base.primaryCategoryId,
+    publishedAt: row.published_at !== undefined ? row.published_at : base.publishedAt,
     updatedAt: new Date(Date.parse(base.updatedAt) + 1000).toISOString(),
   })
   const repository: ContentRepository = {
@@ -193,6 +194,19 @@ describe('ContentService workflow', () => {
     const published = await svc.publish(actor(PUBLISHER), 'a-1', {}, 'r')
     expect(published.status).toBe('PUBLISHED')
     expect(articles.get('a-1')?.publishedAt).not.toBeNull()
+  })
+
+  it('publish keeps the date the editor picked', async () => {
+    const { repository, articles } = makeRepository([article({ status: 'APPROVED' })])
+    await service(repository).publish(actor(PUBLISHER), 'a-1', { publishedAt: '2026-10-02T03:00:00.000Z' }, 'r')
+    expect(articles.get('a-1')?.publishedAt).toBe('2026-10-02T03:00:00.000Z')
+  })
+
+  it('only a publisher can change the date of a live article', async () => {
+    const { repository, articles } = makeRepository([article({ status: 'PUBLISHED', publishedAt: '2026-11-01T00:00:00Z' })])
+    await expect(service(repository).setPublishedAt(actor(EDITOR), 'a-1', '2026-10-01T00:00:00Z', 'r')).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await service(repository).setPublishedAt(actor(PUBLISHER), 'a-1', '2026-10-01T00:00:00Z', 'r')
+    expect(articles.get('a-1')?.publishedAt).toBe('2026-10-01T00:00:00Z')
   })
 
   it('a future date schedules instead of publishing', async () => {

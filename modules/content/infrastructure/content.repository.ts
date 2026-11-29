@@ -50,6 +50,7 @@ export type ArticleWriteRow = {
   is_featured?: boolean
   reading_minutes?: number | null
   content_modified_at?: string | null
+  published_at?: string | null
   created_by?: string
   updated_by?: string
 }

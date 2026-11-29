@@ -261,10 +261,22 @@ export class ContentService {
     }
     const article = await this.loadArticle(id)
     return this.transition(actor, id, 'PUBLISHED', requestId, {
-      // Re-publishing after an unpublish keeps the original date.
-      publishedAt: article.publishedAt ?? new Date().toISOString(),
+      // Re-publishing after an unpublish keeps the original date unless the editor picked one.
+      publishedAt: input.publishedAt ?? article.publishedAt ?? new Date().toISOString(),
       scheduledPublishAt: null,
     })
+  }
+
+  /** Changes the "ngày đăng" of a live article. A future date hides it until then. */
+  async setPublishedAt(actor: ActorContext, id: string, publishedAt: string, requestId: string) {
+    requirePermission(actor, 'content.article.publish')
+    const article = await this.loadArticle(id)
+    await this.checkWebsiteAccess(actor, article.websiteId)
+    if (article.status !== 'PUBLISHED') throw AppError.conflict('Only a published article has a publish date to change')
+    if (article.publishedAt && new Date(article.publishedAt).getTime() === new Date(publishedAt).getTime()) return article
+    const updated = await this.repository.updateArticle(id, { published_at: publishedAt, updated_by: actor.userId })
+    await this.audit(actor, article.websiteId, 'content.article.published_at_changed', 'content_article', id, requestId)
+    return updated
   }
 
   /** Takes a live article off the site, back to DRAFT. Its URL then returns 404. */

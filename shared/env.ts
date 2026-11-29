@@ -33,6 +33,22 @@ export function getPublicEnv() {
 }
 
 /**
+ * Config needed to persist public leads into `form_submissions`, or
+ * `null` when any piece is missing (the lead action then treats the DB
+ * channel as unavailable rather than throwing).
+ */
+export function getLeadDatabaseEnv(): { websiteId: string } | null {
+  const service = serviceRoleEnvSchema.safeParse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  })
+  const websiteId = z.string().uuid().safeParse(process.env.DEFAULT_WEBSITE_ID)
+  if (!service.success || !websiteId.success) return null
+  return { websiteId: websiteId.data }
+}
+
+/**
  * Includes the service-role key. Callers of this function must be
  * server-only (`shared/supabase/admin-client.ts` is the only caller) —
  * this function itself does not enforce that, `import 'server-only'`

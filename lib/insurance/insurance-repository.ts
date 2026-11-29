@@ -1,8 +1,8 @@
 import 'server-only'
 import { cache } from 'react'
-import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
+import { getCmsPageContent } from '@/lib/cms/page-content'
 import { insuranceArticlesSeed } from '@/lib/insurance/insurance-articles-seed'
-import { insuranceLandingContentSchema, insuranceArticleSchema } from '@/lib/insurance/insurance-schema'
+import { insuranceArticleSchema } from '@/lib/insurance/insurance-schema'
 import type { InsuranceArticle, InsuranceArticleTeaser, InsuranceFaqItem, InsuranceLandingContent } from '@/types/insurance'
 
 /**
@@ -12,15 +12,14 @@ import type { InsuranceArticle, InsuranceArticleTeaser, InsuranceFaqItem, Insura
  * `InsuranceLandingContent`/`InsuranceArticle`, never a raw seed file.
  *
  * Page text and photos (every top-level key of the schema = one section)
- * move to the shared Admin page editor: when it lands, the body of
- * getInsuranceLandingContent becomes `getCmsPageContent('insurance',
- * schema, seed)`, with published sections overriding the seed key by key.
+ * are edited in Admin → Nội dung trang → Bảo hiểm du lịch: published
+ * sections override the seed key by key (lib/cms/page-content.ts). Rates
+ * and benefits stay read-only there (CMS_PAGES.insurance.readOnlyKeys).
  * Hỏi đáp already comes from Admin → Hỏi đáp (see app/insurance/page.tsx).
  */
 
 export const getInsuranceLandingContent = cache(async (): Promise<InsuranceLandingContent> => {
-  const raw: unknown = insuranceContentSeed
-  return insuranceLandingContentSchema.parse(raw)
+  return getCmsPageContent('insurance')
 })
 
 export const getInsuranceArticles = cache(async (): Promise<InsuranceArticle[]> => {

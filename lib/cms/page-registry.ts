@@ -1,0 +1,119 @@
+import type { z } from 'zod'
+import { homepageContentSchema } from '@/lib/cms/schema'
+import { homepageContentSeed } from '@/lib/cms/content/homepage.seed'
+import { visaPageContentSchema, visaPageContentSeed } from '@/lib/visa/visa-page-content'
+import { insuranceLandingContentSchema } from '@/lib/insurance/insurance-schema'
+import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
+
+/**
+ * Every page whose text and images are edited in Admin → Nội dung trang.
+ *
+ * A page = one `cms_pages` row (slug = key) on the main website. Each
+ * top-level key of its schema = one `cms_sections` row with one block
+ * holding that slice as JSON. The code seed is what the page shows until
+ * something is published, and stays the fallback for any invalid section.
+ *
+ * Adding a page: give it a Zod schema + seed and a seam function that calls
+ * `getCmsPageContent(key)`, then add it here. No database change needed.
+ */
+
+export type CmsPageType = 'HOME' | 'SERVICE_HUB' | 'LANDING_PAGE' | 'STATIC_PAGE' | 'CONTACT'
+
+export interface CmsPageDefinition<S extends z.ZodObject = z.ZodObject> {
+  key: string
+  label: string
+  /** Public URL, for "Xem trang" and cache revalidation. */
+  path: string
+  pageType: CmsPageType
+  schema: S
+  seed: z.infer<S>
+  /** Section labels shown in the editor (top-level key → Vietnamese name). */
+  sectionLabels?: Record<string, string>
+  /** Product/rate data or settings owned elsewhere: shown read-only, never saved from this editor. */
+  readOnlyKeys?: string[]
+}
+
+const definePage = <S extends z.ZodObject>(def: CmsPageDefinition<S>) => def
+
+export const CMS_PAGES = {
+  home: definePage({
+    key: 'home',
+    label: 'Trang chủ',
+    path: '/',
+    pageType: 'HOME',
+    schema: homepageContentSchema,
+    seed: homepageContentSeed as z.infer<typeof homepageContentSchema>,
+    sectionLabels: {
+      seo: 'SEO (tiêu đề, mô tả khi chia sẻ)',
+      hero: 'Ảnh bìa đầu trang',
+      trustStrip: 'Dải số liệu & đối tác',
+      coreServices: 'Dịch vụ cốt lõi',
+      enterpriseMice: 'Doanh nghiệp & MICE',
+      aiAdvisor: 'Khối tư vấn hành trình',
+      featuredJourneys: 'Hành trình nổi bật',
+      destinations: 'Điểm đến',
+      brandCenter: 'Thương hiệu & tin tức',
+      finalCta: 'Kêu gọi cuối trang',
+    },
+  }),
+  visa: definePage({
+    key: 'visa',
+    label: 'Visa',
+    path: '/visa',
+    pageType: 'SERVICE_HUB',
+    schema: visaPageContentSchema,
+    seed: visaPageContentSeed,
+    sectionLabels: {
+      seo: 'SEO',
+      hero: 'Ảnh bìa đầu trang',
+      highlights: 'Điểm nổi bật',
+      scope: 'Phạm vi dịch vụ',
+      process: 'Quy trình',
+      countries: 'Nước nổi bật',
+      catalog: 'Danh mục visa (tiêu đề)',
+      supportServices: 'Dịch vụ hỗ trợ',
+      asean: 'Miễn visa ASEAN',
+      consultation: 'Khối tư vấn',
+      faq: 'Hỏi đáp (tiêu đề)',
+      crossSell: 'Dịch vụ liên quan',
+      finalCta: 'Kêu gọi cuối trang',
+    },
+  }),
+  insurance: definePage({
+    key: 'insurance',
+    label: 'Bảo hiểm du lịch',
+    path: '/insurance',
+    pageType: 'SERVICE_HUB',
+    schema: insuranceLandingContentSchema,
+    seed: insuranceContentSeed,
+    sectionLabels: {
+      seo: 'SEO',
+      hero: 'Ảnh bìa đầu trang',
+      whyBuy: 'Vì sao nên mua',
+      zones: 'Vùng bảo hiểm',
+      calculator: 'Tính phí (tiêu đề)',
+      process: 'Quy trình mua & bồi thường',
+      benefits: 'Quyền lợi (tiêu đề)',
+      compare: 'So sánh gói (tiêu đề)',
+      faqSection: 'Hỏi đáp (tiêu đề)',
+      articles: 'Bài kiến thức (tiêu đề)',
+      finalCta: 'Kêu gọi cuối trang',
+      eligibility: 'Điều kiện tham gia',
+      plans: 'Các gói bảo hiểm',
+      benefitRows: 'Bảng quyền lợi',
+      premiumRates: 'Biểu phí',
+      faqs: 'Câu hỏi thường gặp',
+      provider: 'Nhà bảo hiểm',
+    },
+    // Rates and benefits come from the insurer's official table: not editorial copy.
+    readOnlyKeys: ['plans', 'benefitRows', 'premiumRates', 'eligibility', 'provider', 'faqs'],
+  }),
+} satisfies Record<string, CmsPageDefinition>
+
+export type CmsPageKey = keyof typeof CMS_PAGES
+
+export function isCmsPageKey(value: string): value is CmsPageKey {
+  return Object.prototype.hasOwnProperty.call(CMS_PAGES, value)
+}
+
+export const cmsPageCacheTag = (key: string) => `cms-page:${key}`

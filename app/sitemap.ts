@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { getShowroom } from '@/lib/showroom/showroom-repository'
+import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-repository'
 import { SITE_URL } from '@/constants/seo'
 import { tours } from '@/lib/site-data'
 import { getCatalogService, getMasterDataService } from '@/lib/attraction-ticket/get-attraction-ticket-services'
@@ -31,6 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/visa`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/insurance`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/insurance/kien-thuc`, changeFrequency: 'weekly', priority: 0.5 },
+    { url: `${SITE_URL}/combo`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/contact`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/insurance`, changeFrequency: 'weekly', priority: 0.6 },
@@ -70,6 +72,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: 'weekly',
     priority: 0.7,
   }))
+
+  // Combo and Vé vui chơi showrooms: one entry per destination page and
+  // per product page, from the same catalog the pages render (seed + CMS).
+  const showroomRoutes: MetadataRoute.Sitemap = (
+    await Promise.all(
+      (['combo', 've-vui-choi'] as const).map(async (kind) => {
+        const groups = groupByDestination(await getShowroomCatalog(kind))
+        return groups.flatMap(({ destination, products }) => [
+          { url: `${SITE_URL}/${kind}/${destination.slug}`, changeFrequency: 'weekly' as const, priority: 0.6 },
+          ...products.map((p) => ({ url: `${SITE_URL}/${kind}/${destination.slug}/${p.slug}`, changeFrequency: 'weekly' as const, priority: 0.7 })),
+        ])
+      }),
+    )
+  ).flat()
 
   // Showroom detail pages (/cruises/<slug>, /hotels/<slug>). getShowroom()
   // never throws: it falls back to the code seed when the DB is unreachable.
@@ -123,7 +139,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // De-duplicate by URL: the sitemap must never list the same page twice.
   const seen = new Set<string>()
-  return [...staticRoutes, ...insuranceArticleRoutes, ...tourRoutes, ...attractionTicketRoutes, ...contentRoutes].filter((entry) => {
+  return [...staticRoutes, ...insuranceArticleRoutes, ...tourRoutes, ...attractionTicketRoutes, ...contentRoutes, ...showroomRoutes].filter((entry) => {
     if (seen.has(entry.url)) return false
     seen.add(entry.url)
     return true

@@ -6,12 +6,14 @@ const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
     // Public Media Library files (bucket media-public) used by Content Hub articles,
-    // plus supplier media kits used in the cruise/hotel showroom (the person
-    // distributes these products and approved using their photos).
+    // supplier media kits used in the cruise/hotel showroom (the person
+    // distributes these products and approved using their photos), and
+    // partner park photos and logos (Vé vui chơi).
     remotePatterns: [
       { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' },
       { protocol: 'https', hostname: 'ambassadorcruise.com', pathname: '/wp-content/**' },
-      { protocol: 'https', hostname: 'sun-ecommerce-cdn.azureedge.net', pathname: '/ecommerce/**' },
+      { protocol: 'https', hostname: 'sun-ecommerce-cdn.azureedge.net' },
+      { protocol: 'https', hostname: 'static.vinwonders.com' },
     ],
   },
   async redirects() {

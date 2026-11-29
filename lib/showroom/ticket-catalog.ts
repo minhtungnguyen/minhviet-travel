@@ -1,0 +1,378 @@
+import type { ShowroomCatalogInput } from '@/lib/showroom/schema'
+import { SOURCES as S } from '@/lib/showroom/sources'
+import { extraTicketDestinations, extraTicketProducts, ticketMedia } from '@/lib/showroom/ticket-media'
+
+/**
+ * Code seed for /ve-vui-choi. Real venues only; every fact below is taken
+ * from a page in `SOURCES` (checked 2026-11-29). No prices: Minh Việt
+ * quotes by date and group. Images: only photos that really show the
+ * place are attached; products without one render an illustrated tile
+ * until the business uploads its own photo through the CMS.
+ */
+const baseTicketCatalog: ShowroomCatalogInput = {
+  destinations: [
+    {
+      slug: 'cat-ba',
+      name: 'Cát Bà',
+      region: 'Hải Phòng',
+      tagline: 'Cáp treo vượt biển, vịnh Lan Hạ và show đêm trên biển.',
+      image: { src: '/images/combo/cat-ba.jpg', alt: 'Vịnh Lan Hạ ở quần đảo Cát Bà, Hải Phòng' },
+      order: 1,
+    },
+    {
+      slug: 'hai-phong',
+      name: 'Hải Phòng',
+      region: 'Hải Phòng',
+      tagline: 'Vui chơi ngay trong thành phố, đi về trong ngày.',
+      order: 2,
+    },
+    {
+      slug: 'ha-long',
+      name: 'Hạ Long',
+      region: 'Quảng Ninh',
+      tagline: 'Du ngoạn di sản vịnh Hạ Long và tổ hợp Sun World Bãi Cháy.',
+      image: { src: '/images/hero/ha-long-bay.jpg', alt: 'Toàn cảnh vịnh Hạ Long với các đảo đá vôi' },
+      order: 3,
+    },
+    {
+      slug: 'sa-pa',
+      name: 'Sa Pa',
+      region: 'Lào Cai',
+      tagline: 'Chinh phục đỉnh Fansipan 3.143 m bằng cáp treo.',
+      image: { src: '/images/hero/sapa-terraces.jpg', alt: 'Ruộng bậc thang ở Sa Pa' },
+      order: 4,
+    },
+    {
+      slug: 'da-nang',
+      name: 'Đà Nẵng',
+      region: 'Đà Nẵng',
+      tagline: 'Bà Nà Hills, Cầu Vàng và làng Pháp trên đỉnh núi.',
+      image: { src: '/images/combo/da-nang.jpg', alt: 'Bãi biển Đà Nẵng ngày nắng' },
+      order: 5,
+    },
+    {
+      slug: 'phu-quoc',
+      name: 'Phú Quốc',
+      region: 'An Giang',
+      tagline: 'VinWonders, Vinpearl Safari và cáp treo Hòn Thơm.',
+      image: { src: '/images/combo/phu-quoc.jpg', alt: 'Bãi biển Phú Quốc nước trong xanh' },
+      order: 6,
+    },
+    {
+      slug: 'nha-trang',
+      name: 'Nha Trang',
+      region: 'Khánh Hòa',
+      tagline: 'VinWonders trên đảo Hòn Tre giữa vịnh Nha Trang.',
+      image: { src: '/images/combo/nha-trang-boat.jpg', alt: 'Thuyền dạo biển trên vịnh Nha Trang' },
+      order: 7,
+    },
+    {
+      slug: 'ha-noi',
+      name: 'Hà Nội',
+      region: 'Hà Nội',
+      tagline: 'Công viên nước và bể tạo sóng cho ngày cuối tuần.',
+      order: 8,
+    },
+  ],
+  products: [
+    /* ---------------------------- Cát Bà ---------------------------- */
+    {
+      slug: 'cap-treo-cat-hai-phu-long',
+      title: 'Vé cáp treo Cát Hải – Phù Long',
+      destinationSlug: 'cat-ba',
+      provider: 'Sun World Cát Bà',
+      badge: 'Cáp treo vượt biển',
+      summary: 'Đường lên đảo Cát Bà nhanh nhất từ Hải Phòng, ngắm vịnh Lan Hạ từ trên cao thay vì chờ phà.',
+      image: { src: '/images/combo/cat-ba.jpg', alt: 'Vịnh Lan Hạ nhìn từ trên cao, Cát Bà' },
+      highlights: ['Tuyến dài 3.955 m nối ga Cát Hải với ga Phù Long', 'Trụ T3 cao 214,8 m, kỷ lục Guinness trụ cáp treo cao nhất thế giới', 'Cabin 30 khách, công suất 4.500 khách/giờ'],
+      includes: ['Vé cáp treo một chiều hoặc khứ hồi theo yêu cầu', 'Gợi ý giờ đi để nối chuyến xe từ Hải Phòng', 'Có thể ghép xe đưa đón và khách sạn trên đảo'],
+      description: [
+        'Tuyến cáp treo Cát Hải – Phù Long khai trương ngày 6/6/2020, nối xã Đồng Bài và xã Phù Long (Cát Hải, Hải Phòng). Từ trung tâm Hải Phòng, bạn đi xe ra ga Cát Hải rồi lên cabin sang Phù Long, phía đảo Cát Bà.',
+        'Cabin chạy ở độ cao khoảng 100 đến 150 m so với mặt biển nên nhìn được cả cửa biển và các đảo đá phía vịnh Lan Hạ. Ga Cát Hải được thiết kế theo hình ảnh xưởng đóng tàu, ga Phù Long theo chủ đề đại dương.',
+      ],
+      facts: [
+        { label: 'Chiều dài tuyến', value: '3.955 m, 2 nhà ga, 4 trụ' },
+        { label: 'Thời gian di chuyển', value: 'Khoảng 10 đến 15 phút (theo Sun World)' },
+        { label: 'Cabin', value: '60 cabin, mỗi cabin 30 khách' },
+        { label: 'Khai trương', value: '06/06/2020' },
+      ],
+      goodFor: ['Gia đình', 'Nhóm bạn', 'Khách đi trong ngày'],
+      notes: ['Giờ chạy cáp treo thay đổi theo mùa và thời tiết. Minh Việt xác nhận giờ chạy khi gửi báo giá.', 'Trẻ em dưới 1 m được miễn vé theo thông tin Sun World công bố năm 2025; chính sách có thể thay đổi.'],
+      faqs: [
+        { question: 'Đi cáp treo Cát Hải – Phù Long mất bao lâu?', answer: 'Theo Sun World, một lượt cabin mất khoảng 10 đến 15 phút. Tổng thời gian từ trung tâm Hải Phòng ra đảo còn tùy chuyến xe tới ga Cát Hải.' },
+        { question: 'Có mang xe máy, ô tô lên cáp treo được không?', answer: 'Không. Cáp treo chỉ chở người. Nếu đi xe riêng, bạn gửi xe ở ga Cát Hải hoặc đi phà. Minh Việt có thể sắp xếp xe đón bên phía Phù Long.' },
+      ],
+      sources: [S.sggpCatBaCable2020, S.sunWorldCatBa],
+      featured: true,
+      order: 1,
+    },
+    {
+      slug: 'show-ban-giao-huong-dao-xanh',
+      title: 'Vé show Bản giao hưởng Đảo Xanh',
+      destinationSlug: 'cat-ba',
+      provider: 'Sun World Cát Bà',
+      badge: 'Show đêm trên biển',
+      summary: 'Show mô tô nước, flyboard và pháo hoa trên mặt biển Cát Bà, diễn vào buổi tối.',
+      highlights: ['Khoảng 40 vận động viên jetski, flyboard, jetsurf', 'Sân khấu mặt biển rộng hơn 50.000 m²', 'Hai kỷ lục Guinness về show pháo hoa jetski và flyboard'],
+      includes: ['Vé xem show theo hạng ghế', 'Tư vấn ghép bữa tối trước giờ diễn', 'Có thể ghép khách sạn và cáp treo trong một báo giá'],
+      description: [
+        'Bản giao hưởng Đảo Xanh là show biểu diễn trên biển của Sun World Cát Bà. Các vận động viên điều khiển mô tô nước, ván bay flyboard và jetsurf kết hợp pháo hoa, ánh sáng và âm nhạc.',
+        'Show diễn buổi tối nên hợp với khách ở lại đảo ít nhất một đêm. Minh Việt thường ghép vé show vào combo Cát Bà 2 ngày 1 đêm hoặc 3 ngày 2 đêm.',
+      ],
+      facts: [
+        { label: 'Lịch diễn', value: '21:00 đến 21:30, thứ Tư, thứ Sáu, thứ Bảy, Chủ nhật (theo Sun World, 08/2025)' },
+        { label: 'Kỷ lục', value: 'Show pháo hoa jetski lớn nhất thế giới; nhiều vận động viên flyboard nhất trong một phút' },
+      ],
+      goodFor: ['Cặp đôi', 'Gia đình', 'Đoàn doanh nghiệp'],
+      notes: ['Lịch diễn có thể tạm dừng khi biển động hoặc thay đổi theo mùa. Minh Việt kiểm tra lịch thực tế trước khi chốt vé.'],
+      faqs: [{ question: 'Show Bản giao hưởng Đảo Xanh diễn vào ngày nào?', answer: 'Theo Sun World (08/2025), show diễn từ 21:00 đến 21:30 vào thứ Tư, thứ Sáu, thứ Bảy và Chủ nhật. Lịch có thể đổi theo mùa và thời tiết, nên Minh Việt sẽ xác nhận khi báo giá.' }],
+      sources: [S.sunWorldCatBa],
+      featured: true,
+      order: 2,
+    },
+    /* --------------------------- Hải Phòng --------------------------- */
+    {
+      slug: 'vinwonders-vu-yen',
+      title: 'Vé VinWonders Vũ Yên',
+      destinationSlug: 'hai-phong',
+      provider: 'VinWonders',
+      badge: 'Công viên chủ đề',
+      summary: 'Khu vui chơi và vườn thú trên đảo Vũ Yên, ngay sát trung tâm Hải Phòng.',
+      highlights: ['Rộng khoảng 20 ha trên đảo Vũ Yên', 'Kết hợp khu trò chơi và vườn thú', 'Đi về trong ngày từ nội thành Hải Phòng'],
+      includes: ['Vé vào cổng người lớn, trẻ em', 'Báo giá vé đoàn cho trường học, công đoàn, doanh nghiệp', 'Có thể ghép xe đưa đón'],
+      description: [
+        'VinWonders Vũ Yên nằm trên đảo Vũ Yên, Hải Phòng. VinWonders giới thiệu đây là tổ hợp vui chơi và vườn thú lớn nhất miền Bắc, rộng khoảng 20 ha.',
+        'Đây là lựa chọn gần nhất cho gia đình và các đoàn ở Hải Phòng muốn đi chơi cuối tuần mà không phải đi xa.',
+      ],
+      facts: [{ label: 'Quy mô', value: 'Khoảng 20 ha (theo VinWonders)' }],
+      goodFor: ['Gia đình có trẻ nhỏ', 'Đoàn trường học', 'Công đoàn doanh nghiệp'],
+      notes: ['Giờ mở cửa và các khu đang hoạt động thay đổi theo mùa. Minh Việt xác nhận khi báo giá.'],
+      sources: [S.vinWondersAbout],
+      featured: true,
+      order: 3,
+    },
+    /* ---------------------------- Hạ Long ---------------------------- */
+    {
+      slug: 'sun-world-ha-long',
+      title: 'Vé Sun World Hạ Long: Cáp treo Nữ Hoàng và Vòng quay Mặt Trời',
+      destinationSlug: 'ha-long',
+      provider: 'Sun World Hạ Long',
+      badge: 'Cáp treo & vòng quay',
+      summary: 'Vượt vịnh Cửa Lục bằng cabin 230 chỗ, rồi lên Vòng quay Mặt Trời trên đỉnh Ba Đèo ngắm toàn cảnh Hạ Long.',
+      image: { src: '/images/combo/ha-long-sunset.jpg', alt: 'Hoàng hôn trên vịnh Hạ Long' },
+      highlights: ['Cabin cáp treo 230 khách, kỷ lục Guinness', 'Vòng quay Mặt Trời 64 cabin trên đồi Ba Đèo', 'Vườn Nhật, cầu cá Koi và chùa Bảo Hải Linh Thông trên Sun Hill'],
+      includes: ['Vé cáp treo kết hợp vòng quay (hoặc từng hạng mục riêng)', 'Tư vấn ghép vé công viên Rồng, công viên nước Typhoon khi đang mở', 'Có thể ghép khách sạn Bãi Cháy và tàu thăm vịnh'],
+      description: [
+        'Sun World Hạ Long ở số 9 đường Hạ Long, Bãi Cháy, rộng gần 200 ha, chia hai khu: Công viên Rồng và công viên nước Typhoon ở một bên, khu đồi Sun Hill ở bên kia, nối với nhau bằng Cáp treo Nữ Hoàng.',
+        'Cáp treo Nữ Hoàng khánh thành tháng 6/2016, giữ kỷ lục Guinness cabin có sức chứa lớn nhất và trụ cáp cao nhất thế giới khi ra mắt (trụ T1 cao 188,88 m). Vòng quay Mặt Trời trên đỉnh Ba Đèo có 64 cabin, mỗi vòng khoảng 20 phút.',
+      ],
+      facts: [
+        { label: 'Địa chỉ', value: 'Số 9 đường Hạ Long, Bãi Cháy, Quảng Ninh' },
+        { label: 'Cáp treo Nữ Hoàng', value: 'Dài 2,2 km, 2 cabin, mỗi cabin 230 khách' },
+        { label: 'Vòng quay Mặt Trời', value: '64 cabin, khoảng 20 phút một vòng' },
+        { label: 'Từ Hà Nội', value: 'Khoảng 2 giờ ô tô qua cao tốc' },
+      ],
+      goodFor: ['Gia đình', 'Cặp đôi', 'Đoàn doanh nghiệp'],
+      notes: ['Một số khu như công viên nước chỉ mở theo mùa hoặc tạm đóng để bảo trì. Minh Việt kiểm tra trước khi chốt vé.'],
+      faqs: [{ question: 'Vé Sun World Hạ Long gồm những gì?', answer: 'Sun World Hạ Long bán vé theo từng hạng mục và vé kết hợp, thường là Cáp treo Nữ Hoàng cùng Vòng quay Mặt Trời. Công viên Rồng và công viên nước Typhoon có vé riêng và mở theo mùa. Minh Việt báo giá đúng các hạng mục bạn muốn đi.' }],
+      sources: [S.sunWorldHaLong, S.baoDauTuHaLong2016],
+      featured: true,
+      order: 4,
+    },
+    {
+      slug: 'cong-vien-nuoc-typhoon-ha-long',
+      title: 'Vé công viên nước Typhoon Hạ Long',
+      destinationSlug: 'ha-long',
+      provider: 'Sun World Hạ Long',
+      badge: 'Công viên nước',
+      summary: 'Công viên nước trong tổ hợp Sun World Hạ Long, hợp cho ngày hè có trẻ nhỏ.',
+      highlights: ['12 trò chơi nước', 'Sông lười, bể tạo sóng, máng trượt xoắn', 'Cùng khu với Công viên Rồng'],
+      includes: ['Vé vào cổng người lớn, trẻ em', 'Tư vấn ghép vé cáp treo và vòng quay trong cùng ngày'],
+      description: ['Typhoon là công viên nước của Sun World Hạ Long, gồm 12 trò chơi như sông lười, bể tạo sóng và máng trượt xoắn. Công viên mở chủ yếu vào mùa hè.'],
+      facts: [{ label: 'Trò chơi', value: '12 trò chơi nước (theo Sun World)' }],
+      goodFor: ['Gia đình có trẻ nhỏ', 'Nhóm bạn'],
+      notes: ['Công viên nước hoạt động theo mùa. Ngoài mùa hè, Minh Việt sẽ báo trước nếu khu đang đóng.'],
+      sources: [S.sunWorldHaLong],
+      order: 5,
+    },
+    {
+      slug: 've-tham-quan-vinh-ha-long',
+      title: 'Vé tham quan vịnh Hạ Long và tàu thăm vịnh',
+      destinationSlug: 'ha-long',
+      badge: 'Tàu thăm vịnh',
+      summary: 'Vé tham quan di sản và chỗ trên tàu theo tuyến hang động bạn chọn, xuất phát từ cảng tàu khách quốc tế Hạ Long.',
+      image: { src: '/images/combo/ha-long-cruise.jpg', alt: 'Tàu du lịch đi giữa các đảo đá vôi trên vịnh Hạ Long' },
+      highlights: ['Tuyến ngắn 3 đến 4 giờ: Thiên Cung, Đầu Gỗ, Ba Hang', 'Tuyến dài 5 đến 6 giờ: Sửng Sốt, Ti Tốp, hang Luồn', 'Có thể đặt tàu ghép hoặc thuê tàu riêng cho đoàn'],
+      includes: ['Vé tham quan vịnh theo tuyến', 'Chỗ trên tàu ghép hoặc tàu riêng', 'Tư vấn thêm bữa trưa trên tàu, chèo kayak, đưa đón khách sạn'],
+      description: [
+        'Khách tham quan vịnh Hạ Long cần mua vé tham quan theo tuyến của Ban quản lý vịnh, cộng với vé tàu. Phần lớn tàu xuất phát từ cảng tàu khách quốc tế Hạ Long ở Bãi Cháy.',
+        'Minh Việt chọn tuyến theo thời gian bạn có: tuyến 3 đến 4 giờ cho khách đi trong ngày, tuyến 5 đến 6 giờ cho khách muốn đến hang Sửng Sốt và đảo Ti Tốp.',
+      ],
+      facts: [
+        { label: 'Điểm xuất phát', value: 'Cảng tàu khách quốc tế Hạ Long (phổ biến nhất)' },
+        { label: 'Thời lượng', value: 'Từ 3 đến 8 giờ tùy tuyến' },
+      ],
+      goodFor: ['Khách đi trong ngày', 'Gia đình', 'Đoàn doanh nghiệp'],
+      notes: ['Trẻ em, người cao tuổi và người khuyết tật có chính sách giảm hoặc miễn vé theo quy định của Ban quản lý vịnh.', 'Tàu có thể dừng chạy khi có thông báo thời tiết xấu. Minh Việt hỗ trợ đổi ngày.'],
+      faqs: [{ question: 'Nên chọn tuyến tham quan vịnh Hạ Long nào?', answer: 'Nếu chỉ có nửa ngày, tuyến ngắn qua động Thiên Cung, hang Đầu Gỗ là vừa. Nếu muốn đến hang Sửng Sốt và leo đảo Ti Tốp, chọn tuyến 5 đến 6 giờ. Minh Việt tư vấn theo lịch của bạn.' }],
+      sources: [S.haLongRoutes, S.vinWondersHaLong],
+      order: 6,
+    },
+    /* ----------------------------- Sa Pa ----------------------------- */
+    {
+      slug: 'cap-treo-fansipan',
+      title: 'Vé cáp treo Fansipan',
+      destinationSlug: 'sa-pa',
+      provider: 'Sun World Fansipan Legend',
+      badge: 'Cáp treo lên đỉnh',
+      summary: 'Lên đỉnh Fansipan 3.143 m, nóc nhà Đông Dương, trong một chuyến cabin thay vì nhiều ngày leo núi.',
+      image: { src: '/images/hero/sapa-terraces.jpg', alt: 'Ruộng bậc thang ở Sa Pa nhìn từ trên cao' },
+      highlights: ['Tuyến cáp treo 3 dây dài 6.292,5 m, kỷ lục Guinness', 'Tàu hỏa leo núi Mường Hoa từ thị xã Sa Pa ra ga cáp', 'Quần thể tâm linh trên đỉnh và thung lũng hoa hồng'],
+      includes: ['Vé cáp treo khứ hồi', 'Tùy chọn vé tàu hỏa Mường Hoa và tàu leo núi lên đỉnh', 'Có thể ghép xe Hải Phòng – Sa Pa và khách sạn'],
+      description: [
+        'Cáp treo Fansipan do Doppelmayr (Áo) thi công, mở cửa tháng 2/2016. Guinness ghi nhận đây là tuyến cáp treo 3 dây dài nhất (6.292,5 m) và có độ chênh giữa ga đi và ga đến lớn nhất (1.368,93 m).',
+        'Từ thị xã Sa Pa, khách có thể đi tàu hỏa leo núi Mường Hoa khoảng 6 phút ra ga cáp treo. Lên tới ga đỉnh, tàu leo núi đưa khách gần đỉnh, bỏ qua khoảng 600 bậc đá.',
+      ],
+      facts: [
+        { label: 'Độ cao đỉnh', value: '3.143 m' },
+        { label: 'Chiều dài cáp treo', value: '6.292,5 m' },
+        { label: 'Tàu hỏa Mường Hoa', value: 'Khoảng 6 phút từ thị xã ra ga cáp' },
+        { label: 'Địa chỉ', value: 'Đường Nguyễn Chí Thanh, thị xã Sa Pa, Lào Cai' },
+      ],
+      goodFor: ['Gia đình', 'Người lớn tuổi', 'Đoàn doanh nghiệp'],
+      notes: ['Trên đỉnh nhiệt độ thấp hơn thị xã nhiều, nên mang áo ấm cả vào mùa hè.', 'Cáp treo có thể tạm dừng khi thời tiết xấu.'],
+      sources: [S.sunWorldFansipan],
+      featured: true,
+      order: 7,
+    },
+    /* ---------------------------- Đà Nẵng ---------------------------- */
+    {
+      slug: 'sun-world-ba-na-hills',
+      title: 'Vé Sun World Bà Nà Hills',
+      destinationSlug: 'da-nang',
+      provider: 'Sun World Bà Nà Hills',
+      badge: 'Cáp treo & khu vui chơi',
+      summary: 'Cáp treo lên đỉnh Bà Nà, đi Cầu Vàng, dạo làng Pháp và vui chơi trong Fantasy Park.',
+      highlights: ['Cầu Vàng với đôi bàn tay khổng lồ', 'Làng Pháp và Beer Plaza trên đỉnh núi', 'Fantasy Park trong nhà với hơn 100 trò chơi'],
+      includes: ['Vé cáp treo khứ hồi (đã gồm Cầu Vàng và Fantasy Park)', 'Tùy chọn buffet trưa trên đỉnh', 'Có thể ghép vé máy bay Hải Phòng – Đà Nẵng và khách sạn'],
+      description: [
+        'Bà Nà Hills cách trung tâm Đà Nẵng khoảng 25 km về phía tây nam, đỉnh cao khoảng 1.487 m. Khách lên đỉnh bằng cáp treo, mỗi lượt khoảng 15 đến 20 phút.',
+        'Trên đỉnh có Cầu Vàng, làng Pháp, vườn hoa, chùa Linh Ứng và Fantasy Park. Hầm rượu Debay và bảo tàng sáp thu vé riêng.',
+      ],
+      facts: [
+        { label: 'Khoảng cách', value: 'Khoảng 25 km từ trung tâm Đà Nẵng' },
+        { label: 'Giờ mở cửa', value: '7:00 đến 22:00; cáp treo khoảng 8:00 đến 17:00 (theo cổng du lịch Đà Nẵng, 2025)' },
+        { label: 'Thời gian đi cáp', value: 'Khoảng 15 đến 20 phút' },
+      ],
+      goodFor: ['Gia đình', 'Cặp đôi', 'Nhóm bạn'],
+      notes: ['Người có hộ khẩu Đà Nẵng có giá vé riêng theo chính sách của Sun World.'],
+      sources: [S.daNangBaNa, S.sunWorldHonThomBaNa],
+      featured: true,
+      order: 8,
+    },
+    /* ---------------------------- Phú Quốc --------------------------- */
+    {
+      slug: 'vinwonders-phu-quoc',
+      title: 'Vé VinWonders Phú Quốc',
+      destinationSlug: 'phu-quoc',
+      provider: 'VinWonders',
+      badge: 'Công viên chủ đề',
+      summary: 'Công viên chủ đề ở phía bắc đảo, gồm sáu khu, có thủy cung hình con rùa và tàu lượn tốc độ cao.',
+      highlights: ['Sáu khu chủ đề, từ Đại lộ châu Âu đến Thế giới phiêu lưu', 'Thủy cung Cung điện Hải Vương', 'Show ONCE buổi tối'],
+      includes: ['Vé vào cổng người lớn, trẻ em', 'Vé kết hợp VinWonders và Vinpearl Safari', 'Có thể ghép vé máy bay và resort'],
+      description: ['VinWonders Phú Quốc nằm trong tổ hợp Phu Quoc United Center. Công viên có sáu khu chủ đề, tàu lượn Cơn thịnh nộ của Zeus, thủy cung Cung điện Hải Vương và show ONCE vào buổi tối.'],
+      facts: [{ label: 'Giờ mở cửa', value: '9:00 đến 19:30 hằng ngày (theo VinWonders, 04/2025)' }],
+      goodFor: ['Gia đình có trẻ nhỏ', 'Nhóm bạn'],
+      notes: ['Một ngày thường chỉ đủ cho VinWonders hoặc Safari. Nếu muốn đi cả hai, nên dành hai ngày hoặc chọn vé kết hợp.'],
+      sources: [S.vinWondersAbout, S.vinWondersAttractions],
+      order: 9,
+    },
+    {
+      slug: 'vinpearl-safari-phu-quoc',
+      title: 'Vé Vinpearl Safari Phú Quốc',
+      destinationSlug: 'phu-quoc',
+      provider: 'VinWonders',
+      badge: 'Vườn thú bán hoang dã',
+      summary: 'Vườn thú bán hoang dã 500 ha ở tây bắc đảo, ngồi xe đi xuyên khu thú thả tự nhiên.',
+      highlights: ['Rộng 500 ha', 'Xe safari đi qua khu thú thả tự nhiên', 'Khu vườn thú mở và các buổi biểu diễn'],
+      includes: ['Vé vào cổng người lớn, trẻ em', 'Vé kết hợp với VinWonders Phú Quốc'],
+      description: ['Vinpearl Safari Phú Quốc nằm ở phía tây bắc đảo, rộng khoảng 500 ha, gồm khu vườn thú mở và khu safari đi bằng xe. Đây là điểm hợp với gia đình có trẻ nhỏ.'],
+      facts: [{ label: 'Quy mô', value: 'Khoảng 500 ha (theo VinWonders)' }],
+      goodFor: ['Gia đình có trẻ nhỏ', 'Đoàn trường học'],
+      notes: ['Nên đi buổi sáng khi thú hoạt động nhiều và trời chưa quá nắng.'],
+      sources: [S.vinWondersAbout],
+      order: 10,
+    },
+    {
+      slug: 'cap-treo-hon-thom',
+      title: 'Vé cáp treo Hòn Thơm',
+      destinationSlug: 'phu-quoc',
+      provider: 'Sun World Hòn Thơm',
+      badge: 'Cáp treo vượt biển',
+      summary: 'Cáp treo vượt biển ra đảo Hòn Thơm ở nam Phú Quốc, ngắm quần đảo An Thới từ trên cao.',
+      image: { src: '/images/combo/phu-quoc-sunset.jpg', alt: 'Hoàng hôn trên biển Phú Quốc' },
+      highlights: ['Tuyến cáp treo 3 dây giữ kỷ lục Guinness', 'Được Travel + Leisure chọn trong 11 tuyến cáp treo ấn tượng ở châu Á (2026)', 'Cầu Hôn và show pháo hoa buổi tối ở Sun World Hòn Thơm'],
+      includes: ['Vé cáp treo khứ hồi', 'Tư vấn ghép vé show buổi tối ở thị trấn Hoàng hôn', 'Có thể ghép vé máy bay và resort'],
+      description: ['Cáp treo Hòn Thơm nối nam đảo Phú Quốc với đảo Hòn Thơm, nơi có Sun World Hòn Thơm. Tháng 2/2026, Travel + Leisure đưa tuyến này cùng cáp treo Bà Nà vào danh sách 11 tuyến cáp treo ấn tượng nhất châu Á.'],
+      goodFor: ['Cặp đôi', 'Gia đình', 'Nhóm bạn'],
+      notes: ['Cáp treo có thể tạm dừng khi gió lớn.'],
+      sources: [S.sunWorldHonThomBaNa],
+      order: 11,
+    },
+    /* ---------------------------- Nha Trang -------------------------- */
+    {
+      slug: 'vinwonders-nha-trang',
+      title: 'Vé VinWonders Nha Trang',
+      destinationSlug: 'nha-trang',
+      provider: 'VinWonders',
+      badge: 'Công viên chủ đề',
+      summary: 'Khu vui chơi trên đảo Hòn Tre, có công viên nước trên biển, thủy cung và show Tata.',
+      image: { src: '/images/combo/nha-trang.jpg', alt: 'Vịnh Nha Trang nhìn từ trên cao' },
+      highlights: ['Công viên nước 39 máng trượt trên biển', 'Đường trượt zipline dài 880 m', 'Show Tata buổi tối'],
+      includes: ['Vé vào cổng (gồm di chuyển ra đảo theo loại vé)', 'Vé kết hợp buffet', 'Có thể ghép vé máy bay và khách sạn'],
+      description: ['VinWonders Nha Trang, trước đây là Vinpearl Land, nằm trên đảo Hòn Tre. Công viên gồm các khu King’s Garden, World Garden, Festive Hill, công viên nước Tropical Paradise, Sea World và Fairy Land.'],
+      facts: [{ label: 'Vị trí', value: 'Đảo Hòn Tre, vịnh Nha Trang' }],
+      goodFor: ['Gia đình', 'Nhóm bạn'],
+      notes: ['Cách ra đảo (cáp treo, tàu cao tốc) phụ thuộc loại vé và thời điểm. Minh Việt xác nhận khi báo giá.'],
+      sources: [S.vinWondersAbout],
+      order: 12,
+    },
+    /* ----------------------------- Hà Nội ---------------------------- */
+    {
+      slug: 'vinwonders-wave-park-ha-noi',
+      title: 'Vé VinWonders Wave Park & Water Park Hà Nội',
+      destinationSlug: 'ha-noi',
+      provider: 'VinWonders',
+      badge: 'Công viên nước',
+      summary: 'Công viên nước và bể tạo sóng ở khu Ocean City, Hà Nội, có hồ nước mặn chèo kayak.',
+      highlights: ['Sáu bể tạo sóng', 'Cụm máng trượt và khu nước cho trẻ em', 'Hồ nước mặn Laguna chèo kayak'],
+      includes: ['Vé vào cổng người lớn, trẻ em', 'Báo giá vé đoàn', 'Có thể ghép xe Hải Phòng – Hà Nội'],
+      description: ['VinWonders Wave Park & Water Park ở Hà Nội gồm công viên nước với các cụm máng trượt, khu bể bơi trong nhà và ngoài trời, cùng Wave Park có sáu bể tạo sóng và hồ nước mặn Laguna.'],
+      goodFor: ['Gia đình', 'Nhóm bạn', 'Đoàn công đoàn'],
+      notes: ['Một số khu ngoài trời mở theo mùa.'],
+      sources: [S.vinWondersAbout],
+      order: 13,
+    },
+  ],
+}
+
+/** North to south, so the listing reads like a trip down the country. */
+const DESTINATION_ORDER = ['cat-ba', 'hai-phong', 'ha-long', 'moc-chau', 'sa-pa', 'ha-noi', 'sam-son', 'da-nang', 'hoi-an', 'nha-trang', 'phu-quoc', 'tay-ninh', 'vung-tau']
+
+/** Parks shown in the hero mosaic and the big spotlight panels. */
+const FEATURED = new Set(['sun-world-ha-long', 'cap-treo-fansipan', 'sun-world-ba-na-hills', 'vinwonders-phu-quoc', 'cap-treo-hon-thom', 'vinwonders-nha-trang', 'cap-treo-cat-hai-phu-long', 'grand-world-phu-quoc'])
+
+const orderOf = (slug: string, fallback: number) => {
+  const i = DESTINATION_ORDER.indexOf(slug)
+  return i === -1 ? fallback : i + 1
+}
+
+/** Facts from the base list, plus each park's colors, photos and logo. */
+export const ticketCatalogSeed: ShowroomCatalogInput = {
+  destinations: [...baseTicketCatalog.destinations, ...extraTicketDestinations].map((d) => ({ ...d, order: orderOf(d.slug, d.order ?? 99) })),
+  products: [...baseTicketCatalog.products, ...extraTicketProducts].map((p) => ({
+    ...p,
+    ...ticketMedia[p.slug],
+    featured: FEATURED.has(p.slug),
+  })),
+}

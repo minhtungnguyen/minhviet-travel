@@ -94,7 +94,12 @@ export function LeadForm({
 
       <Field name="serviceInterest">
         <FieldLabel>Nhu cầu quan tâm</FieldLabel>
-        <Select name="serviceInterest" defaultValue={defaultServiceInterest ?? serviceOptions[0]?.value ?? null}>
+        <Select
+          name="serviceInterest"
+          // `items` lets the closed trigger show the label ("Du thuyền"), not the raw value ("cruises").
+          items={serviceOptions}
+          defaultValue={defaultServiceInterest ?? serviceOptions[0]?.value ?? null}
+        >
           <SelectTrigger aria-label="Nhu cầu quan tâm">
             <SelectValue />
           </SelectTrigger>

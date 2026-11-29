@@ -52,4 +52,5 @@ Bảo hiểm:
 ## Đã sửa thêm
 
 - Ô "Nhu cầu quan tâm" trong form tư vấn hiển thị mã (`insurance`, `visa`) thay vì tên dịch vụ. Đã sửa ở `components/homepage/lead-form.tsx`, áp dụng cho mọi form.
-- Sitemap thêm `/insurance`, `/insurance/kien-thuc` và 6 bài kiến thức.
+- Sitemap cho `/insurance` và bài kiến thức do PR Content Hub (#6) đảm nhận, PR này không sửa sitemap.
+- Ảnh: chỉ dùng ảnh có sẵn trong thư viện của website (`public/`). Trung Quốc, Đài Loan, Anh chưa có ảnh nên dùng thẻ minh họa màu; khi có ảnh, thêm trường `image` trong `lib/visa/visa-service-content.ts`.

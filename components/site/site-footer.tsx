@@ -11,7 +11,7 @@ const footerCols = [
       { label: 'Giới thiệu', href: '/about' },
       { label: 'Tầm nhìn - Sứ mệnh', href: '/about#vision' },
       { label: 'Đội ngũ', href: '/brand/leadership' },
-      { label: 'Tin tức', href: '/brand/news' },
+      { label: 'Tin tức', href: '/tin-tuc' },
       { label: 'Tuyển dụng', href: '/careers' },
     ],
   },

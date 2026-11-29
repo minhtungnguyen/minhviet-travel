@@ -1,0 +1,174 @@
+import { z } from 'zod'
+import { generalStatusSchema, localeSchema, slugSchema, uuidSchema, isoTimestampSchema } from '@/shared/validation/common'
+import { paginationQuerySchema } from '@/shared/validation/pagination'
+
+/**
+ * Article body = an ordered list of typed blocks, never raw HTML (same rule
+ * as cms_blocks: database/migrations/0009_cms.sql). Every block is rendered
+ * by a fixed React component in components/content/article-body.tsx, so
+ * there is no path for an editor to inject a <script>.
+ */
+
+const text = (max: number) => z.string().trim().min(1).max(max)
+
+/** Internal path, https URL, tel: or mailto:. Rejects javascript:, data: … */
+export const safeHrefSchema = z
+  .string()
+  .trim()
+  .max(1000)
+  .refine(
+    (value) => /^\/(?!\/)/.test(value) || /^https:\/\//i.test(value) || /^tel:\+?[0-9 ]+$/i.test(value) || /^mailto:[^\s@]+@[^\s@]+$/i.test(value) || /^#[a-z0-9-]+$/i.test(value),
+    'Link must be an internal path, https URL, tel: or mailto:',
+  )
+
+/** Site asset path under /public (e.g. /dest-japan.webp). Uploaded images use mediaId. */
+const sitePathSchema = z.string().trim().max(500).regex(/^\/(?!\/)[A-Za-z0-9._/-]+$/, 'Image path must be a site path such as /images/x.webp')
+
+export const articleBlockSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('paragraph'), text: text(5000) }).strict(),
+  z.object({ type: z.literal('heading'), level: z.union([z.literal(2), z.literal(3)]), text: text(200) }).strict(),
+  z.object({ type: z.literal('list'), ordered: z.boolean().default(false), items: z.array(text(1000)).min(1).max(50) }).strict(),
+  z
+    .object({
+      type: z.literal('image'),
+      mediaId: uuidSchema.optional(),
+      src: sitePathSchema.optional(),
+      alt: text(300),
+      caption: z.string().trim().max(300).optional(),
+    })
+    .strict()
+    .refine((block) => Boolean(block.mediaId) !== Boolean(block.src), 'Image needs exactly one of mediaId or src'),
+  z
+    .object({
+      type: z.literal('gallery'),
+      images: z
+        .array(
+          z
+            .object({ mediaId: uuidSchema.optional(), src: sitePathSchema.optional(), alt: text(300) })
+            .strict()
+            .refine((image) => Boolean(image.mediaId) !== Boolean(image.src), 'Image needs exactly one of mediaId or src'),
+        )
+        .min(2)
+        .max(12),
+      caption: z.string().trim().max(300).optional(),
+    })
+    .strict(),
+  z.object({ type: z.literal('quote'), text: text(2000), cite: z.string().trim().max(200).optional() }).strict(),
+  z.object({ type: z.literal('callout'), tone: z.enum(['info', 'tip', 'warning']).default('info'), text: text(2000) }).strict(),
+  z
+    .object({
+      type: z.literal('faq'),
+      title: z.string().trim().max(200).optional(),
+      items: z.array(z.object({ question: text(300), answer: text(3000) }).strict()).min(1).max(20),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('cta'),
+      title: text(200),
+      description: z.string().trim().max(500).optional(),
+      label: text(60),
+      href: safeHrefSchema,
+    })
+    .strict(),
+])
+
+export type ArticleBlock = z.infer<typeof articleBlockSchema>
+export const articleBodySchema = z.array(articleBlockSchema).max(300)
+
+export const contentSchemaTypeSchema = z.enum(['Article', 'BlogPosting', 'NewsArticle'])
+
+export const articleCreateSchema = z
+  .object({
+    websiteId: uuidSchema,
+    locale: localeSchema.default('vi'),
+    title: text(300),
+    /** Optional: generated from the title when omitted. */
+    slug: slugSchema.optional(),
+    primaryCategoryId: uuidSchema,
+    authorId: uuidSchema.optional(),
+    reviewerId: uuidSchema.optional(),
+    excerpt: z.string().trim().max(500).optional(),
+    body: articleBodySchema.default([]),
+    featuredMediaId: uuidSchema.optional(),
+    coverImagePath: sitePathSchema.optional(),
+    schemaType: contentSchemaTypeSchema.default('Article'),
+    isFeatured: z.boolean().default(false),
+    tagIds: z.array(uuidSchema).max(30).default([]),
+  })
+  .strict()
+
+export const articleUpdateSchema = articleCreateSchema
+  .omit({ websiteId: true, locale: true })
+  .partial()
+  .extend({
+    authorId: uuidSchema.nullable().optional(),
+    reviewerId: uuidSchema.nullable().optional(),
+    featuredMediaId: uuidSchema.nullable().optional(),
+    coverImagePath: sitePathSchema.nullable().optional(),
+    excerpt: z.string().trim().max(500).nullable().optional(),
+    /** Optimistic lock: the `updatedAt` the editor loaded. Rejected with 409 if someone saved in between. */
+    expectedUpdatedAt: isoTimestampSchema.optional(),
+  })
+  .strict()
+
+export const articlePublishSchema = z.object({ scheduledPublishAt: isoTimestampSchema.optional() }).strict()
+
+export const articleListQuerySchema = paginationQuerySchema.extend({
+  websiteId: uuidSchema,
+  locale: localeSchema.default('vi'),
+  status: z.enum(['DRAFT', 'IN_REVIEW', 'APPROVED', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED']).optional(),
+  categoryId: uuidSchema.optional(),
+})
+
+export const categoryCreateSchema = z
+  .object({
+    websiteId: uuidSchema,
+    locale: localeSchema.default('vi'),
+    parentId: uuidSchema.optional(),
+    slug: slugSchema,
+    name: text(120),
+    description: z.string().trim().max(500).optional(),
+    position: z.number().int().min(0).max(10000).default(0),
+  })
+  .strict()
+
+export const categoryUpdateSchema = categoryCreateSchema
+  .omit({ websiteId: true, locale: true })
+  .partial()
+  .extend({ parentId: uuidSchema.nullable().optional(), status: generalStatusSchema.optional() })
+  .strict()
+
+export const tagCreateSchema = z
+  .object({ websiteId: uuidSchema, locale: localeSchema.default('vi'), name: text(80), slug: slugSchema.optional() })
+  .strict()
+
+export const authorCreateSchema = z
+  .object({
+    websiteId: uuidSchema.optional(),
+    userId: uuidSchema.optional(),
+    slug: slugSchema,
+    displayName: text(120),
+    avatarMediaId: uuidSchema.optional(),
+    positionTitle: z.string().trim().max(120).optional(),
+    bio: z.string().trim().max(2000).optional(),
+    expertise: z.array(text(80)).max(20).default([]),
+    sameAs: z.array(z.string().url().startsWith('https://')).max(10).default([]),
+  })
+  .strict()
+
+export const authorUpdateSchema = authorCreateSchema
+  .omit({ websiteId: true })
+  .partial()
+  .extend({ status: generalStatusSchema.optional() })
+  .strict()
+
+export type ArticleCreateInput = z.infer<typeof articleCreateSchema>
+export type ArticleUpdateInput = z.infer<typeof articleUpdateSchema>
+export type ArticlePublishInput = z.infer<typeof articlePublishSchema>
+export type ArticleListQuery = z.infer<typeof articleListQuerySchema>
+export type CategoryCreateInput = z.infer<typeof categoryCreateSchema>
+export type CategoryUpdateInput = z.infer<typeof categoryUpdateSchema>
+export type TagCreateInput = z.infer<typeof tagCreateSchema>
+export type AuthorCreateInput = z.infer<typeof authorCreateSchema>
+export type AuthorUpdateInput = z.infer<typeof authorUpdateSchema>

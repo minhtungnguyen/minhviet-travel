@@ -1,3 +1,5 @@
+import { revalidateTag } from 'next/cache'
+import { ANNOUNCEMENTS_CACHE_TAG } from '@/lib/announcements/get-live-announcement'
 import type { NextRequest } from 'next/server'
 import { withParamsRoute } from '@/shared/http/handle-route'
 import { ok } from '@/shared/http/response'
@@ -20,5 +22,6 @@ export const PATCH = withParamsRoute<{ id: string }>(async (req: NextRequest, { 
   const client = await getServerSupabaseClient()
   const service = new CmsService(new SupabaseCmsRepository(client), client, recordAuditLog)
   const announcement = await service.updateAnnouncement(actor, idResult.data, parsed.data, requestId)
+  revalidateTag(ANNOUNCEMENTS_CACHE_TAG, { expire: 0 })
   return ok(announcement, requestId)
 })

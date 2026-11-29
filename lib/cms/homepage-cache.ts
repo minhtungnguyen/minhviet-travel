@@ -8,12 +8,13 @@ export const HOMEPAGE_CMS_CACHE_TAG = 'cms-page:home' // = cmsPageCacheTag('home
 export const HOMEPAGE_CMS_REVALIDATE_SECONDS = 300
 
 /**
- * Opt-in switch so deploying this code changes nothing on the live site
- * until someone sets `CMS_HOMEPAGE_SOURCE=database` (Vercel env var).
- * Any other value, or unset, keeps the homepage on the static seed.
+ * The homepage reads what is published in Admin → Nội dung trang (and
+ * shows the built-in content for anything not published, so an empty CMS
+ * changes nothing). `CMS_HOMEPAGE_SOURCE=seed` is an emergency switch back
+ * to the built-in content only.
  */
 export function isHomepageCmsEnabled(): boolean {
-  return process.env.CMS_HOMEPAGE_SOURCE === 'database'
+  return process.env.CMS_HOMEPAGE_SOURCE !== 'seed'
 }
 
 /**

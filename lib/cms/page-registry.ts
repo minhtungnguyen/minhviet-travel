@@ -4,6 +4,7 @@ import { homepageContentSeed } from '@/lib/cms/content/homepage.seed'
 import { visaPageContentSchema, visaPageContentSeed } from '@/lib/visa/visa-page-content'
 import { insuranceLandingContentSchema } from '@/lib/insurance/insurance-schema'
 import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
+import { SHOWROOM_CMS_PAGES } from '@/lib/showroom/cms-pages'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -108,6 +109,7 @@ export const CMS_PAGES = {
     // Rates and benefits come from the insurer's official table: not editorial copy.
     readOnlyKeys: ['plans', 'benefitRows', 'premiumRates', 'eligibility', 'provider', 'faqs'],
   }),
+  ...SHOWROOM_CMS_PAGES,
 } satisfies Record<string, CmsPageDefinition>
 
 export type CmsPageKey = keyof typeof CMS_PAGES

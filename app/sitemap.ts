@@ -2,7 +2,6 @@ import type { MetadataRoute } from 'next'
 import { getShowroom } from '@/lib/showroom/showroom-repository'
 import { SITE_URL } from '@/constants/seo'
 import { tours } from '@/lib/site-data'
-import { getActiveArticleTeasers } from '@/lib/insurance/insurance-repository'
 import { getCatalogService, getMasterDataService } from '@/lib/attraction-ticket/get-attraction-ticket-services'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
 import { getSitemapContent } from '@/lib/content/content-public'
@@ -61,13 +60,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     })),
   ]
-
-  const insuranceArticleRoutes: MetadataRoute.Sitemap = (await getActiveArticleTeasers()).map((article) => ({
-    url: `${SITE_URL}${article.href}`,
-    lastModified: article.publishedAt,
-    changeFrequency: 'monthly',
-    priority: 0.5,
-  }))
 
   const tourRoutes: MetadataRoute.Sitemap = tours.map((tour) => ({
     url: `${SITE_URL}/tour/${tour.id}`,

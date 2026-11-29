@@ -15,7 +15,7 @@ export async function HeroSection() {
   const { hero } = await getHomepageContent()
 
   return (
-    <section className="relative overflow-hidden bg-deep">
+    <section className="relative overflow-hidden bg-mv-royal-deep">
       <div className="absolute inset-0">
         <HeroVideoRotator />
         {/* Rest of the site is white-dominant now — the hero is the one

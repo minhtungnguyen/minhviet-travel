@@ -40,7 +40,7 @@ export async function CoreServicesSection() {
                       href={service.href}
                       className={cn(
                         'group flex items-center justify-between gap-6 rounded-2xl p-7 text-white transition-transform duration-300 hover:-translate-y-0.5 sm:p-8',
-                        isMice ? 'bg-mv-deep-navy' : 'bg-gradient-mv-brand',
+                        isMice ? 'bg-mv-royal-deep' : 'bg-gradient-mv-brand',
                       )}
                     >
                       <div className="flex items-center gap-5">

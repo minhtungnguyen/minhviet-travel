@@ -4,12 +4,12 @@ import { Reveal } from '@/components/mv/reveal'
 
 export function FinalCTA() {
   return (
-    <section className="bg-deep py-20 lg:py-24">
+    <section className="bg-white py-20 lg:py-24">
       <div className="container-mv">
         <Reveal>
-          <div className="flex flex-col items-start justify-between gap-10 rounded-3xl border border-paper/10 bg-gradient-to-br from-navy to-deep p-10 sm:p-14 lg:flex-row lg:items-center lg:p-16">
+          <div className="flex flex-col items-start justify-between gap-10 rounded-3xl bg-gradient-mv-brand shadow-soft-lg p-10 sm:p-14 lg:flex-row lg:items-center lg:p-16">
             <div className="max-w-xl">
-              <p className="eyebrow text-[11px] font-semibold text-gold">
+              <p className="eyebrow text-[11px] font-semibold text-mv-gold-light">
                 Sẵn sàng đồng hành
               </p>
               <h2 className="mt-4 text-balance font-display text-3xl font-bold leading-[1.1] tracking-tight text-paper sm:text-4xl">
@@ -34,7 +34,7 @@ export function FinalCTA() {
                 </span>
                 <span>
                   Hotline 24/7
-                  <span className="block text-base text-gold">0934 368 132</span>
+                  <span className="block text-base text-mv-gold-light">0934 368 132</span>
                 </span>
               </a>
             </div>

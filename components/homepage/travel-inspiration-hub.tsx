@@ -19,7 +19,7 @@ export function TravelInspirationHub({
 }: HomepageInspirationResolution) {
   return (
     <div>
-      <p className="eyebrow text-[11px] font-semibold text-mv-gold-light">
+      <p className="eyebrow text-[11px] font-semibold text-mv-gold-deep">
         {sectionSubtitle}
       </p>
 

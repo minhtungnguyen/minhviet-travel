@@ -61,7 +61,7 @@ export function SiteFooter() {
       </div>
 
       {/* Main footer */}
-      <div className="bg-mv-deep-navy text-white">
+      <div className="bg-mv-royal-deep text-white">
         <div className="container-mv py-14">
         <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.4fr]">
           {/* Brand */}

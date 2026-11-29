@@ -109,7 +109,17 @@ export const articleUpdateSchema = articleCreateSchema
   })
   .strict()
 
-export const articlePublishSchema = z.object({ scheduledPublishAt: isoTimestampSchema.optional() }).strict()
+export const articlePublishSchema = z
+  .object({
+    scheduledPublishAt: isoTimestampSchema.optional(),
+    /**
+     * Date shown as "ngày đăng". A past date back-dates the post (e.g. news
+     * first posted on Facebook); a future date keeps it off the site until
+     * then, because public reads require published_at <= now().
+     */
+    publishedAt: isoTimestampSchema.optional(),
+  })
+  .strict()
 
 export const articleListQuerySchema = paginationQuerySchema.extend({
   websiteId: uuidSchema,

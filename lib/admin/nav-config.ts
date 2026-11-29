@@ -17,6 +17,7 @@ import {
   Stamp,
   BadgePercent,
   GalleryHorizontalEnd,
+  Newspaper,
 } from 'lucide-react'
 
 /**
@@ -44,6 +45,7 @@ export const ADMIN_NAV_ICONS = {
   faqs: MessageCircleQuestion,
   showroom: Ship,
   visa: Stamp,
+  news: Newspaper,
 } satisfies Record<string, LucideIcon>
 
 export type AdminNavIconKey = keyof typeof ADMIN_NAV_ICONS
@@ -92,6 +94,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Dashboard', group: 'overview', href: '/admin', icon: 'dashboard', permission: null },
   { label: 'Nội dung trang', group: 'content', href: '/admin/noi-dung', icon: 'pageContent', permission: 'cms.page.read' },
   { label: 'Website CMS', group: 'content', href: '/admin/cms', icon: 'cms', permission: 'cms.page.read' },
+  { label: 'Tin tức', group: 'content', href: '/admin/tin-tuc', icon: 'news', permission: 'content.article.read' },
   { label: 'Media', group: 'content', href: '/admin/media', icon: 'media', permission: 'media.asset.read' },
   { label: 'Banner quảng cáo', group: 'marketing', href: '/admin/banner', icon: 'banners', permission: 'cms.banner.read' },
   { label: 'Ưu đãi', group: 'marketing', href: '/admin/uu-dai', icon: 'deals', permission: 'content.article.read' },

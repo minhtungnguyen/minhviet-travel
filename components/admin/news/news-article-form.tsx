@@ -1,0 +1,481 @@
+'use client'
+
+import Link from 'next/link'
+import { useMemo, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { AlertCircle, ArrowLeft, CheckCircle2, Copy, ExternalLink, ImageIcon, ImagePlus, Search, Undo2 } from 'lucide-react'
+import { MVButton } from '@/components/mv/mv-button'
+import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
+import {
+  deleteNewsAction,
+  duplicateNewsAction,
+  saveNewsAction,
+  unpublishNewsAction,
+  type NewsIntent,
+} from '@/app/admin/tin-tuc/actions'
+import { isoToVnLocal, joinArticleBody, markerFor, splitArticleBody, vnLocalToIso } from '@/lib/content/article-form-codec'
+import { CONTENT_BASE_PATH } from '@/constants/content'
+import { NEWS_STATUS_STYLE } from '@/components/admin/news/news-status'
+import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
+import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
+import type { MediaImageOption } from '@/app/admin/noi-dung/media-actions'
+import { cn } from '@/lib/utils'
+
+const INPUT = 'h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none focus:border-primary disabled:opacity-60'
+const AREA = 'w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-primary disabled:opacity-60'
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function Field({ label, hint, children, className, counter }: { label: string; hint?: React.ReactNode; children: React.ReactNode; className?: string; counter?: string }) {
+  return (
+    <label className={cn('block space-y-1.5', className)}>
+      <span className="flex items-baseline justify-between gap-2 text-sm font-medium text-foreground">
+        {label}
+        {counter && <span className="text-xs font-normal text-muted-foreground">{counter}</span>}
+      </span>
+      {children}
+      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+    </label>
+  )
+}
+
+function Card({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      <h2 className="font-display text-base font-semibold text-foreground">{title}</h2>
+      {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+      <div className="mt-4 space-y-4">{children}</div>
+    </section>
+  )
+}
+
+export type NewsFormArticle = {
+  id: string
+  slug: string
+  title: string
+  excerpt: string | null
+  body: ArticleBlock[]
+  primaryCategoryId: string
+  authorId: string | null
+  featuredMediaId: string | null
+  coverImagePath: string | null
+  coverUrl: string | null
+  schemaType: 'Article' | 'BlogPosting' | 'NewsArticle'
+  isFeatured: boolean
+  status: ContentLifecycleStatus
+  publishedAt: string | null
+  updatedAt: string
+}
+
+export type NewsFormCan = { create: boolean; update: boolean; review: boolean; publish: boolean; delete: boolean; seo: boolean }
+
+/**
+ * Admin → Tin tức editor. Plain-text body (see lib/content/article-form-codec.ts)
+ * so staff can paste from Word, Zalo or a Facebook post. Images go in with
+ * “Chèn ảnh” and stay where the marker line sits.
+ */
+export function NewsArticleForm({
+  websiteId,
+  categories,
+  authors,
+  article,
+  seo,
+  can,
+}: {
+  websiteId: string
+  categories: { id: string; name: string; status: string }[]
+  authors: { id: string; name: string }[]
+  article?: NewsFormArticle
+  seo?: { title: string; description: string }
+  can: NewsFormCan
+}) {
+  const router = useRouter()
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+  const [picker, setPicker] = useState<null | 'cover' | 'body'>(null)
+  const bodyRef = useRef<HTMLTextAreaElement>(null)
+
+  const status = article?.status ?? 'DRAFT'
+  const isLive = status === 'PUBLISHED' || status === 'SCHEDULED'
+  const readOnly = article ? !can.update || (isLive && !can.publish) : !can.create
+  const initial = useMemo(() => splitArticleBody(article?.body ?? []), [article?.body])
+  const [kept, setKept] = useState<ArticleBlock[]>(initial.kept)
+
+  const [f, setF] = useState({
+    title: article?.title ?? '',
+    slug: article?.slug ?? '',
+    excerpt: article?.excerpt ?? '',
+    bodyText: initial.text,
+    sources: initial.sources,
+    categoryId: article?.primaryCategoryId ?? categories.find((c) => c.status === 'ACTIVE')?.id ?? '',
+    authorId: article?.authorId ?? authors[0]?.id ?? '',
+    featuredMediaId: article?.featuredMediaId ?? '',
+    coverImagePath: article?.featuredMediaId ? '' : article?.coverImagePath ?? '',
+    coverUrl: article?.coverUrl ?? '',
+    schemaType: article?.schemaType ?? 'NewsArticle',
+    isFeatured: article?.isFeatured ?? false,
+    seoTitle: seo?.title ?? '',
+    seoDescription: seo?.description ?? '',
+    publishedAt: isoToVnLocal(article?.publishedAt),
+  })
+  const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) => {
+    setSaved(null)
+    setF((prev) => ({ ...prev, [key]: value }))
+  }
+  const text = (key: keyof typeof f) => ({
+    value: f[key] as string,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(key, e.target.value as never),
+    disabled: readOnly,
+  })
+
+  const coverPreview = f.coverUrl || f.coverImagePath || undefined
+  const seoTitlePreview = f.seoTitle || `${f.title || 'Tiêu đề bài viết'} | Minh Việt Travel`
+  const seoDescPreview = f.seoDescription || f.excerpt || 'Mô tả ngắn của bài sẽ hiện ở đây trên Google.'
+  const publicUrl = `${CONTENT_BASE_PATH}/${f.slug || article?.slug || 'duong-dan-bai-viet'}`
+
+  function pickImage(option: MediaImageOption) {
+    if (!UUID.test(option.id)) {
+      setError('Ảnh đã tải lên nhưng chưa vào được thư viện Media. Hãy thử lại hoặc chọn ảnh khác.')
+      setPicker(null)
+      return
+    }
+    if (picker === 'cover') {
+      setF((prev) => ({ ...prev, featuredMediaId: option.id, coverImagePath: '', coverUrl: option.url }))
+    } else if (picker === 'body') {
+      const block: ArticleBlock = { type: 'image', mediaId: option.id, alt: option.alt || option.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ') }
+      const marker = markerFor(kept.length, block)
+      setKept((prev) => [...prev, block])
+      const el = bodyRef.current
+      const at = el?.selectionStart ?? f.bodyText.length
+      const before = f.bodyText.slice(0, at).replace(/\s*$/, '')
+      const after = f.bodyText.slice(at).replace(/^\s*/, '')
+      set('bodyText', [before, marker, after].filter(Boolean).join('\n\n'))
+    }
+    setSaved(null)
+    setPicker(null)
+  }
+
+  function submit(intent: NewsIntent) {
+    setError(null)
+    if (!f.title.trim()) return setError('Hãy nhập tiêu đề bài viết.')
+    if (!f.categoryId) return setError('Hãy chọn chuyên mục.')
+    const opt = (value: string) => value.trim() || undefined
+    const body = joinArticleBody(f.bodyText, kept, f.sources)
+    const cover = f.featuredMediaId
+      ? { featuredMediaId: f.featuredMediaId, coverImagePath: article ? null : undefined }
+      : { featuredMediaId: article ? null : undefined, coverImagePath: opt(f.coverImagePath) ?? (article ? null : undefined) }
+    const payload: Record<string, unknown> = {
+      title: f.title.trim(),
+      slug: opt(f.slug),
+      excerpt: article ? f.excerpt.trim() || null : opt(f.excerpt),
+      body,
+      primaryCategoryId: f.categoryId,
+      authorId: f.authorId || (article ? null : undefined),
+      schemaType: f.schemaType,
+      isFeatured: f.isFeatured,
+      ...cover,
+    }
+    if (!article) {
+      payload.websiteId = websiteId
+      payload.locale = 'vi'
+    } else {
+      payload.expectedUpdatedAt = article.updatedAt
+    }
+    const extra = {
+      seo: can.seo ? { title: f.seoTitle.trim(), description: f.seoDescription.trim() } : undefined,
+      publishedAt: can.publish ? vnLocalToIso(f.publishedAt) ?? null : null,
+    }
+    startTransition(async () => {
+      const result = await saveNewsAction(article?.id ?? null, payload, extra, intent)
+      if (!result.ok) {
+        setError(result.message)
+        return
+      }
+      setSaved(
+        intent === 'publish'
+          ? 'Đã đăng lên website.'
+          : intent === 'review'
+            ? 'Đã lưu và gửi quản lý duyệt.'
+            : intent === 'return'
+              ? 'Đã trả bài về bản nháp cho người viết.'
+              : 'Đã lưu.',
+      )
+      if (!article && result.id) router.replace(`/admin/tin-tuc/${result.id}`)
+      else router.refresh()
+    })
+  }
+
+  function run(action: () => Promise<{ ok: boolean; message?: string; id?: string }>, done: (id?: string) => void) {
+    setError(null)
+    startTransition(async () => {
+      const result = await action()
+      if (!result.ok) setError(result.message ?? 'Có lỗi xảy ra.')
+      else done(result.id)
+    })
+  }
+
+  const futureDate = f.publishedAt && vnLocalToIso(f.publishedAt) && new Date(vnLocalToIso(f.publishedAt) as string) > new Date()
+
+  return (
+    <form
+      className="space-y-6"
+      onSubmit={(e) => {
+        e.preventDefault()
+        submit(isLive ? 'publish' : 'draft')
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/admin/tin-tuc" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> Danh sách bài viết
+        </Link>
+        {article && (
+          <div className="flex items-center gap-3 text-sm">
+            <span className={cn('rounded-full px-3 py-1 font-medium', NEWS_STATUS_STYLE[status].cls)}>{NEWS_STATUS_STYLE[status].label}</span>
+            {status === 'PUBLISHED' && (
+              <a href={`${CONTENT_BASE_PATH}/${article.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                Xem trên website <ExternalLink className="size-3.5" />
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+
+      {readOnly && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          {isLive ? 'Bài đang hiển thị trên website: chỉ người có quyền đăng bài mới sửa được.' : 'Tài khoản của bạn chỉ có quyền xem.'}
+        </p>
+      )}
+      {status === 'IN_REVIEW' && !readOnly && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          {can.publish ? 'Bài đang chờ bạn duyệt. Đọc lại rồi bấm “Duyệt và đăng”, hoặc “Trả lại người viết”.' : 'Bài đã gửi duyệt. Quản lý sẽ đọc và đăng.'}
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-6">
+          <Card title="Bài viết">
+            <Field label="Tiêu đề *" counter={`${f.title.length}/300`}>
+              <input className={INPUT} required maxLength={300} {...text('title')} placeholder="VD: Minh Việt Travel đón đoàn 300 khách MICE tại Phú Quốc" />
+            </Field>
+            <Field label="Đường dẫn (slug)" hint={<>Để trống để tự tạo từ tiêu đề. Địa chỉ bài: <span className="font-mono">{publicUrl}</span></>}>
+              <input className={INPUT} {...text('slug')} placeholder="minh-viet-don-doan-mice-phu-quoc" />
+            </Field>
+            <Field label="Tóm tắt" counter={`${f.excerpt.length}/500`} hint="2 đến 3 câu. Hiện dưới tiêu đề, trên thẻ bài và khi chia sẻ Facebook/Zalo.">
+              <textarea className={AREA} rows={3} maxLength={500} {...text('excerpt')} />
+            </Field>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium text-foreground">Nội dung</span>
+                {!readOnly && (
+                  <button type="button" onClick={() => setPicker('body')} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary">
+                    <ImagePlus className="size-4" /> Chèn ảnh
+                  </button>
+                )}
+              </div>
+              <textarea ref={bodyRef} className={cn(AREA, 'font-mono text-[13px]')} rows={18} {...text('bodyText')} />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Mỗi đoạn cách nhau một dòng trống. <code>## </code> tiêu đề mục, <code>### </code> mục nhỏ, <code>- </code> gạch đầu dòng, <code>1. </code> danh sách đánh số,{' '}
+                <code>! </code> ô lưu ý, <code>&gt; </code> trích dẫn. Dòng <code>[[#1 Ảnh: …]]</code> là ảnh hoặc khối đặc biệt: kéo dòng đó lên xuống để đổi vị trí, xoá dòng để bỏ.
+              </p>
+            </div>
+          </Card>
+
+          <Card title="Nguồn tham khảo" description="Mỗi dòng một nguồn, dạng “Tên nguồn: https://…”. Hiện ở cuối bài, giúp bài đáng tin hơn với người đọc và Google.">
+            <textarea className={AREA} rows={4} {...text('sources')} placeholder={'Cục Xuất nhập cảnh: https://xuatnhapcanh.gov.vn\nVietnam Airlines: https://www.vietnamairlines.com'} />
+          </Card>
+
+          <Card title="SEO trên Google" description="Để trống thì website tự dùng tiêu đề và tóm tắt của bài.">
+            <Field label="Tiêu đề SEO" counter={`${f.seoTitle.length}/70`} hint="Nên 50 đến 60 ký tự, có từ khoá chính ở đầu.">
+              <input className={INPUT} maxLength={70} {...text('seoTitle')} disabled={readOnly || !can.seo} />
+            </Field>
+            <Field label="Mô tả SEO" counter={`${f.seoDescription.length}/170`} hint="Nên 140 đến 160 ký tự, nói rõ người đọc nhận được gì.">
+              <textarea className={AREA} rows={3} maxLength={170} {...text('seoDescription')} disabled={readOnly || !can.seo} />
+            </Field>
+            {!can.seo && <p className="text-xs text-amber-700">Tài khoản chưa có quyền sửa SEO (seo.metadata.update).</p>}
+            <div className="rounded-lg border border-border bg-background p-4">
+              <p className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
+                <Search className="size-3" /> Xem trước trên Google
+              </p>
+              <p className="truncate text-xs text-emerald-700">minhviettravel.com{publicUrl}</p>
+              <p className="truncate text-lg leading-snug text-[#1a0dab]">{seoTitlePreview}</p>
+              <p className="line-clamp-2 text-sm text-muted-foreground">{seoDescPreview}</p>
+            </div>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card title="Đăng bài">
+            {error && (
+              <p className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" /> {error}
+              </p>
+            )}
+            {saved && (
+              <p className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+                <CheckCircle2 className="size-4" /> {saved}
+              </p>
+            )}
+            {can.publish && (
+              <Field
+                label="Ngày đăng (giờ Việt Nam)"
+                hint={futureDate ? 'Ngày trong tương lai: bài tự hiện trên website vào đúng giờ này.' : 'Để trống để lấy lúc bấm đăng. Có thể chọn ngày cũ cho tin đã đăng trên Facebook.'}
+              >
+                <input type="datetime-local" className={INPUT} {...text('publishedAt')} />
+              </Field>
+            )}
+            {!readOnly && (
+              <div className="flex flex-col gap-2">
+                {can.publish ? (
+                  <MVButton type="button" onClick={() => submit('publish')} loading={pending}>
+                    {status === 'PUBLISHED' ? 'Lưu và cập nhật website' : status === 'IN_REVIEW' || status === 'APPROVED' ? 'Duyệt và đăng' : 'Lưu và đăng lên website'}
+                  </MVButton>
+                ) : (
+                  status === 'DRAFT' && (
+                    <MVButton type="button" onClick={() => submit('review')} loading={pending}>
+                      Lưu và gửi duyệt
+                    </MVButton>
+                  )
+                )}
+                {!isLive && (
+                  <MVButton type="submit" variant="outline" loading={pending}>
+                    Lưu nháp
+                  </MVButton>
+                )}
+                {status === 'IN_REVIEW' && can.publish && (
+                  <MVButton type="button" variant="outline" onClick={() => submit('return')} loading={pending}>
+                    <Undo2 /> Trả lại người viết
+                  </MVButton>
+                )}
+                {isLive && can.publish && article && (
+                  <MVButton
+                    type="button"
+                    variant="outline"
+                    loading={pending}
+                    onClick={() =>
+                      run(
+                        () => unpublishNewsAction(article.id),
+                        () => {
+                          setSaved('Đã gỡ khỏi website (về bản nháp).')
+                          router.refresh()
+                        },
+                      )
+                    }
+                  >
+                    Gỡ khỏi website
+                  </MVButton>
+                )}
+              </div>
+            )}
+            {!can.publish && (
+              <p className="text-xs text-muted-foreground">Bạn viết và gửi duyệt. Quản lý (có quyền đăng bài) sẽ duyệt và đăng lên website.</p>
+            )}
+            {article && (
+              <div className="flex flex-wrap gap-4 border-t border-border pt-3 text-sm">
+                {can.create && (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                    onClick={() => run(() => duplicateNewsAction(article.id), (id) => id && router.push(`/admin/tin-tuc/${id}`))}
+                  >
+                    <Copy className="size-3.5" /> Nhân bản
+                  </button>
+                )}
+                {can.delete && (
+                  <button
+                    type="button"
+                    className="text-red-600 hover:underline"
+                    onClick={() => {
+                      if (!window.confirm('Xoá bài này? Bài vào thùng rác và không còn trên website.')) return
+                      run(() => deleteNewsAction(article.id), () => router.replace('/admin/tin-tuc'))
+                    }}
+                  >
+                    Xoá bài
+                  </button>
+                )}
+              </div>
+            )}
+          </Card>
+
+          <Card title="Chuyên mục và tác giả">
+            <Field label="Chuyên mục *">
+              <select className={INPUT} {...text('categoryId')}>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {c.status !== 'ACTIVE' ? ' (đang ẩn)' : ''}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {authors.length > 0 && (
+              <Field label="Tác giả">
+                <select className={INPUT} {...text('authorId')}>
+                  <option value="">(Không ghi)</option>
+                  {authors.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <Field label="Loại bài (cho Google)">
+              <select className={INPUT} {...text('schemaType')}>
+                <option value="NewsArticle">Tin tức</option>
+                <option value="Article">Cẩm nang, kiến thức</option>
+                <option value="BlogPosting">Chia sẻ, blog</option>
+              </select>
+            </Field>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5" checked={f.isFeatured} disabled={readOnly} onChange={(e) => set('isFeatured', e.target.checked)} />
+              <span>
+                <strong>Bài nổi bật</strong>
+                <span className="block text-xs text-muted-foreground">Ưu tiên lên đầu trang Tin tức và khối tin ở trang chủ.</span>
+              </span>
+            </label>
+          </Card>
+
+          <Card title="Ảnh bìa" description="Ảnh ngang, tối thiểu 1200×630 để đẹp khi chia sẻ.">
+            <div className="relative aspect-[1200/630] overflow-hidden rounded-lg bg-muted">
+              {coverPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element -- preview of a Library URL or site path
+                <img src={coverPreview} alt="" className="size-full object-cover" />
+              ) : (
+                <div className="grid size-full place-items-center text-muted-foreground">
+                  <ImageIcon className="size-8" />
+                </div>
+              )}
+            </div>
+            {!readOnly && (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setPicker('cover')} className="inline-flex items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3 py-1.5 text-sm font-semibold text-white">
+                  <ImageIcon className="size-4" /> {coverPreview ? 'Đổi ảnh' : 'Chọn hoặc tải ảnh'}
+                </button>
+                {coverPreview && (
+                  <button
+                    type="button"
+                    onClick={() => setF((prev) => ({ ...prev, featuredMediaId: '', coverImagePath: '', coverUrl: '' }))}
+                    className="rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-secondary"
+                  >
+                    Bỏ ảnh
+                  </button>
+                )}
+              </div>
+            )}
+            <details className="text-xs text-muted-foreground">
+              <summary className="cursor-pointer">Dùng ảnh có sẵn của website</summary>
+              <input
+                className={cn(INPUT, 'mt-1 font-mono text-xs')}
+                value={f.coverImagePath}
+                disabled={readOnly}
+                placeholder="/images/tin-tuc/ten-anh.jpg"
+                onChange={(e) => setF((prev) => ({ ...prev, coverImagePath: e.target.value, featuredMediaId: '', coverUrl: '' }))}
+              />
+            </details>
+          </Card>
+        </div>
+      </div>
+      {picker && <LibraryDialog onPick={pickImage} onClose={() => setPicker(null)} />}
+    </form>
+  )
+}

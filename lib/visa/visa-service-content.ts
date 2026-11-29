@@ -39,6 +39,10 @@ export type VisaCountry = {
   /** Documents typical for a tourist application. Always "tham khảo": the consulate may ask for more. */
   documents: string[]
   sources: VisaSource[]
+  /** Photo from the site's own library. Countries without a matching photo get an illustrated postcard header. */
+  image?: { src: string; alt: string }
+  /** Gradient for the postcard header when there is no photo. */
+  tint?: string
   /** True when at least one statement could not be checked on an official page yet. */
   confirm?: boolean
 }
@@ -58,6 +62,7 @@ export const commonVisaDocuments = [
 export const visaCountries: VisaCountry[] = [
   {
     id: 'han-quoc',
+    image: { src: '/tour-korea.webp', alt: 'Cung điện cổ giữa mùa lá đỏ ở Seoul, Hàn Quốc' },
     name: 'Hàn Quốc',
     visaType: 'Visa du lịch ngắn hạn (C-3-9)',
     region: 'asia',
@@ -78,6 +83,7 @@ export const visaCountries: VisaCountry[] = [
   },
   {
     id: 'nhat-ban',
+    image: { src: '/tour-tokyo.webp', alt: 'Núi Phú Sĩ và Tokyo mùa hoa anh đào' },
     name: 'Nhật Bản',
     visaType: 'Visa ngắn hạn (du lịch, thăm thân, công tác)',
     region: 'asia',
@@ -105,6 +111,7 @@ export const visaCountries: VisaCountry[] = [
   },
   {
     id: 'trung-quoc',
+    tint: 'from-[#ff7a59] via-[#ff9f43] to-[#ffd166]',
     name: 'Trung Quốc',
     visaType: 'Visa du lịch (loại L)',
     region: 'asia',
@@ -121,6 +128,7 @@ export const visaCountries: VisaCountry[] = [
   },
   {
     id: 'dai-loan',
+    tint: 'from-[#17c3b2] via-[#4cc9f0] to-[#4361ee]',
     name: 'Đài Loan',
     visaType: 'Visa du lịch',
     region: 'asia',
@@ -148,6 +156,7 @@ export const visaCountries: VisaCountry[] = [
   },
   {
     id: 'schengen',
+    image: { src: '/tour-europe.webp', alt: 'Làng ven hồ dưới chân núi tuyết ở châu Âu' },
     name: 'Châu Âu (Schengen)',
     visaType: 'Visa Schengen ngắn hạn (loại C)',
     region: 'europe',
@@ -179,6 +188,7 @@ export const visaCountries: VisaCountry[] = [
   },
   {
     id: 'anh',
+    tint: 'from-[#3a86ff] via-[#5e60ce] to-[#ff6b9a]',
     name: 'Vương quốc Anh',
     visaType: 'Standard Visitor visa',
     region: 'europe',
@@ -202,6 +212,7 @@ export const visaCountries: VisaCountry[] = [
   },
   {
     id: 'my',
+    image: { src: '/dest-usa.webp', alt: 'Tượng Nữ thần Tự do và đường chân trời New York lúc hoàng hôn' },
     name: 'Hoa Kỳ',
     visaType: 'Visa du lịch, công tác (B1/B2)',
     region: 'americas-oceania',
@@ -224,6 +235,7 @@ export const visaCountries: VisaCountry[] = [
   },
   {
     id: 'uc',
+    image: { src: '/dest-australia.webp', alt: 'Nhà hát Opera và cầu cảng Sydney lúc hoàng hôn' },
     name: 'Úc',
     visaType: 'Visitor visa (subclass 600)',
     region: 'americas-oceania',
@@ -244,6 +256,13 @@ export const visaCountries: VisaCountry[] = [
     ],
     confirm: true,
   },
+]
+
+/** Visa-free short trips for Vietnamese ordinary passports (ASEAN). Photos from the site's library. */
+export const aseanVisaFree = [
+  { name: 'Singapore', image: { src: '/dest-singapore.webp', alt: 'Vịnh Marina Singapore về đêm' } },
+  { name: 'Thái Lan', image: { src: '/dest-thailand.webp', alt: 'Chùa Wat Arun bên sông Chao Phraya, Bangkok' } },
+  { name: 'Indonesia (Bali)', image: { src: '/tour-bali.webp', alt: 'Ruộng bậc thang và đền cổ ở Bali lúc bình minh' } },
 ]
 
 export const visaRegions: { id: VisaCountry['region']; title: string }[] = [

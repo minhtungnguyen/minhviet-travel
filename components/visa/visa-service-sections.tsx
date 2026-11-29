@@ -36,6 +36,7 @@ import {
   visaServiceScope,
   visaSteps,
 } from '@/lib/visa/visa-service-content'
+import { visaSupportServices } from '@/lib/visa/visa-catalog'
 
 export const VISA_FORM_ID = 'nhan-tu-van'
 
@@ -57,8 +58,8 @@ export function VisaHero() {
             </span>
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-mv-slate">
-            Minh Việt tư vấn loại visa phù hợp, gửi checklist giấy tờ theo hồ sơ của bạn và rà soát trước khi nộp, cho các nước Hàn Quốc,
-            Nhật Bản, Trung Quốc, Đài Loan, châu Âu, Anh, Mỹ, Úc.
+            Hơn 30 quốc gia và vùng lãnh thổ, từ Hàn Quốc, Nhật Bản, châu Âu, Mỹ, Úc đến Dubai, Ấn Độ, Thổ Nhĩ Kỳ. Minh Việt tư vấn đúng
+            loại visa, gửi checklist theo hồ sơ của bạn và rà soát trước khi nộp.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a href={`#${VISA_FORM_ID}`} className={ctaPrimary}>
@@ -135,7 +136,7 @@ export function VisaHero() {
             </span>
           </div>
           <div className="absolute -bottom-5 left-4 hidden items-center gap-2 rounded-full bg-mv-ticket-orange px-4 py-2 text-sm font-semibold text-white shadow-lg sm:flex">
-            <Stamp className="size-4" aria-hidden />8 thị trường phổ biến
+            <Stamp className="size-4" aria-hidden />Hơn 30 quốc gia
           </div>
         </div>
       </div>
@@ -149,8 +150,8 @@ export function VisaHighlights() {
       items={[
         {
           icon: Globe2,
-          title: '8 thị trường phổ biến',
-          text: 'Châu Á, châu Âu, Mỹ, Úc',
+          title: 'Hơn 30 quốc gia',
+          text: 'Visa dán, e-visa, gia hạn',
         },
         {
           icon: ClipboardCheck,
@@ -262,8 +263,8 @@ export function VisaCountries() {
     <section id="ho-so-theo-nuoc" className="section-py-lg scroll-mt-40 bg-white">
       <div className="container-mv">
         <SectionTitle
-          eyebrow="Hồ sơ theo từng nước"
-          title="Visa các nước: cách nộp và giấy tờ tham khảo"
+          eyebrow="Các nước được hỏi nhiều nhất"
+          title="Hồ sơ visa phổ biến: cách nộp và giấy tờ tham khảo"
           description="Tóm tắt từ trang chính thức của đại sứ quán, trung tâm tiếp nhận thị thực và cổng thông tin chính phủ. Bấm vào nguồn để xem bản gốc."
         />
 
@@ -384,8 +385,11 @@ export function VisaCountries() {
         </div>
 
         <p className="mt-10 rounded-2xl bg-mv-ice-blue px-5 py-4 text-sm text-mv-slate">
-          Cần visa nước khác, visa du học, thăm thân hay định cư? Gửi yêu cầu, chuyên viên sẽ cho bạn biết Minh Việt có hỗ trợ được không và
-          chỉ dẫn nguồn chính thức.
+          Cần visa nước khác? Xem hơn 30 quốc gia ở mục{' '}
+          <a href="#tat-ca-visa" className="font-semibold text-mv-journey-blue hover:underline">
+            Tất cả visa Minh Việt nhận làm
+          </a>{' '}
+          ngay bên dưới.
         </p>
       </div>
     </section>
@@ -521,6 +525,41 @@ export function VisaCrossSell() {
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  )
+}
+
+export function VisaSupportServices() {
+  return (
+    <section className="section-py-md bg-white">
+      <div className="container-mv">
+        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-r from-mv-journey-blue to-mv-sky-cyan p-8 text-white sm:p-12">
+          <div aria-hidden className="absolute -right-16 -top-16 size-72 rounded-full bg-white/10" />
+          <div aria-hidden className="absolute -bottom-24 right-40 size-56 rounded-full bg-white/10" />
+          <div className="relative">
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
+              <Users className="size-4" aria-hidden />
+              Khách, đối tác nước ngoài đến Việt Nam
+            </p>
+            <h2 className="mt-4 max-w-2xl font-display text-3xl font-bold leading-tight sm:text-4xl">Visa và thủ tục cho người nước ngoài tại Việt Nam</h2>
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {visaSupportServices.map((item) => (
+                <li key={item.title} className="rounded-2xl bg-white/12 p-5 ring-1 ring-white/25 backdrop-blur-sm">
+                  <p className="font-display text-lg font-bold">{item.title}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-white/90">{item.text}</p>
+                </li>
+              ))}
+            </ul>
+            <a
+              href={`#${VISA_FORM_ID}`}
+              className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-mv-brand-blue transition hover:bg-mv-mist-blue"
+            >
+              Nhận báo giá cho khách của bạn
+              <ArrowRight className="size-5" aria-hidden />
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   )

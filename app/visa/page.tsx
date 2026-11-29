@@ -13,7 +13,10 @@ import {
   VisaHighlights,
   VisaProcess,
   VisaScope,
+  VisaSupportServices,
 } from '@/components/visa/visa-service-sections'
+import { VisaCatalogSection } from '@/components/visa/visa-catalog-section'
+import { visaCatalog, visaCatalogRegions } from '@/lib/visa/visa-catalog'
 import { SITE_URL } from '@/constants/seo'
 import { getPublicFaqGroups } from '@/lib/faq/public-faq'
 import { visaFaqGroups, visaServiceSeo } from '@/lib/visa/visa-service-content'
@@ -67,10 +70,12 @@ export default async function VisaPage() {
       <VisaScope />
       <VisaProcess />
       <VisaCountries />
+      <VisaCatalogSection countries={visaCatalog} regions={visaCatalogRegions} quoteHref={`#${VISA_FORM_ID}`} />
+      <VisaSupportServices />
       <VisaAseanBand />
       <ServiceConsultation
         id={VISA_FORM_ID}
-        title="Cho Minh Việt biết bạn định đi đâu"
+        title="Nhận báo giá visa cho hồ sơ của bạn"
         description="Để lại nước đến, ngày dự kiến đi và số người. Chuyên viên gọi lại, tư vấn loại visa và gửi checklist giấy tờ cho bạn."
         service={{ value: 'visa', label: 'Visa' }}
         prefill={{ source: 'VISA_LANDING', landingIntent: 'VISA', serviceType: 'VISA' }}

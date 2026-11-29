@@ -54,3 +54,16 @@ Bảo hiểm:
 - Ô "Nhu cầu quan tâm" trong form tư vấn hiển thị mã (`insurance`, `visa`) thay vì tên dịch vụ. Đã sửa ở `components/homepage/lead-form.tsx`, áp dụng cho mọi form.
 - Sitemap cho `/insurance` và bài kiến thức do PR Content Hub (#6) đảm nhận, PR này không sửa sitemap.
 - Ảnh: chỉ dùng ảnh có sẵn trong thư viện của website (`public/`). Trung Quốc, Đài Loan, Anh chưa có ảnh nên dùng thẻ minh họa màu; khi có ảnh, thêm trường `image` trong `lib/visa/visa-service-content.ts`.
+
+## Cập nhật 29/11/2026: danh mục đầy đủ
+
+Minh Việt xác nhận:
+- Làm visa hơn 30 quốc gia qua đối tác tuyến trên. Danh mục ở `lib/visa/visa-catalog.ts`, hiển thị ở mục "Tất cả visa Minh Việt nhận làm" (lọc theo khu vực, tìm theo tên nước).
+- Nhật Bản: Minh Việt nhận làm; trang không nói Minh Việt là đơn vị được Đại sứ quán ủy thác (điểm 3 ở trên đã xử lý).
+- Bảo hiểm: Minh Việt có hợp đồng đại lý, trang ghi "Đại lý chính thức Bảo hiểm DBV" (điểm 10 đã xử lý). Cần xác nhận đúng là hợp đồng với DBV.
+
+Quy tắc bắt buộc: **không** đưa giá đại lý/CTV, tên hay logo đối tác lên website. Danh mục chỉ giữ loại visa, thời hạn lưu trú, thời gian xét dự kiến và nơi nộp; khách bấm "Nhận báo giá".
+
+Dịch vụ cho người nước ngoài (e-visa Việt Nam, miễn thị thực 5 năm, thẻ tạm trú, gia hạn, visa run, fast track) đang chỉ liệt kê tên và mô tả ngắn; cần Minh Việt xác nhận đúng phạm vi.
+
+Muốn sửa danh mục trong Admin thay vì trong code: cần thêm bảng mới trên Supabase (migration), làm sau khi được duyệt.

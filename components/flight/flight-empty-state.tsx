@@ -1,5 +1,6 @@
 import { SearchX, Phone } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
+import { HotlineButton } from '@/components/site/site-info-text'
 
 /** Zero flights matched the current filters (not an error — EPIC-002 §2 explicitly requires a distinct Empty State). */
 export function FlightEmptyState({ onResetFilters }: { onResetFilters: () => void }) {
@@ -14,10 +15,10 @@ export function FlightEmptyState({ onResetFilters }: { onResetFilters: () => voi
         <MVButton type="button" variant="outline" size="md" onClick={onResetFilters}>
           Xoá bộ lọc
         </MVButton>
-        <MVButton href="tel:0934368132" variant="accent" size="md">
+        <HotlineButton variant="accent" size="md">
           <Phone className="size-4" />
           Gọi tư vấn viên
-        </MVButton>
+        </HotlineButton>
       </div>
     </div>
   )

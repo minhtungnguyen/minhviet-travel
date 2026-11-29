@@ -2,6 +2,7 @@ import { CheckCircle2, Mail, Phone, type LucideIcon } from 'lucide-react'
 import { SectionHeader } from '@/components/mv/section'
 import { Reveal } from '@/components/mv/reveal'
 import { MVButton } from '@/components/mv/mv-button'
+import { EmailText, HotlineAnchor, HotlineText } from '@/components/site/site-info-text'
 
 export function PlaceholderSection({
   icon: Icon,
@@ -45,11 +46,13 @@ export function PlaceholderSection({
               <ul className="mt-6 space-y-4 text-sm text-paper/80">
                 <li className="flex items-center gap-3">
                   <Phone className="size-4 shrink-0 text-gold" />
-                  <span className="font-semibold text-paper">0934 368 132</span>
+                  <HotlineAnchor className="font-semibold text-paper">
+                    <HotlineText />
+                  </HotlineAnchor>
                 </li>
                 <li className="flex items-center gap-3">
                   <Mail className="size-4 shrink-0 text-gold" />
-                  info@minhviettravel.com
+                  <EmailText />
                 </li>
               </ul>
               <MVButton href="/contact" variant="gold" size="md" className="mt-7 w-full">

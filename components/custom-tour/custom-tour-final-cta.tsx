@@ -1,6 +1,7 @@
 import { ArrowUpRight, Phone } from 'lucide-react'
 import { Reveal } from '@/components/mv/reveal'
 import { MVButton } from '@/components/mv/mv-button'
+import { HotlineButton } from '@/components/site/site-info-text'
 
 export function CustomTourFinalCta() {
   return (
@@ -18,9 +19,9 @@ export function CustomTourFinalCta() {
             <MVButton href="#custom-tour-form" variant="gold" size="lg">
               Gửi yêu cầu thiết kế chương trình <ArrowUpRight className="size-5" />
             </MVButton>
-            <MVButton href="tel:0934368132" variant="outline-light" size="lg">
+            <HotlineButton variant="outline-light" size="lg">
               <Phone className="size-4" /> Liên hệ chuyên gia
-            </MVButton>
+            </HotlineButton>
           </div>
         </Reveal>
       </div>

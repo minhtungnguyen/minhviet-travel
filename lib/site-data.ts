@@ -294,13 +294,16 @@ export const destinations: Destination[] = [
  * a rounder or larger number invented for this page. See audit finding
  * 3.3 (fabricated metrics with no source/asOf).
  */
-export type WhyStat = { value: number; suffix: string; label: string; icon: LucideIcon; source: string; asOf: string }
+export type WhyStat = {
+  /** Which figure from Admin → Cài đặt (Số liệu) replaces `value`. */
+  statKey: 'groupYears' | 'enterpriseClients' | 'travelersThousands' | 'partners'
+  value: number; suffix: string; label: string; icon: LucideIcon; source: string; asOf: string }
 
 export const whyStats: WhyStat[] = [
-  { value: 13, suffix: '', label: 'Năm kinh nghiệm của Minh Việt', icon: Clock, source: 'Hồ sơ năng lực Minh Việt Travel', asOf: '2026' },
-  { value: 50, suffix: '+', label: 'Doanh nghiệp đã tin dùng', icon: Briefcase, source: 'CRM nội bộ Minh Việt, tổng lũy kế', asOf: '2026-Q2' },
-  { value: 10, suffix: 'K+', label: 'Lượt khách được phục vụ', icon: Users, source: 'Báo cáo vận hành nội bộ', asOf: '2026-Q2' },
-  { value: 150, suffix: '+', label: 'Đối tác lưu trú, vận chuyển', icon: Globe, source: 'Danh mục đối tác Minh Việt', asOf: '2026-Q2' },
+  { statKey: 'groupYears', value: 13, suffix: '', label: 'Năm kinh nghiệm của Minh Việt', icon: Clock, source: 'Hồ sơ năng lực Minh Việt Travel', asOf: '2026' },
+  { statKey: 'enterpriseClients', value: 50, suffix: '+', label: 'Doanh nghiệp đã tin dùng', icon: Briefcase, source: 'CRM nội bộ Minh Việt, tổng lũy kế', asOf: '2026-Q2' },
+  { statKey: 'travelersThousands', value: 10, suffix: 'K+', label: 'Lượt khách được phục vụ', icon: Users, source: 'Báo cáo vận hành nội bộ', asOf: '2026-Q2' },
+  { statKey: 'partners', value: 150, suffix: '+', label: 'Đối tác lưu trú, vận chuyển', icon: Globe, source: 'Danh mục đối tác Minh Việt', asOf: '2026-Q2' },
 ]
 
 export type Experience = {

@@ -1,11 +1,12 @@
+'use client'
+
 import { MessageCircle, Users, BadgeCheck, MapPin, type LucideIcon } from 'lucide-react'
 import { FacebookIcon } from '@/components/mv/social-icons'
-import { CONNECT_CHANNELS } from '@/constants/seo'
+import { useSiteInfo } from '@/components/site/site-info-provider'
+import type { SiteChannelId } from '@/lib/site-info/site-info'
 import { cn } from '@/lib/utils'
 
-type ChannelId = (typeof CONNECT_CHANNELS)[number]['id']
-
-const ICONS: Record<ChannelId, LucideIcon | typeof FacebookIcon> = {
+const ICONS: Record<SiteChannelId, LucideIcon | typeof FacebookIcon> = {
   'zalo-tu-van': MessageCircle,
   'zalo-cong-dong': Users,
   'zalo-oa': BadgeCheck,
@@ -22,11 +23,12 @@ const ICONS: Record<ChannelId, LucideIcon | typeof FacebookIcon> = {
  */
 export function ConnectChannels({ tone = 'dark', className }: { tone?: 'dark' | 'light'; className?: string }) {
   const dark = tone === 'dark'
+  const { channels } = useSiteInfo()
   return (
     <div className={className}>
       {/* Desktop: QR tiles */}
       <ul className="hidden gap-4 lg:grid lg:grid-cols-5">
-        {CONNECT_CHANNELS.map((c) => (
+        {channels.map((c) => (
           <li key={c.id}>
             <a
               href={c.href}
@@ -37,15 +39,19 @@ export function ConnectChannels({ tone = 'dark', className }: { tone?: 'dark' | 
                 dark ? 'bg-white/5 hover:bg-white/10' : 'border border-mv-border-soft bg-white hover:border-mv-sky-cyan',
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG, no optimisation needed */}
-              <img
-                src={c.qr}
-                alt={`Mã QR ${c.label}: ${c.description}`}
-                width={112}
-                height={112}
-                loading="lazy"
-                className="size-28 rounded-lg bg-white p-1.5"
-              />
+              {c.qr ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG, no optimisation needed */}
+                  <img
+                    src={c.qr}
+                    alt={`Mã QR ${c.label}: ${c.description}`}
+                    width={112}
+                    height={112}
+                    loading="lazy"
+                    className="size-28 rounded-lg bg-white p-1.5"
+                  />
+                </>
+              ) : null}
               <span className={cn('text-sm font-semibold', dark ? 'text-white' : 'text-mv-deep-navy')}>{c.label}</span>
               <span className={cn('text-xs leading-snug', dark ? 'text-white/55' : 'text-mv-slate')}>{c.description}</span>
             </a>
@@ -55,7 +61,7 @@ export function ConnectChannels({ tone = 'dark', className }: { tone?: 'dark' | 
 
       {/* Mobile & tablet: tap buttons */}
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:hidden">
-        {CONNECT_CHANNELS.map((c) => {
+        {channels.map((c) => {
           const Icon = ICONS[c.id]
           return (
             <li key={c.id}>

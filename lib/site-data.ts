@@ -66,7 +66,7 @@ export const megaMenu: Record<string, NavColumn[]> = {
       links: [
         { label: 'Khách sạn', href: '/hotels' },
         { label: 'Du thuyền', href: '/cruises' },
-        { label: 'Vé máy bay', href: '/flights' },
+        { label: 'Vé máy bay', href: '/ve-may-bay' },
         { label: 'Thuê xe', href: '/car-rental' },
       ],
     },
@@ -114,7 +114,7 @@ export const services: Service[] = [
   { icon: Sparkles, title: 'Dịch vụ lẻ', desc: 'Dịch vụ linh hoạt theo nhu cầu', href: '/services' },
   { icon: Building2, title: 'Khách sạn', desc: 'Hệ thống lưu trú cao cấp toàn cầu', href: '/hotels' },
   { icon: Ship, title: 'Du thuyền', desc: 'Hành trình nghỉ dưỡng sang trọng', href: '/cruises' },
-  { icon: Plane, title: 'Vé máy bay', desc: 'Đặt vé & tư vấn hành trình tối ưu', href: '/flights' },
+  { icon: Plane, title: 'Vé máy bay', desc: 'Đặt vé & tư vấn hành trình tối ưu', href: '/ve-may-bay' },
   { icon: Ticket, title: 'Vé vui chơi', desc: 'Công viên, show diễn, trải nghiệm', href: '/tickets' },
   { icon: FileCheck2, title: 'Visa', desc: 'Hồ sơ & tư vấn thị thực toàn diện', href: '/visa' },
 ]

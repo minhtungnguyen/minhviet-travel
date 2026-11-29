@@ -1,58 +1,58 @@
 import type { Metadata } from 'next'
 import { SiteChrome } from '@/components/site/site-chrome'
-import { FlightHomeJsonLd } from '@/components/seo/json-ld'
-import { getFlightHomeContent } from '@/lib/flight/flight-repository'
+import { FlightServiceJsonLd } from '@/components/seo/flight-service-json-ld'
 import { SITE_URL } from '@/constants/seo'
-import { FlightHero } from '@/components/flight/flight-hero'
-import { FlightFlashSaleSection } from '@/components/flight/flight-flash-sale-section'
-import { FlightPopularRoutesSection } from '@/components/flight/flight-popular-routes-section'
-import { FlightAirlinesSection } from '@/components/flight/flight-airlines-section'
-import { FlightTravelGuideSection } from '@/components/flight/flight-travel-guide-section'
-import { FlightFaqSection } from '@/components/flight/flight-faq-section'
-import { FlightFinalCta } from '@/components/flight/flight-final-cta'
+import { flightServiceSeo } from '@/lib/flight/flight-service-content'
+import {
+  FlightServiceChannels,
+  FlightServiceDestinations,
+  FlightServiceFaq,
+  FlightServiceFinalCta,
+  FlightServiceGroups,
+  FlightServiceHero,
+  FlightServiceHighlights,
+  FlightServiceHowItWorks,
+} from '@/components/flight-service/flight-service-sections'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { seo } = await getFlightHomeContent()
-
-  return {
-    title: seo.title,
-    description: seo.description,
-    alternates: { canonical: seo.canonicalPath },
-    openGraph: {
-      title: seo.title,
-      description: seo.description,
-      url: `${SITE_URL}${seo.canonicalPath}`,
-      locale: 'vi_VN',
-      type: 'website',
-      images: [{ url: seo.ogImage }],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: seo.title,
-      description: seo.description,
-      images: [seo.ogImage],
-    },
-  }
+export const metadata: Metadata = {
+  title: flightServiceSeo.title,
+  description: flightServiceSeo.description,
+  alternates: { canonical: flightServiceSeo.canonicalPath },
+  openGraph: {
+    title: flightServiceSeo.title,
+    description: flightServiceSeo.description,
+    url: `${SITE_URL}${flightServiceSeo.canonicalPath}`,
+    locale: 'vi_VN',
+    type: 'website',
+    images: [{ url: flightServiceSeo.ogImage }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: flightServiceSeo.title,
+    description: flightServiceSeo.description,
+    images: [flightServiceSeo.ogImage],
+  },
 }
 
 /**
- * EPIC-001 – Flight Homepage (B2C). Distinct from the existing `/flights`
- * B2B corporate-travel page, which this epic does not touch — see
- * docs/PRD/Flight/EPIC-001-Flight-Homepage.md.
+ * Vé máy bay service page. Minh Việt sells tickets on its own booking site,
+ * minhvietbooking.com, so this page introduces the service, answers
+ * questions (SEO) and sends every search/booking intent there. The old
+ * mock search/booking routes under /ve-may-bay/* are redirected in
+ * next.config.mjs. See docs/flight/VE-MAY-BAY-SERVICE-PAGE.md.
  */
-export default async function FlightHomePage() {
-  const content = await getFlightHomeContent()
-
+export default function FlightServicePage() {
   return (
     <SiteChrome>
-      <FlightHomeJsonLd content={content} />
-      <FlightHero hero={content.hero} searchBox={content.searchBox} />
-      <FlightFlashSaleSection flashSales={content.flashSales} airports={content.searchBox.airports} />
-      <FlightPopularRoutesSection routes={content.popularRoutes} />
-      <FlightAirlinesSection airlines={content.airlines} />
-      <FlightTravelGuideSection articles={content.articles} />
-      <FlightFaqSection faqs={content.faqs} />
-      <FlightFinalCta finalCta={content.finalCta} />
+      <FlightServiceJsonLd />
+      <FlightServiceHero />
+      <FlightServiceHighlights />
+      <FlightServiceChannels />
+      <FlightServiceDestinations />
+      <FlightServiceHowItWorks />
+      <FlightServiceGroups />
+      <FlightServiceFaq />
+      <FlightServiceFinalCta />
     </SiteChrome>
   )
 }

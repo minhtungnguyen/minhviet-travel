@@ -5,7 +5,7 @@ export const ROUTES = {
   services: '/services',
   hotels: '/hotels',
   cruises: '/cruises',
-  flights: '/flights',
+  flights: '/ve-may-bay',
   tickets: '/tickets',
   visa: '/visa',
   about: '/about',

@@ -28,13 +28,13 @@ export async function HeroSection() {
 
       <div className="container-mv relative flex flex-col justify-center pt-28 pb-14 sm:pt-32 lg:min-h-[760px] lg:pt-40 lg:pb-20">
         <div className="max-w-[720px]">
-          <p className="eyebrow flex items-center gap-3 text-[11px] font-semibold text-mv-sky-cyan">
-            <span className="h-px w-10 bg-accent/50" />
+          <p className="eyebrow flex items-center gap-3 text-[11px] font-semibold text-mv-gold-light">
+            <span className="h-px w-10 bg-mv-gold-light/60" />
             {hero.eyebrow}
           </p>
 
           <h1 className="mt-6 text-balance font-display text-3xl font-extrabold leading-[1.18] tracking-tight text-paper sm:text-4xl lg:text-[3.25rem] xl:text-[3.75rem]">
-            {hero.headline} <span className="text-gradient-sky">{hero.headlineAccent}</span>
+            {hero.headline} <span className="text-gradient-gold">{hero.headlineAccent}</span>
           </h1>
 
           <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-paper/75 sm:text-lg">

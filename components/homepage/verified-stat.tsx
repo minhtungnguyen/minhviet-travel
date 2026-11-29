@@ -37,7 +37,10 @@ export function VerifiedStat({
   }, [isInView, prefersReducedMotion, stat.value])
 
   return (
-    <div className={className}>
+    // Source/asOf stays in the data (and as a hover title) for internal
+    // verification, but is no longer printed under every number: on a
+    // customer-facing page it read as an auto-generated report.
+    <div className={className} title={`Nguồn: ${stat.source} · ${stat.asOf}`}>
       <p
         ref={ref}
         className={cn(
@@ -46,13 +49,10 @@ export function VerifiedStat({
         )}
       >
         {display.toLocaleString('vi-VN')}
-        {stat.suffix}
+        <span className={onDark ? 'text-mv-gold-light' : 'text-mv-gold'}>{stat.suffix}</span>
       </p>
       <p className={cn('mt-1 text-sm', onDark ? 'text-paper/60' : 'text-muted-foreground')}>
         {stat.label}
-      </p>
-      <p className={cn('mt-0.5 text-[11px]', onDark ? 'text-paper/40' : 'text-muted-foreground/70')}>
-        Nguồn: {stat.source} · {stat.asOf}
       </p>
     </div>
   )

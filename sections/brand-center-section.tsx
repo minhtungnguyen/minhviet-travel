@@ -16,7 +16,6 @@ export async function BrandCenterSection() {
       <div className="container-mv">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <SectionHeading
-            eyebrow={brandCenter.eyebrow}
             title={brandCenter.title}
             description={brandCenter.description}
             className="max-w-2xl"

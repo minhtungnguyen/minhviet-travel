@@ -68,7 +68,7 @@ export function SiteFooter() {
           <div>
             <Logo height={44} onDark />
             <p className="mt-5 max-w-xs text-pretty text-sm leading-relaxed text-white/60">
-              Công ty Cổ phần Thương mại &amp; Dịch vụ Du lịch Minh Việt — Đối tác tin cậy
+              Công ty Cổ phần Thương mại &amp; Dịch vụ Du lịch Minh Việt. Đối tác tin cậy
               của doanh nghiệp, tổ chức và khách hàng cao cấp.
             </p>
             <div className="mt-6 flex gap-3">

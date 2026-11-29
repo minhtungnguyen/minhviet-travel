@@ -48,8 +48,8 @@ export function AppPhone() {
         {/* Mini stats */}
         <div className="mx-3 mt-3 grid grid-cols-3 gap-1.5">
           {[
-            { v: '15+', l: 'Năm KN' },
-            { v: '200K+', l: 'Khách hàng' },
+            { v: '13', l: 'Năm KN' },
+            { v: '10K+', l: 'Lượt khách' },
             { v: '24/7', l: 'Hỗ trợ' },
           ].map((s) => (
             <div

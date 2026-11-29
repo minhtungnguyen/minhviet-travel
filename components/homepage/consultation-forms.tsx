@@ -41,7 +41,7 @@ function ConsultationFormPanel({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="eyebrow text-[11px] font-semibold text-mv-sky-cyan">{copy.eyebrow}</p>
+        <p className="eyebrow text-[11px] font-semibold text-mv-gold-light">{copy.eyebrow}</p>
         <h2 className="mt-2 text-balance font-display text-2xl font-bold leading-tight text-white sm:text-[1.75rem]">
           {copy.title}
         </h2>

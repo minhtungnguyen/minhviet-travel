@@ -13,15 +13,14 @@ import { SupportingInspirationCarousel } from '@/components/homepage/supporting-
  * correct regardless of where the data ends up coming from later.
  */
 export function TravelInspirationHub({
-  sectionTitle,
   sectionSubtitle,
   featured,
   supporting,
 }: HomepageInspirationResolution) {
   return (
     <div>
-      <p className="eyebrow text-[11px] font-semibold text-mv-sky-cyan">
-        {sectionTitle} — {sectionSubtitle}
+      <p className="eyebrow text-[11px] font-semibold text-mv-gold-light">
+        {sectionSubtitle}
       </p>
 
       <div className="mt-4">

@@ -30,16 +30,16 @@ export function WhyChoose() {
       <div className="container-mv" ref={ref}>
         <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:items-center">
           <div>
-            <p className="eyebrow flex items-center gap-3 text-[11px] font-semibold text-paper/60">
-              <span className="h-px w-8 bg-paper/40" />
+            <p className="eyebrow flex items-center gap-3 text-[11px] font-semibold text-mv-gold-light">
+              <span className="h-px w-8 bg-mv-gold-light/60" />
               Vì sao chọn Minh Việt
             </p>
             <h2 className="mt-5 text-balance font-display text-3xl font-bold leading-[1.1] tracking-tight text-paper sm:text-4xl lg:text-[2.75rem]">
-              Được tin tưởng bởi hàng nghìn doanh nghiệp
+              Hơn 50 doanh nghiệp đã chọn đi cùng Minh Việt
             </h2>
             <p className="mt-5 max-w-md text-pretty leading-relaxed text-paper/70">
-              Hơn một thập kỷ đồng hành, chúng tôi biến mỗi hành trình thành trải
-              nghiệm trọn vẹn — chuyên nghiệp, tận tâm và đẳng cấp.
+              Chúng tôi làm du lịch theo cách của người làm dịch vụ lâu năm: nghe
+              kỹ nhu cầu, lên chương trình cẩn thận và có mặt khi đoàn cần.
             </p>
           </div>
 
@@ -49,6 +49,7 @@ export function WhyChoose() {
               return (
                 <div
                   key={s.label}
+                  title={`Nguồn: ${s.source} · ${s.asOf}`}
                   className={cn(
                     'group border-t border-paper/20 pt-5 transition-all duration-700',
                     visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
@@ -56,7 +57,7 @@ export function WhyChoose() {
                   style={{ transitionDelay: `${i * 90}ms` }}
                 >
                   <Icon
-                    className="size-5 text-sky transition-transform duration-500 group-hover:scale-125"
+                    className="size-5 text-mv-gold-light transition-transform duration-500 group-hover:scale-125"
                     strokeWidth={1.5}
                     aria-hidden
                   />
@@ -64,9 +65,6 @@ export function WhyChoose() {
                     <CountUp value={s.value} suffix={s.suffix} separator />
                   </p>
                   <p className="mt-1 text-sm text-paper/60">{s.label}</p>
-                  <p className="mt-0.5 text-[11px] text-paper/40">
-                    Nguồn: {s.source} · {s.asOf}
-                  </p>
                 </div>
               )
             })}

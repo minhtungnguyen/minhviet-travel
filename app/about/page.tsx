@@ -12,12 +12,12 @@ import { FinalCTA } from '@/components/site/final-cta'
 export const metadata: Metadata = {
   title: 'Giới thiệu | Minh Việt Travel',
   description:
-    'Minh Việt Travel — đối tác du lịch, sự kiện và MICE tin cậy của doanh nghiệp, tổ chức và khách hàng cao cấp từ 2009.',
+    'Minh Việt Travel: đối tác du lịch, sự kiện và MICE của doanh nghiệp, tổ chức và khách hàng cao cấp, kế thừa 13 năm kinh nghiệm của Minh Việt.',
 }
 
 const pillars = [
   { icon: Target, title: 'Sứ mệnh', desc: 'Kiến tạo hành trình trọn vẹn, nâng tầm trải nghiệm cho mọi tổ chức chúng tôi đồng hành.' },
-  { icon: Compass, title: 'Tầm nhìn', desc: 'Trở thành nền tảng du lịch doanh nghiệp AI-first hàng đầu Việt Nam.' },
+  { icon: Compass, title: 'Tầm nhìn', desc: 'Trở thành đối tác du lịch doanh nghiệp được tin cậy hàng đầu Việt Nam.' },
   { icon: ShieldCheck, title: 'Giá trị cốt lõi', desc: 'Chuyên nghiệp, minh bạch và cam kết chất lượng trong từng chi tiết vận hành.' },
 ]
 
@@ -26,7 +26,7 @@ export default function AboutPage() {
     <SiteChrome>
       <PageHero
         eyebrow="Về Minh Việt"
-        title="Đối tác du lịch doanh nghiệp tin cậy từ 2009"
+        title="Đối tác du lịch doanh nghiệp, kế thừa 13 năm của Minh Việt"
         description="Minh Việt Travel đồng hành cùng doanh nghiệp, tổ chức, khu công nghiệp FDI và cơ quan nhà nước trong các hành trình du lịch, công tác và sự kiện quy mô lớn."
         breadcrumb="Giới thiệu"
         image="/brand-group.webp"
@@ -43,8 +43,8 @@ export default function AboutPage() {
           <Reveal delay={100}>
             <SectionHeader
               eyebrow="Dấu ấn Minh Việt"
-              title="Hơn một thập kỷ kiến tạo hành trình"
-              description="Từ một công ty lữ hành khu vực Hải Phòng, Minh Việt Travel phát triển thành đối tác du lịch doanh nghiệp toàn diện — phục vụ hơn 50 doanh nghiệp và tổ chức, từ khu công nghiệp FDI đến cơ quan nhà nước và tập đoàn đa quốc gia."
+              title="13 năm Minh Việt, 5 năm Minh Việt Travel"
+              description="Từ một công ty lữ hành khu vực Hải Phòng, Minh Việt Travel phát triển thành đối tác du lịch doanh nghiệp toàn diện, đã phục vụ hơn 50 doanh nghiệp và tổ chức, từ khu công nghiệp FDI đến cơ quan nhà nước và tập đoàn đa quốc gia."
             />
             <div className="mt-10 grid gap-6 sm:grid-cols-3">
               {pillars.map((p) => {
@@ -71,8 +71,8 @@ export default function AboutPage() {
           <Reveal>
             <SectionHeader
               eyebrow="Lãnh đạo & chuyên gia"
-              title="Dẫn dắt bởi tầm nhìn AI-first"
-              description="Ban điều hành Minh Việt quy tụ chuyên gia du lịch, vận hành sự kiện và công nghệ — cùng theo đuổi mục tiêu chuyển đổi số ngành du lịch doanh nghiệp."
+              title="Những người đứng sau mỗi hành trình"
+              description="Ban điều hành Minh Việt gồm những người làm du lịch, vận hành sự kiện và công nghệ, cùng xây dựng cách phục vụ khách doanh nghiệp chu đáo hơn mỗi năm."
             />
           </Reveal>
           <Reveal delay={100}>

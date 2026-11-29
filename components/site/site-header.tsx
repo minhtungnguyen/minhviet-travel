@@ -30,7 +30,7 @@ const navItems = [
   { label: 'Vé vui chơi', href: '/ve-vui-choi' },
   { label: 'Visa', href: '/visa' },
   { label: 'Bảo hiểm', href: '/insurance' },
-  { label: 'Ưu đãi', href: '/deals', promo: true },
+  { label: 'Ưu đãi', href: '/uu-dai', promo: true },
 ]
 
 /**

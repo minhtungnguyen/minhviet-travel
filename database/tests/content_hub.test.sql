@@ -120,7 +120,7 @@ from content_articles a where a.id in ('00000000-0000-0000-0000-00000000a001', '
 
 -- 1. Seeds ---------------------------------------------------------------------
 insert into test_results select '1.01 eight categories seeded for minhviettravel.com',
-  (select count(*) from content_categories c join websites w on w.id = c.website_id where lower(w.domain) = 'minhviettravel.com') = 8, null;
+  (select count(*) from content_categories c join websites w on w.id = c.website_id where lower(w.domain) = 'minhviettravel.com' and c.slug <> 'uu-dai') = 8, null;
 insert into test_results select '1.02 SUPER_ADMIN holds every content.* permission', not exists (
   select 1 from permissions p where p.key like 'content.%' and not exists (
     select 1 from role_permissions rp join roles r on r.id = rp.role_id where r.key = 'SUPER_ADMIN' and rp.permission_id = p.id)), null;
@@ -167,6 +167,11 @@ select ctests.check('4.06 marketing cannot approve', :mkt, 'authenticated',
   format('update content_articles set status = ''APPROVED'' where id = %L', :review), false);
 select ctests.check('4.07 marketing cannot edit a live article', :mkt, 'authenticated',
   format('update content_articles set title = ''Đổi'' where id = %L', :published), false);
+-- policies/0010: changing the promotion data of a live article is a publish action too.
+select ctests.check('4.07b marketing cannot change the deal of a live article', :mkt, 'authenticated',
+  format('update content_articles set deal = ''{"group":"khac","badge":"x","endsAt":"2099-01-01T00:00:00Z"}''::jsonb where id = %L', :published), false);
+select ctests.check('4.07c deal without a deadline is rejected', :mgr, 'authenticated',
+  format('update content_articles set deal = ''{"badge":"x"}''::jsonb where id = %L', :draft), false);
 select ctests.check('4.08 marketing cannot unpublish', :mkt, 'authenticated',
   format('update content_articles set status = ''ARCHIVED'' where id = %L', :published), false);
 select ctests.check('4.09 marketing cannot soft-delete', :mkt, 'authenticated',

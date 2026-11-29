@@ -36,7 +36,7 @@ export default async function AdminAnnouncementsPage({
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Popup / Thông báo</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Quản trị nội dung banner/thông báo hiển thị trên website — dùng chung schema `announcements` đã có sẵn.
+          Popup thông báo hiện khi khách vào web (lịch nghỉ lễ, nâng cấp hệ thống, chương trình lớn). Banner hình ảnh quảng cáo nằm ở mục Banner quảng cáo.
         </p>
       </div>
       {websiteId ? (

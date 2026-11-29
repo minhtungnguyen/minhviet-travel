@@ -45,7 +45,7 @@ export default async function AdminCmsPagesPage({
             {result.total} trang.{' '}
             {isHomepageCmsEnabled()
               ? 'Trang HOME (slug "home") đã xuất bản đang được dùng cho trang chủ công khai.'
-              : 'Trang chủ công khai đang dùng nội dung mặc định; bật CMS_HOMEPAGE_SOURCE=database để dùng nội dung đã xuất bản tại đây.'}
+              : 'Trang chủ công khai đang bị khóa về nội dung mặc định (CMS_HOMEPAGE_SOURCE=seed).'}
           </p>
         </div>
         {websites && websites.length > 1 && (

@@ -17,10 +17,13 @@ export type Database = {
       announcements: {
         Row: {
           created_at: string
+          cta_label: string | null
           ends_at: string | null
           id: string
           link_href: string | null
           message: string
+          show_contacts: boolean
+          title: string | null
           starts_at: string | null
           status: Database["public"]["Enums"]["entity_status"]
           updated_at: string
@@ -28,10 +31,13 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          cta_label?: string | null
           ends_at?: string | null
           id?: string
           link_href?: string | null
           message: string
+          show_contacts?: boolean
+          title?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["entity_status"]
           updated_at?: string
@@ -39,10 +45,13 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          cta_label?: string | null
           ends_at?: string | null
           id?: string
           link_href?: string | null
           message?: string
+          show_contacts?: boolean
+          title?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["entity_status"]
           updated_at?: string

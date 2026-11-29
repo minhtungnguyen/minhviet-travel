@@ -36,7 +36,7 @@ import {
   visaServiceScope,
   visaSteps,
 } from '@/lib/visa/visa-service-content'
-import { visaSupportServices } from '@/lib/visa/visa-catalog'
+import type { VisaSupportService } from '@/lib/visa/visa-catalog'
 
 export const VISA_FORM_ID = 'nhan-tu-van'
 
@@ -530,7 +530,7 @@ export function VisaCrossSell() {
   )
 }
 
-export function VisaSupportServices() {
+export function VisaSupportServices({ items }: { items: VisaSupportService[] }) {
   return (
     <section className="section-py-md bg-white">
       <div className="container-mv">
@@ -544,7 +544,7 @@ export function VisaSupportServices() {
             </p>
             <h2 className="mt-4 max-w-2xl font-display text-3xl font-bold leading-tight sm:text-4xl">Visa và thủ tục cho người nước ngoài tại Việt Nam</h2>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {visaSupportServices.map((item) => (
+              {items.map((item) => (
                 <li key={item.title} className="rounded-2xl bg-white/12 p-5 ring-1 ring-white/25 backdrop-blur-sm">
                   <p className="font-display text-lg font-bold">{item.title}</p>
                   <p className="mt-1.5 text-sm leading-relaxed text-white/90">{item.text}</p>

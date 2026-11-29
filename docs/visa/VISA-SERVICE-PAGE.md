@@ -66,4 +66,14 @@ Quy tắc bắt buộc: **không** đưa giá đại lý/CTV, tên hay logo đ�
 
 Dịch vụ cho người nước ngoài (e-visa Việt Nam, miễn thị thực 5 năm, thẻ tạm trú, gia hạn, visa run, fast track) đang chỉ liệt kê tên và mô tả ngắn; cần Minh Việt xác nhận đúng phạm vi.
 
-Muốn sửa danh mục trong Admin thay vì trong code: cần thêm bảng mới trên Supabase (migration), làm sau khi được duyệt.
+## Cập nhật 29/11/2026: sửa danh mục trong Admin
+
+Minh Việt xác nhận: có hợp đồng đại lý với DBV; đối tác nhận hết các dịch vụ cho người nước ngoài. Quy tắc chung: mọi nội dung hiện trên web phải sửa được trong CMS.
+
+- Admin → **Danh mục visa** (`/admin/cms/visa`): thêm, sửa, ẩn/hiện, sắp xếp, xóa khỏi danh mục từng nước và từng dịch vụ cho người nước ngoài. Lần đầu bấm "Nạp danh mục hiện có vào CMS" để chép 32 nước + 4 dịch vụ trong code vào bảng.
+- Quyền: dùng quyền CMS có sẵn. `cms.page.update` (Marketing, Admin) được sửa; `cms.page.read` chỉ xem. Không cần thêm quyền mới.
+- Form từ chối nội dung có dạng giá tiền (USD, $, đ, triệu, k...), để giá đại lý không lọt lên web.
+- Bảng: `database/migrations/0025_visa_catalog.sql`, quyền: `database/policies/0013_visa_catalog_policies.sql`. Kiểm thử: `scripts/db/test-visa-catalog.sh` (Postgres tạm, 11 kiểm thử).
+- **Chưa chạy trên Supabase production.** Chạy cùng các bảng khác khi deploy, sau khi được duyệt. Trước khi chạy, trang /visa vẫn dùng danh mục trong `lib/visa/visa-catalog.ts`; sau khi chạy mà chưa nạp, trang cũng vẫn dùng danh mục đó.
+
+Còn trong code (chưa sửa được trong Admin): hero, quy trình, hồ sơ 8 nước có nguồn chính thức, dải ASEAN, nội dung trang Bảo hiểm (trừ Hỏi đáp).

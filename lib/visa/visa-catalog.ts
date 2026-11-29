@@ -7,8 +7,9 @@
  * supplier's name are internal and must never be added to this file:
  * the page sells through "Nhận báo giá".
  *
- * Processing times are estimates; the consulate decides. Edit here, or
- * move to CMS tables later (see docs/visa/VISA-SERVICE-PAGE.md).
+ * Processing times are estimates; the consulate decides. This is the
+ * fallback copy: once the `visa_catalog_entries` table has rows, the page
+ * reads Admin → Danh mục visa instead (lib/visa/visa-catalog-repository.ts).
  */
 
 export type VisaCatalogRegion = 'dong-a' | 'dong-nam-a-nam-a' | 'chau-au' | 'chau-my' | 'chau-dai-duong' | 'trung-dong' | 'chau-phi'
@@ -331,7 +332,9 @@ export const visaCatalog: VisaCatalogCountry[] = [
 ]
 
 /** Services for foreigners in Vietnam and other support, listed by name only. */
-export const visaSupportServices = [
+export type VisaSupportService = { title: string; text: string }
+
+export const visaSupportServices: VisaSupportService[] = [
   { title: 'E-visa Việt Nam', text: 'Cho khách, đối tác nước ngoài sang Việt Nam du lịch, công tác.' },
   { title: 'Miễn thị thực 5 năm, thẻ tạm trú', text: 'Cho người nước ngoài có vợ, chồng, con là người Việt Nam hoặc làm việc dài hạn.' },
   { title: 'Gia hạn, visa run', text: 'Hỗ trợ người nước ngoài gia hạn lưu trú hoặc xuất cảnh, nhập cảnh lại.' },

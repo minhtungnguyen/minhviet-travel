@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { SafeImage as Image } from '@/components/showroom/safe-image'
 import Link from 'next/link'
 import { ArrowRight, MapPin } from 'lucide-react'
 import type { ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'

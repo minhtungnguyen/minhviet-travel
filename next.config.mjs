@@ -2,6 +2,9 @@
 const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
+    // Supplier media kits used in the cruise/hotel showroom (the person
+    // distributes these products and approved using their photos).
+    remotePatterns: [{ protocol: 'https', hostname: 'ambassadorcruise.com', pathname: '/wp-content/**' }],
   },
   async redirects() {
     return [

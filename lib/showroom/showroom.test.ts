@@ -83,3 +83,15 @@ describe('database row mapping', () => {
     expect(mapItemRow({ ...row, slug: 'Có Dấu' })).toBeNull()
   })
 })
+
+describe('editorial content', () => {
+  it('only suggests items that exist and never mentions a price figure', async () => {
+    const { SHOWROOM_EDITORIAL } = await import('@/lib/showroom/showroom-content')
+    for (const editorial of Object.values(SHOWROOM_EDITORIAL)) {
+      for (const audience of editorial.audiences) {
+        if (audience.suggestSlug) expect(showroomItemsSeed.some((item) => item.slug === audience.suggestSlug)).toBe(true)
+      }
+      expect(JSON.stringify(editorial)).not.toMatch(/\d[\d.,]*\s*(?:đồng|vnd|usd|triệu|đ(?!\p{L}))/iu)
+    }
+  })
+})

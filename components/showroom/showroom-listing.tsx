@@ -4,7 +4,9 @@ import { SiteChrome } from '@/components/site/site-chrome'
 import { ShowroomHero } from '@/components/showroom/showroom-hero'
 import { ShowroomCard } from '@/components/showroom/showroom-card'
 import { ShowroomConsultationForm } from '@/components/showroom/showroom-consultation-form'
-import { ShowroomListingJsonLd } from '@/components/showroom/showroom-json-ld'
+import { ShowroomListingJsonLd, ShowroomFaqJsonLd } from '@/components/showroom/showroom-json-ld'
+import { ShowroomAudiences, ShowroomCompareTable, ShowroomFaq, ShowroomGuide, ShowroomSteps } from '@/components/showroom/showroom-editorial'
+import { SHOWROOM_EDITORIAL } from '@/lib/showroom/showroom-content'
 import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
 import { getShowroom, groupByArea, groupByRegion, type ShowroomAreaGroup } from '@/lib/showroom/showroom-repository'
 import type { ShowroomKind } from '@/modules/showroom/schemas/showroom.schema'
@@ -37,10 +39,13 @@ export async function ShowroomListing({ kind }: { kind: ShowroomKind }) {
   const areaGroups = groupByArea(data)
   const regionGroups = kind === 'HOTEL' ? groupByRegion(data) : []
   const Icon = kind === 'CRUISE' ? Ship : Building2
+  const editorial = SHOWROOM_EDITORIAL[kind]
+  const listedItems = areaGroups.flatMap((group) => group.items)
 
   return (
     <SiteChrome>
-      <ShowroomListingJsonLd config={config} items={areaGroups.flatMap((group) => group.items)} />
+      <ShowroomListingJsonLd config={config} items={listedItems} />
+      <ShowroomFaqJsonLd faqs={editorial.faqs} />
       <ShowroomHero
         eyebrow={config.heroEyebrow}
         title={config.heroTitle}
@@ -51,7 +56,8 @@ export async function ShowroomListing({ kind }: { kind: ShowroomKind }) {
       />
 
       <div className="bg-white py-14 lg:py-20">
-        <div className="container-mv flex flex-col gap-16">
+        <div className="container-mv flex flex-col gap-16 lg:gap-20">
+          <ShowroomGuide editorial={editorial} availableAreas={new Set(areaGroups.map((group) => group.area.slug))} />
           {areaGroups.length === 0 && (
             <div className="rounded-2xl border border-dashed border-mv-border-soft p-10 text-center">
               <Icon className="mx-auto size-8 text-mv-journey-blue" />
@@ -76,6 +82,11 @@ export async function ShowroomListing({ kind }: { kind: ShowroomKind }) {
                 ))}
               </div>
             ))}
+
+          {kind === 'CRUISE' && <ShowroomCompareTable items={listedItems} areas={data.areas} basePath={config.basePath} />}
+          <ShowroomAudiences editorial={editorial} items={listedItems} basePath={config.basePath} />
+          <ShowroomSteps editorial={editorial} />
+          <ShowroomFaq editorial={editorial} />
 
           <div className="rounded-2xl bg-mv-ice-blue p-6 text-sm text-mv-deep-navy/80 sm:p-8">
             <p className="font-semibold text-mv-deep-navy">Không thấy {config.noun} bạn cần?</p>

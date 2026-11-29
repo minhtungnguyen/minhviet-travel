@@ -18,82 +18,72 @@ import {
 import { VisaCatalogSection } from '@/components/visa/visa-catalog-section'
 import { visaCatalogRegions } from '@/lib/visa/visa-catalog'
 import { getPublicVisaCatalog } from '@/lib/visa/visa-catalog-repository'
+import { getVisaPageContent } from '@/lib/visa/visa-page-repository'
+import { visaServiceSeo, visaFaqGroups } from '@/lib/visa/visa-service-content'
 import { SITE_URL } from '@/constants/seo'
 import { getPublicFaqGroups } from '@/lib/faq/public-faq'
-import { visaFaqGroups, visaServiceSeo } from '@/lib/visa/visa-service-content'
 
-/** Re-read the CMS (Hỏi đáp, Danh mục visa) every 5 minutes; Admin edits also revalidate this path. */
+/** Re-read the CMS (page text, Danh mục visa, Hỏi đáp) every 5 minutes; Admin edits also revalidate this path. */
 export const revalidate = 300
 
-export const metadata: Metadata = {
-  title: visaServiceSeo.title,
-  description: visaServiceSeo.description,
-  alternates: { canonical: visaServiceSeo.canonicalPath },
-  openGraph: {
-    title: visaServiceSeo.title,
-    description: visaServiceSeo.description,
-    url: `${SITE_URL}${visaServiceSeo.canonicalPath}`,
-    locale: 'vi_VN',
-    type: 'website',
-    images: [{ url: visaServiceSeo.ogImage }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: visaServiceSeo.title,
-    description: visaServiceSeo.description,
-    images: [visaServiceSeo.ogImage],
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = await getVisaPageContent()
+  const url = `${SITE_URL}${visaServiceSeo.canonicalPath}`
+  return {
+    title: seo.title,
+    description: seo.description,
+    alternates: { canonical: visaServiceSeo.canonicalPath },
+    openGraph: { title: seo.title, description: seo.description, url, locale: 'vi_VN', type: 'website', images: [{ url: seo.ogImage }] },
+    twitter: { card: 'summary_large_image', title: seo.title, description: seo.description, images: [seo.ogImage] },
+  }
 }
 
 /**
- * Visa service page: introduction, process, document checklists by
- * country (each with its official source), Q&A and a "Nhận tư vấn" form.
- * Content: lib/visa/visa-service-content.ts; catalogue from Admin → Danh mục
- * visa with lib/visa/visa-catalog.ts as fallback. Facts still to be confirmed:
- * docs/visa/VISA-SERVICE-PAGE.md.
+ * Visa service page. Every word and photo comes from one of three seams:
+ * - getVisaPageContent(): page text and images (lib/visa/visa-page-content.ts,
+ *   moving to the shared Admin page editor),
+ * - getPublicVisaCatalog(): Admin → Danh mục visa,
+ * - getPublicFaqGroups('visa'): Admin → Hỏi đáp.
+ * Facts still to be confirmed: docs/visa/VISA-SERVICE-PAGE.md.
  */
 export default async function VisaPage() {
-  const faqGroups = (await getPublicFaqGroups('visa')) ?? visaFaqGroups
-  const catalog = await getPublicVisaCatalog()
+  const [content, catalog, cmsFaq] = await Promise.all([getVisaPageContent(), getPublicVisaCatalog(), getPublicFaqGroups('visa')])
+  const faqGroups = cmsFaq ?? visaFaqGroups
 
   return (
     <SiteChrome>
       <ServicePageJsonLd
         path={visaServiceSeo.canonicalPath}
-        title={visaServiceSeo.title}
-        description={visaServiceSeo.description}
-        image={visaServiceSeo.ogImage}
+        title={content.seo.title}
+        description={content.seo.description}
+        image={content.seo.ogImage}
         breadcrumbName="Visa"
         serviceName="Tư vấn và chuẩn bị hồ sơ visa"
         serviceType="Dịch vụ hỗ trợ thị thực"
         faqGroups={faqGroups}
       />
-      <VisaHero />
-      <VisaHighlights />
-      <VisaScope />
-      <VisaProcess />
-      <VisaCountries />
-      <VisaCatalogSection countries={catalog.countries} regions={visaCatalogRegions} quoteHref={`#${VISA_FORM_ID}`} />
-      <VisaSupportServices items={catalog.supportServices} />
-      <VisaAseanBand />
+      <VisaHero content={content.hero} countries={content.countries.items} />
+      <VisaHighlights items={content.highlights} />
+      <VisaScope content={content.scope} />
+      <VisaProcess content={content.process} />
+      <VisaCountries content={content.countries} />
+      <VisaCatalogSection content={content.catalog} countries={catalog.countries} regions={visaCatalogRegions} quoteHref={`#${VISA_FORM_ID}`} />
+      <VisaSupportServices content={content.supportServices} items={catalog.supportServices} />
+      <VisaAseanBand content={content.asean} />
       <ServiceConsultation
         id={VISA_FORM_ID}
-        title="Nhận báo giá visa cho hồ sơ của bạn"
-        description="Để lại nước đến, ngày dự kiến đi và số người. Chuyên viên gọi lại, tư vấn loại visa và gửi checklist giấy tờ cho bạn."
+        title={content.consultation.title}
+        description={content.consultation.description}
         service={{ value: 'visa', label: 'Visa' }}
         prefill={{ source: 'VISA_LANDING', landingIntent: 'VISA', serviceType: 'VISA' }}
       />
-      <ServiceFaq
-        groups={faqGroups}
-        title="Câu hỏi thường gặp về visa"
-        description="Giải đáp về thời gian, chi phí, hồ sơ, từng nước và visa đoàn doanh nghiệp. Chưa thấy câu trả lời? Gọi hotline để được hỗ trợ."
-      />
-      <VisaCrossSell />
+      <ServiceFaq groups={faqGroups} title={content.faq.title} description={content.faq.description} />
+      <VisaCrossSell content={content.crossSell} />
       <ServiceFinalCta
         icon={Stamp}
-        title="Sẵn sàng chuẩn bị hồ sơ visa?"
-        description="Gửi yêu cầu để nhận checklist theo hồ sơ của bạn, hoặc nhắn Zalo, gọi hotline để chuyên viên tư vấn ngay."
-        primary={{ label: 'Nhận tư vấn visa', href: `#${VISA_FORM_ID}` }}
+        title={content.finalCta.title}
+        description={content.finalCta.description}
+        primary={{ label: content.finalCta.primary, href: `#${VISA_FORM_ID}` }}
       />
     </SiteChrome>
   )

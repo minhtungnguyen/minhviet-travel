@@ -4,7 +4,7 @@ import { Tabs, TabsList, TabsTab, TabsPanel } from '@/components/ui/tabs'
 import { SectionHeading } from '@/components/homepage/section-heading'
 import { formatBenefitLimit } from '@/lib/insurance/format-benefit-limit'
 import { cn } from '@/lib/utils'
-import type { BenefitRow, InsurancePlanSummary } from '@/types/insurance'
+import type { InsuranceLandingContent, BenefitRow, InsurancePlanSummary } from '@/types/insurance'
 
 /**
  * Same `data-[active]` fix `consultation-tabs.tsx` already documented:
@@ -29,11 +29,21 @@ function BenefitLabel({ row }: { row: BenefitRow }) {
  * label→value pairs — avoids shrinking a 3×26-row table into
  * unreadable tiny text.
  */
-export function InsuranceCompareTable({ plans, rows, currency = 'vnd' }: { plans: InsurancePlanSummary[]; rows: BenefitRow[]; currency?: 'usd' | 'vnd' }) {
+export function InsuranceCompareTable({
+  content,
+  plans,
+  rows,
+  currency = 'vnd',
+}: {
+  content: InsuranceLandingContent['compare']
+  plans: InsurancePlanSummary[]
+  rows: BenefitRow[]
+  currency?: 'usd' | 'vnd'
+}) {
   return (
     <section className="bg-background py-16 lg:py-24">
       <div className="container-mv">
-        <SectionHeading eyebrow="So sánh gói" title="Bảng so sánh quyền lợi các gói" align="center" className="mx-auto max-w-2xl" />
+        <SectionHeading eyebrow={content.eyebrow} title={content.title} align="center" className="mx-auto max-w-2xl" />
 
         {/* Desktop / tablet */}
         <div className="mt-10 hidden overflow-x-auto rounded-2xl border border-border shadow-soft md:block">

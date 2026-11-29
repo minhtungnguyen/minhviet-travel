@@ -2,48 +2,23 @@ import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 import { SectionTitle } from '@/components/service-page/service-ui'
 import { formatVnd } from '@/lib/flight/flight-format'
-import type { InsuranceZone, PremiumRate } from '@/types/insurance'
+import type { InsuranceLandingContent, InsuranceZone, PremiumRate } from '@/types/insurance'
 
 /**
  * The three DBV coverage zones as photo cards, each with its lowest
  * premium (plan A, 1–5 days) read straight from the rate table, so the
  * "phí từ" figure can never drift from the calculator.
  */
-const ZONES: { zone: InsuranceZone; title: string; places: string; image: { src: string; alt: string } }[] = [
-  {
-    zone: 'SOUTHEAST_ASIA',
-    title: 'Đông Nam Á',
-    places: 'Thái Lan, Singapore, Malaysia, Indonesia...',
-    image: { src: '/dest-thailand.webp', alt: 'Chùa Wat Arun bên sông Chao Phraya, Bangkok' },
-  },
-  {
-    zone: 'ASIA_AUS_NZ',
-    title: 'Châu Á, Úc & New Zealand',
-    places: 'Hàn Quốc, Trung Quốc, Đài Loan, Úc... (không gồm Nhật Bản)',
-    image: { src: '/tour-korea.webp', alt: 'Cung điện cổ mùa lá đỏ ở Seoul, Hàn Quốc' },
-  },
-  {
-    zone: 'GLOBAL',
-    title: 'Toàn cầu',
-    places: 'Châu Âu, Mỹ, Nhật Bản và mọi điểm đến khác',
-    image: { src: '/tour-europe.webp', alt: 'Làng ven hồ dưới chân núi tuyết ở châu Âu' },
-  },
-]
-
-export function InsuranceZonesSection({ premiumRates }: { premiumRates: PremiumRate[] }) {
+export function InsuranceZonesSection({ content, premiumRates }: { content: InsuranceLandingContent['zones']; premiumRates: PremiumRate[] }) {
   const minRate = (zone: InsuranceZone) =>
     Math.min(...premiumRates.filter((rate) => rate.zone === zone).map((rate) => rate.rate.vnd))
 
   return (
     <section className="section-py-lg bg-gradient-to-b from-white to-[#f0f9ff]">
       <div className="container-mv">
-        <SectionTitle
-          eyebrow="Bạn sắp đi đâu?"
-          title="Chọn vùng, xem phí khởi điểm"
-          description="Phí thấp nhất cho mỗi vùng (gói A, chuyến 1 đến 5 ngày) theo biểu phí của DBV. Tính đúng phí cho hành trình của bạn ở công cụ bên dưới."
-        />
+        <SectionTitle eyebrow={content.eyebrow} title={content.title} description={content.description} />
         <ul className="mt-10 grid gap-5 md:grid-cols-3">
-          {ZONES.map(({ zone, title, places, image }) => (
+          {content.items.map(({ zone, title, places, image }) => (
             <li key={zone}>
               <a href="#insurance-calculator" className="group relative block h-80 overflow-hidden rounded-3xl shadow-sm">
                 <Image src={image.src} alt={image.alt} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />

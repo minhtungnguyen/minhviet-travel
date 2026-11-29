@@ -357,10 +357,10 @@ const baseTicketCatalog: ShowroomCatalogInput = {
 }
 
 /** North to south, so the listing reads like a trip down the country. */
-const DESTINATION_ORDER = ['cat-ba', 'hai-phong', 'ha-long', 'moc-chau', 'sa-pa', 'ha-noi', 'sam-son', 'da-nang', 'hoi-an', 'nha-trang', 'phu-quoc', 'tay-ninh', 'vung-tau']
+const DESTINATION_ORDER = ['cat-ba', 'hai-phong', 'ha-long', 'moc-chau', 'sa-pa', 'ha-noi', 'sam-son', 'da-nang', 'hoi-an', 'nha-trang', 'da-lat', 'phan-thiet', 'vung-tau', 'tay-ninh', 'phu-quoc', 'ben-tre']
 
 /** Parks shown in the hero mosaic and the big spotlight panels. */
-const FEATURED = new Set(['sun-world-ha-long', 'cap-treo-fansipan', 'sun-world-ba-na-hills', 'vinwonders-phu-quoc', 'cap-treo-hon-thom', 'vinwonders-nha-trang', 'cap-treo-cat-hai-phu-long', 'grand-world-phu-quoc'])
+const FEATURED = new Set(['sun-world-ha-long', 'cap-treo-fansipan', 'sun-world-ba-na-hills', 'vinwonders-phu-quoc', 'cap-treo-hon-thom', 'vinwonders-nha-trang', 'cap-treo-cat-hai-phu-long', 'grand-world-phu-quoc', 'ttc-thung-lung-tinh-yeu'])
 
 const orderOf = (slug: string, fallback: number) => {
   const i = DESTINATION_ORDER.indexOf(slug)

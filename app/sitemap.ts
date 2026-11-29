@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/constants/seo'
 import { tours } from '@/lib/site-data'
-import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/showroom-repository'
+import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-repository'
 
 /**
  * Only lists routes that are actually implemented and publicly indexable.

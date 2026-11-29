@@ -59,5 +59,17 @@ export const PARK_SOURCES = {
   sunWorldSamSon: { label: 'Sun World Sầm Sơn (trang chính thức)', url: 'https://sunworld.vn/vi/sam-son', checkedAt: '2026-11-29' },
   sunWorldVungTau: { label: 'Sun World Vũng Tàu (trang chính thức)', url: 'https://sunworld.vn/vi/vung-tau', checkedAt: '2026-11-29' },
   vinWondersHome: { label: 'VinWonders (trang chủ chính thức)', url: 'https://vinwonders.com/vi/', checkedAt: '2026-11-29' },
+  ttcWorld: { label: 'TTC World (trang chính thức của TTC Hospitality)', url: 'https://ttchospitality.vn/ttc-world', checkedAt: '2026-11-29' },
+  ttcThungLungTinhYeu: { label: 'TTC World: Thung Lũng Tình Yêu', url: 'https://ttchospitality.vn/ttc-world/thung-lung-tinh-yeu', checkedAt: '2026-11-29' },
+  ttcTaCu: { label: 'TTC World: Tà Cú', url: 'https://ttchospitality.vn/ttc-world/ttc-world-ta-cu', checkedAt: '2026-11-29' },
+  ttcMekongAqua: { label: 'TTC World: TTC Mekong Aqua Park', url: 'https://ttchospitality.vn/ttc-world/ttc-mekong-aqua-park', checkedAt: '2026-11-29' },
+  ttcVanPhongAqua: { label: 'TTC World: TTC Van Phong Aqua Park', url: 'https://ttchospitality.vn/ttc-world/ttc-van-phong-aqua-park', checkedAt: '2026-11-29' },
+  ttcTrangBangAqua: { label: 'TTC World: TTC Trảng Bàng Aqua Park', url: 'https://ttchospitality.vn/ttc-world/ttc-trang-bang-aqua-park', checkedAt: '2026-11-29' },
+  vneconomyCircusLand2022: {
+    label: 'VnEconomy, 06/07/2022: Circus Land NovaWorld Phan Thiết mở cửa',
+    url: 'https://vneconomy.vn/circus-land-novaworld-phan-thiet-hut-22-000-khach-tham-quan-sau-3-ngay-ra-mat.htm',
+    checkedAt: '2026-11-29',
+  },
+  novaDreams: { label: 'NovaDreams (trang chính thức)', url: 'https://novadreams.com.vn/', checkedAt: '2026-11-29' },
   happyLandMocChau: { label: 'Mộc Châu Mộc: Happy Land Mộc Châu', url: 'https://mocchaumoc.com/happy-land-moc-chau/', checkedAt: '2026-11-29' },
 } satisfies Record<string, ShowroomSource>

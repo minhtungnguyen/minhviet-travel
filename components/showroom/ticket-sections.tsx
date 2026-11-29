@@ -1,7 +1,7 @@
 import { SmartImage } from '@/components/showroom/smart-image'
 import Link from 'next/link'
 import { ArrowRight, Check, ExternalLink, MapPin, Phone, Sparkles, Ticket } from 'lucide-react'
-import type { ShowroomGroup } from '@/lib/showroom/showroom-repository'
+import type { ShowroomGroup } from '@/lib/showroom/catalog-repository'
 import type { ShowroomPageContent } from '@/lib/showroom/page-content'
 import { SHOWROOM_HOTLINE_DISPLAY, SHOWROOM_HOTLINE_TEL } from '@/lib/showroom/page-content'
 import type { ShowroomDestination, ShowroomProduct } from '@/lib/showroom/schema'

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { SITE_URL } from '@/constants/seo'
-import { findProduct, getShowroomCatalog, groupByDestination, relatedProducts } from '@/lib/showroom/showroom-repository'
+import { findProduct, getShowroomCatalog, groupByDestination, relatedProducts } from '@/lib/showroom/catalog-repository'
 import { showroomPageContent } from '@/lib/showroom/page-content'
 import type { ShowroomKind } from '@/lib/showroom/schema'
 import {
@@ -14,8 +14,8 @@ import {
   ShowroomRelatedLinks,
   ShowroomSteps,
 } from '@/components/showroom/showroom-sections'
-import { ProductDetailBody, ProductDetailHero, productFaqs } from '@/components/showroom/showroom-detail'
-import { ShowroomLandingJsonLd, ShowroomProductJsonLd } from '@/components/showroom/showroom-json-ld'
+import { ProductDetailBody, ProductDetailHero, productFaqs } from '@/components/showroom/product-detail'
+import { ShowroomLandingJsonLd, ShowroomProductJsonLd } from '@/components/showroom/product-json-ld'
 import { ParkExperiences, ParkGallery, TicketHero, TicketSpotlight } from '@/components/showroom/ticket-sections'
 
 /*

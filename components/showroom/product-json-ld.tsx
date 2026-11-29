@@ -1,5 +1,5 @@
 import { ORGANIZATION_LOGO, ORGANIZATION_NAME, ORGANIZATION_PHONE, ORGANIZATION_SAME_AS, SITE_URL } from '@/constants/seo'
-import type { ShowroomGroup } from '@/lib/showroom/showroom-repository'
+import type { ShowroomGroup } from '@/lib/showroom/catalog-repository'
 import type { ShowroomPageContent } from '@/lib/showroom/page-content'
 import type { ShowroomDestination, ShowroomProduct } from '@/lib/showroom/schema'
 

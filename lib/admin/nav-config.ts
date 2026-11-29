@@ -17,6 +17,7 @@ import {
   Stamp,
   BadgePercent,
   GalleryHorizontalEnd,
+  Handshake,
 } from 'lucide-react'
 
 export type AdminNavItem = {
@@ -49,6 +50,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Website CMS', href: '/admin/cms', icon: FileText, permission: 'cms.page.read' },
   { label: 'Media', href: '/admin/media', icon: ImageIcon, permission: 'media.asset.read' },
   { label: 'Banner quảng cáo', href: '/admin/banner', icon: GalleryHorizontalEnd, permission: 'cms.banner.read' },
+  { label: 'Đối tác', href: '/admin/doi-tac', icon: Handshake, permission: 'cms.partner.read' },
   { label: 'Ưu đãi', href: '/admin/uu-dai', icon: BadgePercent, permission: 'content.article.read' },
   { label: 'Popup / Thông báo', href: '/admin/cms/announcements', icon: Megaphone, permission: 'cms.announcement.update' },
   { label: 'Hỏi đáp', href: '/admin/cms/faqs', icon: MessageCircleQuestion, permission: 'cms.faq.update' },

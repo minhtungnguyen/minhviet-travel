@@ -290,39 +290,6 @@ export const brandStories: BrandStory[] = [
   },
 ]
 
-export const partners: string[] = [
-  'Vietnam Airlines',
-  'Singapore Airlines',
-  'Marriott',
-  'Accor',
-  'InterContinental',
-  'Vinpearl',
-  'Korean Air',
-  'ANA',
-]
-
-export const airlinePartners: string[] = [
-  'Vietnam Airlines',
-  'Vietjet Air',
-  'Bamboo Airways',
-  'Singapore Airlines',
-  'Korean Air',
-  'ANA',
-  'Qatar Airways',
-  'Emirates',
-]
-
-export const hotelPartners: string[] = [
-  'Vinpearl',
-  'Marriott',
-  'Accor',
-  'InterContinental',
-  'Novotel',
-  'Pullman',
-  'Mường Thanh',
-  'Movenpick',
-]
-
 export const aiFeatures = [
   'Gợi ý hành trình theo ngân sách & thời gian',
   'So sánh dịch vụ và điểm đến trong vài giây',

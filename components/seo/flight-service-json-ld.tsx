@@ -7,9 +7,9 @@ import {
 } from '@/constants/seo'
 import {
   FLIGHT_BOOKING_SITE,
-  allFlightFaqs,
   flightServiceSeo,
 } from '@/lib/flight/flight-service-content'
+import type { PublicFaqGroup } from '@/lib/faq/public-faq'
 
 /**
  * Structured data for the /ve-may-bay service page: the agency (with its
@@ -17,7 +17,7 @@ import {
  * minhvietbooking.com, where booking happens), breadcrumbs, and FAQPage
  * built from the exact Q&A text rendered on the page.
  */
-export function FlightServiceJsonLd() {
+export function FlightServiceJsonLd({ faqGroups }: { faqGroups: PublicFaqGroup[] }) {
   const pageUrl = `${SITE_URL}${flightServiceSeo.canonicalPath}`
 
   const organization = {
@@ -82,7 +82,7 @@ export function FlightServiceJsonLd() {
   const faqPage = {
     '@type': 'FAQPage',
     '@id': `${pageUrl}#hoi-dap`,
-    mainEntity: allFlightFaqs.map((faq) => ({
+    mainEntity: faqGroups.flatMap((group) => group.items).map((faq) => ({
       '@type': 'Question',
       name: faq.question,
       acceptedAnswer: { '@type': 'Answer', text: faq.answer },

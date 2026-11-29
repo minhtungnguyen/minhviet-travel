@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { FlightServiceJsonLd } from '@/components/seo/flight-service-json-ld'
 import { SITE_URL } from '@/constants/seo'
-import { flightServiceSeo } from '@/lib/flight/flight-service-content'
+import { flightFaqGroups, flightServiceSeo } from '@/lib/flight/flight-service-content'
+import { getPublicFaqGroups } from '@/lib/faq/public-faq'
 import {
   FlightServiceChannels,
   FlightServiceDestinations,
@@ -34,24 +35,31 @@ export const metadata: Metadata = {
   },
 }
 
+/** Re-read the CMS Hỏi đáp at most every 5 minutes; Admin saves also revalidate this path immediately. */
+export const revalidate = 300
+
 /**
  * Vé máy bay service page. Minh Việt sells tickets on its own booking site,
  * minhvietbooking.com, so this page introduces the service, answers
  * questions (SEO) and sends every search/booking intent there. The old
  * mock search/booking routes under /ve-may-bay/* are redirected in
- * next.config.mjs. See docs/flight/VE-MAY-BAY-SERVICE-PAGE.md.
+ * next.config.mjs. Hỏi đáp is editable in Admin → Hỏi đáp (faqs table).
+ * See docs/flight/VE-MAY-BAY-SERVICE-PAGE.md.
  */
-export default function FlightServicePage() {
+export default async function FlightServicePage() {
+  // CMS first (Admin → Hỏi đáp); the copy in code is the fallback.
+  const faqGroups = (await getPublicFaqGroups('ve-may-bay')) ?? flightFaqGroups
+
   return (
     <SiteChrome>
-      <FlightServiceJsonLd />
+      <FlightServiceJsonLd faqGroups={faqGroups} />
       <FlightServiceHero />
       <FlightServiceHighlights />
       <FlightServiceChannels />
       <FlightServiceDestinations />
       <FlightServiceHowItWorks />
       <FlightServiceGroups />
-      <FlightServiceFaq />
+      <FlightServiceFaq groups={faqGroups} />
       <FlightServiceFinalCta />
     </SiteChrome>
   )

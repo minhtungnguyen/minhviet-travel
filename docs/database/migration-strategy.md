@@ -10,6 +10,14 @@ Two additional, small post-deploy hardening migrations were applied on top of th
 
 Files are numbered sequentially (`0001`, `0002`, ...) rather than timestamped; Sprint 1B renames them to the Supabase CLI's `<timestamp>_<name>.sql` convention when first applying them — a mechanical rename, not a content change, since the ordering is already correct.
 
+## Replaying from the repo (added 2026-11-29)
+
+`0014` and `0015` were applied directly to `mv-travel-os-dev` and were missing from the repo until now. They are checked in as **reconstructions** built from the Sprint 1B.1 report, marked as such in their headers, and must be replaced with the verbatim SQL from `supabase_migrations.schema_migrations` on dev before production relies on them.
+
+- `database/apply-order.txt` is the canonical apply order for a fresh environment (migrations and policies interleaved).
+- `database/seeds/production-seed-order.txt` lists the seeds production needs; everything else in `database/seeds/` is dev/demo only. `0007_attraction_ticket_demo.sql` hardcodes dev-specific destination UUIDs and fails on any fresh database.
+- `scripts/db/verify-replay.sh [--with-prod-seeds]` replays both lists into a throwaway local Postgres and prints object counts. On 2026-11-29 it gave 62 tables, 62 with RLS, 127 policies, 0 bare `auth.uid()` policies, `citext` in `extensions`, 8/33/111 roles/permissions/role_permissions; the table and RBAC counts match the live dev figures recorded in `docs/backend/auth/01-current-state-audit.md`.
+
 ## Forward references
 
 Three tables reference a table created by a *later* migration (`brands.logo_media_id`, `destinations.media_asset_id`, `user_profiles.avatar_media_id` → `media_assets`, created in `0008`; `cms_page_versions.seo_metadata_id` → `seo_metadata`, created in `0012`). The column is created nullable with no FK in the earlier migration, and the FK constraint is added via `ALTER TABLE` in the later migration once the target table exists — search for "Forward FKs deferred" in `0008_media.sql` and `0012_seo.sql` for the exact statements. This pattern is unchanged by the Sprint 1A.2 reduction; no new forward reference was introduced, and none was removed (the tables involved on both ends all survived).

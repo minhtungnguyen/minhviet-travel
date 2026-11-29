@@ -1,0 +1,35 @@
+# Canonical apply order for a fresh environment (local, staging, production).
+# One path per line, relative to the repo root. Blank lines and # comments
+# are ignored. This mirrors the order things were applied to
+# mv-travel-os-dev; 0014/0015 positions follow
+# docs/backend/sprint-1b1-database-deployment-report.md §5. The position of
+# policies 0004-0006 relative to 0017-0019 is inferred from file
+# dependencies and must be checked against
+#   select version, name from supabase_migrations.schema_migrations order by version;
+# on dev before this file is treated as final.
+
+database/migrations/0001_extensions_and_helpers.sql
+database/migrations/0002_shared_enums.sql
+database/migrations/0003_master_data_core.sql
+database/migrations/0004_organization.sql
+database/migrations/0005_identity_and_rbac.sql
+database/migrations/0006_settings.sql
+database/migrations/0007_master_data_extended.sql
+database/migrations/0008_media.sql
+database/migrations/0009_cms.sql
+database/migrations/0010_navigation.sql
+database/migrations/0011_forms.sql
+database/migrations/0012_seo.sql
+database/migrations/0013_audit.sql
+database/policies/0001_helper_functions.sql
+database/policies/0002_public_content_policies.sql
+database/policies/0003_internal_tables_policies.sql
+database/migrations/0014_security_hardening_search_path_and_extension_schema.sql
+database/migrations/0015_performance_hardening_wrap_auth_uid_in_rls.sql
+database/migrations/0016_attraction_ticket_module.sql
+database/policies/0004_attraction_ticket_policies.sql
+database/policies/0005_attraction_provider_ref_public_read.sql
+database/migrations/0017_attraction_ticket_images.sql
+database/migrations/0018_attraction_ticket_categories.sql
+database/policies/0006_attraction_ticket_categories_policies.sql
+database/migrations/0019_attraction_ticket_gallery.sql

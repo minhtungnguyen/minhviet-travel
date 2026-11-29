@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { getShowroom } from '@/lib/showroom/showroom-repository'
 import { SITE_URL } from '@/constants/seo'
 import { tours } from '@/lib/site-data'
 import { getCatalogService, getMasterDataService } from '@/lib/attraction-ticket/get-attraction-ticket-services'
@@ -63,6 +64,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: 'weekly',
     priority: 0.7,
   }))
+
+  // Showroom detail pages (/cruises/<slug>, /hotels/<slug>). getShowroom()
+  // never throws: it falls back to the code seed when the DB is unreachable.
+  // Appended to tourRoutes so the final return line stays untouched.
+  for (const kind of ['CRUISE', 'HOTEL'] as const) {
+    const { items } = await getShowroom(kind)
+    const basePath = kind === 'CRUISE' ? '/cruises' : '/hotels'
+    tourRoutes.push(
+      ...items.map((item) => ({
+        url: `${SITE_URL}${basePath}/${item.slug}`,
+        ...(item.updatedAt ? { lastModified: item.updatedAt } : {}),
+        changeFrequency: 'weekly' as const,
+        priority: 0.6,
+      })),
+    )
+  }
 
   // Dynamic — reflects whatever is actually published right now, so this
   // list never drifts out of sync with the CMS the way a hardcoded array

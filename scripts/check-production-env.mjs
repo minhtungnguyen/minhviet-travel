@@ -1,0 +1,82 @@
+/**
+ * Build-time guard for the env vars whose absence silently loses data or
+ * breaks user flows in production (rather than crashing loudly).
+ * Called from next.config.mjs during `next build`.
+ *
+ * Enforced (errors fail the build) only for a production deployment:
+ * VERCEL_ENV=production, or ENFORCE_PRODUCTION_ENV=1 for non-Vercel
+ * hosts. Preview/local builds just print the same findings as warnings.
+ */
+
+const EMAIL_LIST_RE = /^\s*[^\s@,]+@[^\s@,]+\.[^\s@,]+\s*(,\s*[^\s@,]+@[^\s@,]+\.[^\s@,]+\s*)*$/
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function isUrl(value) {
+  if (!value) return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+/** @param {Record<string, string | undefined>} env */
+export function checkProductionEnv(env) {
+  const errors = []
+  const warnings = []
+
+  const leadDb =
+    isUrl(env.NEXT_PUBLIC_SUPABASE_URL) &&
+    Boolean(env.NEXT_PUBLIC_SUPABASE_ANON_KEY) &&
+    Boolean(env.SUPABASE_SERVICE_ROLE_KEY) &&
+    UUID_RE.test(env.DEFAULT_WEBSITE_ID ?? '')
+  const leadWebhook = isUrl(env.LEADS_WEBHOOK_URL)
+  const leadEmail = Boolean(env.RESEND_API_KEY) && EMAIL_LIST_RE.test(env.LEADS_NOTIFY_EMAIL ?? '')
+
+  if (env.LEADS_WEBHOOK_URL && !leadWebhook) errors.push('LEADS_WEBHOOK_URL is set but is not a valid http(s) URL.')
+  if (env.LEADS_NOTIFY_EMAIL && !EMAIL_LIST_RE.test(env.LEADS_NOTIFY_EMAIL)) errors.push('LEADS_NOTIFY_EMAIL is not a valid (comma-separated) email list.')
+  if (env.LEADS_NOTIFY_EMAIL && !env.RESEND_API_KEY) errors.push('LEADS_NOTIFY_EMAIL is set but RESEND_API_KEY is missing, so no lead email would be sent.')
+  if (!leadDb && !leadWebhook && !leadEmail) {
+    errors.push(
+      'No lead channel configured: set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY + SUPABASE_SERVICE_ROLE_KEY + DEFAULT_WEBSITE_ID (saves leads to form_submissions), RESEND_API_KEY + LEADS_NOTIFY_EMAIL (emails leads), and/or LEADS_WEBHOOK_URL. Without one, every contact-form lead fails.',
+    )
+  }
+
+  if (!isUrl(env.APP_URL)) {
+    errors.push('APP_URL is missing or invalid: password-reset emails would link to http://localhost:3000.')
+  }
+
+  if (!env.NEWSLETTER_WEBHOOK_URL) {
+    warnings.push('NEWSLETTER_WEBHOOK_URL is not set: the footer newsletter form will show an error to visitors.')
+  } else if (!isUrl(env.NEWSLETTER_WEBHOOK_URL)) {
+    errors.push('NEWSLETTER_WEBHOOK_URL is set but is not a valid http(s) URL.')
+  }
+
+  return { errors, warnings }
+}
+
+/** @param {Record<string, string | undefined>} env */
+export function isProductionDeploy(env) {
+  return env.VERCEL_ENV === 'production' || env.ENFORCE_PRODUCTION_ENV === '1'
+}
+
+/**
+ * Prints findings and throws (failing `next build`) on errors in a production deploy.
+ * @param {Record<string, string | undefined>} [env]
+ */
+export function assertProductionEnv(env = process.env) {
+  // next build loads next.config in several worker processes; they inherit
+  // this marker, so the findings are printed once.
+  if (env === process.env && process.env.__MV_ENV_CHECKED === '1') return
+  const { errors, warnings } = checkProductionEnv(env)
+  const enforce = isProductionDeploy(env)
+
+  for (const w of warnings) console.warn(`[env-check] warning: ${w}`)
+  for (const e of errors) console[enforce ? 'error' : 'warn'](`[env-check] ${enforce ? 'error' : 'warning (not enforced outside production)'}: ${e}`)
+
+  if (env === process.env) process.env.__MV_ENV_CHECKED = '1'
+  if (enforce && errors.length > 0) {
+    throw new Error(`[env-check] Production build blocked by ${errors.length} environment problem(s). See messages above.`)
+  }
+}

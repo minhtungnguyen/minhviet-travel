@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getPublicEnv, getServiceRoleEnv } from '@/shared/env'
+import { getLeadDatabaseEnv, getPublicEnv, getServiceRoleEnv } from '@/shared/env'
 
 describe('env validation', () => {
   afterEach(() => {
@@ -26,5 +26,15 @@ describe('env validation', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-key-value')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '')
     expect(() => getServiceRoleEnv()).toThrow(/service-role environment variables/)
+  })
+
+  it('getLeadDatabaseEnv() returns null unless service-role vars and a uuid DEFAULT_WEBSITE_ID are all set', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co')
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-key-value')
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-key')
+    vi.stubEnv('DEFAULT_WEBSITE_ID', '')
+    expect(getLeadDatabaseEnv()).toBeNull()
+    vi.stubEnv('DEFAULT_WEBSITE_ID', '00000000-0000-4000-8000-000000000003')
+    expect(getLeadDatabaseEnv()).toEqual({ websiteId: '00000000-0000-4000-8000-000000000003' })
   })
 })

@@ -1,0 +1,59 @@
+import type { LeadFormInput } from '@/lib/cms/schema'
+
+type LeadForEmail = LeadFormInput & { source: string; submittedAt: string; [extra: string]: unknown }
+
+const LABELS: Record<string, string> = {
+  intent: 'Loại khách',
+  fullName: 'Họ và tên',
+  organization: 'Đơn vị / Doanh nghiệp',
+  email: 'Email',
+  phone: 'Số điện thoại',
+  serviceInterest: 'Nhu cầu quan tâm',
+  message: 'Lời nhắn',
+  aiContext: 'Ngữ cảnh AI Advisor',
+  source: 'Trang gửi',
+  landingIntent: 'Chiến dịch',
+  serviceType: 'Loại dịch vụ',
+  audienceType: 'Đối tượng',
+  eventGuestCount: 'Số khách sự kiện',
+  eventDate: 'Ngày sự kiện',
+  eventLocation: 'Địa điểm sự kiện',
+  eventBudget: 'Ngân sách sự kiện',
+  submittedAt: 'Thời điểm gửi',
+}
+
+const INTENT_LABELS: Record<string, string> = { corporate: 'Doanh nghiệp', individual: 'Cá nhân' }
+
+export function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
+function formatValue(key: string, value: unknown): string {
+  if (key === 'intent' && typeof value === 'string') return INTENT_LABELS[value] ?? value
+  if (key === 'submittedAt' && typeof value === 'string') {
+    return new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+  }
+  return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
+/** Builds the notification email the sales inbox receives for one lead. */
+export function buildLeadEmail(lead: LeadForEmail): { subject: string; html: string; replyTo: string } {
+  const rows = Object.entries(lead)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([key, value]) => {
+      const label = escapeHtml(LABELS[key] ?? key)
+      const text = escapeHtml(formatValue(key, value)).replace(/\n/g, '<br>')
+      return `<tr><td style="padding:6px 12px 6px 0;color:#555;vertical-align:top;white-space:nowrap"><strong>${label}</strong></td><td style="padding:6px 0">${text}</td></tr>`
+    })
+    .join('')
+
+  const who = lead.organization ? `${lead.fullName} (${lead.organization})` : lead.fullName
+  const subject = `[Lead mới] ${who} · ${lead.serviceInterest} · ${lead.phone}`.replace(/[\r\n]+/g, ' ').slice(0, 200)
+
+  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111">
+<p>Có yêu cầu tư vấn mới từ website Minh Việt Travel. Bấm "Trả lời" để phản hồi trực tiếp cho khách.</p>
+<table style="border-collapse:collapse">${rows}</table>
+</div>`
+
+  return { subject, html, replyTo: lead.email }
+}

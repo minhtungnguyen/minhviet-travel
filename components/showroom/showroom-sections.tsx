@@ -152,7 +152,7 @@ export function ShowroomListing({ content, groups }: { content: ShowroomPageCont
               </div>
               <div className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {products.map((product) => (
-                  <ProductCard key={product.slug} product={product} destination={destination} href={`${content.basePath}/${destination.slug}/${product.slug}`} />
+                  <ProductCard key={product.slug} product={product} destination={destination} href={`${content.basePath}/${destination.slug}/${product.slug}`} bookable={Boolean(content.booking)} />
                 ))}
               </div>
             </div>
@@ -249,9 +249,19 @@ export async function ShowroomQuoteSection({
       <div className="container-mv grid items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] grid-cols-1">
         <div>
           <SectionTitle
-            eyebrow="Nhận báo giá"
-            title={productTitle ? `Báo giá: ${productTitle}` : `Nhận báo giá ${content.label.toLowerCase()}`}
-            description="Cho Minh Việt biết ngày đi, số người lớn và trẻ em. Chuyên viên sẽ gọi lại hoặc nhắn Zalo với giá và các lựa chọn phù hợp."
+            eyebrow={content.booking ? 'Vé đoàn, doanh nghiệp' : 'Nhận báo giá'}
+            title={
+              content.booking
+                ? 'Đặt vé cho đoàn đông? Nhận giá riêng'
+                : productTitle
+                  ? `Báo giá: ${productTitle}`
+                  : `Nhận báo giá ${content.label.toLowerCase()}`
+            }
+            description={
+              content.booking
+                ? 'Trường học, công đoàn, doanh nghiệp đặt số lượng lớn: cho Minh Việt biết khu vui chơi, ngày đi và số khách để nhận báo giá kèm xe đưa đón.'
+                : 'Cho Minh Việt biết ngày đi, số người lớn và trẻ em. Chuyên viên sẽ gọi lại hoặc nhắn Zalo với giá và các lựa chọn phù hợp.'
+            }
           />
           <ul className="mt-8 space-y-3">
             <li>

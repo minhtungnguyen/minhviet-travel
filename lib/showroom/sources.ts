@@ -52,3 +52,12 @@ export const SOURCES = {
     checkedAt: CHECKED,
   },
 } satisfies Record<string, ShowroomSource>
+
+/** Added 2026-11-29 for the park showcase (Vé vui chơi → vevuichoi.vn). */
+export const PARK_SOURCES = {
+  sunWorldBaDen: { label: 'Sun World Bà Đen (trang chính thức)', url: 'https://sunworld.vn/vi/ba-den', checkedAt: '2026-11-29' },
+  sunWorldSamSon: { label: 'Sun World Sầm Sơn (trang chính thức)', url: 'https://sunworld.vn/vi/sam-son', checkedAt: '2026-11-29' },
+  sunWorldVungTau: { label: 'Sun World Vũng Tàu (trang chính thức)', url: 'https://sunworld.vn/vi/vung-tau', checkedAt: '2026-11-29' },
+  vinWondersHome: { label: 'VinWonders (trang chủ chính thức)', url: 'https://vinwonders.com/vi/', checkedAt: '2026-11-29' },
+  happyLandMocChau: { label: 'Mộc Châu Mộc: Happy Land Mộc Châu', url: 'https://mocchaumoc.com/happy-land-moc-chau/', checkedAt: '2026-11-29' },
+} satisfies Record<string, ShowroomSource>

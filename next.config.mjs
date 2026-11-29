@@ -2,6 +2,11 @@
 const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
+    // Partner park photos and logos (Vé vui chơi), loaded unoptimized.
+    remotePatterns: [
+      { protocol: 'https', hostname: 'sun-ecommerce-cdn.azureedge.net' },
+      { protocol: 'https', hostname: 'static.vinwonders.com' },
+    ],
   },
   async redirects() {
     return [

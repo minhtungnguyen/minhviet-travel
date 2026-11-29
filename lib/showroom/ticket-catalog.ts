@@ -1,5 +1,6 @@
 import type { ShowroomCatalogInput } from '@/lib/showroom/schema'
 import { SOURCES as S } from '@/lib/showroom/sources'
+import { extraTicketDestinations, extraTicketProducts, ticketMedia } from '@/lib/showroom/ticket-media'
 
 /**
  * Code seed for /ve-vui-choi. Real venues only; every fact below is taken
@@ -8,7 +9,7 @@ import { SOURCES as S } from '@/lib/showroom/sources'
  * place are attached; products without one render an illustrated tile
  * until the business uploads its own photo through the CMS.
  */
-export const ticketCatalogSeed: ShowroomCatalogInput = {
+const baseTicketCatalog: ShowroomCatalogInput = {
   destinations: [
     {
       slug: 'cat-ba',
@@ -353,4 +354,25 @@ export const ticketCatalogSeed: ShowroomCatalogInput = {
       order: 13,
     },
   ],
+}
+
+/** North to south, so the listing reads like a trip down the country. */
+const DESTINATION_ORDER = ['cat-ba', 'hai-phong', 'ha-long', 'moc-chau', 'sa-pa', 'ha-noi', 'sam-son', 'da-nang', 'hoi-an', 'nha-trang', 'phu-quoc', 'tay-ninh', 'vung-tau']
+
+/** Parks shown in the hero mosaic and the big spotlight panels. */
+const FEATURED = new Set(['sun-world-ha-long', 'cap-treo-fansipan', 'sun-world-ba-na-hills', 'vinwonders-phu-quoc', 'cap-treo-hon-thom', 'vinwonders-nha-trang', 'cap-treo-cat-hai-phu-long', 'grand-world-phu-quoc'])
+
+const orderOf = (slug: string, fallback: number) => {
+  const i = DESTINATION_ORDER.indexOf(slug)
+  return i === -1 ? fallback : i + 1
+}
+
+/** Facts from the base list, plus each park's colors, photos and logo. */
+export const ticketCatalogSeed: ShowroomCatalogInput = {
+  destinations: [...baseTicketCatalog.destinations, ...extraTicketDestinations].map((d) => ({ ...d, order: orderOf(d.slug, d.order ?? 99) })),
+  products: [...baseTicketCatalog.products, ...extraTicketProducts].map((p) => ({
+    ...p,
+    ...ticketMedia[p.slug],
+    featured: FEATURED.has(p.slug),
+  })),
 }

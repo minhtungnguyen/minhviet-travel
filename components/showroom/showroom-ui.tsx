@@ -1,10 +1,11 @@
-import Image from 'next/image'
+import { SmartImage } from '@/components/showroom/smart-image'
 import Link from 'next/link'
 import {
   ArrowRight,
   CableCar,
   Check,
   ChevronDown,
+  ExternalLink,
   FerrisWheel,
   MapPin,
   MessageCircle,
@@ -16,7 +17,7 @@ import {
   Waves,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { ShowroomDestination, ShowroomImage, ShowroomProduct } from '@/lib/showroom/schema'
+import type { ShowroomDestination, ShowroomImage, ShowroomProduct, ShowroomTheme } from '@/lib/showroom/schema'
 import { SHOWROOM_HOTLINE_DISPLAY, SHOWROOM_HOTLINE_TEL, SHOWROOM_ZALO_HREF } from '@/lib/showroom/page-content'
 
 /*
@@ -24,6 +25,14 @@ import { SHOWROOM_HOTLINE_DISPLAY, SHOWROOM_HOTLINE_TEL, SHOWROOM_ZALO_HREF } fr
  * chơi, and any other tab that wants the same bright showroom look as
  * /ve-may-bay). Server components only; no client JS.
  */
+
+const DEFAULT_THEME: ShowroomTheme = { from: '#1677d2', to: '#25a9e0' }
+
+/** Exposes a product's colors as CSS variables (--p-from, --p-to) for Tailwind arbitrary values. */
+export function themeStyle(theme?: ShowroomTheme): React.CSSProperties {
+  const t = theme ?? DEFAULT_THEME
+  return { '--p-from': t.from, '--p-to': t.to } as React.CSSProperties
+}
 
 /* Same CTA styles as /ve-may-bay so the whole site feels like one system. */
 export const ctaPrimary =
@@ -114,7 +123,7 @@ export function ProductVisual({
   if (image) {
     return (
       <div className={cn('relative overflow-hidden bg-mv-mist-blue', className)}>
-        <Image src={image.src} alt={image.alt} fill sizes={sizes} priority={priority} className="object-cover transition duration-500 group-hover:scale-[1.03]" />
+        <SmartImage src={image.src} fallbackSrc={image.fallbackSrc} alt={image.alt} fill sizes={sizes} priority={priority} className="object-cover transition duration-500 group-hover:scale-[1.03]" />
       </div>
     )
   }
@@ -143,14 +152,21 @@ export function ProductCard({
   product,
   destination,
   href,
+  bookable,
 }: {
   product: ShowroomProduct
   destination: ShowroomDestination
   href: string
+  /** Booking happens on an external site: footer reads "Xem & đặt vé". */
+  bookable?: boolean
 }) {
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_18px_40px_-24px_rgb(22_119_210/0.45)] ring-1 ring-mv-border-soft transition hover:-translate-y-1 hover:shadow-[0_24px_50px_-24px_rgb(22_119_210/0.55)] hover:ring-mv-sky-cyan/60">
+    <article
+      style={themeStyle(product.theme)}
+      className="group relative flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_18px_40px_-24px_rgb(22_119_210/0.45)] ring-1 ring-mv-border-soft transition hover:-translate-y-1 hover:shadow-[0_24px_50px_-24px_rgb(22_119_210/0.55)] hover:ring-[var(--p-from)]/60"
+    >
       <div className="relative">
+        <span aria-hidden className="absolute inset-x-0 bottom-0 z-10 h-1.5 bg-[linear-gradient(90deg,var(--p-from),var(--p-to))]" />
         <ProductVisual
           image={product.image}
           badge={product.badge}
@@ -159,8 +175,14 @@ export function ProductCard({
           className="aspect-[4/3]"
         />
         <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-mv-brand-blue shadow-sm">{product.badge}</span>
-        {product.featured && (
-          <span className="absolute right-4 top-4 rounded-full bg-[#BA873D] px-3 py-1 text-xs font-semibold text-white shadow-sm">Được chọn nhiều</span>
+        {product.logo ? (
+          <span className="absolute right-3 top-3 flex h-10 items-center rounded-xl bg-white/95 px-2.5 shadow-sm">
+            <SmartImage src={product.logo.src} fallbackSrc={product.logo.fallbackSrc} alt={product.logo.alt} width={96} height={32} className="h-6 w-auto object-contain" />
+          </span>
+        ) : (
+          product.featured && (
+            <span className="absolute right-4 top-4 rounded-full bg-[#BA873D] px-3 py-1 text-xs font-semibold text-white shadow-sm">Được chọn nhiều</span>
+          )
         )}
       </div>
       <div className="flex flex-1 flex-col p-5">
@@ -178,15 +200,15 @@ export function ProductCard({
         <ul className="mt-4 space-y-1.5">
           {product.highlights.slice(0, 3).map((h) => (
             <li key={h} className="flex items-start gap-2 text-sm text-mv-deep-navy">
-              <Check className="mt-0.5 size-4 shrink-0 text-mv-journey-blue" aria-hidden />
+              <Check className="mt-0.5 size-4 shrink-0 text-[var(--p-from)]" aria-hidden />
               {h}
             </li>
           ))}
         </ul>
         <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-          <span className="text-sm font-semibold text-mv-ticket-orange">Giá theo ngày đi</span>
+          <span className="text-sm font-semibold text-mv-ticket-orange">{bookable ? 'Vé điện tử, đặt trực tuyến' : 'Giá theo ngày đi'}</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-mv-ticket-orange/10 px-4 py-2 text-sm font-semibold text-mv-ticket-orange transition group-hover:bg-mv-ticket-orange group-hover:text-white">
-            Nhận báo giá
+            {bookable ? 'Xem & đặt vé' : 'Nhận báo giá'}
             <ArrowRight className="size-4" aria-hidden />
           </span>
         </div>
@@ -195,13 +217,32 @@ export function ProductCard({
   )
 }
 
-export function ContactButtons({ quoteHref, className }: { quoteHref: string; className?: string }) {
+export function ContactButtons({
+  quoteHref,
+  bookHref,
+  bookLabel = 'Đặt vé ngay',
+  className,
+}: {
+  quoteHref: string
+  /** External booking link; when set it replaces "Nhận báo giá" as the main button. */
+  bookHref?: string
+  bookLabel?: string
+  className?: string
+}) {
   return (
     <div className={cn('flex flex-col gap-3 sm:flex-row sm:flex-wrap', className)}>
-      <a href={quoteHref} className={ctaPrimary}>
-        <Ticket className="size-5" aria-hidden />
-        Nhận báo giá
-      </a>
+      {bookHref ? (
+        <a href={bookHref} target="_blank" rel="noopener" className={ctaPrimary}>
+          <Ticket className="size-5" aria-hidden />
+          {bookLabel}
+          <ExternalLink className="size-4 opacity-80" aria-hidden />
+        </a>
+      ) : (
+        <a href={quoteHref} className={ctaPrimary}>
+          <Ticket className="size-5" aria-hidden />
+          Nhận báo giá
+        </a>
+      )}
       <a href={SHOWROOM_HOTLINE_TEL} className={ctaSecondary}>
         <Phone className="size-5" aria-hidden />
         Gọi {SHOWROOM_HOTLINE_DISPLAY}
@@ -238,7 +279,7 @@ export function DestinationThumb({ destination }: { destination: ShowroomDestina
   if (destination.image) {
     return (
       <span className="relative block size-16 shrink-0 overflow-hidden rounded-2xl shadow-md ring-4 ring-white sm:size-20">
-        <Image src={destination.image.src} alt={destination.image.alt} fill sizes="80px" className="object-cover" />
+        <SmartImage src={destination.image.src} fallbackSrc={destination.image.fallbackSrc} alt={destination.image.alt} fill sizes="80px" className="object-cover" />
       </span>
     )
   }

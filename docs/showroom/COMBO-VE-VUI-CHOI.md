@@ -49,3 +49,10 @@ SEO: metadata riêng từng trang, JSON-LD (TravelAgency, BreadcrumbList, ItemLi
 - Tuyến tham quan vịnh Hạ Long: Sun Paradise Land (01/10/2026) ; VinWonders (31/07/2025)
 
 Giá vé công khai trong các nguồn này không được đưa lên trang vì thay đổi theo mùa và có nguồn đã cũ.
+
+## Cập nhật 29/11/2026: Vé vui chơi chuyển sang vevuichoi.vn
+
+- Tab Vé vui chơi là trang giới thiệu các khu vui chơi. Mọi nút "Đặt vé" mở `https://vevuichoi.vn` kèm UTM (`utm_source=minhviettravel.com`, `utm_medium=referral`, `utm_campaign=ve-vui-choi`, `utm_content=<vị trí nút>`), xem `lib/showroom/booking.ts`. Trang này không hiển thị giá và không có bộ đặt vé.
+- Mỗi khu có màu riêng (`theme`), logo, ảnh chính, bộ ảnh và "Trải nghiệm không nên bỏ lỡ" trong `lib/showroom/ticket-media.ts`. Ảnh và logo lấy từ trang chính thức của Sun World và VinWonders (chủ doanh nghiệp xác nhận được phép dùng), tải thẳng từ CDN của hãng; mỗi ảnh có `fallbackSrc` cục bộ, ảnh lỗi sẽ tự thay hoặc ẩn đi.
+- Đã thêm: Grand World Phú Quốc, VinWonders Nam Hội An, Sun World Bà Đen, Sun World Sầm Sơn, Sun World Vũng Tàu, Happy Land Mộc Châu. TTC World và NovaWorld Phan Thiết chưa thêm vì chưa đọc được thông tin chính thức đủ tin cậy.
+- Thứ tự điểm đến và các khu "nổi bật" (hero, khối lớn) đặt ở cuối `lib/showroom/ticket-catalog.ts`. CMS vẫn ghi đè được từng khu theo slug như trước.

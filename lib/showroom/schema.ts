@@ -15,6 +15,16 @@ import { z } from 'zod'
 export const showroomImageSchema = z.object({
   src: z.string().min(1),
   alt: z.string().min(1),
+  /** Local photo used if a remote (partner CDN) `src` fails to load. */
+  fallbackSrc: z.string().startsWith('/').optional(),
+  /** Required for photos under CC BY / CC BY-SA: shown as a small caption on the image. */
+  credit: z
+    .object({
+      author: z.string().min(1),
+      license: z.string().min(1),
+      url: z.string().url(),
+    })
+    .optional(),
 })
 
 export const showroomSourceSchema = z.object({
@@ -44,6 +54,11 @@ export const showroomDestinationSchema = z.object({
   order: z.number().int(),
 })
 
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+
+/** Per-product color mood (e.g. a park's own colors). Light tints are derived in the UI. */
+export const showroomThemeSchema = z.object({ from: hexColor, to: hexColor })
+
 export const showroomProductSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().min(1),
@@ -65,6 +80,14 @@ export const showroomProductSchema = z.object({
   notes: z.array(z.string().min(1)).default([]),
   faqs: z.array(showroomFaqSchema).default([]),
   sources: z.array(showroomSourceSchema).default([]),
+  theme: showroomThemeSchema.optional(),
+  /** Operator logo (partner material). */
+  logo: showroomImageSchema.optional(),
+  gallery: z.array(showroomImageSchema).default([]),
+  /** Signature experiences shown as cards on the detail page. */
+  experiences: z.array(z.object({ title: z.string().min(1), text: z.string().min(1) })).default([]),
+  /** Deep link on the external booking site; defaults to the site's home page. */
+  bookingPath: z.string().startsWith('/').optional(),
   featured: z.boolean().default(false),
   order: z.number().int(),
   status: z.enum(['published', 'draft']).default('published'),
@@ -78,6 +101,7 @@ export const showroomCatalogSchema = z.object({
 export type ShowroomImage = z.infer<typeof showroomImageSchema>
 export type ShowroomSource = z.infer<typeof showroomSourceSchema>
 export type ShowroomFaq = z.infer<typeof showroomFaqSchema>
+export type ShowroomTheme = z.infer<typeof showroomThemeSchema>
 export type ShowroomDestination = z.infer<typeof showroomDestinationSchema>
 export type ShowroomProduct = z.infer<typeof showroomProductSchema>
 export type ShowroomCatalog = z.infer<typeof showroomCatalogSchema>

@@ -1,4 +1,5 @@
 import type { ShowroomFaq, ShowroomKind } from '@/lib/showroom/schema'
+import { TICKET_BOOKING_SITE_NAME, ticketBookingHref } from '@/lib/showroom/booking'
 
 export const SHOWROOM_HOTLINE_DISPLAY = '0934 368 132'
 export const SHOWROOM_HOTLINE_TEL = 'tel:0934368132'
@@ -28,6 +29,12 @@ export type ShowroomPageContent = {
   benefits: { title: string; text: string }[]
   steps: { title: string; text: string }[]
   faqGroups: ShowroomFaqGroup[]
+  /**
+   * Set when booking happens on an external site (Vé vui chơi → vevuichoi.vn).
+   * Then the main CTA is "Đặt vé" (outbound link) and the lead form is only
+   * for group / corporate requests. Unset → quote-based page (Combo).
+   */
+  booking?: { siteName: string; label: string; href: (placement: string, path?: string) => string }
 }
 
 /* ------------------------------------------------------------------ */
@@ -72,38 +79,39 @@ export const ticketPageContent: ShowroomPageContent = {
   basePath: '/ve-vui-choi',
   label: 'Vé vui chơi',
   serviceValue: 've-vui-choi',
+  booking: { siteName: TICKET_BOOKING_SITE_NAME, label: 'Đặt vé', href: ticketBookingHref },
   seo: {
-    title: 'Vé vui chơi Cát Bà, Hạ Long, Sun World, VinWonders | Minh Việt Travel',
+    title: 'Vé Sun World, VinWonders, cáp treo Cát Bà, Fansipan, Bà Nà | Minh Việt Travel',
     description:
-      'Đặt vé cáp treo Cát Hải – Phù Long, Sun World Hạ Long, Fansipan, Bà Nà, VinWonders Vũ Yên, Phú Quốc, Nha Trang qua Minh Việt Travel Hải Phòng. Báo giá theo ngày, vé đoàn, hotline 0934 368 132.',
+      'Khám phá Sun World Hạ Long, cáp treo Cát Hải – Phù Long, Fansipan, Bà Nà Hills, VinWonders Vũ Yên, Phú Quốc, Nha Trang. Đặt vé trực tuyến trên vevuichoi.vn của Minh Việt Travel, vé đoàn gọi 0934 368 132.',
     ogImage: '/images/combo/cat-ba.jpg',
   },
   hero: {
-    pill: 'Vé vui chơi · Minh Việt Travel Hải Phòng',
-    titleLead: 'Vé cáp treo, công viên, show diễn',
-    titleAccent: 'báo giá nhanh theo ngày đi',
+    pill: 'Vé vui chơi · Đặt vé trên vevuichoi.vn',
+    titleLead: 'Cáp treo vượt biển, công viên, show đêm',
+    titleAccent: 'cả miền vui trong một lần đặt',
     description:
-      'Từ cáp treo vượt biển ra Cát Bà, Sun World Hạ Long đến VinWonders và Fansipan. Chọn điểm bạn muốn đi, Minh Việt kiểm tra lịch mở cửa và gửi giá vé lẻ hoặc vé đoàn cho bạn.',
+      'Sun World và VinWonders từ Cát Bà, Hạ Long đến Sa Pa, Bà Nà, Phú Quốc, Nha Trang. Xem từng khu, chọn trải nghiệm bạn thích rồi đặt vé trên vevuichoi.vn, website bán vé của Minh Việt.',
     image: { src: '/images/combo/cat-ba.jpg', alt: 'Vịnh Lan Hạ, Cát Bà nhìn từ trên cao' },
     sideImage: { src: '/images/combo/ha-long-sunset.jpg', alt: 'Hoàng hôn trên vịnh Hạ Long' },
-    chipLabel: 'Vé lẻ & vé đoàn',
+    chipLabel: 'Sun World · VinWonders',
   },
   listing: {
-    eyebrow: 'Showroom vé',
-    title: 'Chọn vé theo điểm đến',
-    description: 'Ưu tiên các điểm gần Hải Phòng trước. Bấm vào từng vé để xem thông tin chi tiết và nhận báo giá.',
+    eyebrow: 'Các khu vui chơi',
+    title: 'Chọn khu vui chơi theo điểm đến',
+    description: 'Bắt đầu từ những nơi gần Hải Phòng. Bấm vào từng khu để xem trải nghiệm nổi bật và đặt vé.',
   },
   benefits: [
-    { title: 'Kiểm tra lịch trước khi chốt', text: 'Công viên nước, show đêm, cáp treo đều có ngày nghỉ hoặc dừng vì thời tiết. Minh Việt kiểm tra trước để bạn không đến nơi rồi mới biết.' },
-    { title: 'Vé đoàn cho doanh nghiệp, trường học', text: 'Báo giá theo số lượng, ghép xe đưa đón và bữa ăn trong một đầu mối.' },
-    { title: 'Ghép thêm khách sạn, xe, vé máy bay', text: 'Muốn đi trọn gói? Minh Việt ghép vé vào combo có khách sạn và phương tiện.' },
-    { title: 'Văn phòng tại Hải Phòng', text: 'Thanh toán, nhận tư vấn trực tiếp tại 464 Lạch Tray.' },
+    { title: 'Đặt vé trực tuyến', text: 'Chọn ngày, loại vé và thanh toán trên vevuichoi.vn, website bán vé của Minh Việt.' },
+    { title: 'Vé đoàn, doanh nghiệp', text: 'Trường học, công đoàn, công ty đặt số lượng lớn: gửi yêu cầu để nhận báo giá riêng và xe đưa đón.' },
+    { title: 'Ghép thành combo', text: 'Muốn có cả khách sạn, xe, vé máy bay? Xem tab Combo hoặc nhờ Minh Việt thiết kế riêng.' },
+    { title: 'Người thật hỗ trợ', text: 'Cần hỏi trước khi đặt, gọi 0934 368 132 hoặc ghé văn phòng 464 Lạch Tray, Hải Phòng.' },
   ],
   steps: [
-    { title: 'Chọn vé', text: 'Xem thông tin từng điểm vui chơi trên trang này.' },
-    { title: 'Gửi yêu cầu', text: 'Điền form, nhắn Zalo hoặc gọi hotline với ngày đi và số khách.' },
-    { title: 'Nhận báo giá', text: 'Minh Việt kiểm tra lịch mở cửa và gửi giá vé người lớn, trẻ em.' },
-    { title: 'Thanh toán, nhận vé', text: 'Chuyển khoản hoặc trả tại văn phòng, nhận vé hoặc mã vào cổng.' },
+    { title: 'Chọn khu vui chơi', text: 'Xem trải nghiệm, giờ hoạt động và lưu ý của từng khu trên trang này.' },
+    { title: 'Bấm Đặt vé', text: 'Bạn được chuyển sang vevuichoi.vn, đúng khu vui chơi đã chọn.' },
+    { title: 'Chọn ngày, loại vé', text: 'Chọn ngày đi, vé người lớn, trẻ em và thanh toán trên vevuichoi.vn.' },
+    { title: 'Lên đường', text: 'Cần đổi ngày hay hỏi thêm, gọi hotline Minh Việt để được hỗ trợ.' },
   ],
   faqGroups: [
     {
@@ -112,15 +120,29 @@ export const ticketPageContent: ShowroomPageContent = {
       items: [
         {
           id: 'dat-ve-o-dau',
-          question: 'Đặt vé vui chơi ở Hải Phòng ở đâu?',
-          answer: `Bạn có thể đặt qua Minh Việt Travel: gọi ${SHOWROOM_HOTLINE_DISPLAY}, nhắn Zalo, điền form trên trang này hoặc đến văn phòng tại ${SHOWROOM_OFFICE_ADDRESS}. Minh Việt báo giá cả vé lẻ và vé đoàn.`,
+          question: 'Đặt vé Sun World, VinWonders ở đâu?',
+          answer: `Bạn đặt trực tuyến trên vevuichoi.vn, website bán vé vui chơi của Minh Việt Travel. Trên trang này, mỗi khu vui chơi đều có nút "Đặt vé" dẫn thẳng sang đó. Cần hỗ trợ, gọi ${SHOWROOM_HOTLINE_DISPLAY} hoặc nhắn Zalo.`,
+        },
+        {
+          id: 'vevuichoi-la-gi',
+          question: 'vevuichoi.vn có phải website của Minh Việt không?',
+          answer: 'Có. vevuichoi.vn là website bán vé vui chơi do Minh Việt Travel vận hành. minhviettravel.com giới thiệu các khu vui chơi, còn việc chọn ngày, loại vé và thanh toán diễn ra trên vevuichoi.vn.',
         },
         {
           id: 've-doan',
-          question: 'Đặt vé đoàn cho công ty, trường học có được giá tốt hơn không?',
-          answer: 'Các khu vui chơi thường có chính sách riêng cho đoàn. Bạn cho biết số người lớn, trẻ em và ngày đi, Minh Việt sẽ hỏi chính sách đoàn và báo giá kèm xe đưa đón nếu cần.',
+          question: 'Đặt vé đoàn cho công ty, trường học thì làm thế nào?',
+          answer: 'Với đoàn đông, bạn gửi yêu cầu ở mục "Vé đoàn" cuối trang hoặc gọi hotline. Minh Việt báo giá theo số lượng, ngày đi và có thể ghép xe đưa đón, bữa ăn.',
         },
-        ...commonBookingFaqs('vé'),
+        {
+          id: 'gia-ve',
+          question: 'Vì sao trang này không ghi giá vé?',
+          answer: 'Giá vé thay đổi theo ngày thường, cuối tuần, mùa cao điểm và chương trình của từng khu. Giá đúng theo ngày bạn chọn luôn hiển thị trên vevuichoi.vn khi đặt.',
+        },
+        {
+          id: 'kenh-lien-he',
+          question: 'Tôi có thể liên hệ Minh Việt qua những kênh nào?',
+          answer: `Gọi hotline ${SHOWROOM_HOTLINE_DISPLAY}, nhắn Zalo cùng số, điền form vé đoàn trên trang này, hoặc ghé văn phòng tại ${SHOWROOM_OFFICE_ADDRESS}.`,
+        },
       ],
     },
     {
@@ -130,22 +152,22 @@ export const ticketPageContent: ShowroomPageContent = {
         {
           id: 've-tre-em',
           question: 'Trẻ em mua vé thế nào?',
-          answer: 'Sun World và VinWonders thường tính vé trẻ em theo chiều cao, mỗi khu một mốc khác nhau. Bạn cho Minh Việt biết chiều cao của bé để báo đúng loại vé.',
+          answer: 'Sun World và VinWonders thường tính vé trẻ em theo chiều cao, mỗi khu một mốc khác nhau. Khi đặt trên vevuichoi.vn, bạn chọn loại vé theo chiều cao của bé.',
         },
         {
           id: 'doi-ngay',
           question: 'Có đổi ngày hoặc hủy vé được không?',
-          answer: 'Tùy loại vé và quy định của từng khu. Minh Việt ghi rõ điều kiện đổi, hủy trong báo giá để bạn biết trước khi thanh toán.',
+          answer: 'Tùy loại vé và quy định của từng khu. Điều kiện đổi, hủy được ghi ở từng loại vé khi đặt. Cần hỗ trợ, gọi hotline Minh Việt.',
         },
         {
           id: 'thoi-tiet',
           question: 'Nếu cáp treo hoặc show tạm dừng vì thời tiết thì sao?',
-          answer: 'Cáp treo và show trên biển có thể dừng khi gió lớn hoặc biển động. Khi đó Minh Việt hỗ trợ đổi ngày hoặc làm thủ tục hoàn theo chính sách của nhà cung cấp.',
+          answer: 'Cáp treo và show trên biển có thể dừng khi gió lớn hoặc biển động. Khi đó Minh Việt hỗ trợ đổi ngày hoặc làm thủ tục theo chính sách của khu vui chơi.',
         },
         {
           id: 'cat-ba-di-the-nao',
           question: 'Từ Hải Phòng ra Cát Bà đi thế nào nhanh nhất?',
-          answer: 'Đi xe ra ga cáp treo Cát Hải rồi đi cáp treo Cát Hải – Phù Long sang đảo, mỗi lượt cabin khoảng 10 đến 15 phút theo Sun World. Minh Việt có thể đặt cả xe và vé cáp treo cho bạn.',
+          answer: 'Đi xe ra ga cáp treo Cát Hải rồi đi cáp treo Cát Hải – Phù Long sang đảo, mỗi lượt cabin khoảng 10 đến 15 phút theo Sun World.',
         },
         {
           id: 'gan-hai-phong',

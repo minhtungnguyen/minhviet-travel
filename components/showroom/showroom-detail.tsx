@@ -2,8 +2,9 @@ import { Check, Info, ListChecks, MapPin, Users } from 'lucide-react'
 import type { ShowroomDestination, ShowroomProduct } from '@/lib/showroom/schema'
 import type { ShowroomPageContent } from '@/lib/showroom/page-content'
 import { SHOWROOM_HOTLINE_DISPLAY } from '@/lib/showroom/page-content'
-import { Breadcrumbs, ContactButtons, FaqList, ProductCard, ProductVisual, SectionTitle } from '@/components/showroom/showroom-ui'
+import { Breadcrumbs, ContactButtons, FaqList, ProductCard, ProductVisual, SectionTitle, themeStyle } from '@/components/showroom/showroom-ui'
 import { QUOTE_ANCHOR } from '@/components/showroom/showroom-sections'
+import { bookHref } from '@/components/showroom/ticket-sections'
 
 /** Q&A shown on every product page: the product's own, then two that apply to all. */
 export function productFaqs(product: ShowroomProduct) {
@@ -33,8 +34,9 @@ export function ProductDetailHero({
   destination: ShowroomDestination
 }) {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-[#dff2ff] via-[#f0f9ff] to-white">
-      <div aria-hidden className="pointer-events-none absolute -top-24 right-[-10%] size-[480px] rounded-full bg-[radial-gradient(circle,rgb(255_214_140/0.5),transparent_65%)]" />
+    <section style={themeStyle(product.theme)} className="relative overflow-hidden bg-gradient-to-b from-[#eef8ff] via-[#f7fbff] to-white">
+      <div aria-hidden className="pointer-events-none absolute -top-24 right-[-10%] size-[520px] rounded-full bg-[radial-gradient(circle,var(--p-to),transparent_65%)] opacity-30" />
+      <div aria-hidden className="pointer-events-none absolute -left-24 top-40 size-80 rounded-full bg-[radial-gradient(circle,var(--p-from),transparent_65%)] opacity-20" />
       <div className="container-mv relative grid items-center gap-10 pb-14 pt-40 lg:grid-cols-[1.1fr_1fr] lg:pb-16 lg:pt-56">
         <div>
           <Breadcrumbs
@@ -51,7 +53,9 @@ export function ProductDetailHero({
               <MapPin className="size-3.5 text-mv-sky-cyan" aria-hidden />
               {destination.name}, {destination.region}
             </span>
-            {product.provider && <span className="rounded-full bg-[#fff3dc] px-3 py-1 text-sm font-semibold text-[#8a6326]">{product.provider}</span>}
+            {product.provider && (
+              <span className="rounded-full bg-[linear-gradient(90deg,var(--p-from),var(--p-to))] px-3 py-1 text-sm font-semibold text-white">{product.provider}</span>
+            )}
           </div>
           <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight text-mv-deep-navy sm:text-4xl lg:text-[2.75rem]">{product.title}</h1>
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-mv-slate">{product.summary}</p>
@@ -66,8 +70,12 @@ export function ProductDetailHero({
               ))}
             </p>
           )}
-          <ContactButtons quoteHref={`#${QUOTE_ANCHOR}`} className="mt-7" />
-          <p className="mt-3 text-sm text-mv-slate/80">Giá theo ngày đi và số khách. Gửi yêu cầu báo giá hoàn toàn miễn phí.</p>
+          <ContactButtons quoteHref={`#${QUOTE_ANCHOR}`} bookHref={content.booking ? bookHref(content, 'detail-hero', product) : undefined} bookLabel={`Đặt vé trên ${content.booking?.siteName ?? ''}`} className="mt-7" />
+          <p className="mt-3 text-sm text-mv-slate/80">
+            {content.booking
+              ? `Bạn sẽ được chuyển sang ${content.booking.siteName}, website bán vé của Minh Việt, để chọn ngày và loại vé.`
+              : 'Giá theo ngày đi và số khách. Gửi yêu cầu báo giá hoàn toàn miễn phí.'}
+          </p>
         </div>
         <ProductVisual
           image={product.image ?? destination.image}
@@ -170,9 +178,13 @@ export function ProductDetailBody({
               </div>
             )}
             <div className="rounded-3xl bg-white p-6 shadow-[0_18px_40px_-24px_rgb(22_119_210/0.45)] ring-1 ring-mv-border-soft">
-              <p className="font-display text-lg font-bold text-mv-deep-navy">Cần báo giá nhanh?</p>
-              <p className="mt-1 text-sm text-mv-slate">Gửi ngày đi và số khách, Minh Việt phản hồi trong giờ làm việc.</p>
-              <ContactButtons quoteHref={`#${QUOTE_ANCHOR}`} className="mt-4 [&>a]:w-full" />
+              <p className="font-display text-lg font-bold text-mv-deep-navy">{content.booking ? 'Sẵn sàng đi chơi?' : 'Cần báo giá nhanh?'}</p>
+              <p className="mt-1 text-sm text-mv-slate">
+                {content.booking
+                  ? `Chọn ngày và loại vé trên ${content.booking.siteName}. Đoàn đông, gọi hotline để có giá riêng.`
+                  : 'Gửi ngày đi và số khách, Minh Việt phản hồi trong giờ làm việc.'}
+              </p>
+              <ContactButtons quoteHref={`#${QUOTE_ANCHOR}`} bookHref={content.booking ? bookHref(content, 'detail-sidebar', product) : undefined} bookLabel="Đặt vé ngay" className="mt-4 [&>a]:w-full" />
             </div>
             {product.sources.length > 0 && (
               <details className="rounded-2xl px-1 text-xs text-mv-slate/80">
@@ -200,7 +212,7 @@ export function ProductDetailBody({
             <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {related.map((p) => {
                 const d = destinationBySlug.get(p.destinationSlug)
-                return d ? <ProductCard key={p.slug} product={p} destination={d} href={`${content.basePath}/${d.slug}/${p.slug}`} /> : null
+                return d ? <ProductCard key={p.slug} product={p} destination={d} href={`${content.basePath}/${d.slug}/${p.slug}`} bookable={Boolean(content.booking)} /> : null
               })}
             </div>
           </div>

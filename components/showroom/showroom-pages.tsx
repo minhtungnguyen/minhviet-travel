@@ -16,6 +16,7 @@ import {
 } from '@/components/showroom/showroom-sections'
 import { ProductDetailBody, ProductDetailHero, productFaqs } from '@/components/showroom/showroom-detail'
 import { ShowroomLandingJsonLd, ShowroomProductJsonLd } from '@/components/showroom/showroom-json-ld'
+import { ParkExperiences, ParkGallery, TicketHero, TicketSpotlight } from '@/components/showroom/ticket-sections'
 
 /*
  * Page assemblies for every showroom route. `app/combo/**` and
@@ -46,7 +47,8 @@ export async function ShowroomLandingPage({ kind }: { kind: ShowroomKind }) {
   return (
     <SiteChrome>
       <ShowroomLandingJsonLd content={content} groups={groups} />
-      <ShowroomHero content={content} groups={groups} />
+      {content.booking ? <TicketHero content={content} groups={groups} /> : <ShowroomHero content={content} groups={groups} />}
+      {content.booking && <TicketSpotlight content={content} groups={groups} />}
       <ShowroomBenefits content={content} />
       <ShowroomListing content={content} groups={groups} />
       <ShowroomSteps content={content} />
@@ -136,6 +138,8 @@ export async function ShowroomProductPage({ kind, destinationSlug, productSlug }
     <SiteChrome>
       <ShowroomProductJsonLd content={content} product={product} destination={destination} faqs={productFaqs(product)} />
       <ProductDetailHero content={content} product={product} destination={destination} />
+      <ParkGallery product={product} destination={destination} />
+      <ParkExperiences product={product} />
       <ProductDetailBody content={content} product={product} related={relatedProducts(catalog, product)} destinations={catalog.destinations} />
       <ShowroomQuoteSection content={content} productTitle={product.title} />
       <ShowroomRelatedLinks current={content.basePath} />

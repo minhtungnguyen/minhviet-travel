@@ -21,7 +21,7 @@ export default async function AdminPageContentEdit({ params }: { params: Promise
   const hasUnpublishedDraft = Boolean(state.latest && state.latest.status !== 'PUBLISHED' && state.latest.status !== 'ARCHIVED')
   const notice =
     key === 'home' && !isHomepageCmsEnabled()
-      ? 'Trang chủ trên web chưa bật đọc nội dung từ Admin (biến CMS_HOMEPAGE_SOURCE). Bạn vẫn soạn và xuất bản được; nội dung sẽ hiện khi bật.'
+      ? 'Trang chủ trên web đang bị khóa về nội dung mặc định (CMS_HOMEPAGE_SOURCE=seed). Bạn vẫn soạn và xuất bản được; nội dung sẽ hiện khi bỏ khóa.'
       : undefined
 
   return (

@@ -64,8 +64,11 @@ export const publishVersionSchema = z.object({
 
 export const announcementCreateSchema = z.object({
   websiteId: uuidSchema,
-  message: z.string().min(1).max(500),
+  title: z.string().trim().max(160).optional(),
+  message: z.string().min(1).max(3000),
   linkHref: z.string().max(500).optional(),
+  ctaLabel: z.string().trim().max(60).optional(),
+  showContacts: z.boolean().optional(),
   startsAt: z.string().datetime().optional(),
   endsAt: z.string().datetime().optional(),
 }).strict()

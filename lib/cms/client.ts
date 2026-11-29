@@ -8,8 +8,8 @@ import type { HomepageContent } from '@/types/homepage'
 
 /**
  * The single seam every homepage section server component reads from.
- * Always starts from the validated static seed; when `CMS_HOMEPAGE_SOURCE`
- * is `database`, what is published in Admin → Nội dung trang → Trang chủ is
+ * Always starts from the validated static seed; unless `CMS_HOMEPAGE_SOURCE`
+ * is `seed` (emergency switch), what is published in Admin → Nội dung trang → Trang chủ is
  * layered on top (lib/cms/page-content.ts, same rules as every other
  * editable page: invalid sections keep the seed, a DB failure gives the seed).
  *

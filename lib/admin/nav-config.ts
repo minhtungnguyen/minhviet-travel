@@ -50,8 +50,24 @@ export const ADMIN_NAV_ICONS = {
 
 export type AdminNavIconKey = keyof typeof ADMIN_NAV_ICONS
 
+/**
+ * Visual grouping only (sidebar section headings, icon colour on the
+ * dashboard). Has no bearing on permissions or routing.
+ */
+export type AdminNavGroup = 'overview' | 'content' | 'marketing' | 'catalog' | 'sales' | 'system'
+
+export const ADMIN_NAV_GROUPS: Record<AdminNavGroup, { label: string; tone: string }> = {
+  overview: { label: 'Tổng quan', tone: 'gold' },
+  content: { label: 'Nội dung website', tone: 'blue' },
+  marketing: { label: 'Tiếp thị & khách hàng', tone: 'orange' },
+  catalog: { label: 'Dịch vụ', tone: 'teal' },
+  sales: { label: 'Kinh doanh', tone: 'violet' },
+  system: { label: 'Hệ thống', tone: 'indigo' },
+}
+
 export type AdminNavItem = {
   label: string
+  group: AdminNavGroup
   href: string
   icon: AdminNavIconKey
   /**
@@ -75,24 +91,24 @@ export type AdminNavItem = {
  * mapping this mirrors.
  */
 export const ADMIN_NAV: AdminNavItem[] = [
-  { label: 'Dashboard', href: '/admin', icon: 'dashboard', permission: null },
-  { label: 'Nội dung trang', href: '/admin/noi-dung', icon: 'pageContent', permission: 'cms.page.read' },
-  { label: 'Website CMS', href: '/admin/cms', icon: 'cms', permission: 'cms.page.read' },
-  { label: 'Tin tức', href: '/admin/tin-tuc', icon: 'news', permission: 'content.article.read' },
-  { label: 'Media', href: '/admin/media', icon: 'media', permission: 'media.asset.read' },
-  { label: 'Banner quảng cáo', href: '/admin/banner', icon: 'banners', permission: 'cms.banner.read' },
-  { label: 'Ưu đãi', href: '/admin/uu-dai', icon: 'deals', permission: 'content.article.read' },
-  { label: 'Popup / Thông báo', href: '/admin/cms/announcements', icon: 'announcements', permission: 'cms.announcement.update' },
-  { label: 'Hỏi đáp', href: '/admin/cms/faqs', icon: 'faqs', permission: 'cms.faq.update' },
-  { label: 'Du thuyền & Khách sạn', href: '/admin/showroom', icon: 'showroom', permission: 'showroom.read' },
-  { label: 'Danh mục visa', href: '/admin/cms/visa', icon: 'visa', permission: ['cms.page.update', 'cms.page.read'] },
-  { label: 'Products', href: '/admin/products', icon: 'products', permission: null, comingSoon: true },
-  { label: 'Leads', href: '/admin/leads', icon: 'leads', permission: null, comingSoon: true },
-  { label: 'Bookings', href: '/admin/bookings', icon: 'bookings', permission: null, comingSoon: true },
-  { label: 'Users', href: '/admin/users', icon: 'users', permission: 'user.manage' },
-  { label: 'Roles & Permissions', href: '/admin/roles', icon: 'roles', permission: 'role.manage' },
-  { label: 'Settings', href: '/admin/settings', icon: 'settings', permission: 'settings.website.read' },
-  { label: 'Audit Logs', href: '/admin/audit-logs', icon: 'auditLogs', permission: 'audit.read' },
+  { label: 'Dashboard', group: 'overview', href: '/admin', icon: 'dashboard', permission: null },
+  { label: 'Nội dung trang', group: 'content', href: '/admin/noi-dung', icon: 'pageContent', permission: 'cms.page.read' },
+  { label: 'Website CMS', group: 'content', href: '/admin/cms', icon: 'cms', permission: 'cms.page.read' },
+  { label: 'Tin tức', group: 'content', href: '/admin/tin-tuc', icon: 'news', permission: 'content.article.read' },
+  { label: 'Media', group: 'content', href: '/admin/media', icon: 'media', permission: 'media.asset.read' },
+  { label: 'Banner quảng cáo', group: 'marketing', href: '/admin/banner', icon: 'banners', permission: 'cms.banner.read' },
+  { label: 'Ưu đãi', group: 'marketing', href: '/admin/uu-dai', icon: 'deals', permission: 'content.article.read' },
+  { label: 'Popup / Thông báo', group: 'marketing', href: '/admin/cms/announcements', icon: 'announcements', permission: 'cms.announcement.update' },
+  { label: 'Hỏi đáp', group: 'marketing', href: '/admin/cms/faqs', icon: 'faqs', permission: 'cms.faq.update' },
+  { label: 'Du thuyền & Khách sạn', group: 'catalog', href: '/admin/showroom', icon: 'showroom', permission: 'showroom.read' },
+  { label: 'Danh mục visa', group: 'catalog', href: '/admin/cms/visa', icon: 'visa', permission: ['cms.page.update', 'cms.page.read'] },
+  { label: 'Products', group: 'sales', href: '/admin/products', icon: 'products', permission: null, comingSoon: true },
+  { label: 'Leads', group: 'sales', href: '/admin/leads', icon: 'leads', permission: null, comingSoon: true },
+  { label: 'Bookings', group: 'sales', href: '/admin/bookings', icon: 'bookings', permission: null, comingSoon: true },
+  { label: 'Users', group: 'system', href: '/admin/users', icon: 'users', permission: 'user.manage' },
+  { label: 'Roles & Permissions', group: 'system', href: '/admin/roles', icon: 'roles', permission: 'role.manage' },
+  { label: 'Settings', group: 'system', href: '/admin/settings', icon: 'settings', permission: 'settings.website.read' },
+  { label: 'Audit Logs', group: 'system', href: '/admin/audit-logs', icon: 'auditLogs', permission: 'audit.read' },
 ]
 
 export function visibleNavItems(permissions: Set<string>): AdminNavItem[] {

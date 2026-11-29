@@ -529,3 +529,20 @@
     .shine::after { display: none; }
   }
 }
+
+/* Admin theme (internal back-office only). Scoped to the AdminShell root so
+   the public site keeps its own tokens. Brightens the near-black --primary
+   to the logo's royal blue and lifts low-contrast greys. */
+.admin-theme {
+  --primary: #1e4fa8;
+  --deep: #173f8a;
+  --ring: #1e4fa8;
+  --secondary: #eaf1fb;
+  --secondary-foreground: #173f8a;
+  --muted-foreground: #475467;
+  --border: #d8e1ee;
+}
+.admin-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}

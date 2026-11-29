@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { Phone, Sparkles, X } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { useSiteInfo } from '@/components/site/site-info-provider'
@@ -20,10 +21,12 @@ export function AnnouncementModal() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [visible, setVisible] = useState(false)
   const { hotline, hotlineSecondary } = useSiteInfo()
+  // Customer-facing notice: staff working in /admin should never get it.
+  const hidden = (usePathname() ?? '').startsWith('/admin')
 
   useEffect(() => {
     const dialog = dialogRef.current
-    if (!dialog) return
+    if (!dialog || hidden) return
 
     let dismissedUntil = 0
     try {
@@ -36,7 +39,7 @@ export function AnnouncementModal() {
       dialog.showModal()
       requestAnimationFrame(() => setVisible(true))
     }
-  }, [])
+  }, [hidden])
 
   const dismiss = () => {
     try {
@@ -48,6 +51,8 @@ export function AnnouncementModal() {
     setVisible(false)
     window.setTimeout(() => dialogRef.current?.close(), ANIMATION_MS)
   }
+
+  if (hidden) return null
 
   return (
     <dialog

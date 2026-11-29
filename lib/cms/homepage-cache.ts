@@ -2,7 +2,7 @@
  * Shared between the public reader (`lib/cms/client.ts`) and the admin
  * CMS server actions that must invalidate it after a publish/archive.
  */
-export const HOMEPAGE_CMS_CACHE_TAG = 'cms:homepage'
+export const HOMEPAGE_CMS_CACHE_TAG = 'cms-page:home' // = cmsPageCacheTag('home')
 
 /** Fallback refresh interval if an on-demand revalidation is ever missed. */
 export const HOMEPAGE_CMS_REVALIDATE_SECONDS = 300

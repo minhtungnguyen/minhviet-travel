@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   LayoutDashboard,
+  PencilRuler,
   FileText,
   Image as ImageIcon,
   Package,
@@ -43,6 +44,7 @@ export type AdminNavItem = {
  */
 export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, permission: null },
+  { label: 'Nội dung trang', href: '/admin/noi-dung', icon: PencilRuler, permission: 'cms.page.read' },
   { label: 'Website CMS', href: '/admin/cms', icon: FileText, permission: 'cms.page.read' },
   { label: 'Media', href: '/admin/media', icon: ImageIcon, permission: 'media.asset.read' },
   { label: 'Ưu đãi', href: '/admin/uu-dai', icon: BadgePercent, permission: 'content.article.read' },

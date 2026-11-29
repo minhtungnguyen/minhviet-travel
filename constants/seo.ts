@@ -14,13 +14,20 @@ export const ORGANIZATION_SAME_AS = [
  * — e.g. Tour Detail's JSON-LD — describe the same legal entity instead
  * of drifting into a second, slightly different copy.
  */
-export const ORGANIZATION_NAME = 'Công ty Cổ phần Thương mại & Dịch vụ Du lịch Minh Việt'
+/** Full legal name with the brand, as confirmed by Minh Việt (2026-11-29). */
+export const ORGANIZATION_NAME = 'Công ty Cổ phần Thương mại và Dịch vụ Du lịch Minh Việt (Minh Việt Travel)'
+/** Short brand name used as schema.org `name`. */
+export const ORGANIZATION_BRAND_NAME = 'Minh Việt Travel'
 export const ORGANIZATION_LOGO = '/logo-minhviet.png'
 export const ORGANIZATION_PHONE = '+84934368132'
 export const ORGANIZATION_EMAIL = 'info@minhviettravel.com'
-/** Official office address, confirmed by Minh Việt on 2026-11-29. */
-export const ORGANIZATION_ADDRESS = 'Tầng 3, Tòa nhà VCCI Duyên Hải Bắc Bộ, Số 464 Lạch Tray, Gia Viên, Hải Phòng'
-export const ORGANIZATION_STREET_ADDRESS = 'Tầng 3, Tòa nhà VCCI Duyên Hải Bắc Bộ, Số 464 Lạch Tray, Gia Viên'
+/**
+ * Official office address, confirmed by Minh Việt on 2026-11-29. No
+ * "Quận Ngô Quyền": Hải Phòng has had no district level since 07/2025,
+ * and writing both old and new units reads to Google as two addresses.
+ */
+export const ORGANIZATION_ADDRESS = 'Phòng 304, Tầng 3, Tòa nhà VCCI Duyên Hải Bắc Bộ, Số 464 Lạch Tray, Phường Gia Viên, TP. Hải Phòng'
+export const ORGANIZATION_STREET_ADDRESS = 'Phòng 304, Tầng 3, Tòa nhà VCCI Duyên Hải Bắc Bộ, Số 464 Lạch Tray, Phường Gia Viên'
 export const ORGANIZATION_PHONE_DISPLAY = '0934 368 132'
 export const ORGANIZATION_ADDRESS_LOCALITY = 'Hải Phòng'
 export const ORGANIZATION_ADDRESS_COUNTRY = 'VN'

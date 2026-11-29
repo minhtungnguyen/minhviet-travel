@@ -57,6 +57,14 @@ export interface SiteInfo {
   facebookUrl: string
   youtubeUrl: string
   linkedinUrl: string
+  /** m.me link for the Messenger button. Empty = button hidden. */
+  messengerUrl: string
+  tiktokUrl: string
+  googleBusinessUrl: string
+  /** Office GPS for JSON-LD and the map. Null = not filled in yet. */
+  geo: { latitude: number; longitude: number } | null
+  /** Places served, for JSON-LD `areaServed`. */
+  areaServed: string[]
   channels: SiteChannel[]
   stats: SiteStats
 }
@@ -80,6 +88,11 @@ export const SITE_INFO_KEYS = {
   facebookUrl: 'company.social_facebook',
   youtubeUrl: 'company.social_youtube',
   linkedinUrl: 'company.social_linkedin',
+  messengerUrl: 'company.messenger_url',
+  tiktokUrl: 'company.social_tiktok',
+  googleBusinessUrl: 'google.business_profile_url',
+  geo: 'company.geo_coordinates',
+  areaServed: 'company.area_served',
   mapUrl: 'company.map_url',
   groupYears: 'stats.group_years',
   brandYears: 'stats.brand_years',
@@ -121,6 +134,30 @@ function isHttpUrl(value: string): boolean {
 
 const phone = (display: string) => ({ display, tel: toTel(display) })
 
+/**
+ * "20.8461, 106.6880" (what Google Maps copies on right-click) →
+ * { latitude, longitude }. Null when empty or not a valid coordinate.
+ */
+export function parseCoordinates(value: string): { latitude: number; longitude: number } | null {
+  const match = value.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/)
+  if (!match) return null
+  const latitude = Number(match[1])
+  const longitude = Number(match[2])
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null
+  return { latitude, longitude }
+}
+
+/** "Hải Phòng, Duyên hải Bắc Bộ; Việt Nam" → ["Hải Phòng", "Duyên hải Bắc Bộ", "Việt Nam"]. */
+export function parseList(value: string): string[] {
+  return value
+    .split(/[,;\n]/)
+    .map((v) => v.trim())
+    .filter((v) => v !== '')
+    .slice(0, 20)
+}
+
+const isMessengerUrl = (v: string) => /^https:\/\/(m\.me|(www\.)?messenger\.com|(www\.)?facebook\.com)\//.test(v)
+
 export const SITE_INFO_FALLBACK: SiteInfo = {
   legalName: ORGANIZATION_NAME,
   hotline: phone(ORGANIZATION_PHONE_DISPLAY),
@@ -137,6 +174,11 @@ export const SITE_INFO_FALLBACK: SiteInfo = {
   facebookUrl: channel('fanpage').href,
   youtubeUrl: '',
   linkedinUrl: '',
+  messengerUrl: '',
+  tiktokUrl: '',
+  googleBusinessUrl: '',
+  geo: null,
+  areaServed: ['Hải Phòng', 'Duyên hải Bắc Bộ', 'Việt Nam'],
   channels: CONNECT_CHANNELS.map((c) => ({ ...c })),
   stats: { groupYears: 13, brandYears: 5, enterpriseClients: 50, travelersThousands: 10, partners: 150 },
 }
@@ -231,6 +273,17 @@ export function buildSiteInfo(
     facebookUrl,
     youtubeUrl: optionalText(K.youtubeUrl, fallback.youtubeUrl, isHttpUrl),
     linkedinUrl: optionalText(K.linkedinUrl, fallback.linkedinUrl, isHttpUrl),
+    messengerUrl: optionalText(K.messengerUrl, fallback.messengerUrl, isMessengerUrl),
+    tiktokUrl: optionalText(K.tiktokUrl, fallback.tiktokUrl, isHttpUrl),
+    googleBusinessUrl: optionalText(K.googleBusinessUrl, fallback.googleBusinessUrl, isHttpUrl),
+    geo: (() => {
+      const raw = optionalText(K.geo, '', (v) => parseCoordinates(v) !== null)
+      return raw ? parseCoordinates(raw) : fallback.geo
+    })(),
+    areaServed: (() => {
+      const raw = text(K.areaServed, '')
+      return raw ? parseList(raw) : fallback.areaServed
+    })(),
     channels: fallback.channels
       .map((c) => {
         const href = channelHref[c.id]

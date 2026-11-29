@@ -1,4 +1,5 @@
 import type { LeadFormInput } from '@/lib/cms/schema'
+import { channelLabel, type Attribution } from '@/lib/attribution/attribution'
 
 type LeadForEmail = LeadFormInput & { source: string; submittedAt: string; [extra: string]: unknown }
 
@@ -11,7 +12,10 @@ const LABELS: Record<string, string> = {
   serviceInterest: 'Nhu cầu quan tâm',
   message: 'Lời nhắn',
   aiContext: 'Ngữ cảnh AI Advisor',
-  source: 'Trang gửi',
+  source: 'Form',
+  pageTitle: 'Tại trang',
+  pageUrl: 'Link trang',
+  attribution: 'Nguồn khách',
   landingIntent: 'Chiến dịch',
   serviceType: 'Loại dịch vụ',
   audienceType: 'Đối tượng',
@@ -30,6 +34,12 @@ export function escapeHtml(value: string): string {
 
 function formatValue(key: string, value: unknown): string {
   if (key === 'intent' && typeof value === 'string') return INTENT_LABELS[value] ?? value
+  if (key === 'attribution' && value && typeof value === 'object') {
+    const { first, last } = value as Attribution
+    const bits = [`Lần đầu: ${channelLabel(first.channel)}`, `Lần này: ${channelLabel(last.channel)}`]
+    if (last.campaign) bits.push(`Chiến dịch: ${last.campaign}`)
+    return bits.join(' · ')
+  }
   if (key === 'submittedAt' && typeof value === 'string') {
     return new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
   }
@@ -39,7 +49,7 @@ function formatValue(key: string, value: unknown): string {
 /** Builds the notification email the sales inbox receives for one lead. */
 export function buildLeadEmail(lead: LeadForEmail): { subject: string; html: string; replyTo: string } {
   const rows = Object.entries(lead)
-    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .filter(([key, value]) => key !== 'sessionId' && value !== undefined && value !== null && value !== '')
     .map(([key, value]) => {
       const label = escapeHtml(LABELS[key] ?? key)
       const text = escapeHtml(formatValue(key, value)).replace(/\n/g, '<br>')

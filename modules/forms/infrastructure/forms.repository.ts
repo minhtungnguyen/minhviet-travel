@@ -24,6 +24,11 @@ export type NewFormSubmission = {
   consentPrivacy: boolean
   anonymousSessionId: string | null
   idempotencyKey: string | null
+  firstChannel?: string | null
+  lastChannel?: string | null
+  firstTouch?: Record<string, unknown> | null
+  lastTouch?: Record<string, unknown> | null
+  pageTitle?: string | null
   payload: Record<string, unknown>
 }
 
@@ -183,7 +188,26 @@ export class SupabaseFormsRepository implements FormsRepository {
   }
 
   async createSubmission(input: NewFormSubmission): Promise<FormSubmission> {
-    const { data, error } = await this.client
+    const first = await this.insertSubmission(input, true)
+    // PGRST204 = column not in the schema cache: the attribution migration
+    // (0026) is not applied yet. Save the lead without those columns
+    // rather than lose it; the same data is still inside `payload`.
+    const { data, error } = first.error?.code === 'PGRST204' ? await this.insertSubmission(input, false) : first
+    if (error) throw mapDatabaseError(error, 'FormSubmission')
+    return mapSubmission(data as SubmissionRow)
+  }
+
+  private insertSubmission(input: NewFormSubmission, withAttributionColumns: boolean) {
+    const attributionColumns = withAttributionColumns
+      ? {
+          ...(input.firstChannel ? { first_channel: input.firstChannel } : {}),
+          ...(input.lastChannel ? { last_channel: input.lastChannel } : {}),
+          ...(input.firstTouch ? { first_touch: input.firstTouch as never } : {}),
+          ...(input.lastTouch ? { last_touch: input.lastTouch as never } : {}),
+          ...(input.pageTitle ? { page_title: input.pageTitle } : {}),
+        }
+      : {}
+    return this.client
       .from('form_submissions')
       .insert({
         organization_id: input.organizationId,
@@ -205,11 +229,11 @@ export class SupabaseFormsRepository implements FormsRepository {
         consent_privacy: input.consentPrivacy,
         anonymous_session_id: input.anonymousSessionId,
         idempotency_key: input.idempotencyKey,
+        // Columns from database/migrations/0026_lead_attribution.sql.
+        ...attributionColumns,
         payload: input.payload as never,
       })
       .select('*')
       .single()
-    if (error) throw mapDatabaseError(error, 'FormSubmission')
-    return mapSubmission(data)
   }
 }

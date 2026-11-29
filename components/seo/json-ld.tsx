@@ -1,10 +1,6 @@
-import {
-  SITE_URL,
-  ORGANIZATION_LOGO,
-  ORGANIZATION_ADDRESS_COUNTRY,
-} from '@/constants/seo'
+import { SITE_URL, ORGANIZATION_BRAND_NAME } from '@/constants/seo'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
-import type { SiteInfo } from '@/lib/site-info/site-info'
+import { buildTravelAgencySchema, travelAgencyRef } from '@/lib/seo/organization-schema'
 import type { HomepageContent, JourneyContent } from '@/types/homepage'
 import type { Tour } from '@/lib/site-data'
 import type { AvailabilityStatus } from '@/types/cms'
@@ -20,11 +16,6 @@ import type { InsuranceArticle, InsuranceLandingContent } from '@/types/insuranc
  * the sale window itself ended, which reads to a shopper the same as
  * SoldOut even though the tour "resumes" aren't ruled out.
  */
-/** Official social profiles from Admin → Cài đặt (empty ones left out). */
-function siteSameAs(site: SiteInfo): string[] {
-  return [site.facebookUrl, site.youtubeUrl, site.linkedinUrl].filter((url) => url !== '')
-}
-
 const SCHEMA_AVAILABILITY: Record<TourAvailabilityStatus, string> = {
   AVAILABLE: 'https://schema.org/InStock',
   LIMITED: 'https://schema.org/LimitedAvailability',
@@ -42,22 +33,7 @@ export async function HomepageJsonLd({ content }: { content: HomepageContent }) 
   const site = await getSiteInfo()
   const { seo, featuredJourneys } = content
 
-  const organization = {
-    '@type': 'TravelAgency',
-    '@id': `${SITE_URL}/#organization`,
-    name: site.legalName,
-    url: SITE_URL,
-    logo: `${SITE_URL}${seo.organizationLogo}`,
-    telephone: site.hotline.tel,
-    email: site.email,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: site.streetAddress,
-      addressLocality: site.locality,
-      addressCountry: seo.addressCountry,
-    },
-    sameAs: siteSameAs(site),
-  }
+  const organization = buildTravelAgencySchema(site)
 
   const itemList = {
     '@type': 'ItemList',
@@ -116,22 +92,7 @@ export async function TourDetailJsonLd({
   availability: AvailabilityStatus
 }) {
   const site = await getSiteInfo()
-  const organization = {
-    '@type': 'TravelAgency',
-    '@id': `${SITE_URL}/#organization`,
-    name: site.legalName,
-    url: SITE_URL,
-    logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
-    telephone: site.hotline.tel,
-    email: site.email,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: site.streetAddress,
-      addressLocality: site.locality,
-      addressCountry: ORGANIZATION_ADDRESS_COUNTRY,
-    },
-    sameAs: siteSameAs(site),
-  }
+  const organization = buildTravelAgencySchema(site)
 
   const trip = {
     '@context': 'https://schema.org',
@@ -170,28 +131,14 @@ export async function FlightHomeJsonLd({ content }: { content: FlightHomeContent
   const { seo, faqs } = content
   const canonicalUrl = `${SITE_URL}${seo.canonicalPath}`
 
-  const organization = {
-    '@type': 'TravelAgency',
-    '@id': `${SITE_URL}/#organization`,
-    name: site.legalName,
-    url: SITE_URL,
-    logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
-    telephone: site.hotline.tel,
-    email: site.email,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: site.streetAddress,
-      addressLocality: site.locality,
-      addressCountry: ORGANIZATION_ADDRESS_COUNTRY,
-    },
-    sameAs: siteSameAs(site),
-  }
+  const organization = buildTravelAgencySchema(site)
 
   const website = {
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
     url: SITE_URL,
-    name: site.legalName,
+    name: ORGANIZATION_BRAND_NAME,
+    publisher: travelAgencyRef(),
     potentialAction: {
       '@type': 'SearchAction',
       /**
@@ -306,22 +253,7 @@ export async function InsuranceLandingJsonLd({ content }: { content: InsuranceLa
   const site = await getSiteInfo()
   const canonicalUrl = `${SITE_URL}${content.seo.canonicalPath}`
 
-  const organization = {
-    '@type': 'TravelAgency',
-    '@id': `${SITE_URL}/#organization`,
-    name: site.legalName,
-    url: SITE_URL,
-    logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
-    telephone: site.hotline.tel,
-    email: site.email,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: site.streetAddress,
-      addressLocality: site.locality,
-      addressCountry: ORGANIZATION_ADDRESS_COUNTRY,
-    },
-    sameAs: siteSameAs(site),
-  }
+  const organization = buildTravelAgencySchema(site)
 
   const breadcrumbList = {
     '@type': 'BreadcrumbList',
@@ -353,13 +285,7 @@ export async function InsuranceLandingJsonLd({ content }: { content: InsuranceLa
 /** Structured data for `/insurance/kien-thuc/[slug]` — Organization + BreadcrumbList + Article, mirrors `FlightDetailJsonLd`'s shape. */
 export async function InsuranceArticleJsonLd({ article, pageUrl }: { article: InsuranceArticle; pageUrl: string }) {
   const site = await getSiteInfo()
-  const organization = {
-    '@type': 'TravelAgency',
-    '@id': `${SITE_URL}/#organization`,
-    name: site.legalName,
-    url: SITE_URL,
-    logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
-  }
+  const organization = buildTravelAgencySchema(site)
 
   const breadcrumbList = {
     '@type': 'BreadcrumbList',
@@ -447,4 +373,16 @@ export function FlightDetailJsonLd({ detail, pageUrl }: { detail: FlightDetail; 
       dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
     />
   )
+}
+
+/**
+ * Site-wide TravelAgency (rendered once in the root layout), so every page
+ * (Liên hệ, Giới thiệu, listings) carries the business card: legal name,
+ * address, GPS, hotline, areas served and official profiles. Pages that
+ * also emit it use the same `@id`, which Google merges.
+ */
+export async function SiteJsonLd() {
+  const site = await getSiteInfo()
+  const graph = { '@context': 'https://schema.org', ...buildTravelAgencySchema(site) }
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
 }

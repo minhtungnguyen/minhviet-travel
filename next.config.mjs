@@ -31,6 +31,9 @@ const nextConfig = {
       { source: '/brand/news/:slug', destination: '/tin-tuc/tin-minh-viet', permanent: false },
       // No team page yet. Temporary until /about has a leadership section.
       { source: '/brand/leadership', destination: '/about', permanent: false },
+      // The "Ưu đãi" nav item pointed at /deals, which never existed (404).
+      { source: '/deals', destination: '/uu-dai', permanent: true },
+      { source: '/deals/:slug', destination: '/uu-dai/:slug', permanent: true },
     ]
   },
 }

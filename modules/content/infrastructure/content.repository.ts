@@ -10,6 +10,7 @@ import type {
   ContentLifecycleStatus,
   ContentTag,
 } from '@/modules/content/domain/types'
+import type { Deal } from '@/modules/content/schemas/deal.schema'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type {
   AuthorCreateInput,
@@ -43,6 +44,8 @@ export type ArticleWriteRow = {
   search_text?: string
   featured_media_id?: string | null
   cover_image_path?: string | null
+  /** content_articles.deal (migration 0023). Written only when set, so older databases keep working. */
+  deal?: Deal | null
   schema_type?: string
   is_featured?: boolean
   reading_minutes?: number | null
@@ -178,6 +181,8 @@ type CategoryRow = {
   description: string | null
   position: number
   status: ContentCategory['status']
+  /** Migration 0023; absent on databases without it. */
+  landing?: unknown
 }
 const mapCategory = (r: CategoryRow): ContentCategory => ({
   id: r.id,
@@ -189,6 +194,7 @@ const mapCategory = (r: CategoryRow): ContentCategory => ({
   description: r.description,
   position: r.position,
   status: r.status,
+  landing: r.landing ?? null,
 })
 
 type TagRow = { id: string; website_id: string; locale: string; slug: string; name: string }
@@ -398,6 +404,7 @@ export class SupabaseContentRepository implements ContentRepository {
     if (input.description !== undefined) patch.description = input.description
     if (input.position !== undefined) patch.position = input.position
     if (input.status !== undefined) patch.status = input.status
+    if (input.landing !== undefined) patch.landing = input.landing
     const { data, error } = await this.db.from('content_categories').update(patch).eq('id', id).select('*').single()
     if (error) fail(error, 'ContentCategory')
     return mapCategory(data as CategoryRow)

@@ -11,15 +11,9 @@ import { paginationQuerySchema } from '@/shared/validation/pagination'
 
 const text = (max: number) => z.string().trim().min(1).max(max)
 
-/** Internal path, https URL, tel: or mailto:. Rejects javascript:, data: … */
-export const safeHrefSchema = z
-  .string()
-  .trim()
-  .max(1000)
-  .refine(
-    (value) => /^\/(?!\/)/.test(value) || /^https:\/\//i.test(value) || /^tel:\+?[0-9 ]+$/i.test(value) || /^mailto:[^\s@]+@[^\s@]+$/i.test(value) || /^#[a-z0-9-]+$/i.test(value),
-    'Link must be an internal path, https URL, tel: or mailto:',
-  )
+export { safeHrefSchema } from '@/modules/content/schemas/safe-href'
+import { safeHrefSchema } from '@/modules/content/schemas/safe-href'
+import { dealSchema, dealLandingSchema } from '@/modules/content/schemas/deal.schema'
 
 /** Site asset path under /public (e.g. /dest-japan.webp). Uploaded images use mediaId. */
 const sitePathSchema = z.string().trim().max(500).regex(/^\/(?!\/)[A-Za-z0-9._/-]+$/, 'Image path must be a site path such as /images/x.webp')
@@ -95,6 +89,8 @@ export const articleCreateSchema = z
     schemaType: contentSchemaTypeSchema.default('Article'),
     isFeatured: z.boolean().default(false),
     tagIds: z.array(uuidSchema).max(30).default([]),
+    /** Promotion details; only articles in the `uu-dai` category use it (see deal.schema.ts). */
+    deal: dealSchema.optional(),
   })
   .strict()
 
@@ -107,6 +103,7 @@ export const articleUpdateSchema = articleCreateSchema
     featuredMediaId: uuidSchema.nullable().optional(),
     coverImagePath: sitePathSchema.nullable().optional(),
     excerpt: z.string().trim().max(500).nullable().optional(),
+    deal: dealSchema.nullable().optional(),
     /** Optimistic lock: the `updatedAt` the editor loaded. Rejected with 409 if someone saved in between. */
     expectedUpdatedAt: isoTimestampSchema.optional(),
   })
@@ -136,7 +133,12 @@ export const categoryCreateSchema = z
 export const categoryUpdateSchema = categoryCreateSchema
   .omit({ websiteId: true, locale: true })
   .partial()
-  .extend({ parentId: uuidSchema.nullable().optional(), status: generalStatusSchema.optional() })
+  .extend({
+    parentId: uuidSchema.nullable().optional(),
+    status: generalStatusSchema.optional(),
+    /** Landing-page settings; only the `uu-dai` category uses it today (deal.schema.ts). */
+    landing: dealLandingSchema.nullable().optional(),
+  })
   .strict()
 
 export const tagCreateSchema = z

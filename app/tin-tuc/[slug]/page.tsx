@@ -22,6 +22,7 @@ import {
 } from '@/lib/content/content-public'
 import { CONTENT_BASE_PATH, CONTENT_HUB_NAME, CONTENT_PAGE_SIZE, articlePath, categoryPath } from '@/constants/content'
 import { SITE_URL } from '@/constants/seo'
+import { DEALS_BASE_PATH, DEAL_CATEGORY_SLUG, dealPath } from '@/lib/deals/deal-config'
 
 /**
  * One segment, two kinds of page (CONTENT-HUB-AUDIT.md §6.2 option A):
@@ -97,6 +98,9 @@ export default async function ContentSlugPage({ params, searchParams }: { params
   const { slug } = await params
   const category = await getPublicCategory(slug)
 
+  // Promotions have their own board with deadlines and conditions.
+  if (category?.slug === DEAL_CATEGORY_SLUG) permanentRedirect(DEALS_BASE_PATH)
+
   if (category) {
     const query = await searchParams
     const search = first(query.q)?.trim().slice(0, 100) || undefined
@@ -125,6 +129,7 @@ export default async function ContentSlugPage({ params, searchParams }: { params
     if (renamedTo && renamedTo !== slug) permanentRedirect(articlePath(renamedTo))
     notFound()
   }
+  if (article.category?.slug === DEAL_CATEGORY_SLUG) permanentRedirect(dealPath(article.slug))
   if (article.slug !== slug) permanentRedirect(articlePath(article.slug)) // case-insensitive match → canonical case
 
   const pageUrl = `${SITE_URL}${articlePath(article.slug)}`

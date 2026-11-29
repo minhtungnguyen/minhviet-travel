@@ -1,0 +1,26 @@
+# Seeds that production needs (reference data, org/brand/website with the
+# fixed seed UUIDs, RBAC catalog, settings definitions). Everything else in
+# database/seeds/ is example/demo content for local and dev only
+# (docs/database/migration-strategy.md "Staging / production").
+#
+# Dev-only, deliberately excluded:
+#   0005_cms_navigation_forms_seo.sql   example CMS page/nav/form placeholders
+#   0007_attraction_ticket_demo.sql     demo venues/products; also hardcodes
+#                                       dev-specific destination UUIDs, so it
+#                                       fails on any fresh database
+#   0008_attraction_ticket_categories.sql  category part depends on 0007 demo
+#                                       products; its permission part is
+#                                       repeated in production/0001 below
+#   0009_attraction_ticket_demo_expansion.sql  demo data
+#
+# Review 0004/0010/0011 values before production: they must not contain
+# secrets (they are designed not to; secrets are entered in the admin UI).
+
+database/seeds/0001_core_master_data.sql
+database/seeds/0002_organization.sql
+database/seeds/0003_rbac.sql
+database/seeds/0004_settings.sql
+database/seeds/0006_attraction_ticket.sql
+database/seeds/production/0001_attraction_ticket_category_permission.sql
+database/seeds/0010_settings_smtp_ai_analytics_webhook.sql
+database/seeds/0011_settings_namespace_expansion.sql

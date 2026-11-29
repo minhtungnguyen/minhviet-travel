@@ -13,10 +13,33 @@ import {
   Megaphone,
 } from 'lucide-react'
 
+/**
+ * Icons are referenced by key, not by component: `app/admin/layout.tsx`
+ * (a Server Component) passes nav items into `AdminShell` (a Client
+ * Component), and React Server Components can only serialize plain data
+ * across that boundary. A Lucide component in the props throws at render
+ * time, which took `/admin` down with a server error after login.
+ */
+export const ADMIN_NAV_ICONS = {
+  dashboard: LayoutDashboard,
+  cms: FileText,
+  media: ImageIcon,
+  announcements: Megaphone,
+  products: Package,
+  leads: Users,
+  bookings: CalendarClock,
+  users: UserCog,
+  roles: ShieldCheck,
+  settings: SettingsIcon,
+  auditLogs: ScrollText,
+} satisfies Record<string, LucideIcon>
+
+export type AdminNavIconKey = keyof typeof ADMIN_NAV_ICONS
+
 export type AdminNavItem = {
   label: string
   href: string
-  icon: LucideIcon
+  icon: AdminNavIconKey
   /**
    * Permission key(s) required to see this item — `null` means visible to
    * any authenticated staff member (no permission implies a gate).
@@ -38,17 +61,17 @@ export type AdminNavItem = {
  * mapping this mirrors.
  */
 export const ADMIN_NAV: AdminNavItem[] = [
-  { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, permission: null },
-  { label: 'Website CMS', href: '/admin/cms', icon: FileText, permission: 'cms.page.read' },
-  { label: 'Media', href: '/admin/media', icon: ImageIcon, permission: 'media.asset.read' },
-  { label: 'Popup / Thông báo', href: '/admin/cms/announcements', icon: Megaphone, permission: 'cms.announcement.update' },
-  { label: 'Products', href: '/admin/products', icon: Package, permission: null, comingSoon: true },
-  { label: 'Leads', href: '/admin/leads', icon: Users, permission: null, comingSoon: true },
-  { label: 'Bookings', href: '/admin/bookings', icon: CalendarClock, permission: null, comingSoon: true },
-  { label: 'Users', href: '/admin/users', icon: UserCog, permission: 'user.manage' },
-  { label: 'Roles & Permissions', href: '/admin/roles', icon: ShieldCheck, permission: 'role.manage' },
-  { label: 'Settings', href: '/admin/settings', icon: SettingsIcon, permission: 'settings.website.read' },
-  { label: 'Audit Logs', href: '/admin/audit-logs', icon: ScrollText, permission: 'audit.read' },
+  { label: 'Dashboard', href: '/admin', icon: 'dashboard', permission: null },
+  { label: 'Website CMS', href: '/admin/cms', icon: 'cms', permission: 'cms.page.read' },
+  { label: 'Media', href: '/admin/media', icon: 'media', permission: 'media.asset.read' },
+  { label: 'Popup / Thông báo', href: '/admin/cms/announcements', icon: 'announcements', permission: 'cms.announcement.update' },
+  { label: 'Products', href: '/admin/products', icon: 'products', permission: null, comingSoon: true },
+  { label: 'Leads', href: '/admin/leads', icon: 'leads', permission: null, comingSoon: true },
+  { label: 'Bookings', href: '/admin/bookings', icon: 'bookings', permission: null, comingSoon: true },
+  { label: 'Users', href: '/admin/users', icon: 'users', permission: 'user.manage' },
+  { label: 'Roles & Permissions', href: '/admin/roles', icon: 'roles', permission: 'role.manage' },
+  { label: 'Settings', href: '/admin/settings', icon: 'settings', permission: 'settings.website.read' },
+  { label: 'Audit Logs', href: '/admin/audit-logs', icon: 'auditLogs', permission: 'audit.read' },
 ]
 
 export function visibleNavItems(permissions: Set<string>): AdminNavItem[] {

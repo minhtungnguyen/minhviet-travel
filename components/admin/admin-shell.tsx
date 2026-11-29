@@ -8,10 +8,10 @@ import { Menu, X, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Logo } from '@/components/mv/logo'
 import { LogoutButton } from '@/components/admin/logout-button'
-import type { AdminNavItem } from '@/lib/admin/nav-config'
+import { ADMIN_NAV_ICONS, type AdminNavItem } from '@/lib/admin/nav-config'
 
 function NavLink({ item, active, onClick }: { item: AdminNavItem; active: boolean; onClick?: () => void }) {
-  const Icon = item.icon
+  const Icon = ADMIN_NAV_ICONS[item.icon]
   if (item.comingSoon) {
     return (
       <span className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground/50">

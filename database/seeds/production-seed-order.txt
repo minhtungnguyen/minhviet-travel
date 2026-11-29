@@ -24,3 +24,11 @@ database/seeds/0006_attraction_ticket.sql
 database/seeds/production/0001_attraction_ticket_category_permission.sql
 database/seeds/0010_settings_smtp_ai_analytics_webhook.sql
 database/seeds/0011_settings_namespace_expansion.sql
+database/seeds/0012_content_hub.sql
+database/seeds/0013_content_hub_articles.sql
+database/seeds/0014_showroom.sql
+database/seeds/0015_content_deals.sql
+database/seeds/0016_site_info_settings.sql
+database/seeds/0018_promo_banners.sql
+database/seeds/0019_contact_dock_nap_settings.sql
+database/production/seed_contact_form.sql

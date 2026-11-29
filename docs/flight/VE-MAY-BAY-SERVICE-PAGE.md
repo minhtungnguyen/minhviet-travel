@@ -30,3 +30,11 @@ Code luồng đặt vé mẫu (components/flight/*, app/ve-may-bay/*/) vẫn gi�
 - Ảnh: đang dùng ảnh có sẵn trong repo. Nên thay bằng ảnh thật của phòng vé/văn phòng.
 - Thanh CTA mobile toàn trang (`components/site/mobile-cta.tsx`) đang gọi `tel:19001234` và `https://zalo.me` (lỗi có sẵn, không thuộc PR này).
 - Google chỉ hiển thị rich result FAQ cho một số site chính phủ/y tế; FAQPage vẫn giúp máy tìm kiếm và AI hiểu nội dung, nhưng không nên kỳ vọng hiện khung FAQ trên kết quả Google.
+
+## Sửa Hỏi đáp từ CMS (Admin → Hỏi đáp)
+- Dùng bảng có sẵn `faq_categories` / `faqs` (migration 0009, RLS policies 0002, quyền `cms.faq.update`). Không cần migration mới.
+- Mỗi trang sở hữu các nhóm có slug `<pageKey>--<nhóm>`, ví dụ `ve-may-bay--dat-ve`. Danh sách trang: `lib/faq/faq-pages.ts` (`FAQ_PAGES`).
+- Trang công khai đọc qua `getPublicFaqGroups(pageKey)` (`lib/faq/public-faq.ts`, client anon không cookie nên trang vẫn tĩnh/ISR 5 phút). Trả `null` khi CMS trống hoặc lỗi → trang dùng nội dung trong mã.
+- Admin: `/admin/cms/faqs`. Thêm/sửa/ẩn/xoá (ARCHIVED) câu hỏi, thêm/đổi tên/ẩn nhóm, đổi thứ tự. Mỗi thao tác ghi audit log và làm mới trang ngay.
+- Nút "Nạp nội dung hiện có vào CMS" chép nội dung mặc định trong mã vào database đang kết nối (chỉ khi trang chưa có nhóm nào). Chưa chạy trên production.
+- Thêm trang mới: thêm key vào `FAQ_PAGES` và nội dung mặc định vào `DEFAULT_CONTENT` trong `app/admin/cms/faqs/actions.ts`.

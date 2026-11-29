@@ -28,9 +28,9 @@ import {
   FLIGHT_ZALO_HREF,
   bookingSiteHref,
   flightDestinations,
-  flightFaqGroups,
 } from '@/lib/flight/flight-service-content'
 import { cn } from '@/lib/utils'
+import type { PublicFaqGroup } from '@/lib/faq/public-faq'
 
 /* Shared CTA styles. Orange matches the "Tìm chuyến bay" button on
    minhvietbooking.com so the hand-off feels like one journey. */
@@ -483,7 +483,7 @@ export function FlightServiceGroups() {
  * engines read it even when collapsed) and works without JavaScript.
  * The same text feeds FAQPage JSON-LD in FlightServiceJsonLd.
  */
-export function FlightServiceFaq() {
+export function FlightServiceFaq({ groups }: { groups: PublicFaqGroup[] }) {
   return (
     <section id="hoi-dap" className="section-py-lg scroll-mt-40 bg-gradient-to-b from-white to-[#f0f9ff]">
       <div className="container-mv">
@@ -495,7 +495,7 @@ export function FlightServiceFaq() {
         />
 
         <nav aria-label="Chủ đề hỏi đáp" className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-2">
-          {flightFaqGroups.map((group) => (
+          {groups.map((group) => (
             <a
               key={group.id}
               href={`#${group.id}`}
@@ -507,7 +507,7 @@ export function FlightServiceFaq() {
         </nav>
 
         <div className="mx-auto mt-10 max-w-3xl space-y-10">
-          {flightFaqGroups.map((group) => (
+          {groups.map((group) => (
             <div key={group.id} id={group.id} className="scroll-mt-40">
               <h3 className="flex items-center gap-2 font-display text-xl font-bold text-mv-deep-navy">
                 <span className="h-6 w-1.5 rounded-full bg-gradient-to-b from-mv-sky-cyan to-mv-journey-blue" aria-hidden />

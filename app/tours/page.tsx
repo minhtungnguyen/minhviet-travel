@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { PageHero } from '@/components/site/page-hero'
 import { ToursListing } from '@/components/site/tours-listing'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 export const metadata: Metadata = {
   title: 'Tour đoàn & Tour ghép | Minh Việt Travel',
@@ -19,6 +20,7 @@ export default function ToursPage() {
         image="/tour-europe.webp"
         ctas={[{ label: 'Nhận tư vấn giải pháp', href: '/contact' }]}
       />
+      <PromoSlot placement="SERVICE_TOP" path="/tours" />
       <ToursListing />
     </SiteChrome>
   )

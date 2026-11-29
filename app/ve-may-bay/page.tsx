@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { PromoSlot } from '@/components/promo/promo-slot'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { FlightServiceJsonLd } from '@/components/seo/flight-service-json-ld'
 import { SITE_URL } from '@/constants/seo'
@@ -54,6 +55,7 @@ export default async function FlightServicePage() {
     <SiteChrome>
       <FlightServiceJsonLd faqGroups={faqGroups} />
       <FlightServiceHero />
+      <PromoSlot placement="SERVICE_TOP" path="/ve-may-bay" />
       <FlightServiceHighlights />
       <FlightServiceChannels />
       <FlightServiceDestinations />

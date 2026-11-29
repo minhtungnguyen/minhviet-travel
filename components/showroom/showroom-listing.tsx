@@ -13,6 +13,7 @@ import { getShowroom, groupByArea, groupByRegion, type ShowroomAreaGroup } from 
 import type { ShowroomItem, ShowroomKind } from '@/modules/showroom/schemas/showroom.schema'
 import { SHOWROOM_THEME, type ShowroomTheme } from '@/lib/showroom/showroom-theme'
 import { cn } from '@/lib/utils'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 const realPhoto = (item: ShowroomItem) => item.gallery.find((image) => !image.illustrative)
 
@@ -135,6 +136,7 @@ export async function ShowroomListing({ kind }: { kind: ShowroomKind }) {
         breadcrumb={config.label}
         anchors={areaGroups.map((group) => ({ id: group.area.slug, label: group.area.name, count: group.items.length }))}
       />
+      <PromoSlot placement="SERVICE_TOP" path={config.basePath} />
 
       <div className="bg-white py-14 lg:py-20">
         <div className="container-mv flex flex-col gap-16 lg:gap-20">

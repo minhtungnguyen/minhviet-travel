@@ -22,6 +22,7 @@ import { getVisaPageContent } from '@/lib/visa/visa-page-repository'
 import { visaServiceSeo, visaFaqGroups } from '@/lib/visa/visa-service-content'
 import { SITE_URL } from '@/constants/seo'
 import { getPublicFaqGroups } from '@/lib/faq/public-faq'
+import { PromoSlot } from '@/components/promo/promo-slot'
 
 /** Re-read the CMS (page text, Danh mục visa, Hỏi đáp) every 5 minutes; Admin edits also revalidate this path. */
 export const revalidate = 300
@@ -64,6 +65,7 @@ export default async function VisaPage() {
       />
       <VisaHero content={content.hero} countries={content.countries.items} />
       <VisaHighlights items={content.highlights} />
+      <PromoSlot placement="SERVICE_TOP" path="/visa" />
       <VisaScope content={content.scope} />
       <VisaProcess content={content.process} />
       <VisaCountries content={content.countries} />

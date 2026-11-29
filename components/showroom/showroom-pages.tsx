@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SiteChrome } from '@/components/site/site-chrome'
+import { PromoSlot } from '@/components/promo/promo-slot'
 import { SITE_URL } from '@/constants/seo'
 import { findProduct, getShowroomCatalog, getShowroomPage, groupByDestination, relatedProducts } from '@/lib/showroom/catalog-repository'
 import type { ShowroomKind } from '@/lib/showroom/schema'
@@ -47,6 +48,7 @@ export async function ShowroomLandingPage({ kind }: { kind: ShowroomKind }) {
     <SiteChrome>
       <ShowroomLandingJsonLd content={content} groups={groups} />
       {content.booking ? <TicketHero content={content} groups={groups} /> : <ShowroomHero content={content} groups={groups} />}
+      <PromoSlot placement="SERVICE_TOP" path={content.basePath} />
       {content.booking && <TicketSpotlight content={content} groups={groups} />}
       <ShowroomBenefits content={content} />
       <ShowroomListing content={content} groups={groups} />

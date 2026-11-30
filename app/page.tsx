@@ -7,7 +7,7 @@ import { HeroSection } from '@/sections/hero-section'
 import { TrustStripSection } from '@/sections/trust-strip-section'
 import { CoreServicesSection } from '@/sections/core-services-section'
 import { EnterpriseMiceSection } from '@/sections/enterprise-mice-section'
-import { FeaturedJourneysSection } from '@/sections/featured-journeys-section'
+import { GroupToursSection } from '@/sections/group-tours-section'
 import { DestinationsSection } from '@/sections/destinations-section'
 import { BrandCenterSection } from '@/sections/brand-center-section'
 import { LatestNewsSection } from '@/sections/latest-news-section'
@@ -46,7 +46,8 @@ export default async function HomePage() {
       <CoreServicesSection />
       <PromoSlot placement="HOME_TOP" />
       <EnterpriseMiceSection />
-      <FeaturedJourneysSection />
+      <GroupToursSection market="INTERNATIONAL" />
+      <GroupToursSection market="DOMESTIC" />
       <DestinationsSection />
       <PromoSlot placement="HOME_MIDDLE" />
       <BrandCenterSection />

@@ -1,0 +1,47 @@
+import { getHomepageContent } from '@/lib/cms/client'
+import { SectionHeading } from '@/components/homepage/section-heading'
+import { GroupTourQuoteTabs } from '@/components/group-tours/group-tour-quote-tabs'
+import type { GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
+
+const SERVICE_OPTION: Record<GroupTourMarket, { value: string; label: string }> = {
+  INTERNATIONAL: { value: 'tour-ghep-quoc-te', label: 'Tour ghép Quốc tế' },
+  DOMESTIC: { value: 'tour-ghep-trong-nuoc', label: 'Tour ghép trong nước' },
+}
+
+/**
+ * The shared lead form (ConsultationTabs → submitLeadAction), tagged so a
+ * lead says which tour and which departure date the visitor picked.
+ */
+export async function GroupTourQuoteForm({
+  market,
+  title,
+  text,
+  tourName,
+}: {
+  market: GroupTourMarket
+  title: string
+  text?: string
+  tourName?: string
+}) {
+  const { finalCta, coreServices } = await getHomepageContent()
+  const existing = coreServices.groups.flatMap((g) => g.services).map((s) => ({ value: s.id, label: s.title }))
+  const option = SERVICE_OPTION[market]
+  const serviceOptions = existing.some((o) => o.value === option.value) ? existing : [option, ...existing]
+
+  return (
+    <section id="bao-gia" className="scroll-mt-28 border-t border-mv-border-soft bg-gradient-mv-consultation py-14 lg:py-20">
+      <div className="container-mv">
+        <SectionHeading eyebrow="Nhận báo giá" title={title} description={text} onDark align="center" className="mx-auto max-w-xl" />
+        <div className="mx-auto mt-10 max-w-xl">
+          <GroupTourQuoteTabs
+            content={finalCta}
+            serviceOptions={serviceOptions}
+            market={market}
+            serviceValue={option.value}
+            tourName={tourName}
+          />
+        </div>
+      </div>
+    </section>
+  )
+}

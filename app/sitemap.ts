@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { getShowroom } from '@/lib/showroom/showroom-repository'
+import { getGroupTours } from '@/lib/group-tours/repository'
+import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-repository'
 import { SITE_URL } from '@/constants/seo'
 import { tours } from '@/lib/site-data'
@@ -97,6 +99,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...(item.updatedAt ? { lastModified: item.updatedAt } : {}),
         changeFrequency: 'weekly' as const,
         priority: 0.6,
+      })),
+    )
+  }
+
+  // Tour ghép: both listing pages and every published tour.
+  for (const market of ['INTERNATIONAL', 'DOMESTIC'] as const) {
+    const { tours: groupTours } = await getGroupTours(market)
+    const basePath = GROUP_TOUR_PATHS[market]
+    tourRoutes.push(
+      { url: `${SITE_URL}${basePath}`, changeFrequency: 'daily' as const, priority: 0.9 },
+      ...groupTours.map((tour) => ({
+        url: `${SITE_URL}${basePath}/${tour.slug}`,
+        ...(tour.updatedAt ? { lastModified: tour.updatedAt } : {}),
+        changeFrequency: 'weekly' as const,
+        priority: 0.7,
       })),
     )
   }

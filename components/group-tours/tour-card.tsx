@@ -1,0 +1,141 @@
+import Link from 'next/link'
+import { CalendarDays, Clock3, Hotel, MapPin, Plane, TrainFront, Bus, Ship } from 'lucide-react'
+import { SafeImage as Image } from '@/components/showroom/safe-image'
+import {
+  DEPARTURE_STATUS_LABELS,
+  durationLabel,
+  formatDate,
+  formatMillions,
+  hotelLabel,
+  TRANSPORT_LABELS,
+  type TourCardModel,
+} from '@/lib/group-tours/derive'
+import type { TransportMode } from '@/modules/group-tours/schemas/group-tour.schema'
+import { cn } from '@/lib/utils'
+
+export const TRANSPORT_ICONS: Record<TransportMode, typeof Plane> = { FLIGHT: Plane, TRAIN: TrainFront, BUS: Bus, CRUISE: Ship }
+
+const FALLBACK_IMAGE = '/images/combo/airplane-window.jpg'
+
+/**
+ * One tour on the listing and the homepage: photo, price from, the next
+ * dates and the facts people filter on (days, airline, hotel class).
+ * Plain component (no hooks) so both server sections and the client
+ * listing can render it.
+ */
+export function TourCard({ tour, priority = false, className }: { tour: TourCardModel; priority?: boolean; className?: string }) {
+  const next = tour.departures.slice(0, 4)
+  const more = tour.departures.length - next.length
+  const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
+  const mode = tour.transportModes[0]
+  const ModeIcon = mode ? TRANSPORT_ICONS[mode] : Plane
+  const lowSeats = tour.departures.find((d) => d.status === 'LIMITED')
+
+  return (
+    <article
+      className={cn(
+        'group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-black/5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl',
+        className,
+      )}
+    >
+      <Link href={tour.href} className="relative block aspect-[4/3] overflow-hidden bg-mv-mist-blue">
+        <Image
+          src={tour.image?.src ?? FALLBACK_IMAGE}
+          fallbackSrc={FALLBACK_IMAGE}
+          alt={tour.image?.alt ?? tour.name}
+          fill
+          priority={priority}
+          sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
+          className="object-cover transition-transform duration-700 group-hover:scale-110"
+        />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent" aria-hidden />
+        <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-mv-deep-navy shadow-sm">
+          {durationLabel(tour.durationDays, tour.durationNights)}
+        </span>
+        {tour.isFeatured && (
+          <span className="absolute top-3 right-3 rounded-full bg-mv-offer-red px-3 py-1 text-xs font-bold text-white shadow-sm">Nổi bật</span>
+        )}
+        <p className="absolute bottom-3 left-3 flex items-center gap-1.5 text-sm font-semibold text-white drop-shadow">
+          <MapPin className="size-4" /> {tour.countries.join(' · ') || tour.region}
+        </p>
+      </Link>
+
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="font-display text-lg leading-snug font-bold text-mv-deep-navy">
+          <Link href={tour.href} className="transition-colors hover:text-mv-journey-blue">
+            {tour.name}
+          </Link>
+        </h3>
+        {tour.route && <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">{tour.route}</p>}
+
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-foreground/75">
+          <li className="flex items-center gap-1.5">
+            <ModeIcon className="size-3.5 text-mv-journey-blue" />
+            {tour.carrier ?? (mode ? TRANSPORT_LABELS[mode] : 'Máy bay')}
+          </li>
+          {hotel && (
+            <li className="flex items-center gap-1.5">
+              <Hotel className="size-3.5 text-mv-journey-blue" /> {hotel}
+            </li>
+          )}
+          {tour.departureCities[0] && (
+            <li className="flex items-center gap-1.5">
+              <Clock3 className="size-3.5 text-mv-journey-blue" /> Từ {tour.departureCities.join(', ')}
+            </li>
+          )}
+        </ul>
+
+        <div className="mt-4 pb-5">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-mv-deep-navy">
+            <CalendarDays className="size-3.5 text-mv-gold-deep" /> Khởi hành
+          </p>
+          {next.length > 0 ? (
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {next.map((d) => (
+                <li
+                  key={d.date}
+                  title={DEPARTURE_STATUS_LABELS[d.status]}
+                  className={cn(
+                    'rounded-lg px-2 py-1 text-xs font-semibold tabular-nums',
+                    d.status === 'FULL'
+                      ? 'bg-mv-soldout-bg text-mv-soldout-text line-through'
+                      : d.status === 'LIMITED'
+                        ? 'bg-mv-limited-bg text-mv-limited-text'
+                        : 'bg-mv-ice-blue text-mv-royal',
+                  )}
+                >
+                  {formatDate(d.date).dm}
+                </li>
+              ))}
+              {more > 0 && <li className="rounded-lg bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">+{more} ngày</li>}
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-muted-foreground">Đang cập nhật lịch mới</p>
+          )}
+          {lowSeats && <p className="mt-2 text-xs font-semibold text-mv-limited-text">Ngày {formatDate(lowSeats.date).dm} sắp đầy chỗ</p>}
+        </div>
+
+        <div className="mt-auto flex items-end justify-between gap-3 border-t border-mv-border-soft pt-4">
+          <div>
+            {tour.priceFrom ? (
+              <>
+                <p className="text-[11px] font-medium text-muted-foreground uppercase">Giá từ</p>
+                <p className="font-display text-2xl leading-none font-extrabold text-mv-offer-red tabular-nums">
+                  {formatMillions(tour.priceFrom)}
+                </p>
+              </>
+            ) : (
+              <p className="font-display text-base font-bold text-mv-deep-navy">Liên hệ báo giá</p>
+            )}
+          </div>
+          <Link
+            href={tour.href}
+            className="rounded-full bg-mv-journey-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-mv-royal"
+          >
+            Xem lịch
+          </Link>
+        </div>
+      </div>
+    </article>
+  )
+}

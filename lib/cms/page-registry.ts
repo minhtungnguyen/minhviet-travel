@@ -5,6 +5,7 @@ import { visaPageContentSchema, visaPageContentSeed } from '@/lib/visa/visa-page
 import { insuranceLandingContentSchema } from '@/lib/insurance/insurance-schema'
 import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
 import { SHOWROOM_CMS_PAGES } from '@/lib/showroom/cms-pages'
+import { GROUP_TOUR_CMS_PAGES } from '@/lib/group-tours/cms-content'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
 import { capabilityProfileContentSchema, capabilityProfileContentSeed } from '@/lib/capability-profile/capability-profile-content'
@@ -172,6 +173,7 @@ export const CMS_PAGES = {
       cta: 'Nút liên hệ bên phải',
     },
   }),
+  ...GROUP_TOUR_CMS_PAGES,
 } satisfies Record<string, CmsPageDefinition>
 
 export type CmsPageKey = keyof typeof CMS_PAGES

@@ -70,6 +70,21 @@ export const PARTNER_LOGO_FILES: Record<string, string> = {
   ANA: `${LOGO_DIR}/all-nippon-airways.svg`,
   'Qatar Airways': `${LOGO_DIR}/qatar-airways.svg`,
   Emirates: `${LOGO_DIR}/emirates.svg`,
+  // Owner-supplied files 30/11/2026 (trimmed, transparent background).
+  Vinpearl: `${LOGO_DIR}/vinpearl.png`,
+  Flamingo: `${LOGO_DIR}/flamingo.png`,
+  Novotel: `${LOGO_DIR}/novotel.png`,
+  Pullman: `${LOGO_DIR}/pullman.png`,
+  'Mường Thanh': `${LOGO_DIR}/muong-thanh.png`,
+  Mövenpick: `${LOGO_DIR}/movenpick.png`,
+  'Ambassador Cruise': `${LOGO_DIR}/ambassador-cruise.png`,
+  'Halora Holdings': `${LOGO_DIR}/halora-holdings.png`,
+  'Sun World': `${LOGO_DIR}/sun-world.png`,
+  VinWonders: `${LOGO_DIR}/vinwonders.png`,
+  'TTC World': `${LOGO_DIR}/ttc-world.png`,
+  'Bảo hiểm DBV': `${LOGO_DIR}/dbv-insurance.png`,
+  'Bảo hiểm MIC': `${LOGO_DIR}/mic.png`,
+  'Bảo hiểm ABIC': `${LOGO_DIR}/abic.png`,
 }
 
 const seed = (category: PartnerCategory, names: string[], homeCount: number): Partner[] =>
@@ -89,7 +104,7 @@ export const PARTNER_SEED: Partner[] = [
   ...seed('HOTEL', ['Vinpearl', 'Flamingo', 'Marriott', 'Accor', 'InterContinental', 'Novotel', 'Pullman', 'Mường Thanh', 'Mövenpick'], 5),
   ...seed('CRUISE', ['Ambassador Cruise', 'Halora Holdings'], 2),
   ...seed('ATTRACTION', ['Sun World', 'VinWonders', 'TTC World', 'NovaWorld Phan Thiết', 'Happy Land Mộc Châu'], 2),
-  ...seed('INSURANCE', ['Bảo hiểm DBV'], 1),
+  ...seed('INSURANCE', ['Bảo hiểm DBV', 'Bảo hiểm MIC', 'Bảo hiểm ABIC'], 1),
 ]
 
 const CATEGORY_ORDER = new Map(PARTNER_CATEGORIES.map((c, i) => [c, i]))

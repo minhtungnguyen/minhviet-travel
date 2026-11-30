@@ -42,15 +42,16 @@ begin
 end $$;
 
 -- Seed loaded
-insert into results select 'seed: 10 tours published', count(*) filter (where status = 'PUBLISHED') = 10 and count(*) = 10, count(*)::text from group_tours;
+insert into results select 'seed: 18 tours published (10 international, 8 domestic)', count(*) filter (where status = 'PUBLISHED') = 18 and count(*) filter (where market = 'DOMESTIC') = 8, count(*)::text from group_tours;
 -- A draft to check that anon never sees drafts or their dates.
 update group_tours set status = 'DRAFT' where id = 'a7900000-0000-4000-8000-000000000005';
-insert into results select 'seed: 98 departures', count(*) = 98, count(*)::text from group_tour_departures;
+insert into results select 'seed: 100 departures', count(*) = 100, count(*)::text from group_tour_departures;
+insert into results select 'seed: 8 tours repeat daily/weekly', count(*) = 8, count(*)::text from group_tours where recurrence is not null;
 
 -- Anonymous visitor
 select from pg_temp.check_sql('anon reads published tours', 'anon', null, 'select id, name, gallery from group_tours', true);
 select from pg_temp.check_sql('anon reads every column the public site selects', 'anon', null,
-  'select id, market, code, slug, name, route, summary, duration_days, duration_nights, departure_cities, region, countries, destinations, themes, transport_modes, carrier, transport_legs, transport_note, hotel_stars_min, hotel_stars_max, hotel_note, group_size_note, single_supplement_note, highlights, itinerary, includes, excludes, child_policy, notes, cancellation_policy, gallery, is_featured, position, status, seo_title, seo_description, updated_at from group_tours', true);
+  'select id, market, code, slug, name, route, summary, duration_days, duration_nights, departure_cities, region, countries, destinations, themes, transport_modes, carrier, transport_legs, transport_note, hotel_stars_min, hotel_stars_max, hotel_note, group_size_note, single_supplement_note, recurrence, price_options, highlights, itinerary, includes, excludes, child_policy, notes, cancellation_policy, gallery, is_featured, position, status, seo_title, seo_description, updated_at from group_tours', true);
 select from pg_temp.check_sql('anon reads every departure column the public site selects', 'anon', null,
   'select id, tour_id, departure_date, return_date, price_adult, price_child, price_child_note, price_infant, price_infant_note, single_supplement, seats_total, seats_available, status, note from group_tour_departures', true);
 select from pg_temp.check_sql('anon cannot read internal_note', 'anon', null, 'select internal_note from group_tours', false);

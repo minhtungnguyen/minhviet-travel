@@ -90,6 +90,41 @@ export const departureSchema = z.object({
 })
 export type GroupTourDeparture = z.infer<typeof departureSchema>
 
+/**
+ * Repeating departures for tours that leave every day or every week
+ * ("Khởi hành hàng ngày", "Thứ 6 hàng tuần"). Dates in `departures` stay
+ * for special dates (Tết, holidays) and override the pattern on that day.
+ */
+export const recurrencePatternSchema = z.enum(['DAILY', 'WEEKLY'])
+export type RecurrencePattern = z.infer<typeof recurrencePatternSchema>
+
+export const recurrenceSchema = z.object({
+  pattern: recurrencePatternSchema,
+  /** WEEKLY only: 0 = Chủ nhật … 6 = Thứ 7. Empty = "hàng tuần", day agreed when booking. */
+  weekdays: z.array(z.number().int().min(0).max(6)).default([]),
+  /** Optional season window; empty = all year. */
+  startDate: isoDate.optional(),
+  endDate: isoDate.optional(),
+  priceAdult: money.optional(),
+  priceChild: money.optional(),
+  priceChildNote: optionalText,
+  priceInfant: money.optional(),
+  priceInfantNote: optionalText,
+  singleSupplement: money.optional(),
+  /** "Không áp dụng dịp lễ, Tết", "Giá từ Hà Nội 2.750.000đ". */
+  note: optionalText,
+})
+export type GroupTourRecurrence = z.infer<typeof recurrenceSchema>
+
+/** One price line when the price depends on the hotel class: "Khách sạn 3 sao phố" → 1.950.000đ. */
+export const priceOptionSchema = z.object({
+  label: textLine,
+  priceAdult: money.optional(),
+  /** "Happy, Maison, Đức Lam Hà hoặc tương đương". */
+  note: optionalText,
+})
+export type GroupTourPriceOption = z.infer<typeof priceOptionSchema>
+
 export const groupTourSchema = z.object({
   id: z.string().min(1),
   market: groupTourMarketSchema,
@@ -123,6 +158,9 @@ export const groupTourSchema = z.object({
   cancellationPolicy: z.array(textLine).default([]),
   gallery: z.array(groupTourImageSchema).default([]),
   departures: z.array(departureSchema).default([]),
+  recurrence: recurrenceSchema.optional(),
+  /** Price per hotel class (land tours). Applies to every date unless the date has its own price. */
+  priceOptions: z.array(priceOptionSchema).default([]),
   /** Staff only. Never rendered publicly. */
   internalNote: optionalText,
   /** Staff only: source file / import batch. */
@@ -136,12 +174,26 @@ export const groupTourSchema = z.object({
 })
 export type GroupTour = z.infer<typeof groupTourSchema>
 
-const checkTour = <T extends { durationDays: number; durationNights: number; hotelStarsMin?: number; hotelStarsMax?: number; departures: GroupTourDeparture[] }>(
+const checkTour = <
+  T extends {
+    durationDays: number
+    durationNights: number
+    hotelStarsMin?: number
+    hotelStarsMax?: number
+    departures: GroupTourDeparture[]
+    recurrence?: GroupTourRecurrence
+  },
+>(
   tour: T,
   ctx: z.RefinementCtx,
 ) => {
-  if (tour.durationNights > tour.durationDays) {
-    ctx.addIssue({ code: 'custom', path: ['durationNights'], message: 'Số đêm không được lớn hơn số ngày' })
+  const rec = tour.recurrence
+  if (rec?.startDate && rec.endDate && rec.endDate < rec.startDate) {
+    ctx.addIssue({ code: 'custom', path: ['recurrence', 'endDate'], message: 'Ngày kết thúc lịch lặp trước ngày bắt đầu' })
+  }
+  // "2N3Đ" is normal for overnight-bus tours (a night on the bus each way), so one extra night is allowed.
+  if (tour.durationNights > tour.durationDays + 1) {
+    ctx.addIssue({ code: 'custom', path: ['durationNights'], message: 'Số đêm nhiều hơn số ngày quá 1' })
   }
   if (tour.hotelStarsMin && tour.hotelStarsMax && tour.hotelStarsMax < tour.hotelStarsMin) {
     ctx.addIssue({ code: 'custom', path: ['hotelStarsMax'], message: 'Hạng sao tối đa nhỏ hơn hạng sao tối thiểu' })

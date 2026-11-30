@@ -81,6 +81,40 @@ Có thể dán thẳng một mảng tour (`[ {...}, {...} ]`) thay cho cả obje
 
 Nút **Tải JSON tour hiện có** xuất toàn bộ tour theo đúng định dạng này: sửa rồi nhập lại được.
 
+### Tour khởi hành hàng ngày, hàng tuần
+
+Không cần liệt kê từng ngày. Thêm `recurrence`; ngày lễ, Tết có giá riêng vẫn ghi trong `departures`:
+
+```json
+"recurrence": {
+  "pattern": "WEEKLY",
+  "weekdays": [5],
+  "priceAdult": 3150000,
+  "priceChildNote": "75% giá người lớn (5 – 9 tuổi)",
+  "note": "Không áp dụng lễ, Tết"
+}
+```
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `pattern` | `DAILY` (hàng ngày) hoặc `WEEKLY` (hàng tuần) |
+| `weekdays` | Chỉ cho `WEEKLY`: 0 = Chủ nhật, 1 = Thứ 2 … 6 = Thứ 7. Để `[]` nếu chưa rõ thứ |
+| `startDate`, `endDate` | Tùy chọn, giới hạn mùa (YYYY-MM-DD) |
+| khác | `priceAdult`, `priceChild`/`priceChildNote`, `priceInfant`/`priceInfantNote`, `singleSupplement`, `note` (giá là số, VND) |
+
+### Giá theo hạng khách sạn
+
+Tour land có nhiều mức giá theo khách sạn: thêm `priceOptions`, web hiện bảng giá và lấy mức thấp nhất làm "Giá từ".
+
+```json
+"priceOptions": [
+  { "label": "Khách sạn 3 sao phố", "priceAdult": 1950000, "note": "Happy, Maison hoặc tương đương" },
+  { "label": "Khách sạn, resort khác", "note": "Giá land không phòng cộng giá phòng thực tế" }
+]
+```
+
+Chỉ dùng giá bán cho khách lẻ, không nhập giá đối tác hay tên nhà cung cấp.
+
 ### Gợi ý câu lệnh cho AI
 
 > Đọc chương trình tour đính kèm và trả về JSON đúng định dạng `minhviet.group-tours.v1` (xem ví dụ). Chỉ dùng thông tin có trong file. Trường nào không có thì bỏ trống, không tự đoán giá, ngày, năm, khách sạn hay hãng bay. Giá net, hoa hồng, tên nhà điều hành, mã đối tác: chỉ ghi vào `internalNote`.

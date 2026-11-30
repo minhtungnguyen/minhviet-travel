@@ -6,11 +6,23 @@ import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowLeft, CheckCircle2, Plus, Trash2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { deleteGroupTourAction, saveGroupTourAction } from '@/app/admin/tour-ghep/actions'
-import { formatGallery, formatLegs, formatList, formatTags, parseGallery, parseLegs, parseList, parseTags } from '@/lib/group-tours/form-codec'
+import {
+  formatGallery,
+  formatLegs,
+  formatList,
+  formatPriceOptions,
+  formatTags,
+  parseGallery,
+  parseLegs,
+  parseList,
+  parsePriceOptions,
+  parseTags,
+} from '@/lib/group-tours/form-codec'
 import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
 import { slugify } from '@/lib/group-tours/slugify'
 import type {
   DepartureStatus,
+  GroupTourRecurrence,
   GroupTour,
   GroupTourMarket,
   GroupTourStatus,
@@ -71,6 +83,44 @@ const opt = (v: string) => v.trim() || undefined
 let rowCounter = 0
 const newKey = () => `row-${++rowCounter}`
 
+const WEEKDAY_OPTIONS = [
+  { value: 1, label: 'T2' },
+  { value: 2, label: 'T3' },
+  { value: 3, label: 'T4' },
+  { value: 4, label: 'T5' },
+  { value: 5, label: 'T6' },
+  { value: 6, label: 'T7' },
+  { value: 0, label: 'CN' },
+]
+
+type RecurrenceForm = {
+  pattern: 'NONE' | GroupTourRecurrence['pattern']
+  weekdays: number[]
+  startDate: string
+  endDate: string
+  priceAdult: string
+  priceChild: string
+  priceChildNote: string
+  priceInfant: string
+  priceInfantNote: string
+  singleSupplement: string
+  note: string
+}
+
+const toRecurrenceForm = (r?: GroupTourRecurrence): RecurrenceForm => ({
+  pattern: r?.pattern ?? 'NONE',
+  weekdays: r?.weekdays ?? [],
+  startDate: r?.startDate ?? '',
+  endDate: r?.endDate ?? '',
+  priceAdult: r?.priceAdult === undefined ? '' : String(r.priceAdult),
+  priceChild: r?.priceChild === undefined ? '' : String(r.priceChild),
+  priceChildNote: r?.priceChildNote ?? '',
+  priceInfant: r?.priceInfant === undefined ? '' : String(r.priceInfant),
+  priceInfantNote: r?.priceInfantNote ?? '',
+  singleSupplement: r?.singleSupplement === undefined ? '' : String(r.singleSupplement),
+  note: r?.note ?? '',
+})
+
 const TRANSPORT_OPTIONS: { value: TransportMode; label: string }[] = [
   { value: 'FLIGHT', label: 'Máy bay' },
   { value: 'TRAIN', label: 'Tàu hỏa' },
@@ -129,6 +179,7 @@ export function GroupTourForm({
     hotelNote: tour?.hotelNote ?? '',
     groupSizeNote: tour?.groupSizeNote ?? '',
     singleSupplementNote: tour?.singleSupplementNote ?? '',
+    priceOptions: formatPriceOptions(tour?.priceOptions ?? []),
     highlights: formatList(tour?.highlights ?? []),
     includes: formatList(tour?.includes ?? []),
     excludes: formatList(tour?.excludes ?? []),
@@ -144,6 +195,11 @@ export function GroupTourForm({
     seoTitle: tour?.seoTitle ?? '',
     seoDescription: tour?.seoDescription ?? '',
   })
+  const [rec, setRec] = useState<RecurrenceForm>(toRecurrenceForm(tour?.recurrence))
+  const setR = (patch: Partial<RecurrenceForm>) => {
+    setSaved(false)
+    setRec((prev) => ({ ...prev, ...patch }))
+  }
   const [days, setDays] = useState<(ItineraryDay & { key: string })[]>(
     (tour?.itinerary ?? []).map((d) => ({ ...d, key: newKey() })),
   )
@@ -242,6 +298,7 @@ export function GroupTourForm({
       hotelNote: opt(f.hotelNote),
       groupSizeNote: opt(f.groupSizeNote),
       singleSupplementNote: opt(f.singleSupplementNote),
+      priceOptions: parsePriceOptions(f.priceOptions),
       highlights: parseList(f.highlights),
       itinerary: days.map((d, i) => ({
         day: Number(d.day) || i + 1,
@@ -273,6 +330,22 @@ export function GroupTourForm({
           status: d.status,
           note: opt(d.note),
         })),
+      recurrence:
+        rec.pattern === 'NONE'
+          ? undefined
+          : {
+              pattern: rec.pattern,
+              weekdays: rec.pattern === 'WEEKLY' ? rec.weekdays : [],
+              startDate: opt(rec.startDate),
+              endDate: opt(rec.endDate),
+              priceAdult: num(rec.priceAdult),
+              priceChild: num(rec.priceChild),
+              priceChildNote: opt(rec.priceChildNote),
+              priceInfant: num(rec.priceInfant),
+              priceInfantNote: opt(rec.priceInfantNote),
+              singleSupplement: num(rec.singleSupplement),
+              note: opt(rec.note),
+            },
       internalNote: opt(f.internalNote),
       sourceRef: opt(f.sourceRef),
       isFeatured: f.isFeatured,
@@ -374,6 +447,84 @@ export function GroupTourForm({
         <Field label="Điểm nổi bật" hint="Mỗi dòng một ý.">
           <textarea rows={4} className={AREA} {...text('highlights')} />
         </Field>
+      </Section>
+
+      <Section
+        title="Lịch lặp: khởi hành hàng ngày, hàng tuần"
+        hint="Dùng cho tour đi mọi ngày hoặc cố định thứ trong tuần. Web tự hiện các ngày sắp tới, không cần nhập từng ngày. Ngày lễ, Tết có giá riêng thì nhập thêm ở bảng Lịch khởi hành bên dưới."
+      >
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ['NONE', 'Không lặp'],
+              ['DAILY', 'Hàng ngày'],
+              ['WEEKLY', 'Hàng tuần'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              disabled={readOnly}
+              onClick={() => setR({ pattern: value })}
+              className={`rounded-lg border px-3 py-1.5 text-sm ${rec.pattern === value ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {rec.pattern === 'WEEKLY' && (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Thứ khởi hành</p>
+            <div className="flex flex-wrap gap-2">
+              {WEEKDAY_OPTIONS.map((w) => (
+                <label key={w.value} className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-sm">
+                  <input
+                    type="checkbox"
+                    disabled={readOnly}
+                    checked={rec.weekdays.includes(w.value)}
+                    onChange={(e) =>
+                      setR({ weekdays: e.target.checked ? [...rec.weekdays, w.value] : rec.weekdays.filter((d) => d !== w.value) })
+                    }
+                  />
+                  {w.label}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">Không chọn thứ nào thì web ghi &quot;Khởi hành hàng tuần&quot; và nhận mọi ngày.</p>
+          </div>
+        )}
+        {rec.pattern !== 'NONE' && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Giá người lớn (đ)" hint="Trống = Liên hệ báo giá">
+              <input className={INPUT} inputMode="numeric" value={rec.priceAdult} disabled={readOnly} onChange={(e) => setR({ priceAdult: e.target.value })} />
+            </Field>
+            <Field label="Giá trẻ em (đ)">
+              <input className={INPUT} inputMode="numeric" value={rec.priceChild} disabled={readOnly} onChange={(e) => setR({ priceChild: e.target.value })} />
+            </Field>
+            <Field label="Ghi chú giá trẻ em" hint="VD 75% giá người lớn (5–9 tuổi)">
+              <input className={INPUT} value={rec.priceChildNote} disabled={readOnly} onChange={(e) => setR({ priceChildNote: e.target.value })} />
+            </Field>
+            <Field label="Ghi chú em bé">
+              <input className={INPUT} value={rec.priceInfantNote} disabled={readOnly} onChange={(e) => setR({ priceInfantNote: e.target.value })} />
+            </Field>
+            <Field label="Áp dụng từ ngày" hint="Trống = ngay bây giờ">
+              <input type="date" className={INPUT} value={rec.startDate} disabled={readOnly} onChange={(e) => setR({ startDate: e.target.value })} />
+            </Field>
+            <Field label="Đến ngày" hint="Trống = quanh năm">
+              <input type="date" className={INPUT} value={rec.endDate} disabled={readOnly} onChange={(e) => setR({ endDate: e.target.value })} />
+            </Field>
+            <Field label="Ghi chú hiển thị" className="sm:col-span-2" hint="VD: Không áp dụng dịp lễ, Tết">
+              <input className={INPUT} value={rec.note} disabled={readOnly} onChange={(e) => setR({ note: e.target.value })} />
+            </Field>
+          </div>
+        )}
+      </Section>
+
+      <Section
+        title="Giá theo hạng khách sạn"
+        hint="Dùng khi giá phụ thuộc hạng khách sạn (tour land). Mỗi dòng: Tên hạng | Giá người lớn | Ghi chú (tên khách sạn). Để trống nếu tour chỉ có một mức giá."
+      >
+        <textarea className={AREA} rows={5} {...text('priceOptions')} placeholder="Khách sạn 3 sao phố | 1950000 | Happy, Maison, Đức Lam Hà hoặc tương đương" />
       </Section>
 
       <Section title="Lịch khởi hành và giá" hint="Thêm bao nhiêu ngày cũng được, kể cả nhiều tháng tới. Ngày đã qua tự ẩn trên web. Giá ghi bằng số (VD 14990000). Để trống giá thì web hiện Liên hệ báo giá.">

@@ -6,7 +6,7 @@ import { TourCard } from '@/components/group-tours/tour-card'
 import { GROUP_TOUR_CMS_KEY } from '@/components/group-tours/group-tour-pages'
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import { getGroupTours } from '@/lib/group-tours/repository'
-import { buildFilterOptions, GROUP_TOUR_PATHS, sortTours, todayInVietnam, toCardModel } from '@/lib/group-tours/derive'
+import { buildFilterOptions, GROUP_TOUR_PATHS, hasDates, sortTours, todayInVietnam, toCardModel } from '@/lib/group-tours/derive'
 import type { GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 import { cn } from '@/lib/utils'
 
@@ -24,7 +24,7 @@ export async function GroupToursSection({ market }: { market: GroupTourMarket })
   const [content, data] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[market]), getGroupTours(market)])
   const today = todayInVietnam()
   const cards = sortTours(
-    data.tours.map((t) => toCardModel(t, today)).filter((t) => t.departures.length > 0 || t.isFeatured),
+    data.tours.map((t) => toCardModel(t, today)).filter((t) => hasDates(t) || t.isFeatured),
     'goi-y',
   ).slice(0, 8)
   const months = buildFilterOptions(cards).months.slice(0, 6)

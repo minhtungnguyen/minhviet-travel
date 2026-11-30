@@ -70,6 +70,11 @@ create table group_tours (
   group_size_note text,
   -- Shown when a departure has no single-room price of its own.
   single_supplement_note text,
+  -- Repeating departures: { "pattern": "DAILY"|"WEEKLY", "weekdays": [5], "priceAdult": 3150000,
+  -- "priceChildNote": "75% giá người lớn", "note": "..." }. Null = only the dated departures.
+  recurrence jsonb,
+  -- Price per hotel class: [{ "label": "Khách sạn 3 sao phố", "priceAdult": 1950000, "note": "..." }]
+  price_options jsonb not null default '[]'::jsonb,
   highlights jsonb not null default '[]'::jsonb,
   -- [{ "day": 1, "title": "...", "meals": "Trưa, tối", "description": "...", "overnight": "..." }]
   itinerary jsonb not null default '[]'::jsonb,
@@ -97,7 +102,7 @@ create table group_tours (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz,
-  check (duration_nights <= duration_days),
+  check (duration_nights <= duration_days + 1), -- 2N3Đ: overnight bus both ways
   check (hotel_stars_max is null or hotel_stars_min is null or hotel_stars_max >= hotel_stars_min),
   check (jsonb_typeof(transport_legs) = 'array'),
   check (jsonb_typeof(highlights) = 'array'),

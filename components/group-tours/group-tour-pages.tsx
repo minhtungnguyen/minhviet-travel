@@ -43,6 +43,8 @@ export async function GroupTourListingPage({ market }: { market: GroupTourMarket
   const otherMarket: GroupTourMarket = market === 'INTERNATIONAL' ? 'DOMESTIC' : 'INTERNATIONAL'
   const countries = new Set(cards.flatMap((c) => c.countries)).size
   const dates = cards.reduce((sum, c) => sum + c.departures.length, 0)
+  const daily = cards.filter((c) => c.recurrence?.label === 'Khởi hành hàng ngày').length
+  const weekly = cards.filter((c) => c.recurrence && c.recurrence.label !== 'Khởi hành hàng ngày').length
 
   return (
     <SiteChrome>
@@ -66,8 +68,14 @@ export async function GroupTourListingPage({ market }: { market: GroupTourMarket
                 <li className="rounded-2xl bg-white px-4 py-2.5 font-semibold text-mv-deep-navy shadow-sm ring-1 ring-black/5">{cards.length} tour</li>
                 {countries > 0 && (
                   <li className="rounded-2xl bg-white px-4 py-2.5 font-semibold text-mv-deep-navy shadow-sm ring-1 ring-black/5">
-                    {countries} {market === 'INTERNATIONAL' ? 'quốc gia, vùng' : 'tỉnh thành'}
+                    {countries} {market === 'INTERNATIONAL' ? 'quốc gia, vùng' : 'điểm đến'}
                   </li>
+                )}
+                {daily > 0 && (
+                  <li className="rounded-2xl bg-white px-4 py-2.5 font-semibold text-mv-deep-navy shadow-sm ring-1 ring-black/5">{daily} tour đi hàng ngày</li>
+                )}
+                {weekly > 0 && (
+                  <li className="rounded-2xl bg-white px-4 py-2.5 font-semibold text-mv-deep-navy shadow-sm ring-1 ring-black/5">{weekly} tour đi hàng tuần</li>
                 )}
                 {dates > 0 && (
                   <li className="rounded-2xl bg-white px-4 py-2.5 font-semibold text-mv-deep-navy shadow-sm ring-1 ring-black/5">{dates} ngày khởi hành</li>

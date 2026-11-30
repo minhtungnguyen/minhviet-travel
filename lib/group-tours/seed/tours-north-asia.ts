@@ -134,6 +134,7 @@ export const japanSakura: GroupTour = {
     'Hủy trước 2 – 5 ngày: 90% tổng giá tour',
     'Hủy vào ngày khởi hành: 100% giá tour',
   ],
+  priceOptions: [],
   gallery: [
     { src: '/images/tour-ghep/nhat-ban-hoa-anh-dao/01.webp', alt: 'Hoa anh đào hai bên kênh ở Tokyo, tháp Tokyo phía xa' },
     { src: '/images/tour-ghep/nhat-ban-hoa-anh-dao/02.webp', alt: 'Núi Phú Sĩ và hoa anh đào' },
@@ -262,6 +263,7 @@ export const taiwan: GroupTour = {
     'Thứ tự điểm tham quan có thể thay đổi nhưng đảm bảo đủ điểm',
   ],
   cancellationPolicy: ['Điều kiện hoàn, hủy theo hợp đồng ký khi đặt tour; tư vấn viên gửi chi tiết khi giữ chỗ.'],
+  priceOptions: [],
   gallery: [
     { src: '/images/tour-ghep/dai-loan/05.webp', alt: 'Cổng Đài tưởng niệm Trung Chính' },
     { src: '/images/tour-ghep/dai-loan/01.webp', alt: 'Du thuyền hồ Nhật Nguyệt lúc hoàng hôn' },
@@ -400,6 +402,7 @@ export const koreaSki: GroupTour = {
     'Nhận phòng 12:00 – 14:00, trả phòng trước 12:00',
   ],
   cancellationPolicy: ['Đã có visa mà không khởi hành đúng ngày: áp dụng điều kiện hoàn hủy trong hợp đồng'],
+  priceOptions: [],
   gallery: [
     { src: '/images/tour-ghep/han-quoc-truot-tuyet/01.webp', alt: 'Làng mái ngói Hàn Quốc phủ tuyết trắng' },
     { src: '/images/tour-ghep/han-quoc-truot-tuyet/02.webp', alt: 'Tháp N Seoul trên núi Namsan' },

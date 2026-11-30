@@ -35,7 +35,7 @@ grant select (
   id, website_id, market, code, slug, name, route, summary, duration_days, duration_nights,
   departure_cities, region, countries, destinations, themes, transport_modes, carrier,
   transport_legs, transport_note, hotel_stars_min, hotel_stars_max, hotel_note, group_size_note,
-  single_supplement_note, highlights, itinerary, includes, excludes, child_policy, notes,
+  single_supplement_note, recurrence, price_options, highlights, itinerary, includes, excludes, child_policy, notes,
   cancellation_policy, gallery, is_featured, position, status, seo_title, seo_description,
   published_at, created_at, updated_at, deleted_at
 ) on group_tours to anon;

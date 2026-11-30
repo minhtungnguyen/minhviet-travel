@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CalendarDays, Clock3, Hotel, MapPin, Plane, TrainFront, Bus, Ship } from 'lucide-react'
+import { CalendarDays, Clock3, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import {
   DEPARTURE_STATUS_LABELS,
@@ -89,6 +89,11 @@ export function TourCard({ tour, priority = false, className }: { tour: TourCard
           <p className="flex items-center gap-1.5 text-xs font-semibold text-mv-deep-navy">
             <CalendarDays className="size-3.5 text-mv-gold-deep" /> Khởi hành
           </p>
+          {tour.recurrence && (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+              <Repeat className="size-3.5" /> {tour.recurrence.label}
+            </p>
+          )}
           {next.length > 0 ? (
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {next.map((d) => (
@@ -109,7 +114,7 @@ export function TourCard({ tour, priority = false, className }: { tour: TourCard
               ))}
               {more > 0 && <li className="rounded-lg bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">+{more} ngày</li>}
             </ul>
-          ) : (
+          ) : tour.recurrence ? null : (
             <p className="mt-2 text-xs text-muted-foreground">Đang cập nhật lịch mới</p>
           )}
           {lowSeats && <p className="mt-2 text-xs font-semibold text-mv-limited-text">Ngày {formatDate(lowSeats.date).dm} sắp đầy chỗ</p>}

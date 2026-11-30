@@ -127,6 +127,7 @@ export const nanning: GroupTour = {
     ...CHINA_GROUP_VISA_NOTES,
   ],
   cancellationPolicy: CHINA_CANCELLATION,
+  priceOptions: [],
   gallery: [
     { src: '/images/tour-ghep/nam-ninh/02.webp', alt: 'Thái Bình cổ trấn nhìn từ trên cao lúc hoàng hôn' },
     { src: '/images/tour-ghep/nam-ninh/03.webp', alt: 'Tháp gỗ bên hồ ở Nam Ninh' },
@@ -241,6 +242,7 @@ export const chongqing: GroupTour = {
     ...CHINA_GROUP_VISA_NOTES,
   ],
   cancellationPolicy: CHINA_CANCELLATION,
+  priceOptions: [],
   gallery: [],
   departures: [
     ...dates(['2027-01-01'], { priceAdult: 9_990_000, priceChild: 9_690_000, priceInfant: 3_590_000 }),
@@ -347,6 +349,7 @@ export const guangzhou4n3d: GroupTour = {
     ...CHINA_GROUP_VISA_NOTES,
   ],
   cancellationPolicy: CHINA_CANCELLATION,
+  priceOptions: [],
   gallery: [
     { src: '/images/tour-ghep/quang-chau-tham-quyen-4n3d/01.webp', alt: 'Đường chân trời Thâm Quyến bên vịnh' },
     { src: '/images/tour-ghep/quang-chau-tham-quyen-4n3d/02.webp', alt: 'Chùa Đại Phật Quảng Châu lên đèn' },
@@ -478,6 +481,7 @@ export const guangzhou5n4d: GroupTour = {
     ...CHINA_GROUP_VISA_NOTES,
   ],
   cancellationPolicy: CHINA_CANCELLATION,
+  priceOptions: [],
   gallery: [
     { src: '/images/tour-ghep/quang-chau-chu-hai-tham-quyen-5n4d/01.webp', alt: 'Nhà hát Nhật Nguyệt Bối ở Chu Hải' },
     { src: '/images/tour-ghep/quang-chau-chu-hai-tham-quyen-5n4d/02.webp', alt: 'Đường chân trời Thâm Quyến' },
@@ -614,6 +618,7 @@ export const hongKong: GroupTour = {
     'Trong vòng 3 ngày trước khởi hành: phí hủy 100%',
     'Thời gian tính theo ngày làm việc, không tính chủ nhật, lễ Tết',
   ],
+  priceOptions: [],
   gallery: [
     { src: '/images/tour-ghep/hong-kong-quang-chau-tham-quyen/01.webp', alt: 'Cảng Victoria và thuyền buồm đỏ ở Hong Kong' },
     { src: '/images/tour-ghep/hong-kong-quang-chau-tham-quyen/02.webp', alt: 'Đường chân trời Thâm Quyến' },

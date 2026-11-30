@@ -20,7 +20,7 @@ type UntypedClient = SupabaseClient
 type Row = Record<string, unknown>
 
 const PUBLIC_TOUR_COLUMNS =
-  'id, market, code, slug, name, route, summary, duration_days, duration_nights, departure_cities, region, countries, destinations, themes, transport_modes, carrier, transport_legs, transport_note, hotel_stars_min, hotel_stars_max, hotel_note, group_size_note, single_supplement_note, highlights, itinerary, includes, excludes, child_policy, notes, cancellation_policy, gallery, is_featured, position, status, seo_title, seo_description, updated_at'
+  'id, market, code, slug, name, route, summary, duration_days, duration_nights, departure_cities, region, countries, destinations, themes, transport_modes, carrier, transport_legs, transport_note, hotel_stars_min, hotel_stars_max, hotel_note, group_size_note, single_supplement_note, recurrence, price_options, highlights, itinerary, includes, excludes, child_policy, notes, cancellation_policy, gallery, is_featured, position, status, seo_title, seo_description, updated_at'
 const STAFF_TOUR_COLUMNS = `${PUBLIC_TOUR_COLUMNS}, internal_note, source_ref`
 const DEPARTURE_COLUMNS =
   'id, tour_id, departure_date, return_date, price_adult, price_child, price_child_note, price_infant, price_infant_note, single_supplement, seats_total, seats_available, status, note'
@@ -72,6 +72,8 @@ export function mapTourRow(row: Row, departures: GroupTourDeparture[]): GroupTou
     hotelNote: orUndefined(row.hotel_note),
     groupSizeNote: orUndefined(row.group_size_note),
     singleSupplementNote: orUndefined(row.single_supplement_note),
+    recurrence: orUndefined(row.recurrence),
+    priceOptions: row.price_options ?? [],
     highlights: row.highlights ?? [],
     itinerary: row.itinerary ?? [],
     includes: row.includes ?? [],
@@ -122,6 +124,8 @@ function toTourRow(input: GroupTourInput) {
     hotel_note: input.hotelNote ?? null,
     group_size_note: input.groupSizeNote ?? null,
     single_supplement_note: input.singleSupplementNote ?? null,
+    recurrence: input.recurrence ?? null,
+    price_options: input.priceOptions,
     highlights: input.highlights,
     itinerary: input.itinerary,
     includes: input.includes,

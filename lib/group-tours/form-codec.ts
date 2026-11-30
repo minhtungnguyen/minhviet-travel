@@ -1,4 +1,4 @@
-import type { GroupTourImage, TransportLeg } from '@/modules/group-tours/schemas/group-tour.schema'
+import type { GroupTourImage, GroupTourPriceOption, TransportLeg } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
  * Text <-> list helpers for the admin tour form: staff paste one entry per
@@ -50,3 +50,14 @@ export const parseTags = (text: string) =>
     .map((t) => t.trim())
     .filter(Boolean)
 export const formatTags = (items: string[]) => items.join(', ')
+
+/** "Khách sạn 3 sao phố | 1950000 | Happy, Maison hoặc tương đương". Empty price = Liên hệ báo giá. */
+export function parsePriceOptions(text: string): GroupTourPriceOption[] {
+  return lines(text).map((line) => {
+    const [label, price, note] = cells(line)
+    const digits = (price ?? '').replace(/[^\d]/g, '')
+    return { label, ...(digits ? { priceAdult: Number(digits) } : {}), ...(opt(note) ? { note: opt(note) } : {}) }
+  })
+}
+export const formatPriceOptions = (options: GroupTourPriceOption[]) =>
+  options.map((o) => [o.label, o.priceAdult ?? '', o.note].filter((v) => v !== undefined).join(' | ')).join('\n')

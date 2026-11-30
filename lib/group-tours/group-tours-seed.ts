@@ -2,9 +2,19 @@ import { groupTourParsedSchema, type GroupTour } from '@/modules/group-tours/sch
 import { japanSakura, koreaSki, taiwan } from '@/lib/group-tours/seed/tours-north-asia'
 import { sriLanka, usaEastWest } from '@/lib/group-tours/seed/tours-long-haul'
 import { chongqing, guangzhou4n3d, guangzhou5n4d, hongKong, nanning } from '@/lib/group-tours/seed/tours-china'
+import {
+  baiDinhTrangAn,
+  caoBangBaBe,
+  haGiang2n3d,
+  haiPhongHaGiang3n2d,
+  phuQuoc3n2d,
+  phuQuoc4n3d,
+  sapa2n2d,
+  sapa3n3d,
+} from '@/lib/group-tours/seed/tours-domestic'
 
 /**
- * The 10 international tour ghép sent on 2026-11-30, as code.
+ * The 10 international and 8 domestic tour ghép sent on 2026-11-30, as code.
  *
  * Two jobs:
  * - fallback: /tour-ghep-* and the homepage sections read this when the
@@ -13,8 +23,7 @@ import { chongqing, guangzhou4n3d, guangzhou5n4d, hongKong, nanning } from '@/li
  *   (scripts/generate-group-tours-seed.mjs), so the database starts with
  *   exactly these rows.
  *
- * Domestic tours (market DOMESTIC) will come from the business later via
- * Admin or the bulk import; none are invented here.
+ * More tours are added by staff in Admin or with the bulk import.
  */
 const raw: GroupTour[] = [
   japanSakura,
@@ -27,6 +36,14 @@ const raw: GroupTour[] = [
   guangzhou4n3d,
   guangzhou5n4d,
   hongKong,
+  sapa3n3d,
+  sapa2n2d,
+  haGiang2n3d,
+  haiPhongHaGiang3n2d,
+  caoBangBaBe,
+  baiDinhTrangAn,
+  phuQuoc3n2d,
+  phuQuoc4n3d,
 ]
 
 export const groupToursSeed: GroupTour[] = raw.map((tour) => groupTourParsedSchema.parse(tour))

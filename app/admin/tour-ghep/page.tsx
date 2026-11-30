@@ -4,7 +4,7 @@ import { ExternalLink, Plus, Upload } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { loadGroupTourAdmin, isMissingTable } from '@/app/admin/tour-ghep/load'
-import { formatDate, formatMillions, GROUP_TOUR_PATHS, priceFrom, todayInVietnam, upcomingDepartures } from '@/lib/group-tours/derive'
+import { formatDate, formatMillions, GROUP_TOUR_PATHS, recurrenceLabel, todayInVietnam, tourPriceFrom, upcomingDepartures } from '@/lib/group-tours/derive'
 import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 
 export const metadata: Metadata = { title: 'Tour ghép | Minh Việt Travel Admin' }
@@ -110,7 +110,7 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
               )}
               {tours.map((tour) => {
                 const upcoming = upcomingDepartures(tour.departures, today)
-                const from = priceFrom(upcoming)
+                const from = tourPriceFrom(upcoming, tour.recurrence, tour.priceOptions)
                 return (
                   <tr key={tour.id} className="border-t border-border">
                     <td className="px-4 py-3">
@@ -125,7 +125,12 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{tour.countries.join(', ') || tour.region}</td>
                     <td className="px-4 py-3 text-muted-foreground">
-                      {upcoming.length ? `${upcoming.length} ngày, gần nhất ${formatDate(upcoming[0].departureDate).dmy}` : 'Hết lịch'}
+                      {tour.recurrence && <span className="block font-medium text-emerald-700">{recurrenceLabel(tour.recurrence)}</span>}
+                      {upcoming.length
+                        ? `${upcoming.length} ngày, gần nhất ${formatDate(upcoming[0].departureDate).dmy}`
+                        : tour.recurrence
+                          ? null
+                          : 'Hết lịch'}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{from ? formatMillions(from) : 'Liên hệ'}</td>
                     <td className="px-4 py-3">

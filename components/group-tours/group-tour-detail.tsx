@@ -3,6 +3,7 @@ import { Check, Clock3, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { DepartureCalendar, type CalendarDeparture } from '@/components/group-tours/departure-calendar'
+import { RecurringDeparturePicker } from '@/components/group-tours/recurring-departure-picker'
 import { GroupTourQuoteForm } from '@/components/group-tours/group-tour-quote-form'
 import { TourCard, TRANSPORT_ICONS } from '@/components/group-tours/tour-card'
 import { GROUP_TOUR_CMS_KEY } from '@/components/group-tours/group-tour-pages'
@@ -12,12 +13,20 @@ import {
   durationLong,
   effectiveStatus,
   formatDate,
+  addDays,
   formatMillions,
+  formatVnd,
   GROUP_TOUR_PATHS,
   groupByMonth,
+  hasDates,
   hotelLabel,
-  priceFrom,
+  nextDepartureDate,
+  RECURRENCE_HORIZON_DAYS,
+  recurrenceLabel,
+  recurringDates,
   returnDateOf,
+  tourPriceFrom,
+  tripSpanDays,
   todayInVietnam,
   toCardModel,
   TRANSPORT_LABELS,
@@ -68,7 +77,10 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
   const [content, site] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[tour.market]), getSiteInfo()])
   const today = todayInVietnam()
   const upcoming = upcomingDepartures(tour.departures, today)
-  const from = priceFrom(upcoming)
+  const rec = tour.recurrence
+  const repeating = rec ? recurringDates(rec, today) : []
+  const from = tourPriceFrom(upcoming, rec, tour.priceOptions)
+  const next = nextDepartureDate(upcoming, rec, today)
   const path = `${GROUP_TOUR_PATHS[tour.market]}/${tour.slug}`
   const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
   const months = groupByMonth(
@@ -76,7 +88,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
       (d): CalendarDeparture & { departureDate: string } => ({
         departureDate: d.departureDate,
         date: d.departureDate,
-        returnDate: returnDateOf(d, tour.durationDays),
+        returnDate: returnDateOf(d, tour.durationDays, tour.durationNights),
         priceAdult: d.priceAdult,
         priceChild: d.priceChild,
         priceChildNote: d.priceChildNote,
@@ -92,7 +104,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
   const related = all
     .filter((t) => t.id !== tour.id)
     .map((t) => toCardModel(t, today))
-    .sort((a, b) => Number(b.region === tour.region) - Number(a.region === tour.region) || Number(b.departures.length > 0) - Number(a.departures.length > 0))
+    .sort((a, b) => Number(b.region === tour.region) - Number(a.region === tour.region) || Number(hasDates(b)) - Number(hasDates(a)))
     .slice(0, 3)
   const [cover, ...rest] = tour.gallery
   const facts = [
@@ -185,7 +197,41 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
             <section id="lich-khoi-hanh" className="scroll-mt-28">
               <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Lịch khởi hành và giá</h2>
               <p className="mt-1 mb-4 text-sm text-muted-foreground">Chọn ngày để nhận báo giá. Giá người lớn, chưa gồm các khoản ghi ở mục không bao gồm.</p>
-              <DepartureCalendar months={months} />
+              {rec && repeating.length > 0 && (
+                <RecurringDeparturePicker
+                  recurrence={rec}
+                  label={recurrenceLabel(rec)}
+                  quickDates={repeating.slice(0, 8)}
+                  today={today}
+                  maxDate={repeating[repeating.length - 1] ?? addDays(today, RECURRENCE_HORIZON_DAYS)}
+                  specialDates={upcoming.map((d) => d.departureDate)}
+                  spanDays={tripSpanDays(tour.durationDays, tour.durationNights)}
+                  fallbackFrom={tour.priceOptions.length > 0 ? from : undefined}
+                />
+              )}
+              {months.length > 0 && rec && repeating.length > 0 && (
+                <h3 className="mt-6 mb-3 font-display text-lg font-bold text-mv-deep-navy">Ngày lễ và ngày khởi hành riêng</h3>
+              )}
+              {(months.length > 0 || !(rec && repeating.length > 0)) && <DepartureCalendar months={months} />}
+              {tour.priceOptions.length > 0 && (
+                <div className="mt-6 overflow-hidden rounded-3xl bg-white ring-1 ring-black/5">
+                  <h3 className="bg-mv-cream px-5 py-3 font-display text-lg font-bold text-mv-deep-navy">Giá theo hạng khách sạn</h3>
+                  <ul className="divide-y divide-mv-border-soft">
+                    {tour.priceOptions.map((o) => (
+                      <li key={o.label} className="flex items-center justify-between gap-4 px-5 py-3">
+                        <span className="min-w-0">
+                          <span className="block font-semibold text-mv-deep-navy">{o.label}</span>
+                          {o.note && <span className="block text-xs text-muted-foreground">{o.note}</span>}
+                        </span>
+                        <span className="shrink-0 font-display text-lg font-extrabold text-mv-offer-red tabular-nums">
+                          {o.priceAdult ? formatVnd(o.priceAdult) : <span className="text-sm text-mv-deep-navy">Liên hệ báo giá</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="px-5 pb-4 text-xs text-muted-foreground">Giá mỗi người lớn.</p>
+                </div>
+              )}
               {tour.singleSupplementNote && <p className="mt-3 text-sm text-foreground/75">{tour.singleSupplementNote}</p>}
             </section>
 
@@ -260,10 +306,14 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
               ) : (
                 <p className="font-display text-2xl font-extrabold text-mv-deep-navy">Liên hệ báo giá</p>
               )}
-              {upcoming[0] && (
+              {next && (
                 <p className="mt-4 rounded-2xl bg-mv-ice-blue px-4 py-3 text-sm text-mv-royal">
-                  Ngày gần nhất: <strong>{formatDate(upcoming[0].departureDate).dmy}</strong>
-                  {upcoming.length > 1 && <span className="block text-xs">và {upcoming.length - 1} ngày khác</span>}
+                  Ngày gần nhất: <strong>{formatDate(next).dmy}</strong>
+                  {rec && repeating.length > 0 ? (
+                    <span className="block text-xs">{recurrenceLabel(rec)}</span>
+                  ) : (
+                    upcoming.length > 1 && <span className="block text-xs">và {upcoming.length - 1} ngày khác</span>
+                  )}
                 </p>
               )}
               <a href="#lich-khoi-hanh" className="mt-4 block rounded-2xl bg-mv-journey-blue py-3 text-center font-semibold text-white hover:bg-mv-royal">

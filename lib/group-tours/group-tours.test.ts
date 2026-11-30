@@ -6,7 +6,11 @@ import {
   effectiveStatus,
   groupByMonth,
   priceFrom,
+  recurrenceLabel,
+  recurrenceRunsOn,
+  recurringDates,
   returnDateOf,
+  tourPriceFrom,
   seasonOf,
   todayInVietnam,
   toCardModel,
@@ -20,7 +24,7 @@ import {
   parseImportJson,
   toImportFile,
 } from '@/lib/group-tours/import-format'
-import { parseGallery, parseLegs, formatLegs } from '@/lib/group-tours/form-codec'
+import { formatPriceOptions, parseGallery, parseLegs, parsePriceOptions, formatLegs } from '@/lib/group-tours/form-codec'
 import { slugify } from '@/lib/group-tours/slugify'
 import { mapDepartureRow } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import type { GroupTourDeparture } from '@/modules/group-tours/schemas/group-tour.schema'
@@ -28,11 +32,12 @@ import type { GroupTourDeparture } from '@/modules/group-tours/schemas/group-tou
 const TODAY = '2026-11-30'
 
 describe('seed', () => {
-  it('has 10 international tours with unique ids and slugs', () => {
-    expect(groupToursSeed).toHaveLength(10)
-    expect(new Set(groupToursSeed.map((t) => t.id)).size).toBe(10)
-    expect(new Set(groupToursSeed.map((t) => t.slug)).size).toBe(10)
-    expect(groupToursSeed.every((t) => t.market === 'INTERNATIONAL')).toBe(true)
+  it('has 10 international and 8 domestic tours with unique ids and slugs', () => {
+    expect(groupToursSeed).toHaveLength(18)
+    expect(new Set(groupToursSeed.map((t) => t.id)).size).toBe(18)
+    expect(new Set(groupToursSeed.map((t) => t.slug)).size).toBe(18)
+    expect(groupToursSeed.filter((t) => t.market === 'INTERNATIONAL')).toHaveLength(10)
+    expect(groupToursSeed.filter((t) => t.market === 'DOMESTIC')).toHaveLength(8)
   })
 
   it('never shows staff-only words in public text', () => {
@@ -40,7 +45,7 @@ describe('seed', () => {
       const publicPart: Partial<typeof tour> = { ...tour }
       delete publicPart.internalNote
       delete publicPart.sourceRef
-      expect(JSON.stringify(publicPart)).not.toMatch(/giá net|hoa hồng|commission|đại lý cấp|Trang An Travel/i)
+      expect(JSON.stringify(publicPart)).not.toMatch(/giá net|hoa hồng|commission|đại lý cấp|Trang An Travel|giá đối tác|Vina Phu Quoc|GROUP BUS/i)
     }
   })
 
@@ -168,5 +173,52 @@ describe('helpers', () => {
     expect(mapDepartureRow({ id: '00000000-0000-4000-8000-000000000001', departure_date: '2027-01-01', price_adult: '14990000', status: 'OPEN' })).toMatchObject({
       priceAdult: 14990000,
     })
+  })
+})
+
+describe('repeating departures', () => {
+  const seed = (prefix: string) => groupToursSeed.find((t) => t.slug.startsWith(prefix))!
+
+  it('daily tours show every day ahead and count as having dates', () => {
+    const sapa = seed('sapa-moana')
+    expect(recurringDates(sapa.recurrence!, TODAY, 6)).toHaveLength(7)
+    const card = toCardModel(sapa, TODAY)
+    expect(card.recurrence?.label).toBe('Khởi hành hàng ngày')
+    expect(card.priceFrom).toBe(4_350_000)
+    expect(card.months.length).toBeGreaterThanOrEqual(6)
+  })
+
+  it('weekly Friday tours only run on Fridays and keep the Tết date', () => {
+    const hg = seed('hai-phong-ha-giang')
+    expect(recurrenceLabel(hg.recurrence!)).toBe('Thứ 6 hàng tuần')
+    expect(recurringDates(hg.recurrence!, TODAY, 14)).toEqual(['2026-12-04', '2026-12-11'])
+    expect(recurrenceRunsOn(hg.recurrence!, '2026-12-05')).toBe(false)
+    expect(toCardModel(hg, TODAY).departures.map((d) => d.date)).toEqual(['2027-01-01'])
+    expect(toCardModel(hg, TODAY).priceFrom).toBe(3_150_000)
+  })
+
+  it('respects a season window', () => {
+    const rec = { pattern: 'DAILY' as const, weekdays: [], startDate: '2026-12-10', endDate: '2026-12-12' }
+    expect(recurringDates(rec, TODAY)).toEqual(['2026-12-10', '2026-12-11', '2026-12-12'])
+  })
+
+  it('overnight-bus tours come back nights days later', () => {
+    expect(returnDateOf({ departureDate: '2026-12-01' }, 3, 3)).toBe('2026-12-04')
+    expect(returnDateOf({ departureDate: '2026-12-01' }, 5, 4)).toBe('2026-12-05')
+  })
+
+  it('Phú Quốc price starts at the cheapest hotel class (retail price list)', () => {
+    const pq = seed('phu-quoc-land-tour-ghep-3n2d')
+    expect(tourPriceFrom([], pq.recurrence, pq.priceOptions)).toBe(1_350_000)
+    expect(pq.priceOptions.find((o) => o.label === 'Khách sạn 5 sao')?.priceAdult).toBe(3_290_000)
+  })
+
+  it('price options round-trip through the admin text box', () => {
+    const options = parsePriceOptions('Khách sạn 3 sao phố | 1.950.000 | Happy, Maison\nKhác | | Giá thực tế')
+    expect(options).toEqual([
+      { label: 'Khách sạn 3 sao phố', priceAdult: 1950000, note: 'Happy, Maison' },
+      { label: 'Khác', note: 'Giá thực tế' },
+    ])
+    expect(parsePriceOptions(formatPriceOptions(options))).toEqual(options)
   })
 })

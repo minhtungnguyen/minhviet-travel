@@ -3,6 +3,8 @@ import type {
   GroupTour,
   GroupTourDeparture,
   GroupTourMarket,
+  GroupTourPriceOption,
+  GroupTourRecurrence,
   TransportMode,
 } from '@/modules/group-tours/schemas/group-tour.schema'
 
@@ -40,11 +42,74 @@ export function priceFrom(upcoming: GroupTourDeparture[]): number | undefined {
   return all.length ? Math.min(...all) : undefined
 }
 
-export function returnDateOf(departure: Pick<GroupTourDeparture, 'departureDate' | 'returnDate'>, durationDays: number): string {
-  if (departure.returnDate) return departure.returnDate
-  const date = new Date(`${departure.departureDate}T00:00:00Z`)
-  date.setUTCDate(date.getUTCDate() + Math.max(durationDays - 1, 0))
+// Repeating departures ------------------------------------------------------------
+
+/** How far ahead a daily/weekly tour counts as "has dates" for month and season filters. */
+export const RECURRENCE_HORIZON_DAYS = 180
+
+const WEEKDAY_LONG = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
+
+export const addDays = (isoDate: string, days: number) => {
+  const date = new Date(`${isoDate}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
+}
+
+const weekdayOf = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`).getUTCDay()
+
+/** Does the pattern run on this date? WEEKLY without weekdays accepts any day (the day is agreed when booking). */
+export function recurrenceRunsOn(rec: GroupTourRecurrence, isoDate: string): boolean {
+  if (rec.startDate && isoDate < rec.startDate) return false
+  if (rec.endDate && isoDate > rec.endDate) return false
+  if (rec.pattern === 'WEEKLY' && rec.weekdays.length > 0) return rec.weekdays.includes(weekdayOf(isoDate))
+  return true
+}
+
+/** Dates the pattern runs on from today, at most `limit` of them, within `horizonDays`. */
+export function recurringDates(rec: GroupTourRecurrence, today: string, horizonDays = RECURRENCE_HORIZON_DAYS, limit = Infinity): string[] {
+  const dates: string[] = []
+  for (let i = 0; i <= horizonDays && dates.length < limit; i++) {
+    const date = addDays(today, i)
+    if (rec.endDate && date > rec.endDate) break
+    if (recurrenceRunsOn(rec, date)) dates.push(date)
+  }
+  return dates
+}
+
+/** "Khởi hành hàng ngày", "Thứ 6 hàng tuần", "Thứ 6, Chủ nhật hàng tuần", "Khởi hành hàng tuần". */
+export function recurrenceLabel(rec: GroupTourRecurrence): string {
+  if (rec.pattern === 'DAILY') return 'Khởi hành hàng ngày'
+  if (rec.weekdays.length === 0) return 'Khởi hành hàng tuần'
+  const days = [...rec.weekdays].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => WEEKDAY_LONG[d])
+  return `${days.join(', ')} hàng tuần`
+}
+
+/** Lowest adult price across dated departures, the repeating schedule and the hotel-class price list. */
+export function tourPriceFrom(upcoming: GroupTourDeparture[], rec?: GroupTourRecurrence, options: GroupTourPriceOption[] = []): number | undefined {
+  const prices = [priceFrom(upcoming), rec?.priceAdult, ...options.map((o) => o.priceAdult)].filter((p): p is number => typeof p === 'number' && p > 0)
+  return prices.length ? Math.min(...prices) : undefined
+}
+
+/** Earliest bookable date: a dated departure or the next day the pattern runs. */
+export function nextDepartureDate(upcoming: GroupTourDeparture[], rec: GroupTourRecurrence | undefined, today: string): string | undefined {
+  const dated = upcoming.find((d) => d.status !== 'FULL')?.departureDate
+  const repeating = rec ? recurringDates(rec, today, RECURRENCE_HORIZON_DAYS, 1)[0] : undefined
+  return [dated, repeating].filter((d): d is string => Boolean(d)).sort()[0]
+}
+
+/**
+ * Days between leaving and coming back. Usually days - 1, but overnight-bus
+ * tours ("3N3Đ": the bus leaves the evening before day 1) come back `nights` days later.
+ */
+export const tripSpanDays = (durationDays: number, durationNights = 0) => Math.max(durationDays - 1, durationNights, 0)
+
+export function returnDateOf(
+  departure: Pick<GroupTourDeparture, 'departureDate' | 'returnDate'>,
+  durationDays: number,
+  durationNights = 0,
+): string {
+  if (departure.returnDate) return departure.returnDate
+  return addDays(departure.departureDate, tripSpanDays(durationDays, durationNights))
 }
 
 export const monthKey = (isoDate: string) => isoDate.slice(0, 7)
@@ -152,6 +217,8 @@ export interface TourCardModel {
   images: { src: string; alt: string }[]
   priceFrom?: number
   departures: TourCardDeparture[]
+  /** Set for daily/weekly tours: "Khởi hành hàng ngày", "Thứ 6 hàng tuần". */
+  recurrence?: { label: string; next?: string; note?: string }
   months: string[]
   seasons: SeasonId[]
   isFeatured: boolean
@@ -160,6 +227,9 @@ export interface TourCardModel {
 
 export function toCardModel(tour: GroupTour, today: string): TourCardModel {
   const upcoming = upcomingDepartures(tour.departures, today)
+  const rec = tour.recurrence
+  const repeating = rec ? recurringDates(rec, today) : []
+  const allDates = [...upcoming.map((d) => d.departureDate), ...repeating]
   return {
     id: tour.id,
     market: tour.market,
@@ -182,7 +252,7 @@ export function toCardModel(tour: GroupTour, today: string): TourCardModel {
     hotelStarsMax: tour.hotelStarsMax,
     image: tour.gallery[0] ? { src: tour.gallery[0].src, alt: tour.gallery[0].alt } : undefined,
     images: tour.gallery.slice(0, 4).map((g) => ({ src: g.src, alt: g.alt })),
-    priceFrom: priceFrom(upcoming),
+    priceFrom: tourPriceFrom(upcoming, rec, tour.priceOptions),
     departures: upcoming.map((d) => ({
       date: d.departureDate,
       priceAdult: d.priceAdult,
@@ -190,8 +260,9 @@ export function toCardModel(tour: GroupTour, today: string): TourCardModel {
       seatsAvailable: d.seatsAvailable,
       note: d.note,
     })),
-    months: [...new Set(upcoming.map((d) => monthKey(d.departureDate)))],
-    seasons: [...new Set(upcoming.map((d) => seasonOf(d.departureDate)))],
+    recurrence: rec && repeating.length > 0 ? { label: recurrenceLabel(rec), next: repeating[0], note: rec.note } : undefined,
+    months: [...new Set(allDates.map(monthKey))].sort(),
+    seasons: [...new Set(allDates.map(seasonOf))],
     isFeatured: tour.isFeatured,
     position: tour.position,
   }
@@ -296,7 +367,11 @@ export function matchesFilters(tour: TourCardModel, f: TourFilters): boolean {
   return true
 }
 
-const nextDate = (tour: TourCardModel) => tour.departures[0]?.date ?? '9999-12-31'
+/** True when the tour can be booked on some upcoming date (dated or repeating). */
+export const hasDates = (tour: Pick<TourCardModel, 'departures' | 'recurrence'>) => tour.departures.length > 0 || Boolean(tour.recurrence)
+
+const nextDate = (tour: TourCardModel) =>
+  [tour.departures[0]?.date, tour.recurrence?.next].filter((d): d is string => Boolean(d)).sort()[0] ?? '9999-12-31'
 
 export function sortTours(tours: TourCardModel[], sort: SortId = 'goi-y'): TourCardModel[] {
   const list = [...tours]
@@ -315,7 +390,7 @@ export function sortTours(tours: TourCardModel[], sort: SortId = 'goi-y'): TourC
       return list.sort(
         (a, b) =>
           Number(b.isFeatured) - Number(a.isFeatured) ||
-          Number(b.departures.length > 0) - Number(a.departures.length > 0) ||
+          Number(hasDates(b)) - Number(hasDates(a)) ||
           a.position - b.position ||
           nextDate(a).localeCompare(nextDate(b)),
       )

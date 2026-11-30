@@ -293,44 +293,46 @@ export const homepageContentSeed: HomepageContent = {
       { id: 'vietnam', name: 'Việt Nam', tagline: 'Di sản & thiên nhiên', image: { src: '/dest-vietnam.webp', alt: 'Việt Nam', width: 600, height: 800 }, href: '/destinations/vietnam' },
     ],
   },
+  // Brief item 04 "Hành trình và năng lực Minh Việt Travel" (was "Những việc
+  // Minh Việt đã làm"). Three parts: a leadership message (hidden until
+  // leadership approves text + photo), the founding milestones (years read
+  // from Admin → Cài đặt → Công ty) and group-handling capability (figures
+  // read from the stats strip, photos from the printed company profile).
   brandCenter: {
-    eyebrow: 'Năng lực',
-    title: 'Những việc Minh Việt đã làm',
+    eyebrow: 'Về Minh Việt Travel',
+    title: 'Hành trình và năng lực Minh Việt Travel',
     description:
-      'Công ty Minh Việt thành lập ngày 18/11/2013, thương hiệu Minh Việt Travel hình thành từ năm 2022. Một vài thông tin về chặng đường và năng lực tổ chức đoàn của chúng tôi.',
-    // Brief item 03: the unverified stories (signing with an industrial-park
-    // alliance, "1.200 khách tại Nhật", a leadership message not yet approved)
-    // and their invented dates were removed. These three use confirmed facts
-    // and photos from the printed company profile.
-    stories: [
-      {
-        id: 'company-milestones',
-        category: 'Hành trình hình thành',
-        title: 'Công ty Minh Việt thành lập năm 2013, thương hiệu Minh Việt Travel từ năm 2022',
-        description: 'Từ văn phòng tại Hải Phòng, Minh Việt Travel tổ chức tour, sự kiện và dịch vụ du lịch cho doanh nghiệp, gia đình và khách lẻ.',
-        image: { src: '/images/ho-so-nang-luc/thu-ngo.webp', alt: 'Buổi làm việc tại văn phòng Minh Việt Travel', width: 1200, height: 1800 },
-        href: '/about',
-        size: 'large',
-      },
-      {
-        id: 'group-capability',
-        category: 'Năng lực tổ chức',
-        title: 'Tổ chức đoàn 20 – 300 khách, trong nước và quốc tế',
-        description: 'Một đội điều phối theo đoàn từ khâu lên chương trình đến ngày về, điều hành hỗ trợ 24/7.',
-        image: { src: '/images/ho-so-nang-luc/ly-do-chon.webp', alt: 'Đoàn khách doanh nghiệp đông người tại ga cáp treo Cát Hải', width: 800, height: 800 },
-        href: '/ho-so-nang-luc',
-        size: 'small',
-      },
-      {
-        id: 'enterprise-clients',
-        category: 'Khách hàng',
-        title: 'Hơn 50 khách hàng doanh nghiệp đã đồng hành cùng Minh Việt',
-        description: 'Team building, hội nghị, gala và du lịch khen thưởng cho doanh nghiệp.',
-        image: { src: '/images/ho-so-nang-luc/doanh-nghiep-4.webp', alt: 'Đoàn doanh nghiệp dự gala dinner', width: 800, height: 800 },
-        href: '/ho-so-nang-luc',
-        size: 'small',
-      },
-    ],
+      'Từ một công ty lữ hành ở Hải Phòng đến thương hiệu Minh Việt Travel: chặng đường hình thành và cách chúng tôi tổ chức từng đoàn khách.',
+    leaderMessage: {
+      approved: false,
+      category: 'Thông điệp từ lãnh đạo',
+      quote: '',
+      name: '',
+      jobTitle: '',
+    },
+    journey: {
+      category: 'Hành trình hình thành và phát triển',
+      title: 'Từ Công ty Minh Việt đến thương hiệu Minh Việt Travel',
+      description:
+        'Khởi đầu là Công ty Minh Việt tại Hải Phòng, sau đó thương hiệu Minh Việt Travel ra đời, tập trung vào tour doanh nghiệp, sự kiện và dịch vụ du lịch cho gia đình.',
+      foundedLabel: 'Thành lập Công ty Minh Việt',
+      brandLabel: 'Hình thành thương hiệu Minh Việt Travel',
+      image: { src: '/images/ho-so-nang-luc/tam-nhin.webp', alt: 'Đội ngũ Minh Việt Travel tại văn phòng công ty', width: 591, height: 449 },
+      link: { label: 'Câu chuyện Minh Việt', href: '/about' },
+    },
+    capability: {
+      category: 'Năng lực tổ chức đoàn',
+      title: 'Tổ chức đoàn trong nước và quốc tế',
+      description:
+        'Một đội điều phối theo sát đoàn từ khâu lên chương trình, đặt dịch vụ đến ngày về: tour doanh nghiệp, team building, hội nghị, gala và du lịch khen thưởng.',
+      images: [
+        { src: '/images/ho-so-nang-luc/ly-do-chon.webp', alt: 'Đoàn khách doanh nghiệp đông người tại ga cáp treo Cát Hải', width: 820, height: 547, label: 'Đoàn doanh nghiệp · Cát Hải' },
+        { src: '/images/ho-so-nang-luc/tuyen-diem-3.webp', alt: 'Đoàn khách tại Tràng An, Ninh Bình', width: 768, height: 576, label: 'Tràng An, Ninh Bình' },
+        { src: '/images/ho-so-nang-luc/doi-tac-1.webp', alt: 'Đoàn khách dự hội nghị trong hội trường', width: 701, height: 406, label: 'Hội nghị & sự kiện' },
+        { src: '/images/ho-so-nang-luc/dv-du-thuyen.webp', alt: 'Đoàn khách mặc áo phao trên cano ra đảo', width: 771, height: 578, label: 'Trải nghiệm biển đảo' },
+      ],
+      link: { label: 'Xem hồ sơ năng lực', href: '/ho-so-nang-luc' },
+    },
     cta: { label: 'Giới thiệu Minh Việt', href: '/about' },
   },
   finalCta: {

@@ -111,16 +111,33 @@ const destinationContentSchema = z.object({
   href: z.string().min(1),
 })
 
-const brandStoryContentSchema = z.object({
-  id: z.string().min(1),
+// Brief item 04 "Hành trình và năng lực Minh Việt Travel".
+const leaderMessageSchema = z.object({
+  /** Off until leadership approves the text and the photo. */
+  approved: z.boolean(),
+  category: z.string().min(1),
+  quote: z.string(),
+  name: z.string(),
+  jobTitle: z.string(),
+  image: cmsImageSchema.optional(),
+})
+
+const brandJourneySchema = z.object({
   category: z.string().min(1),
   title: z.string().min(1),
   description: z.string().min(1),
-  /** Optional: only for a dated event that really happened. */
-  date: z.string().optional(),
+  foundedLabel: z.string().min(1),
+  brandLabel: z.string().min(1),
   image: cmsImageSchema,
-  href: z.string().min(1),
-  size: z.enum(['large', 'small']),
+  link: cmsLinkSchema,
+})
+
+const brandCapabilitySchema = z.object({
+  category: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().min(1),
+  images: z.array(cmsImageSchema.extend({ label: z.string().optional() })).min(1).max(4),
+  link: cmsLinkSchema,
 })
 
 export const homepageContentSchema = z.object({
@@ -187,7 +204,9 @@ export const homepageContentSchema = z.object({
     eyebrow: z.string().min(1),
     title: z.string().min(1),
     description: z.string().min(1),
-    stories: z.array(brandStoryContentSchema).min(1),
+    leaderMessage: leaderMessageSchema,
+    journey: brandJourneySchema,
+    capability: brandCapabilitySchema,
     cta: cmsLinkSchema,
   }),
   finalCta: z.object({

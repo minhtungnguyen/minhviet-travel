@@ -102,9 +102,9 @@ Không cần liệt kê từng ngày. Thêm `recurrence`; ngày lễ, Tết có 
 | `startDate`, `endDate` | Tùy chọn, giới hạn mùa (YYYY-MM-DD) |
 | khác | `priceAdult`, `priceChild`/`priceChildNote`, `priceInfant`/`priceInfantNote`, `singleSupplement`, `note` (giá là số, VND) |
 
-### Giá theo hạng khách sạn
+### Bảng giá theo lựa chọn
 
-Tour land có nhiều mức giá theo khách sạn: thêm `priceOptions`, web hiện bảng giá và lấy mức thấp nhất làm "Giá từ".
+Tour có nhiều mức giá theo lựa chọn của khách (hạng khách sạn, có hay không ăn trưa, điểm đón, đi xe hay tàu...): thêm `priceOptions`, web hiện bảng "Bảng giá theo lựa chọn" và lấy mức thấp nhất làm "Giá từ". Giá trẻ em, người cao tuổi của từng lựa chọn ghi trong `note`.
 
 ```json
 "priceOptions": [
@@ -113,7 +113,7 @@ Tour land có nhiều mức giá theo khách sạn: thêm `priceOptions`, web hi
 ]
 ```
 
-Chỉ dùng giá bán cho khách lẻ, không nhập giá đối tác hay tên nhà cung cấp.
+Chỉ dùng giá bán cho khách lẻ, không nhập giá đối tác hay tên nhà cung cấp. Nếu nguồn là bảng giá đối tác, giá bán = giá bảng + mức cộng thêm đã thống nhất (tour Đà Nẵng: trong ngày +150.000đ; combo 2 ngày +250.000đ, 3 ngày +350.000đ, 4 ngày +450.000đ, 5 ngày +550.000đ, áp cho mọi mức giá kể cả trẻ em).
 
 ### Gợi ý câu lệnh cho AI
 

@@ -15,6 +15,7 @@ import {
   todayInVietnam,
   toCardModel,
   upcomingDepartures,
+  durationLabel,
 } from '@/lib/group-tours/derive'
 import {
   mergeDepartures,
@@ -32,12 +33,12 @@ import type { GroupTourDeparture } from '@/modules/group-tours/schemas/group-tou
 const TODAY = '2026-11-30'
 
 describe('seed', () => {
-  it('has 10 international and 8 domestic tours with unique ids and slugs', () => {
-    expect(groupToursSeed).toHaveLength(18)
-    expect(new Set(groupToursSeed.map((t) => t.id)).size).toBe(18)
-    expect(new Set(groupToursSeed.map((t) => t.slug)).size).toBe(18)
+  it('has 10 international and 27 domestic tours with unique ids and slugs', () => {
+    expect(groupToursSeed).toHaveLength(37)
+    expect(new Set(groupToursSeed.map((t) => t.id)).size).toBe(37)
+    expect(new Set(groupToursSeed.map((t) => t.slug)).size).toBe(37)
     expect(groupToursSeed.filter((t) => t.market === 'INTERNATIONAL')).toHaveLength(10)
-    expect(groupToursSeed.filter((t) => t.market === 'DOMESTIC')).toHaveLength(8)
+    expect(groupToursSeed.filter((t) => t.market === 'DOMESTIC')).toHaveLength(27)
   })
 
   it('never shows staff-only words in public text', () => {
@@ -45,7 +46,7 @@ describe('seed', () => {
       const publicPart: Partial<typeof tour> = { ...tour }
       delete publicPart.internalNote
       delete publicPart.sourceRef
-      expect(JSON.stringify(publicPart)).not.toMatch(/giá net|hoa hồng|commission|đại lý cấp|Trang An Travel|giá đối tác|Vina Phu Quoc|GROUP BUS/i)
+      expect(JSON.stringify(publicPart)).not.toMatch(/giá net|hoa hồng|commission|đại lý cấp|Trang An Travel|giá đối tác|Vina Phu Quoc|GROUP BUS|Yoda|Danang Group Tour/i)
     }
   })
 
@@ -195,6 +196,18 @@ describe('repeating departures', () => {
     expect(recurrenceRunsOn(hg.recurrence!, '2026-12-05')).toBe(false)
     expect(toCardModel(hg, TODAY).departures.map((d) => d.date)).toEqual(['2027-01-01'])
     expect(toCardModel(hg, TODAY).priceFrom).toBe(3_150_000)
+  })
+
+  it('Đà Nẵng tours publish the table price plus the agreed markup', () => {
+    expect(toCardModel(seed('da-nang-ba-na-hills'), TODAY).priceFrom).toBe(1_200_000) // cheapest option: 1.050.000 + 150.000
+    expect(seed('da-nang-ba-na-hills').recurrence?.priceAdult).toBe(1_400_000) // buffet: 1.250.000 + 150.000
+    expect(seed('da-nang-city-tour').recurrence?.priceChild).toBe(400_000) // 250.000 + 150.000
+    expect(seed('combo-da-nang-hoi-an-ba-na-3n2d').priceOptions.map((o) => o.priceAdult)).toEqual([2_140_000, 2_740_000, 3_040_000]) // +350.000
+    expect(seed('combo-da-nang-hoi-an-ba-na-rung-dua').priceOptions.map((o) => o.priceAdult)).toEqual([2_740_000, 3_640_000, 4_090_000]) // +450.000
+    expect(seed('combo-da-nang-hoi-an-ba-na-hue-phong-nha').priceOptions.map((o) => o.priceAdult)).toEqual([5_140_000, 6_340_000, 6_940_000]) // +550.000
+    expect(toCardModel(seed('da-nang-hue-phong-nha-2n1d'), TODAY).priceFrom).toBeUndefined()
+    expect(durationLabel(1, 0)).toBe('1 ngày')
+    expect(durationLabel(3, 2)).toBe('3N2Đ')
   })
 
   it('respects a season window', () => {

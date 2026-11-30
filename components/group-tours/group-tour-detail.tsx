@@ -215,7 +215,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
               {(months.length > 0 || !(rec && repeating.length > 0)) && <DepartureCalendar months={months} />}
               {tour.priceOptions.length > 0 && (
                 <div className="mt-6 overflow-hidden rounded-3xl bg-white ring-1 ring-black/5">
-                  <h3 className="bg-mv-cream px-5 py-3 font-display text-lg font-bold text-mv-deep-navy">Giá theo hạng khách sạn</h3>
+                  <h3 className="bg-mv-cream px-5 py-3 font-display text-lg font-bold text-mv-deep-navy">Bảng giá theo lựa chọn</h3>
                   <ul className="divide-y divide-mv-border-soft">
                     {tour.priceOptions.map((o) => (
                       <li key={o.label} className="flex items-center justify-between gap-4 px-5 py-3">

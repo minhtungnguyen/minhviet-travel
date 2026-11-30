@@ -75,7 +75,7 @@ export function RecurringDeparturePicker({
             )}
           </p>
           {(recurrence.priceAdult || fallbackFrom) && (
-            <p className="text-xs text-muted-foreground">{recurrence.priceAdult ? 'mỗi người lớn' : 'mỗi người lớn, tùy hạng khách sạn (bảng bên dưới)'}</p>
+            <p className="text-xs text-muted-foreground">{recurrence.priceAdult ? 'mỗi người lớn' : 'mỗi người lớn, tùy lựa chọn (bảng bên dưới)'}</p>
           )}
           {(child || infant) && (
             <p className="mt-1 text-sm text-foreground/75">

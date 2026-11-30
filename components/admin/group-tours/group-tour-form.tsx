@@ -521,8 +521,8 @@ export function GroupTourForm({
       </Section>
 
       <Section
-        title="Giá theo hạng khách sạn"
-        hint="Dùng khi giá phụ thuộc hạng khách sạn (tour land). Mỗi dòng: Tên hạng | Giá người lớn | Ghi chú (tên khách sạn). Để trống nếu tour chỉ có một mức giá."
+        title="Bảng giá theo lựa chọn"
+        hint="Dùng khi giá phụ thuộc lựa chọn của khách: hạng khách sạn, có/không ăn trưa, điểm đón... Mỗi dòng: Tên lựa chọn | Giá người lớn | Ghi chú. Để trống nếu tour chỉ có một mức giá."
       >
         <textarea className={AREA} rows={5} {...text('priceOptions')} placeholder="Khách sạn 3 sao phố | 1950000 | Happy, Maison, Đức Lam Hà hoặc tương đương" />
       </Section>

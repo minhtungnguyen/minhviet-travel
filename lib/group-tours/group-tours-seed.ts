@@ -12,9 +12,11 @@ import {
   sapa2n2d,
   sapa3n3d,
 } from '@/lib/group-tours/seed/tours-domestic'
+import { daNangTours } from '@/lib/group-tours/seed/tours-da-nang'
 
 /**
- * The 10 international and 8 domestic tour ghép sent on 2026-11-30, as code.
+ * The 10 international and 27 domestic tour ghép sent on 2026-11-30 (8 northern /
+ * Phú Quốc, 19 from Đà Nẵng), as code.
  *
  * Two jobs:
  * - fallback: /tour-ghep-* and the homepage sections read this when the
@@ -44,6 +46,7 @@ const raw: GroupTour[] = [
   baiDinhTrangAn,
   phuQuoc3n2d,
   phuQuoc4n3d,
+  ...daNangTours,
 ]
 
 export const groupToursSeed: GroupTour[] = raw.map((tour) => groupTourParsedSchema.parse(tour))

@@ -151,7 +151,7 @@ export function formatMillions(amount: number): string {
   return `${millions.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} triệu`
 }
 
-export const durationLabel = (days: number, nights: number) => `${days}N${nights}Đ`
+export const durationLabel = (days: number, nights: number) => (nights === 0 ? `${days} ngày` : `${days}N${nights}Đ`)
 export const durationLong = (days: number, nights: number) => `${days} ngày ${nights} đêm`
 
 export function hotelLabel(min?: number, max?: number): string | undefined {

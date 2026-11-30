@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SITE_INFO_FALLBACK, buildSiteInfo, isDialable, toTel } from '@/lib/site-info/site-info'
+import { SITE_INFO_FALLBACK, buildSiteInfo, isDayMonthYear, isDialable, isPublicPdfUrl, toIsoDate, toTel } from '@/lib/site-info/site-info'
 
 describe('toTel / isDialable', () => {
   it('turns Vietnamese display numbers into tel: values', () => {
@@ -92,5 +92,45 @@ describe('Đợt 1 settings', () => {
     expect(info.messengerUrl).toBe('')
     expect(info.geo).toBeNull()
     expect(ignored.sort()).toEqual(['company.geo_coordinates', 'company.messenger_url'])
+  })
+})
+
+describe('company facts (brief item 02)', () => {
+  it('falls back to the confirmed milestones', () => {
+    expect(SITE_INFO_FALLBACK.company.foundedDate).toBe('18/11/2013')
+    expect(SITE_INFO_FALLBACK.company.brandSinceYear).toBe('2022')
+    expect(SITE_INFO_FALLBACK.company.travelLicenseDate).toBe('08/07/2022')
+    expect(SITE_INFO_FALLBACK.company.capabilityProfileUrl).toBe('')
+  })
+
+  it('validates dates', () => {
+    expect(isDayMonthYear('18/11/2013')).toBe(true)
+    expect(isDayMonthYear('31/02/2022')).toBe(false)
+    expect(isDayMonthYear('2013')).toBe(false)
+    expect(toIsoDate('8/7/2022')).toBe('2022-07-08')
+  })
+
+  it('accepts only public PDFs for the company profile', () => {
+    expect(isPublicPdfUrl('/ho-so-nang-luc-minh-viet.pdf')).toBe(true)
+    expect(isPublicPdfUrl('https://gajwusxhdnnzrzfvygts.supabase.co/storage/v1/object/public/media/hsnl.pdf')).toBe(true)
+    expect(isPublicPdfUrl('https://drive.google.com/file/d/abc/view')).toBe(false)
+    expect(isPublicPdfUrl('https://drive.google.com/x/hsnl.pdf')).toBe(false)
+    expect(isPublicPdfUrl('http://example.com/hsnl.pdf')).toBe(false)
+    expect(isPublicPdfUrl('/giay-phep.jpg')).toBe(false)
+    expect(isPublicPdfUrl('//evil.example/hsnl.pdf')).toBe(false)
+  })
+
+  it('reads Admin values and ignores bad ones', () => {
+    const { info, ignored } = buildSiteInfo({
+      'company.founded_date': '18-11-2013',
+      'company.brand_since_year': 'năm 2022',
+      'company.travel_license_date': '',
+      'company.capability_profile_url': 'https://drive.google.com/file/d/abc/view',
+    })
+    expect(info.company.foundedDate).toBe('18-11-2013')
+    expect(info.company.brandSinceYear).toBe('2022')
+    expect(info.company.travelLicenseDate).toBe('')
+    expect(info.company.capabilityProfileUrl).toBe('')
+    expect(ignored.sort()).toEqual(['company.brand_since_year', 'company.capability_profile_url'])
   })
 })

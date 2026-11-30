@@ -28,6 +28,8 @@ export interface VerifiedStat {
   id: string
   value: number
   suffix?: string
+  /** 'year' = show the value as a plain year (2013): no count-up, no thousands dot. Default 'count'. */
+  display?: 'count' | 'year'
   label: string
   source: string
   asOf: string

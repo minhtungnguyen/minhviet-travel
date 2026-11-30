@@ -142,7 +142,18 @@ export const siteMenuSeed: SiteMenu = {
           },
         ],
       },
-      { label: 'Điểm đến', href: '/#diem-den', highlight: false, columns: [] },
+      {
+        label: 'Điểm đến',
+        href: '/#diem-den',
+        highlight: false,
+        viewAllLabel: 'Xem tất cả điểm đến',
+        columns: [
+          {
+            heading: 'Chuyên đề',
+            links: [{ label: 'Khám phá Hải Phòng', href: '/kham-pha-hai-phong', desc: 'Dòng chảy di sản, nhịp sống phố cảng' }],
+          },
+        ],
+      },
       { label: 'Ưu đãi', href: '/uu-dai', highlight: true, columns: [] },
       {
         label: 'Về chúng tôi',

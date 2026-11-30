@@ -91,8 +91,8 @@ export default async function HaiPhongPage() {
       {/* Hero */}
       <section className="relative isolate overflow-hidden bg-mv-deep-navy">
         <Image src={c.hero.image.src} alt={c.hero.image.alt} fill priority sizes="100vw" className="-z-10 object-cover" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-mv-deep-navy/90 via-mv-deep-navy/45 to-mv-deep-navy/20" />
-        <div className="container-mv flex min-h-[520px] flex-col justify-end py-14 sm:min-h-[600px] lg:py-20">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-mv-deep-navy/90 via-mv-deep-navy/55 to-mv-deep-navy/40" />
+        <div className="container-mv flex min-h-[600px] flex-col justify-end pb-14 pt-36 sm:min-h-[680px] lg:pb-20 lg:pt-52">
           <nav aria-label="Breadcrumb" className="mb-5">
             <ol className="flex items-center gap-1.5 text-xs text-white/75">
               <li>

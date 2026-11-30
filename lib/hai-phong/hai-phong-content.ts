@@ -140,7 +140,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
     title: 'Khám phá Hải Phòng — Dòng chảy di sản, nhịp sống phố cảng',
     description:
       'Một thành phố có cả di sản thế giới, phố cảng nhộn nhịp và biển đảo. Minh Việt Travel nối những điểm đó thành hành trình 1 ngày, 2 ngày 1 đêm và 3 ngày 2 đêm.',
-    image: { src: `${IMG}/cau-hoang-van-thu-dem.webp`, alt: 'Cầu Hoàng Văn Thụ bắc qua sông Cấm, Hải Phòng về đêm' },
+    image: { src: `${IMG}/cau-hoang-van-thu-toan-canh.webp`, alt: 'Cầu Hoàng Văn Thụ và nút giao bên sông Cấm, toàn cảnh nội đô Hải Phòng' },
     primaryCta: { label: 'Xem các hành trình', href: '#hanh-trinh' },
     secondaryCta: { label: 'Nhận tư vấn', href: '#tu-van' },
   },
@@ -179,7 +179,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
           'Đền chùa Côn Sơn – Kiếp Bạc, Văn Miếu Mao Điền, đền Nghè thờ nữ tướng Lê Chân và những công trình kiến trúc Pháp giữa nội đô.',
         image: { src: `${IMG}/thap-tuong-long-do-son.webp`, alt: 'Tháp Tường Long trên đồi ở Đồ Sơn, Hải Phòng' },
         gallery: [
-          { src: `${IMG}/con-son-tu-tren-cao.webp`, alt: 'Khu di tích Côn Sơn nhìn từ trên cao' },
+          { src: `${IMG}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn nhìn từ trên cao' },
           { src: `${IMG}/ga-hai-phong.webp`, alt: 'Ga Hải Phòng với kiến trúc Pháp' },
           { src: `${IMG}/buu-dien-hai-phong.webp`, alt: 'Bưu điện Hải Phòng về đêm' },
         ],
@@ -190,7 +190,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
         title: 'Phố cảng & ẩm thực',
         description:
           'Dạo phố đi bộ trung tâm, bến Tam Bạc lên đèn, ngắm sông Cấm về đêm và ăn những món chỉ Hải Phòng mới đúng vị: bánh đa cua, nem cua bể, bánh mì cay.',
-        image: { src: `${IMG}/ben-tam-bac-dem.webp`, alt: 'Dãy phố cũ ven sông Tam Bạc lên đèn' },
+        image: { src: `${IMG}/song-tam-bac-hoang-hon.webp`, alt: 'Sông Tam Bạc lúc hoàng hôn giữa phố cũ Hải Phòng' },
         gallery: [
           { src: `${IMG}/banh-da-cua.webp`, alt: 'Bánh đa cua Hải Phòng với chả lá lốt, tôm và rau' },
           { src: `${IMG}/nem-cua-be.webp`, alt: 'Nem cua bể Hải Phòng ăn kèm rau sống' },
@@ -226,7 +226,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
         name: 'Dòng chảy Di sản & Văn hiến',
         subtitle: 'Côn Sơn – Kiếp Bạc, Văn Miếu Mao Điền và trung tâm Hải Phòng',
         audience: 'Trường học, cơ quan, đoàn thể, hội cựu chiến binh, người cao tuổi.',
-        image: { src: `${IMG}/con-son-tu-tren-cao.webp`, alt: 'Khu di tích Côn Sơn nhìn từ trên cao' },
+        image: { src: `${IMG}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn nhìn từ trên cao' },
         days: [
           {
             label: 'Trong ngày',
@@ -256,7 +256,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
             title: 'Di sản và phố đêm',
             stops: [
               'Sáng: Côn Sơn – Kiếp Bạc và quần thể An Phụ – Kính Chủ – Nhẫm Dương.',
-              'Chiều: nhận phòng khách sạn 4–5 sao trung tâm Hải Phòng. Đoàn MICE tổ chức hội nghị, kết nối giao thương; đoàn khác đi food tour (bánh mì cay, dừa dầm, bún cá cay).',
+              'Chiều: nhận phòng khách sạn 4–5 sao trung tâm Hải Phòng (Mercure, Pearl River, Pullman hoặc Nikko). Đoàn MICE tổ chức hội nghị, kết nối giao thương; đoàn khác đi food tour (bánh mì cay, dừa dầm, bún cá cay).',
               'Tối: ăn hải sản, xem biểu diễn ở Nhà hát Lớn hoặc dạo phố đi bộ, ngắm sông Cấm về đêm.',
             ],
           },
@@ -286,15 +286,15 @@ export const haiPhongContentSeed: HaiPhongContent = {
             title: 'Chạm ngõ di sản văn hóa',
             stops: [
               'Đón đoàn tại sân bay Cát Bi hoặc Hà Nội, tham quan Côn Sơn – Kiếp Bạc.',
-              'Nhận phòng khách sạn 5 sao trung tâm Hải Phòng, ăn tối đặc sản, xem biểu diễn ở Nhà hát Lớn.',
+              'Nhận phòng khách sạn 5 sao trung tâm Hải Phòng (Sheraton, Pullman hoặc Nikko), ăn tối đặc sản, xem biểu diễn ở Nhà hát Lớn.',
             ],
           },
           {
             label: 'Ngày 2',
             title: 'Vịnh Lan Hạ',
             stops: [
-              'Ra bến Cát Hải, đi cáp treo vượt biển sang đảo Cát Bà, di chuyển trên đảo bằng xe điện.',
-              'Lên du thuyền 5 sao nghỉ đêm trên vịnh Lan Hạ: chèo kayak, khám phá hang Sáng – Tối, tiệc trà hoàng hôn.',
+              'Ra bến Cát Hải, đi cáp treo Sun World Cát Bà vượt biển sang đảo, di chuyển trên đảo bằng xe điện.',
+              'Lên du thuyền 5 sao nghỉ đêm trên vịnh Lan Hạ (Heritage Bình Chuẩn, Mon Chéri, La Regina hoặc Orchid): chèo kayak, khám phá hang Sáng – Tối, tiệc trà hoàng hôn.',
             ],
           },
           {

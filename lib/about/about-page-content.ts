@@ -48,7 +48,7 @@ export const aboutPageContentSeed: AboutPageContent = {
     title: 'Đối tác du lịch của doanh nghiệp và tổ chức',
     description:
       'Minh Việt Travel đồng hành cùng doanh nghiệp, tổ chức, khu công nghiệp FDI và cơ quan nhà nước trong các hành trình du lịch, công tác và sự kiện.',
-    image: { src: '/brand-group.webp', alt: 'Đoàn khách của Minh Việt Travel' },
+    image: { src: '/images/ho-so-nang-luc/hero.webp', alt: 'Đoàn khách Minh Việt Travel chơi team building trên bãi biển' },
   },
   story: {
     eyebrow: 'Dấu ấn Minh Việt',

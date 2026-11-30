@@ -71,7 +71,7 @@ export async function BrandCenterSection() {
                     alt={leader.image.alt}
                     fill
                     sizes="(min-width: 1024px) 40vw, 100vw"
-                    className="object-cover"
+                    className="object-cover object-[50%_25%]"
                   />
                 </div>
               )}

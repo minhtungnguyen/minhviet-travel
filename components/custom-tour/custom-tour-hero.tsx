@@ -15,8 +15,8 @@ export function CustomTourHero() {
     <section className="relative overflow-hidden bg-deep">
       <div className="absolute inset-0">
         <Image
-          src="/enterprise-mice.webp"
-          alt="Đoàn khách doanh nghiệp Minh Việt Travel trong một hành trình MICE được thiết kế riêng"
+          src="/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp"
+          alt="Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN"
           fill
           priority
           sizes="100vw"

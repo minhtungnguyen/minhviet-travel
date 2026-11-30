@@ -21,10 +21,10 @@ export const homepageContentSeed: HomepageContent = {
     primaryCta: { label: 'Thiết kế chương trình riêng', href: '/tour-thiet-ke' },
     secondaryCta: { label: 'Khám phá tour có sẵn', href: '#tour-ghep-quoc-te' },
     backgroundImage: {
-      src: '/editorial-hero.webp',
-      alt: 'Du khách ngắm bình minh trên thung lũng núi đá vôi Việt Nam',
-      width: 1920,
-      height: 1080,
+      src: '/images/ho-so-nang-luc/hero.webp',
+      alt: 'Đoàn khách Minh Việt Travel chơi team building trên bãi biển',
+      width: 1580,
+      height: 1054,
     },
     // Brief item 02: a milestone, not a brand age ("5+ năm" was removed).
     proofStat: {
@@ -130,8 +130,8 @@ export const homepageContentSeed: HomepageContent = {
       asOf: '2026-11',
     },
     image: {
-      src: '/mice-audience-vietnam.jpg',
-      alt: 'Khán phòng sự kiện doanh nghiệp do Minh Việt tổ chức, khách mời vỗ tay hưởng ứng',
+      src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp',
+      alt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN',
       width: 1600,
       height: 1067,
     },
@@ -303,8 +303,8 @@ export const homepageContentSeed: HomepageContent = {
     title: 'Hành trình và năng lực Minh Việt Travel',
     description:
       'Từ một công ty lữ hành ở Hải Phòng đến thương hiệu Minh Việt Travel: chặng đường hình thành và cách chúng tôi tổ chức từng đoàn khách.',
-    // Text supplied verbatim by Minh Việt on 30/11/2026. The portrait is
-    // still to be confirmed, so an office photo stands in for now.
+    // Text and portrait supplied by Minh Việt on 30/11/2026 (portrait cropped
+    // from /images/thuc-te/giam-doc-thuy-anh-team-kcn.webp).
     leaderMessage: {
       approved: true,
       category: 'Thông điệp từ Giám đốc Điều hành',
@@ -314,7 +314,7 @@ export const homepageContentSeed: HomepageContent = {
       signOff: 'Trân trọng,',
       name: 'Nguyễn Thị Thùy Anh',
       jobTitle: 'Giám đốc Điều hành – Minh Việt Travel',
-      image: { src: '/images/thuc-te/hop-van-phong.webp', alt: 'Buổi họp của đội ngũ Minh Việt Travel tại văn phòng công ty', width: 1600, height: 1066 },
+      image: { src: '/images/thuc-te/giam-doc-thuy-anh-chan-dung.webp', alt: 'Bà Nguyễn Thị Thùy Anh, Giám đốc Điều hành Minh Việt Travel', width: 1200, height: 1500 },
     },
     journey: {
       category: 'Hành trình hình thành và phát triển',

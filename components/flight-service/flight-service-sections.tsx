@@ -170,8 +170,8 @@ export function FlightServiceHero() {
           <div className="absolute -bottom-8 -left-4 w-40 overflow-hidden rounded-2xl shadow-xl ring-4 ring-white sm:-left-10 sm:w-52">
             <div className="relative aspect-square">
               <Image
-                src="/brand-flatlay.webp"
-                alt="Vali, hộ chiếu và vé máy bay chuẩn bị cho chuyến đi cùng Minh Việt"
+                src="/images/ho-so-nang-luc/dv-ve-may-bay.webp"
+                alt="Lễ khai trương đường bay mới từ Hải Phòng của Bamboo Airways"
                 fill
                 sizes="208px"
                 className="object-cover"

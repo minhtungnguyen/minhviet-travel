@@ -33,14 +33,14 @@ export const CONTENT_CATEGORY_PRESETS: ContentCategoryPreset[] = [
   { slug: 'tin-minh-viet', name: 'Tin tức Minh Việt', description: 'Hoạt động, sự kiện và dấu ấn của Minh Việt Travel.', fallbackImage: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp' },
   { slug: 'du-lich-viet-nam', name: 'Du lịch Việt Nam', description: 'Kinh nghiệm, điểm đến và lịch trình du lịch trong nước.', fallbackImage: '/images/hero/ninh-binh.jpg' },
   { slug: 'du-lich-quoc-te', name: 'Du lịch quốc tế', description: 'Cẩm nang điểm đến và kinh nghiệm du lịch nước ngoài.', fallbackImage: '/tour-tokyo.webp' },
-  { slug: 'doanh-nghiep-mice', name: 'Doanh nghiệp & MICE', description: 'Du lịch doanh nghiệp, hội nghị, sự kiện và team building.', fallbackImage: '/editorial-mice.webp' },
+  { slug: 'doanh-nghiep-mice', name: 'Doanh nghiệp & MICE', description: 'Du lịch doanh nghiệp, hội nghị, sự kiện và team building.', fallbackImage: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp' },
   { slug: 've-may-bay', name: 'Vé máy bay', description: 'Mẹo săn vé, quy định hành lý và kinh nghiệm bay.', fallbackImage: '/images/combo/airplane-window.jpg' },
   { slug: 'khach-san-du-thuyen', name: 'Khách sạn & Du thuyền', description: 'Gợi ý lưu trú và trải nghiệm du thuyền.', fallbackImage: '/images/combo/ha-long-cruise.jpg' },
   { slug: 'visa', name: 'Visa & Xuất nhập cảnh', description: 'Thủ tục visa, hộ chiếu và quy định xuất nhập cảnh.', fallbackImage: '/images/combo/trip-planning.jpg' },
   { slug: 'bao-hiem-du-lich', name: 'Bảo hiểm du lịch', description: 'Kiến thức chọn và sử dụng bảo hiểm du lịch.', fallbackImage: '/images/combo/khach-cong-tac.jpg' },
 ]
 
-export const DEFAULT_ARTICLE_IMAGE = '/editorial-hero.webp'
+export const DEFAULT_ARTICLE_IMAGE = '/images/hero/ha-long-bay.jpg'
 
 export function categoryPath(slug: string): string {
   return `${CONTENT_BASE_PATH}/${slug}`

@@ -93,7 +93,7 @@ export const flightHomeContentSeed: FlightHomeContent = {
     description:
       'Tìm và đặt vé máy bay nội địa, quốc tế nhanh chóng cùng Minh Việt Travel. Hỗ trợ khách hàng tại Hải Phòng, tư vấn trực tiếp, giá minh bạch.',
     canonicalPath: '/ve-may-bay',
-    ogImage: '/editorial-hero.webp',
+    ogImage: '/images/ho-so-nang-luc/dv-ve-may-bay.webp',
   },
 
   hero: {
@@ -102,10 +102,10 @@ export const flightHomeContentSeed: FlightHomeContent = {
     supportingCopy:
       'Tìm và đặt vé máy bay nội địa, quốc tế nhanh chóng, giá minh bạch. Đội ngũ Minh Việt tại Hải Phòng sẵn sàng tư vấn trực tiếp cho hành trình của bạn.',
     image: {
-      src: '/editorial-hero.webp',
-      alt: 'Bầu trời và cánh máy bay khi bay trên hành trình khám phá Việt Nam',
-      width: 1920,
-      height: 1080,
+      src: '/images/ho-so-nang-luc/dv-ve-may-bay.webp',
+      alt: 'Lễ khai trương đường bay mới từ Hải Phòng của Bamboo Airways',
+      width: 615,
+      height: 461,
     },
   },
 

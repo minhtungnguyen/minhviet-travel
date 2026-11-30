@@ -30,8 +30,8 @@ export function TravelInspirationHub({
           <div className="relative overflow-hidden rounded-2xl shadow-soft-lg">
             <div className="relative aspect-video w-full">
               <Image
-                src="/editorial-hero.webp"
-                alt="Minh Việt Travel"
+                src="/images/ho-so-nang-luc/hero.webp"
+                alt="Đoàn khách Minh Việt Travel chơi team building trên bãi biển"
                 fill
                 sizes="(min-width: 1024px) 54vw, 100vw"
                 className="object-cover"

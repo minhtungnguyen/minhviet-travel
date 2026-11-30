@@ -403,7 +403,7 @@ export const SEED_ARTICLES: SeedArticle[] = [
     schemaType: 'Article',
     isFeatured: false,
     publishedAt: '2026-11-12T09:00:00+07:00',
-    coverImagePath: '/editorial-mice.webp',
+    coverImagePath: '/images/ho-so-nang-luc/doi-tac-1.webp',
     coverAlt: 'Hội nghị doanh nghiệp kết hợp du lịch',
     seoTitle: 'Checklist tổ chức hội nghị kết hợp du lịch (MICE) cho doanh nghiệp',
     seoDescription:

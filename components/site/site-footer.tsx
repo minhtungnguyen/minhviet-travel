@@ -13,6 +13,7 @@ const footerCols = [
     heading: 'Về chúng tôi',
     links: [
       { label: 'Giới thiệu', href: '/about' },
+      { label: 'Hồ sơ năng lực', href: '/ho-so-nang-luc' },
       { label: 'Tầm nhìn - Sứ mệnh', href: '/about#vision' },
       { label: 'Đội ngũ', href: '/brand/leadership' },
       { label: 'Tin tức', href: '/tin-tuc' },

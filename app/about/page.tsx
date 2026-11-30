@@ -70,7 +70,7 @@ export default async function AboutPage() {
         <div className="container-mv">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <SectionHeader eyebrow={milestones.eyebrow} title={milestones.title} className="max-w-2xl" />
-            <CapabilityProfileButton company={company} className="self-start md:self-auto" />
+            <CapabilityProfileButton className="self-start md:self-auto" />
           </div>
           <ol className="mt-10 grid gap-5 md:grid-cols-3">
             {facts.map((f) => (

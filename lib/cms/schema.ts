@@ -24,6 +24,7 @@ const verifiedStatSchema = z.object({
   id: z.string().min(1),
   value: z.number(),
   suffix: z.string().optional(),
+  display: z.enum(['count', 'year']).optional(),
   label: z.string().min(1),
   source: z.string().min(1),
   asOf: z.string().min(1),

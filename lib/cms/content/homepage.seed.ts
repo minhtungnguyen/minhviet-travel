@@ -26,13 +26,14 @@ export const homepageContentSeed: HomepageContent = {
       width: 1920,
       height: 1080,
     },
+    // Brief item 02: a milestone, not a brand age ("5+ năm" was removed).
     proofStat: {
-      id: 'years-experience',
-      value: 5,
-      suffix: '+',
-      label: 'Năm kinh nghiệm triển khai MICE',
-      source: 'Hồ sơ năng lực Minh Việt Travel',
-      asOf: '2026',
+      id: 'founded-year',
+      value: 2013,
+      display: 'year',
+      label: 'Năm thành lập Công ty Minh Việt',
+      source: 'Giấy chứng nhận đăng ký doanh nghiệp, thành lập 18/11/2013',
+      asOf: '18/11/2013',
     },
   },
   trustStrip: {
@@ -431,7 +432,7 @@ export const homepageContentSeed: HomepageContent = {
     eyebrow: 'Năng lực',
     title: 'Những việc Minh Việt đã làm',
     description:
-      '13 năm của Minh Việt và 5 năm thương hiệu Minh Việt Travel, kể qua những dự án đã tổ chức, những con người đứng sau và các đối tác đã cùng đi.',
+      'Công ty Minh Việt thành lập ngày 18/11/2013, thương hiệu Minh Việt Travel hình thành từ năm 2022. Đây là những dự án đã tổ chức, những con người đứng sau và các đối tác đã cùng đi.',
     stories: [
       {
         id: 'fdi-alliance',
@@ -464,7 +465,7 @@ export const homepageContentSeed: HomepageContent = {
         size: 'small',
       },
     ],
-    cta: { label: 'Xem hồ sơ năng lực', href: '/about' },
+    cta: { label: 'Giới thiệu Minh Việt', href: '/about' },
   },
   finalCta: {
     corporate: {

@@ -6,6 +6,7 @@ import { insuranceLandingContentSchema } from '@/lib/insurance/insurance-schema'
 import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
 import { SHOWROOM_CMS_PAGES } from '@/lib/showroom/cms-pages'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
+import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -109,6 +110,22 @@ export const CMS_PAGES = {
     },
     // Rates and benefits come from the insurer's official table: not editorial copy.
     readOnlyKeys: ['plans', 'benefitRows', 'premiumRates', 'eligibility', 'provider', 'faqs'],
+  }),
+  about: definePage({
+    key: 'about',
+    label: 'Giới thiệu',
+    path: '/about',
+    pageType: 'STATIC_PAGE',
+    schema: aboutPageContentSchema,
+    seed: aboutPageContentSeed,
+    sectionLabels: {
+      seo: 'SEO',
+      hero: 'Ảnh bìa đầu trang',
+      story: 'Câu chuyện Minh Việt',
+      pillars: 'Sứ mệnh, tầm nhìn, giá trị',
+      milestones: 'Các mốc chính (ngày lấy từ Cài đặt → Công ty)',
+      leadership: 'Lãnh đạo & chuyên gia',
+    },
   }),
   ...SHOWROOM_CMS_PAGES,
   // Not a page of its own: the header menu on every page. Publishing it

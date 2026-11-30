@@ -9,31 +9,34 @@ import { WhyChoose } from '@/components/site/why-choose'
 import { Partners } from '@/components/site/partners'
 import { FinalCTA } from '@/components/site/final-cta'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { legalNameOnly } from '@/lib/seo/organization-schema'
+import { CapabilityProfileButton } from '@/components/site/capability-profile-button'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { stats } = await getSiteInfo()
-  return {
-    title: 'Giới thiệu | Minh Việt Travel',
-    description: `Minh Việt Travel: đối tác du lịch, sự kiện và MICE của doanh nghiệp, tổ chức và khách hàng cao cấp, kế thừa ${stats.groupYears} năm kinh nghiệm của Minh Việt.`,
-  }
+  const { seo } = await getCmsPageContent('about')
+  return { title: seo.title, description: seo.description }
 }
 
-const pillars = [
-  { icon: Target, title: 'Sứ mệnh', desc: 'Kiến tạo hành trình trọn vẹn, nâng tầm trải nghiệm cho mọi tổ chức chúng tôi đồng hành.' },
-  { icon: Compass, title: 'Tầm nhìn', desc: 'Trở thành đối tác du lịch doanh nghiệp được tin cậy hàng đầu Việt Nam.' },
-  { icon: ShieldCheck, title: 'Giá trị cốt lõi', desc: 'Chuyên nghiệp, minh bạch và cam kết chất lượng trong từng chi tiết vận hành.' },
-]
+const PILLAR_ICONS = [Target, Compass, ShieldCheck]
 
 export default async function AboutPage() {
-  const { stats } = await getSiteInfo()
+  const [content, site] = await Promise.all([getCmsPageContent('about'), getSiteInfo()])
+  const { hero, story, pillars, milestones, leadership } = content
+  const { company } = site
+  const facts = [
+    { when: company.foundedDate, label: milestones.foundedLabel, detail: legalNameOnly(site.legalName) },
+    { when: `Năm ${company.brandSinceYear}`, label: milestones.brandLabel, detail: '' },
+    ...(company.travelLicenseDate ? [{ when: company.travelLicenseDate, label: milestones.licenseLabel, detail: '' }] : []),
+  ]
   return (
     <SiteChrome>
       <PageHero
-        eyebrow="Về Minh Việt"
-        title={`Đối tác du lịch doanh nghiệp, kế thừa ${stats.groupYears} năm của Minh Việt`}
-        description="Minh Việt Travel đồng hành cùng doanh nghiệp, tổ chức, khu công nghiệp FDI và cơ quan nhà nước trong các hành trình du lịch, công tác và sự kiện quy mô lớn."
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        description={hero.description}
         breadcrumb="Giới thiệu"
-        image="/brand-group.webp"
+        image={hero.image.src}
       />
 
       {/* Story */}
@@ -41,18 +44,14 @@ export default async function AboutPage() {
         <div className="container-mv grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
           <Reveal>
             <div className="relative aspect-[4/5] overflow-hidden rounded-3xl shadow-soft-lg">
-              <Image src="/brand-signing.webp" alt="Lễ ký kết hợp tác chiến lược của Minh Việt Travel" fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+              <Image src={story.image.src} alt={story.image.alt} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
             </div>
           </Reveal>
           <Reveal delay={100}>
-            <SectionHeader
-              eyebrow="Dấu ấn Minh Việt"
-              title={`${stats.groupYears} năm Minh Việt, ${stats.brandYears} năm Minh Việt Travel`}
-              description={`Từ một công ty lữ hành khu vực Hải Phòng, Minh Việt Travel phát triển thành đối tác du lịch doanh nghiệp toàn diện, đã phục vụ hơn ${stats.enterpriseClients} doanh nghiệp và tổ chức, từ khu công nghiệp FDI đến cơ quan nhà nước và tập đoàn đa quốc gia.`}
-            />
+            <SectionHeader eyebrow={story.eyebrow} title={story.title} description={story.description} />
             <div className="mt-10 grid gap-6 sm:grid-cols-3">
-              {pillars.map((p) => {
-                const Icon = p.icon
+              {pillars.map((p, i) => {
+                const Icon = PILLAR_ICONS[i] ?? Target
                 return (
                   <div key={p.title} className="border-t border-border pt-4">
                     <Icon className="size-5 text-primary" strokeWidth={1.75} />
@@ -66,6 +65,25 @@ export default async function AboutPage() {
         </div>
       </section>
 
+      {/* Company milestones: dates from Admin → Cài đặt → Công ty, labels from the CMS */}
+      <section className="border-t border-border bg-mv-cream/40 py-16 lg:py-20">
+        <div className="container-mv">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <SectionHeader eyebrow={milestones.eyebrow} title={milestones.title} className="max-w-2xl" />
+            <CapabilityProfileButton company={company} className="self-start md:self-auto" />
+          </div>
+          <ol className="mt-10 grid gap-5 md:grid-cols-3">
+            {facts.map((f) => (
+              <li key={f.label} className="rounded-2xl border border-mv-border-soft bg-background p-6 shadow-soft">
+                <p className="font-display text-2xl font-extrabold tracking-tight text-mv-brand-blue">{f.when}</p>
+                <p className="mt-2 text-sm font-semibold text-mv-deep-navy">{f.label}</p>
+                {f.detail && <p className="mt-1 text-sm text-muted-foreground">{f.detail}</p>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       {/* Capability stats */}
       <WhyChoose />
 
@@ -73,15 +91,11 @@ export default async function AboutPage() {
       <section className="bg-background py-20 lg:py-28">
         <div className="container-mv grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
           <Reveal>
-            <SectionHeader
-              eyebrow="Lãnh đạo & chuyên gia"
-              title="Những người đứng sau mỗi hành trình"
-              description="Ban điều hành Minh Việt gồm những người làm du lịch, vận hành sự kiện và công nghệ, cùng xây dựng cách phục vụ khách doanh nghiệp chu đáo hơn mỗi năm."
-            />
+            <SectionHeader eyebrow={leadership.eyebrow} title={leadership.title} description={leadership.description} />
           </Reveal>
           <Reveal delay={100}>
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-soft-lg">
-              <Image src="/brand-leadership.webp" alt="Ban lãnh đạo Minh Việt Travel" fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+              <Image src={leadership.image.src} alt={leadership.image.alt} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
             </div>
           </Reveal>
         </div>

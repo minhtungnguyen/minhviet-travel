@@ -2,13 +2,15 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { getHomepageContent } from '@/lib/cms/client'
+import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import { CapabilityProfileButton } from '@/components/site/capability-profile-button'
 import { SectionHeading } from '@/components/homepage/section-heading'
 import { Reveal } from '@/components/homepage/reveal'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
 export async function BrandCenterSection() {
-  const { brandCenter } = await getHomepageContent()
+  const [{ brandCenter }, { company }] = await Promise.all([getHomepageContent(), getSiteInfo()])
   const [featured, ...rest] = brandCenter.stories
 
   return (
@@ -20,14 +22,12 @@ export async function BrandCenterSection() {
             description={brandCenter.description}
             className="max-w-2xl"
           />
-          <Button
-            variant="outline"
-            size="default"
-            className="hidden shrink-0 md:inline-flex"
-            render={<Link href={brandCenter.cta.href} />}
-          >
-            {brandCenter.cta.label} <ArrowRight className="size-4" />
-          </Button>
+          <div className="hidden shrink-0 gap-3 md:flex">
+            <CapabilityProfileButton company={company} />
+            <Button variant="outline" size="default" render={<Link href={brandCenter.cta.href} />}>
+              {brandCenter.cta.label} <ArrowRight className="size-4" />
+            </Button>
+          </div>
         </div>
 
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -85,7 +85,8 @@ export async function BrandCenterSection() {
           </div>
         </div>
 
-        <div className="mt-5 flex justify-center md:hidden">
+        <div className="mt-5 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center md:hidden">
+          <CapabilityProfileButton company={company} />
           <Button variant="outline" size="default" render={<Link href={brandCenter.cta.href} />}>
             {brandCenter.cta.label} <ArrowRight className="size-4" />
           </Button>

@@ -42,7 +42,7 @@ function RelatedLinks() {
     { label: 'Khách sạn', href: '/hotels' },
     { label: 'Du thuyền', href: '/cruises' },
     { label: 'Liên hệ', href: '/contact' },
-    { label: 'Hồ sơ năng lực', href: '/about' },
+    { label: 'Về Minh Việt', href: '/about' },
   ]
   return (
     <div className="border-t border-border bg-background py-8">

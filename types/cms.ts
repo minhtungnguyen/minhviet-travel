@@ -30,6 +30,8 @@ export interface VerifiedStat {
   suffix?: string
   /** 'year' = show the value as a plain year (2013): no count-up, no thousands dot. Default 'count'. */
   display?: 'count' | 'year'
+  /** Shown exactly as written instead of `value`, e.g. "20 – 300" or "24/7". */
+  valueText?: string
   label: string
   source: string
   asOf: string

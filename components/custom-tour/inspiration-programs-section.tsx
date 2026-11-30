@@ -15,8 +15,8 @@ const SAMPLES = [
   {
     title: 'MICE Đà Nẵng',
     duration: '4N3Đ',
-    fit: 'Hội nghị 100–500 người',
-    highlight: 'Trung tâm hội nghị 5 sao, hoạt động ngoại khóa và gala tổng kết.',
+    fit: 'Hội nghị 100–300 người',
+    highlight: 'Hội trường khách sạn, hoạt động ngoại khóa và gala tổng kết.',
     image: '/editorial-mice.webp',
   },
   {

@@ -47,7 +47,7 @@ export function AudienceSection() {
         <SectionHeader
           eyebrow="Thiết kế cho ai"
           title="Mỗi đoàn khách một câu chuyện riêng"
-          description="Dù là 20 hay 2.000 người, chương trình luôn được dựng lại từ đầu theo đúng đối tượng của bạn — không dùng một khuôn mẫu chung."
+          description="Đoàn 20 hay 300 khách, chương trình đều được dựng theo đúng đối tượng của bạn, không dùng một khuôn mẫu chung."
           className="max-w-2xl"
         />
 

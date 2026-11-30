@@ -21,7 +21,9 @@ export function DestinationCard({ destination }: { destination: DestinationConte
         <div>
           <h3 className="font-display text-2xl text-paper">{destination.name}</h3>
           <p className="text-sm text-paper/70">{destination.tagline}</p>
-          <p className="mt-2 eyebrow text-[10px] text-paper/60">{destination.journeyCount} hành trình</p>
+          {destination.journeyCount ? (
+            <p className="mt-2 eyebrow text-[10px] text-paper/60">{destination.journeyCount} hành trình</p>
+          ) : null}
         </div>
         <ArrowUpRight className="size-5 text-paper transition-transform duration-mv-normal group-hover:translate-x-1 group-hover:-translate-y-1" />
       </div>

@@ -125,6 +125,7 @@ export const CMS_PAGES = {
       story: 'Câu chuyện Minh Việt',
       pillars: 'Sứ mệnh, tầm nhìn, giá trị',
       milestones: 'Các mốc chính (ngày lấy từ Cài đặt → Công ty)',
+      whyChoose: 'Vì sao chọn Minh Việt (số liệu lấy từ Trang chủ → Dải số liệu)',
       leadership: 'Lãnh đạo & chuyên gia',
     },
   }),

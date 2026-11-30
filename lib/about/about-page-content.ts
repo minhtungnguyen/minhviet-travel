@@ -11,7 +11,7 @@ import { z } from 'zod'
  * Cài đặt → Công ty so the homepage, footer, JSON-LD and this page can
  * never say different things (brief item 02).
  *
- * Copy rules (brief items 02 and 17): no "N năm" count for the brand, no
+ * Copy rules (brief items 02, 03 and 17): no "N năm" count for the brand, no
  * claim that a licence is being applied for, no unverified figures.
  */
 
@@ -30,6 +30,8 @@ export const aboutPageContentSchema = z.object({
     brandLabel: text(160),
     licenseLabel: text(160),
   }),
+  /** Stat tiles: the numbers come from Trang chủ → "Dải số liệu & đối tác" (one source). */
+  whyChoose: z.object({ eyebrow: text(60), title: text(160), description: text(600) }),
   leadership: z.object({ eyebrow: text(60), title: text(160), description: text(600), image }),
 })
 
@@ -57,7 +59,8 @@ export const aboutPageContentSeed: AboutPageContent = {
   },
   pillars: [
     { title: 'Sứ mệnh', desc: 'Kiến tạo hành trình trọn vẹn, nâng tầm trải nghiệm cho mọi tổ chức chúng tôi đồng hành.' },
-    { title: 'Tầm nhìn', desc: 'Trở thành đối tác du lịch doanh nghiệp được tin cậy hàng đầu Việt Nam.' },
+    // Brief item 03: the vision as printed in the company profile (was "hàng đầu Việt Nam").
+    { title: 'Tầm nhìn', desc: 'Trở thành thương hiệu du lịch uy tín, sáng tạo và khác biệt tại Hải Phòng, nơi mỗi hành trình gắn kết con người.' },
     { title: 'Giá trị cốt lõi', desc: 'Chuyên nghiệp, minh bạch và cam kết chất lượng trong từng chi tiết vận hành.' },
   ],
   milestones: {
@@ -66,6 +69,12 @@ export const aboutPageContentSeed: AboutPageContent = {
     foundedLabel: 'Công ty thành lập',
     brandLabel: 'Thương hiệu Minh Việt Travel hình thành',
     licenseLabel: 'Được cấp Giấy phép kinh doanh dịch vụ lữ hành nội địa',
+  },
+  whyChoose: {
+    eyebrow: 'Vì sao chọn Minh Việt',
+    title: 'Hơn 50 doanh nghiệp đã chọn đi cùng Minh Việt',
+    description:
+      'Chúng tôi nghe kỹ nhu cầu, lên chương trình cẩn thận và có người điều hành theo đoàn suốt chuyến đi.',
   },
   leadership: {
     eyebrow: 'Lãnh đạo & chuyên gia',

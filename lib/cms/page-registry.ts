@@ -7,6 +7,7 @@ import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
 import { SHOWROOM_CMS_PAGES } from '@/lib/showroom/cms-pages'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
+import { micePageContentSchema, micePageContentSeed } from '@/lib/mice/mice-page-content'
 import { capabilityProfileContentSchema, capabilityProfileContentSeed } from '@/lib/capability-profile/capability-profile-content'
 
 /**
@@ -156,6 +157,15 @@ export const CMS_PAGES = {
       commitment: 'Cam kết',
       closing: 'Lời cảm ơn & liên hệ',
     },
+  }),
+  mice: definePage({
+    key: 'mice',
+    label: 'Sự kiện & MICE',
+    path: '/mice',
+    pageType: 'LANDING_PAGE',
+    schema: micePageContentSchema,
+    seed: micePageContentSeed,
+    sectionLabels: { caseStudy: 'Dự án minh họa (ảnh, quy mô, mô tả)' },
   }),
   ...SHOWROOM_CMS_PAGES,
   // Not a page of its own: the header menu on every page. Publishing it

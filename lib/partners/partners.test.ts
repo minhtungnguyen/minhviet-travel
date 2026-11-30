@@ -34,7 +34,7 @@ describe('fullRowGrid', () => {
     expect(fullRowGrid(0, 6, 2)).toEqual({ columns: 6, visible: 0 })
   })
   it('puts partners with a logo first', () => {
-    const list = logosFirst([{ ...PARTNER_SEED[0] }, { ...PARTNER_SEED[1], logoUrl: '/a.svg' }])
+    const list = logosFirst([{ ...PARTNER_SEED[0], logoUrl: null }, { ...PARTNER_SEED[1], logoUrl: '/a.svg' }])
     expect(list[0].logoUrl).toBe('/a.svg')
   })
 })

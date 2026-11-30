@@ -55,23 +55,38 @@ export const rowToPartner = (r: PartnerRow): Partner => ({
 
 /**
  * Starting list, used until Admin has partners (and seeded into the table
- * by database/seeds/0020_partners.sql). Names only: logos are uploaded in
- * Admin → Đối tác from each brand's official artwork.
+ * by database/seeds/0020_partners.sql + 0026_partner_logos.sql). Airline
+ * logos are the official marks in public/images/doi-tac/; other brands
+ * show their name until a logo is uploaded in Admin → Đối tác.
  */
+const LOGO_DIR = '/images/doi-tac'
+
+export const PARTNER_LOGO_FILES: Record<string, string> = {
+  'Vietnam Airlines': `${LOGO_DIR}/vietnam-airlines.svg`,
+  'Vietjet Air': `${LOGO_DIR}/vietjet-air.svg`,
+  'Sun PhuQuoc Airways': `${LOGO_DIR}/sun-phuquoc-airways.svg`,
+  'Singapore Airlines': `${LOGO_DIR}/singapore-airlines.svg`,
+  'Korean Air': `${LOGO_DIR}/korean-air.svg`,
+  ANA: `${LOGO_DIR}/all-nippon-airways.svg`,
+  'Qatar Airways': `${LOGO_DIR}/qatar-airways.svg`,
+  Emirates: `${LOGO_DIR}/emirates.svg`,
+}
+
 const seed = (category: PartnerCategory, names: string[], homeCount: number): Partner[] =>
   names.map((name, i) => ({
     id: `seed-${category.toLowerCase()}-${i}`,
     name,
     category,
-    logoUrl: null,
+    logoUrl: PARTNER_LOGO_FILES[name] ?? null,
     websiteUrl: null,
     showOnHome: i < homeCount,
     position: i,
   }))
 
+// Owner 30/11/2026: Flamingo and Sun PhuQuoc Airways replace Bamboo Airways and Vietravel Airlines.
 export const PARTNER_SEED: Partner[] = [
-  ...seed('AIRLINE', ['Vietnam Airlines', 'Vietjet Air', 'Bamboo Airways', 'Vietravel Airlines', 'Singapore Airlines', 'Korean Air', 'ANA', 'Qatar Airways', 'Emirates'], 4),
-  ...seed('HOTEL', ['Vinpearl', 'Marriott', 'Accor', 'InterContinental', 'Novotel', 'Pullman', 'Mường Thanh', 'Mövenpick'], 4),
+  ...seed('AIRLINE', ['Vietnam Airlines', 'Vietjet Air', 'Sun PhuQuoc Airways', 'Singapore Airlines', 'Korean Air', 'ANA', 'Qatar Airways', 'Emirates'], 3),
+  ...seed('HOTEL', ['Vinpearl', 'Flamingo', 'Marriott', 'Accor', 'InterContinental', 'Novotel', 'Pullman', 'Mường Thanh', 'Mövenpick'], 5),
   ...seed('CRUISE', ['Ambassador Cruise', 'Halora Holdings'], 2),
   ...seed('ATTRACTION', ['Sun World', 'VinWonders', 'TTC World', 'NovaWorld Phan Thiết', 'Happy Land Mộc Châu'], 2),
   ...seed('INSURANCE', ['Bảo hiểm DBV'], 1),

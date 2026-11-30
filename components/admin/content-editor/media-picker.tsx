@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { ImageIcon, Loader2, Search, Upload, X } from 'lucide-react'
-import { getBrowserSupabaseClient } from '@/shared/supabase/browser-client'
+import { AlertCircle, Check, CheckCircle2, ImageIcon, Loader2, Search, Upload, X } from 'lucide-react'
+import { MAX_IMAGE_UPLOAD_MB, UPLOAD_CONCURRENCY, runWithLimit, uploadFileToLibrary } from '@/components/admin/content-editor/media-upload'
 import { listMediaImagesAction, type MediaImageOption } from '@/app/admin/noi-dung/media-actions'
 import { cn } from '@/lib/utils'
 
@@ -15,67 +15,33 @@ import { cn } from '@/lib/utils'
 
 export type ImageValue = { src: string; alt: string; width?: number; height?: number } & Record<string, unknown>
 
-const MAX_UPLOAD_MB = 10
+type UploadRow = { key: string; name: string; state: 'waiting' | 'uploading' | 'done' | 'error'; message?: string }
 
-function readImageDimensions(file: File): Promise<{ width: number; height: number } | null> {
-  return new Promise((resolve) => {
-    const img = new Image()
-    const url = URL.createObjectURL(file)
-    img.onload = () => {
-      resolve({ width: img.naturalWidth, height: img.naturalHeight })
-      URL.revokeObjectURL(url)
-    }
-    img.onerror = () => {
-      resolve(null)
-      URL.revokeObjectURL(url)
-    }
-    img.src = url
-  })
-}
-
-async function uploadToLibrary(file: File): Promise<MediaImageOption> {
-  if (!file.type.startsWith('image/')) throw new Error('Chỉ nhận tệp ảnh (JPG, PNG, WebP, SVG).')
-  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) throw new Error(`Ảnh vượt quá ${MAX_UPLOAD_MB}MB.`)
-  const storagePath = `${crypto.randomUUID()}-${file.name}`.replace(/\s+/g, '-')
-  const supabase = getBrowserSupabaseClient()
-  const { error } = await supabase.storage.from('media-public').upload(storagePath, file)
-  if (error) throw new Error(`Tải lên thất bại: ${error.message}`)
-  const dims = await readImageDimensions(file)
-  const res = await fetch('/api/v1/media/assets', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      originalFilename: file.name,
-      storagePath,
-      visibility: 'PUBLIC',
-      mimeType: file.type,
-      fileSizeBytes: file.size,
-      ...(dims ?? {}),
-    }),
-  })
-  if (!res.ok) {
-    const body = await res.json().catch(() => null)
-    throw new Error(body?.error?.message ?? 'Không lưu được ảnh vào thư viện.')
-  }
-  const { data } = supabase.storage.from('media-public').getPublicUrl(storagePath)
-  const json = await res.json().catch(() => null)
-  return {
-    id: json?.data?.id ?? storagePath,
-    url: data.publicUrl,
-    alt: '',
-    name: file.name,
-    width: dims?.width ?? null,
-    height: dims?.height ?? null,
-  }
-}
-
-export function LibraryDialog({ onPick, onClose }: { onPick: (option: MediaImageOption) => void; onClose: () => void }) {
+/**
+ * Media Library dialog. Pick one image (`onPick`) or, when `onPickMany` is
+ * given, tick several and insert them together. "Tải ảnh lên" and drag &
+ * drop take many files at once: they upload in parallel (UPLOAD_CONCURRENCY
+ * at a time), each with its own status, and a failed file never blocks the
+ * others. Uploaded images land in the Library and are pre-selected.
+ */
+export function LibraryDialog({
+  onPick,
+  onPickMany,
+  onClose,
+}: {
+  onPick: (option: MediaImageOption) => void
+  onPickMany?: (options: MediaImageOption[]) => void
+  onClose: () => void
+}) {
+  const multi = Boolean(onPickMany)
   const [items, setItems] = useState<MediaImageOption[] | null>(null)
+  const [selected, setSelected] = useState<MediaImageOption[]>([])
   const [search, setSearch] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [uploading, setUploading] = useState(false)
+  const [uploads, setUploads] = useState<UploadRow[]>([])
+  const [dragging, setDragging] = useState(false)
   const [isPending, startTransition] = useTransition()
   const fileRef = useRef<HTMLInputElement>(null)
+  const uploading = uploads.some((u) => u.state === 'waiting' || u.state === 'uploading')
 
   const load = (term?: string) =>
     startTransition(async () => {
@@ -86,24 +52,56 @@ export function LibraryDialog({ onPick, onClose }: { onPick: (option: MediaImage
     load()
   }, [])
 
-  async function handleUpload(file: File | undefined) {
-    if (!file) return
-    setUploading(true)
-    setError(null)
-    try {
-      onPick(await uploadToLibrary(file))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Có lỗi khi tải ảnh.')
-    } finally {
-      setUploading(false)
-    }
+  const toggle = (item: MediaImageOption) =>
+    setSelected((prev) => (prev.some((p) => p.id === item.id) ? prev.filter((p) => p.id !== item.id) : [...prev, item]))
+
+  async function handleFiles(list: FileList | File[] | null | undefined) {
+    const files = Array.from(list ?? []).filter((f) => f.size > 0)
+    if (!files.length) return
+    const batch = files.map((f, i) => ({ key: `${Date.now()}-${i}-${f.name}`, name: f.name, state: 'waiting' as const }))
+    setUploads((prev) => [...prev.filter((u) => u.state !== 'done'), ...batch])
+    const update = (key: string, patch: Partial<UploadRow>) => setUploads((prev) => prev.map((u) => (u.key === key ? { ...u, ...patch } : u)))
+    const added: MediaImageOption[] = []
+    await runWithLimit(files, UPLOAD_CONCURRENCY, async (file, i) => {
+      const key = batch[i].key
+      update(key, { state: 'uploading' })
+      try {
+        const option = await uploadFileToLibrary(file)
+        added.push(option)
+        setItems((prev) => [option, ...(prev ?? [])])
+        if (multi) setSelected((prev) => [...prev, option])
+        update(key, { state: 'done' })
+      } catch (e) {
+        update(key, { state: 'error', message: e instanceof Error ? e.message : 'Lỗi không rõ' })
+      }
+    })
+    if (fileRef.current) fileRef.current.value = ''
+    // Single-image fields: one uploaded file is the answer.
+    if (!multi && files.length === 1 && added.length === 1) onPick(added[0])
   }
+
+  const doneCount = uploads.filter((u) => u.state === 'done').length
+  const errorCount = uploads.filter((u) => u.state === 'error').length
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Chọn ảnh">
-      <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-background shadow-xl">
-        <div className="flex items-center gap-3 border-b border-border p-4">
-          <h3 className="font-display text-lg font-semibold">Chọn ảnh</h3>
+      <div
+        className={cn('relative flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-background shadow-xl', dragging && 'ring-4 ring-mv-journey-blue')}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget === e.target) setDragging(false)
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          void handleFiles(e.dataTransfer.files)
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
+          <h3 className="font-display text-lg font-semibold">{multi ? 'Chọn ảnh (chọn được nhiều)' : 'Chọn ảnh'}</h3>
           <form
             className="ml-auto flex items-center gap-2"
             onSubmit={(e) => {
@@ -113,39 +111,104 @@ export function LibraryDialog({ onPick, onClose }: { onPick: (option: MediaImage
           >
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm theo tên ảnh" className="h-9 w-48 rounded-lg border border-border bg-background pl-8 pr-2 text-sm" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm theo tên ảnh" className="h-9 w-44 rounded-lg border border-border bg-background pl-8 pr-2 text-sm" />
             </div>
           </form>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleUpload(e.target.files?.[0])} />
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3 text-sm font-semibold text-white disabled:opacity-60">
-            {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />} Tải ảnh mới
+          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void handleFiles(e.target.files)} />
+          <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3 text-sm font-semibold text-white disabled:opacity-60">
+            {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />} Tải ảnh lên
           </button>
           <button type="button" onClick={onClose} aria-label="Đóng" className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary">
             <X className="size-5" />
           </button>
         </div>
-        {error && <p className="bg-destructive/10 px-4 py-2 text-sm text-destructive">{error}</p>}
+        <p className="border-b border-border bg-secondary/40 px-4 py-2 text-xs text-muted-foreground">
+          Chọn hoặc kéo thả nhiều ảnh cùng lúc (giữ Ctrl/Shift khi chọn tệp). Mỗi ảnh tối đa {MAX_IMAGE_UPLOAD_MB}MB, tải {UPLOAD_CONCURRENCY} ảnh song song.
+        </p>
+        {uploads.length > 0 && (
+          <div className="max-h-40 space-y-1 overflow-y-auto border-b border-border px-4 py-2 text-xs">
+            <p className="font-medium text-foreground">
+              Đã tải {doneCount}/{uploads.length} ảnh{errorCount ? `, ${errorCount} ảnh lỗi` : ''}
+            </p>
+            {uploads.map((u) => (
+              <p key={u.key} className="flex items-center gap-2">
+                {u.state === 'done' ? (
+                  <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" />
+                ) : u.state === 'error' ? (
+                  <AlertCircle className="size-3.5 shrink-0 text-destructive" />
+                ) : (
+                  <Loader2 className={cn('size-3.5 shrink-0', u.state === 'uploading' ? 'animate-spin text-mv-journey-blue' : 'text-muted-foreground')} />
+                )}
+                <span className="truncate">{u.name}</span>
+                <span className={cn('ml-auto shrink-0', u.state === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
+                  {u.state === 'waiting' ? 'Chờ' : u.state === 'uploading' ? 'Đang tải' : u.state === 'done' ? 'Xong' : u.message}
+                </span>
+              </p>
+            ))}
+          </div>
+        )}
         <div className="overflow-y-auto p-4">
-          {items === null || isPending ? (
+          {items === null || (isPending && !items.length) ? (
             <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" /> Đang tải thư viện ảnh…
             </p>
           ) : items.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">Chưa có ảnh nào trong thư viện. Bấm “Tải ảnh mới”.</p>
+            <p className="py-10 text-center text-sm text-muted-foreground">Chưa có ảnh nào trong thư viện. Bấm “Tải ảnh lên” hoặc kéo thả ảnh vào đây.</p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <button type="button" onClick={() => onPick(item)} className="group block w-full overflow-hidden rounded-xl border border-border text-left hover:border-mv-journey-blue">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a remote Library file */}
-                    <img src={item.url} alt={item.alt || item.name} loading="lazy" className="aspect-[4/3] w-full bg-secondary object-cover" />
-                    <span className="block truncate px-2 py-1.5 text-xs text-muted-foreground group-hover:text-foreground">{item.name}</span>
-                  </button>
-                </li>
-              ))}
+              {items.map((item) => {
+                const order = selected.findIndex((s) => s.id === item.id)
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => (multi ? toggle(item) : onPick(item))}
+                      className={cn(
+                        'group relative block w-full overflow-hidden rounded-xl border text-left hover:border-mv-journey-blue',
+                        order >= 0 ? 'border-mv-journey-blue ring-2 ring-mv-journey-blue' : 'border-border',
+                      )}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a remote Library file */}
+                      <img src={item.url} alt={item.alt || item.name} loading="lazy" className="aspect-[4/3] w-full bg-secondary object-cover" />
+                      {multi && (
+                        <span
+                          className={cn(
+                            'absolute right-2 top-2 grid size-6 place-items-center rounded-full border-2 text-xs font-bold',
+                            order >= 0 ? 'border-mv-journey-blue bg-mv-journey-blue text-white' : 'border-white bg-black/20 text-transparent',
+                          )}
+                        >
+                          {order >= 0 ? order + 1 : <Check className="size-3" />}
+                        </span>
+                      )}
+                      <span className="block truncate px-2 py-1.5 text-xs text-muted-foreground group-hover:text-foreground">{item.name}</span>
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </div>
+        {multi && (
+          <div className="flex items-center gap-3 border-t border-border p-3">
+            <span className="text-sm text-muted-foreground">{selected.length ? `Đã chọn ${selected.length} ảnh, chèn theo thứ tự số` : 'Bấm vào ảnh để chọn'}</span>
+            {selected.length > 0 && (
+              <button type="button" onClick={() => setSelected([])} className="text-sm text-muted-foreground hover:underline">
+                Bỏ chọn
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!selected.length || uploading}
+              onClick={() => onPickMany?.(selected)}
+              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-mv-journey-blue px-4 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              Chèn {selected.length || ''} ảnh vào bài
+            </button>
+          </div>
+        )}
+        {dragging && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center bg-mv-journey-blue/10 text-lg font-semibold text-mv-journey-blue">Thả ảnh vào đây để tải lên</div>
+        )}
       </div>
     </div>
   )

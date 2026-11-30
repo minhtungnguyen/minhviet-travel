@@ -134,6 +134,8 @@ export function NewsArticleForm({
   const seoDescPreview = f.seoDescription || f.excerpt || 'Mô tả ngắn của bài sẽ hiện ở đây trên Google.'
   const publicUrl = `${CONTENT_BASE_PATH}/${f.slug || article?.slug || 'duong-dan-bai-viet'}`
 
+  const altFrom = (option: MediaImageOption) => option.alt || option.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim() || 'Ảnh minh hoạ'
+
   function pickImage(option: MediaImageOption) {
     if (!UUID.test(option.id)) {
       setError('Ảnh đã tải lên nhưng chưa vào được thư viện Media. Hãy thử lại hoặc chọn ảnh khác.')
@@ -143,16 +145,25 @@ export function NewsArticleForm({
     if (picker === 'cover') {
       setF((prev) => ({ ...prev, featuredMediaId: option.id, coverImagePath: '', coverUrl: option.url }))
     } else if (picker === 'body') {
-      const block: ArticleBlock = { type: 'image', mediaId: option.id, alt: option.alt || option.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ') }
-      const marker = markerFor(kept.length, block)
-      setKept((prev) => [...prev, block])
-      const el = bodyRef.current
-      const at = el?.selectionStart ?? f.bodyText.length
-      const before = f.bodyText.slice(0, at).replace(/\s*$/, '')
-      const after = f.bodyText.slice(at).replace(/^\s*/, '')
-      set('bodyText', [before, marker, after].filter(Boolean).join('\n\n'))
+      insertImages([option])
+      return
     }
     setSaved(null)
+    setPicker(null)
+  }
+
+  /** Puts one image block per picked photo at the cursor, in the order they were ticked. */
+  function insertImages(options: MediaImageOption[]) {
+    const valid = options.filter((o) => UUID.test(o.id))
+    if (valid.length < options.length) setError('Một số ảnh chưa vào được thư viện Media nên không chèn được. Hãy tải lại các ảnh đó.')
+    const blocks: ArticleBlock[] = valid.map((o) => ({ type: 'image', mediaId: o.id, alt: altFrom(o) }))
+    const markers = blocks.map((block, i) => markerFor(kept.length + i, block))
+    setKept((prev) => [...prev, ...blocks])
+    const el = bodyRef.current
+    const at = el?.selectionStart ?? f.bodyText.length
+    const before = f.bodyText.slice(0, at).replace(/\s*$/, '')
+    const after = f.bodyText.slice(at).replace(/^\s*/, '')
+    set('bodyText', [before, ...markers, after].filter(Boolean).join('\n\n'))
     setPicker(null)
   }
 
@@ -552,7 +563,7 @@ export function NewsArticleForm({
           </Card>
         </div>
       </div>
-      {picker && <LibraryDialog onPick={pickImage} onClose={() => setPicker(null)} />}
+      {picker && <LibraryDialog onPick={pickImage} onPickMany={picker === 'body' ? insertImages : undefined} onClose={() => setPicker(null)} />}
     </form>
   )
 }

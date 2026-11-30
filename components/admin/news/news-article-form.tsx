@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, ArrowLeft, CheckCircle2, Copy, ExternalLink, ImageIcon, ImagePlus, Search, Undo2 } from 'lucide-react'
+import { AlertCircle, ArrowLeft, CheckCircle2, Copy, ExternalLink, Heading2, Heading3, ImageIcon, ImagePlus, List, ListOrdered, ListTree, Lightbulb, Search, Undo2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/app/admin/tin-tuc/actions'
 import { isoToVnLocal, joinArticleBody, markerFor, splitArticleBody, vnLocalToIso } from '@/lib/content/article-form-codec'
 import { CONTENT_BASE_PATH } from '@/constants/content'
+import { buildTableOfContents } from '@/modules/content/domain/article-content'
 import { NEWS_STATUS_STYLE } from '@/components/admin/news/news-status'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
@@ -133,6 +134,8 @@ export function NewsArticleForm({
   const seoDescPreview = f.seoDescription || f.excerpt || 'Mô tả ngắn của bài sẽ hiện ở đây trên Google.'
   const publicUrl = `${CONTENT_BASE_PATH}/${f.slug || article?.slug || 'duong-dan-bai-viet'}`
 
+  const altFrom = (option: MediaImageOption) => option.alt || option.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim() || 'Ảnh minh hoạ'
+
   function pickImage(option: MediaImageOption) {
     if (!UUID.test(option.id)) {
       setError('Ảnh đã tải lên nhưng chưa vào được thư viện Media. Hãy thử lại hoặc chọn ảnh khác.')
@@ -142,18 +145,59 @@ export function NewsArticleForm({
     if (picker === 'cover') {
       setF((prev) => ({ ...prev, featuredMediaId: option.id, coverImagePath: '', coverUrl: option.url }))
     } else if (picker === 'body') {
-      const block: ArticleBlock = { type: 'image', mediaId: option.id, alt: option.alt || option.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ') }
-      const marker = markerFor(kept.length, block)
-      setKept((prev) => [...prev, block])
-      const el = bodyRef.current
-      const at = el?.selectionStart ?? f.bodyText.length
-      const before = f.bodyText.slice(0, at).replace(/\s*$/, '')
-      const after = f.bodyText.slice(at).replace(/^\s*/, '')
-      set('bodyText', [before, marker, after].filter(Boolean).join('\n\n'))
+      insertImages([option])
+      return
     }
     setSaved(null)
     setPicker(null)
   }
+
+  /** Puts one image block per picked photo at the cursor, in the order they were ticked. */
+  function insertImages(options: MediaImageOption[]) {
+    const valid = options.filter((o) => UUID.test(o.id))
+    if (valid.length < options.length) setError('Một số ảnh chưa vào được thư viện Media nên không chèn được. Hãy tải lại các ảnh đó.')
+    const blocks: ArticleBlock[] = valid.map((o) => ({ type: 'image', mediaId: o.id, alt: altFrom(o) }))
+    const markers = blocks.map((block, i) => markerFor(kept.length + i, block))
+    setKept((prev) => [...prev, ...blocks])
+    const el = bodyRef.current
+    const at = el?.selectionStart ?? f.bodyText.length
+    const before = f.bodyText.slice(0, at).replace(/\s*$/, '')
+    const after = f.bodyText.slice(at).replace(/^\s*/, '')
+    set('bodyText', [before, ...markers, after].filter(Boolean).join('\n\n'))
+    setPicker(null)
+  }
+
+  /** Toolbar: put a marker (## , ### , - …) at the start of the lines the cursor or selection is on. */
+  function formatLines(prefix: string) {
+    const el = bodyRef.current
+    const value = f.bodyText
+    const start = el?.selectionStart ?? value.length
+    const end = el?.selectionEnd ?? start
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1
+    const nextBreak = value.indexOf('\n', Math.max(end, start))
+    const lineEnd = nextBreak === -1 ? value.length : nextBreak
+    const strip = (line: string) => line.replace(/^(#{1,3}\s+|[-•*]\s+|\d+[.)]\s+|!\s+|>\s+)/, '')
+    const lines = value.slice(lineStart, lineEnd).split('\n')
+    const MATCH: Record<string, RegExp> = { '## ': /^##\s+/, '### ': /^###\s+/, '- ': /^[-•*]\s+/, '1. ': /^\d+[.)]\s+/, '! ': /^!\s+/ }
+    // Pressing the same button again removes the marker (toggle).
+    const allHave = lines.every((line) => !line.trim() || MATCH[prefix]?.test(line))
+    let n = 0
+    const next = lines
+      .map((line) => {
+        if (!line.trim()) return line
+        if (allHave) return strip(line)
+        n += 1
+        return `${prefix === '1. ' ? `${n}. ` : prefix}${strip(line)}`
+      })
+      .join('\n')
+    set('bodyText', value.slice(0, lineStart) + next + value.slice(lineEnd))
+    requestAnimationFrame(() => {
+      el?.focus()
+      el?.setSelectionRange(lineStart, lineStart + next.length)
+    })
+  }
+
+  const toc = useMemo(() => buildTableOfContents(joinArticleBody(f.bodyText, kept, f.sources)), [f.bodyText, kept, f.sources])
 
   function submit(intent: NewsIntent) {
     setError(null)
@@ -266,17 +310,61 @@ export function NewsArticleForm({
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium text-foreground">Nội dung</span>
-                {!readOnly && (
-                  <button type="button" onClick={() => setPicker('body')} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary">
-                    <ImagePlus className="size-4" /> Chèn ảnh
-                  </button>
-                )}
               </div>
-              <textarea ref={bodyRef} className={cn(AREA, 'font-mono text-[13px]')} rows={18} {...text('bodyText')} />
+              {!readOnly && (
+                <div className="flex flex-wrap gap-1.5 rounded-t-lg border border-b-0 border-border bg-muted/40 p-1.5">
+                  {(
+                    [
+                      ['## ', Heading2, 'Tiêu đề mục', 'Dòng đang chọn thành tiêu đề mục (hiện trong Mục lục)'],
+                      ['### ', Heading3, 'Mục nhỏ', 'Dòng đang chọn thành mục nhỏ (thụt vào trong Mục lục)'],
+                      ['- ', List, 'Gạch đầu dòng', 'Các dòng đang chọn thành gạch đầu dòng'],
+                      ['1. ', ListOrdered, 'Đánh số', 'Các dòng đang chọn thành danh sách đánh số'],
+                      ['! ', Lightbulb, 'Ô lưu ý', 'Dòng đang chọn thành ô lưu ý nổi bật'],
+                    ] as const
+                  ).map(([prefix, Icon, label, title]) => (
+                    <button
+                      key={prefix}
+                      type="button"
+                      title={title}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => formatLines(prefix)}
+                      className="inline-flex items-center gap-1 rounded-md bg-background px-2.5 py-1.5 text-xs font-medium shadow-sm ring-1 ring-border hover:bg-secondary"
+                    >
+                      <Icon className="size-3.5" /> {label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setPicker('body')}
+                    className="ml-auto inline-flex items-center gap-1 rounded-md bg-background px-2.5 py-1.5 text-xs font-medium shadow-sm ring-1 ring-border hover:bg-secondary"
+                  >
+                    <ImagePlus className="size-3.5" /> Chèn ảnh
+                  </button>
+                </div>
+              )}
+              <textarea ref={bodyRef} className={cn(AREA, 'font-mono text-[13px]', !readOnly && 'rounded-t-none')} rows={18} {...text('bodyText')} />
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Mỗi đoạn cách nhau một dòng trống. <code>## </code> tiêu đề mục, <code>### </code> mục nhỏ, <code>- </code> gạch đầu dòng, <code>1. </code> danh sách đánh số,{' '}
                 <code>! </code> ô lưu ý, <code>&gt; </code> trích dẫn. Dòng <code>[[#1 Ảnh: …]]</code> là ảnh hoặc khối đặc biệt: kéo dòng đó lên xuống để đổi vị trí, xoá dòng để bỏ.
               </p>
+              <div className={cn('rounded-lg border p-3 text-sm', toc.length >= 2 ? 'border-sky-200 bg-sky-50/60' : 'border-amber-200 bg-amber-50')}>
+                <p className="flex items-center gap-1.5 font-medium">
+                  <ListTree className="size-4" /> Mục lục của bài {toc.length >= 2 ? `(${toc.length} mục)` : ''}
+                </p>
+                {toc.length >= 2 ? (
+                  <ol className="mt-2 space-y-0.5 text-[13px] text-muted-foreground">
+                    {toc.map((t) => (
+                      <li key={t.id} className={cn(t.level === 3 && 'pl-4')}>
+                        {t.text}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mt-1 text-[13px] text-amber-900">
+                    Mục lục tự tạo từ các tiêu đề mục trong bài và chỉ hiện khi bài có từ 2 tiêu đề trở lên. Đặt con trỏ vào dòng muốn làm tiêu đề rồi bấm “Tiêu đề mục” (hoặc gõ <code>## </code> ở đầu dòng).
+                  </p>
+                )}
+              </div>
             </div>
           </Card>
 
@@ -475,7 +563,7 @@ export function NewsArticleForm({
           </Card>
         </div>
       </div>
-      {picker && <LibraryDialog onPick={pickImage} onClose={() => setPicker(null)} />}
+      {picker && <LibraryDialog onPick={pickImage} onPickMany={picker === 'body' ? insertImages : undefined} onClose={() => setPicker(null)} />}
     </form>
   )
 }

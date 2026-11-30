@@ -12,8 +12,8 @@ const CHILD_IN_BED_WITH_PARENTS = 'ngủ chung giường với bố mẹ'
 export const japanSakura: GroupTour = {
   id: 'a7900000-0000-4000-8000-000000000001',
   market: 'INTERNATIONAL',
-  slug: 'nhat-ban-mua-hoa-anh-dao-osaka-kyoto-phu-si-tokyo',
-  name: 'Nhật Bản mùa hoa anh đào: Osaka – Kyoto – Shirakawago – Phú Sĩ – Tokyo',
+  slug: 'nhat-ban-mua-hoa-anh-dao-osaka-phu-si-tokyo',
+  name: 'Nhật Bản mùa hoa anh đào: Osaka – Shirakawago – Phú Sĩ – Tokyo',
   route: 'Hà Nội – Nagoya – Nara – Osaka – Shirakawago – Takayama – Matsumoto – Núi Phú Sĩ – Tokyo',
   summary:
     'Bay thẳng Vietnam Airlines đúng mùa hoa anh đào: làng cổ Shirakawago, phố cổ Takayama, núi Phú Sĩ và làng Oshino Hakkai, công viên Ueno, tắm Onsen và thưởng thức bò Hida.',
@@ -34,7 +34,7 @@ export const japanSakura: GroupTour = {
   hotelStarsMin: 3,
   hotelStarsMax: 4,
   hotelNote: 'Khách sạn 3–4 sao, 2 khách/phòng; lẻ người ngủ ghép phòng 3. Mùa hoa anh đào khách sạn có thể ở xa trung tâm.',
-  groupSizeNote: 'Giá áp dụng cho đoàn ghép từ 25 khách. Đoàn khởi hành từ 16 khách.',
+  groupSizeNote: 'Giá áp dụng cho đoàn ghép từ 25 khách. Đoàn khởi hành khi đủ số khách tối thiểu.',
   singleSupplementNote: 'Phụ thu phòng đơn 6.000.000đ/tour (khi không ghép được phòng).',
   highlights: [
     'Bay thẳng Vietnam Airlines, 10 kg xách tay + 23 kg ký gửi chiều đi, 46 kg (2 kiện) chiều về',
@@ -65,7 +65,7 @@ export const japanSakura: GroupTour = {
     },
     {
       day: 3,
-      title: 'Kyoto – Gifu – Matsumoto',
+      title: 'Gifu – Shirakawago – Takayama – Matsumoto',
       meals: 'Sáng, trưa, tối',
       description:
         'Trả phòng, đi Gifu tham quan làng cổ Shirakawago dưới chân núi Haku-san, những ngôi nhà gỗ mái dốc gasshō-zukuri lợp cỏ tranh.\nĂn trưa với bò Hida, đặc sản vùng Gifu.\nChiều tham quan phố cổ Takayama và khu phố cổ Sanno Machi.\nĂn tối tại nhà hàng địa phương, di chuyển về Matsumoto nhận phòng.',
@@ -121,7 +121,7 @@ export const japanSakura: GroupTour = {
   notes: [
     'Hộ chiếu còn hạn trên 6 tháng tính đến ngày về Việt Nam; trẻ em cũng phải có hộ chiếu',
     'Hồ sơ visa Nhật: hộ chiếu, 2 ảnh 3,5 x 4,5 nền trắng, xác nhận số dư tối thiểu 120 triệu/người, sao kê 6 tháng, giấy tờ chứng minh công việc',
-    'Lịch khởi hành có thể dời nếu 10 ngày trước ngày đi đoàn chưa đủ 15 khách, hoặc gặp bất khả kháng',
+    'Lịch khởi hành có thể dời nếu 10 ngày trước ngày đi đoàn chưa đủ số khách tối thiểu, hoặc gặp bất khả kháng',
     'Khách từ 70 đến dưới 75 tuổi ký cam kết sức khỏe; từ 75 tuổi cần giấy khám sức khỏe và người thân dưới 60 tuổi đi cùng',
     'Không nhận khách mang thai từ 5 tháng trở lên',
     'Hoa nở sớm hay muộn phụ thuộc thời tiết, đây là yếu tố bất khả kháng',
@@ -146,7 +146,7 @@ export const japanSakura: GroupTour = {
     { departureDate: '2027-03-31', priceAdult: 47_900_000, priceChildNote: '85% giá người lớn', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
   ],
   internalNote:
-    'Nguồn: tour-nhat-ban-hoa-anh-dao.docx. Tên chương trình ghi "Hà Nội – Osaka – Kyoto..." nhưng chuyến bay đến Nagoya và lịch trình ngày 3 ghi "Kyoto – Gifu – Matsumoto" mà không có điểm Kyoto: nên xác nhận lại với nhà cung cấp. File ghi tối thiểu 15 khách (mục lưu ý) và 16 khách (ghi chú cuối).',
+    'Nguồn: tour-nhat-ban-hoa-anh-dao.docx. Tên chương trình ghi "Hà Nội – Osaka – Kyoto..." nhưng chuyến bay đến Nagoya và lịch trình ngày 3 ghi "Kyoto – Gifu – Matsumoto" mà không có điểm Kyoto: theo trả lời 30/11, web ghi chung: bỏ Kyoto khỏi tên và tiêu đề ngày 3. File ghi tối thiểu 15 khách (mục lưu ý) và 16 khách (ghi chú cuối): web ghi "đủ số khách tối thiểu".',
   sourceRef: 'tour-nhat-ban-hoa-anh-dao.docx',
   isFeatured: true,
   position: 1,
@@ -261,7 +261,7 @@ export const taiwan: GroupTour = {
     'Cung cấp mặt hộ chiếu và giấy tờ ngay khi đăng ký để kiểm tra điều kiện visa',
     'Thứ tự điểm tham quan có thể thay đổi nhưng đảm bảo đủ điểm',
   ],
-  cancellationPolicy: [],
+  cancellationPolicy: ['Điều kiện hoàn, hủy theo hợp đồng ký khi đặt tour; tư vấn viên gửi chi tiết khi giữ chỗ.'],
   gallery: [
     { src: '/images/tour-ghep/dai-loan/05.webp', alt: 'Cổng Đài tưởng niệm Trung Chính' },
     { src: '/images/tour-ghep/dai-loan/01.webp', alt: 'Du thuyền hồ Nhật Nguyệt lúc hoàng hôn' },

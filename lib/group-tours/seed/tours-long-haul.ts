@@ -125,15 +125,15 @@ export const sriLanka: GroupTour = {
     { src: '/images/tour-ghep/sri-lanka/03.webp', alt: 'Bảo tháp trắng ở Sri Lanka' },
   ],
   departures: [
-    { departureDate: '2026-08-19', priceAdult: 29_990_000, priceChildNote: '90% giá người lớn', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
-    { departureDate: '2026-10-07', priceAdult: 29_990_000, priceChildNote: '90% giá người lớn', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
-    { departureDate: '2026-11-18', priceAdult: 29_990_000, priceChildNote: '90% giá người lớn', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
-    { departureDate: '2026-12-23', priceAdult: 33_990_000, priceChildNote: '90% giá người lớn', priceInfantNote: '30% giá người lớn', status: 'OPEN', note: 'Noel' },
-    { departureDate: '2027-01-13', priceAdult: 32_990_000, priceChildNote: '90% giá người lớn', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
-    { departureDate: '2027-02-17', priceAdult: 33_990_000, priceChildNote: '90% giá người lớn', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
+    { departureDate: '2026-08-19', priceAdult: 29_990_000, priceChildNote: '70% – 90% giá người lớn tùy tuổi', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
+    { departureDate: '2026-10-07', priceAdult: 29_990_000, priceChildNote: '70% – 90% giá người lớn tùy tuổi', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
+    { departureDate: '2026-11-18', priceAdult: 29_990_000, priceChildNote: '70% – 90% giá người lớn tùy tuổi', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
+    { departureDate: '2026-12-23', priceAdult: 33_990_000, priceChildNote: '70% – 90% giá người lớn tùy tuổi', priceInfantNote: '30% giá người lớn', status: 'OPEN', note: 'Noel' },
+    { departureDate: '2027-01-13', priceAdult: 32_990_000, priceChildNote: '70% – 90% giá người lớn tùy tuổi', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
+    { departureDate: '2027-02-17', priceAdult: 33_990_000, priceChildNote: '70% – 90% giá người lớn tùy tuổi', priceInfantNote: '30% giá người lớn', status: 'OPEN' },
   ],
   internalNote:
-    'Nguồn: tour-srilanka.docx. Bảng giá ghi trẻ 2 – dưới 11 tuổi ngủ chung bố mẹ 90%, nhưng mục giá trẻ em lại ghi 70% / 80% khi không có giường riêng và 90% khi có giường riêng: cần thống nhất. Ảnh trong file nhỏ (khoảng 450 px), nên bổ sung ảnh đẹp hơn. Ba ngày đầu (8, 10, 11/2026) đã qua, web tự ẩn.',
+    'Nguồn: tour-srilanka.docx. Bảng giá ghi trẻ 2 – dưới 11 tuổi ngủ chung bố mẹ 90%, nhưng mục giá trẻ em lại ghi 70% / 80% khi không có giường riêng và 90% khi có giường riêng. Theo trả lời 30/11, web ghi chung "70% – 90% tùy tuổi" ở bảng giá, mục Trẻ em giữ chi tiết. Ảnh trong file nhỏ (khoảng 450 px), nên bổ sung ảnh đẹp hơn. Ba ngày đầu (8, 10, 11/2026) đã qua, web tự ẩn.',
   sourceRef: 'tour-srilanka.docx',
   isFeatured: false,
   position: 3,
@@ -168,6 +168,7 @@ export const usaEastWest: GroupTour = {
   hotelStarsMax: 4,
   hotelNote: 'Khách sạn 3–4 sao thuộc hệ thống Hilton, IHG, MGM hoặc Sheraton, 2 người/phòng.',
   groupSizeNote: 'Giá áp dụng cho đoàn từ 10 người lớn.',
+  singleSupplementNote: 'Có phụ thu phòng đơn, tư vấn viên báo mức cụ thể khi giữ chỗ.',
   highlights: [
     'Hàng không China Airlines hoặc Cathay Pacific',
     'Khách sạn 3–4 sao hệ thống Hilton, MGM, IHG',
@@ -303,9 +304,9 @@ export const usaEastWest: GroupTour = {
     { departureDate: '2027-05-09', status: 'OPEN' },
   ],
   internalNote:
-    'Nguồn: tour-my-hoa-anh-dao.docx. ĐỂ NHÁP: file KHÔNG có giá tour, và ngày khởi hành chỉ ghi "15/3, 5/4, 9/5" không có năm (đang tạm hiểu là 2027). Phụ thu phòng đơn ghi "24.000.0000 VNĐ" (thừa một số 0?), chưa đưa lên web. Ảnh trong file phần lớn là ảnh đoàn khách của nhà cung cấp, chỉ dùng 2 ảnh phong cảnh.',
+    'Nguồn: tour-my-hoa-anh-dao.docx. File KHÔNG có giá tour (web hiện Liên hệ báo giá) và ngày khởi hành chỉ ghi "15/3, 5/4, 9/5" không có năm: theo trả lời 30/11 là năm 2027, giữ đúng số liệu file. Phụ thu phòng đơn ghi "24.000.0000 VNĐ" (không rõ số), web ghi chung. Ảnh trong file phần lớn là ảnh đoàn khách của nhà cung cấp, chỉ dùng 2 ảnh phong cảnh.',
   sourceRef: 'tour-my-hoa-anh-dao.docx',
   isFeatured: false,
   position: 5,
-  status: 'DRAFT',
+  status: 'PUBLISHED',
 }

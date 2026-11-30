@@ -42,7 +42,9 @@ begin
 end $$;
 
 -- Seed loaded
-insert into results select 'seed: 9 published + 1 draft', count(*) filter (where status = 'PUBLISHED') = 9 and count(*) = 10, count(*)::text from group_tours;
+insert into results select 'seed: 10 tours published', count(*) filter (where status = 'PUBLISHED') = 10 and count(*) = 10, count(*)::text from group_tours;
+-- A draft to check that anon never sees drafts or their dates.
+update group_tours set status = 'DRAFT' where id = 'a7900000-0000-4000-8000-000000000005';
 insert into results select 'seed: 98 departures', count(*) = 98, count(*)::text from group_tour_departures;
 
 -- Anonymous visitor

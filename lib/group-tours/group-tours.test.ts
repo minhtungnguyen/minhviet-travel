@@ -46,7 +46,6 @@ describe('seed', () => {
 
   it('a tour without a price shows no price (no invented numbers)', () => {
     const usa = groupToursSeed.find((t) => t.slug.startsWith('my-dong-tay'))!
-    expect(usa.status).toBe('DRAFT')
     expect(priceFrom(upcomingDepartures(usa.departures, TODAY))).toBeUndefined()
   })
 

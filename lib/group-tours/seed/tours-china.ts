@@ -247,7 +247,7 @@ export const chongqing: GroupTour = {
     ...dates(['2027-02-27', '2027-03-06'], { priceAdult: 10_990_000, priceChild: 10_690_000, priceInfant: 3_590_000 }),
   ],
   internalNote:
-    'Nguồn: tour-trung-khanh.docx. Bảng giá không ghi năm (Tháng 1: 01, Tháng 2: 27, Tháng 3: 06): đang hiểu là 2027, cần xác nhận. File chỉ có ảnh mẫu hộ chiếu, CHƯA CÓ ẢNH TOUR: cần tải ảnh lên Admin. Câu "công ty đã đào tạo 5 hướng dẫn viên..." là của nhà cung cấp, không đưa lên web.',
+    'Nguồn: tour-trung-khanh.docx. Bảng giá không ghi năm (Tháng 1: 01, Tháng 2: 27, Tháng 3: 06): theo trả lời 30/11 là năm 2027. File chỉ có ảnh mẫu hộ chiếu, CHƯA CÓ ẢNH TOUR: cần tải ảnh lên Admin. Câu "công ty đã đào tạo 5 hướng dẫn viên..." là của nhà cung cấp, không đưa lên web.',
   sourceRef: 'tour-trung-khanh.docx',
   isFeatured: false,
   position: 7,

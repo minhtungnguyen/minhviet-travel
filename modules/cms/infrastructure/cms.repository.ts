@@ -144,6 +144,10 @@ const mapBlockDefinition = (r: BlockDefinitionRow): CmsBlockDefinition => ({
 type AnnouncementRow = {
   id: string
   website_id: string
+  title?: string | null
+  cta_label?: string | null
+  show_contacts?: boolean | null
+  updated_at?: string | null
   message: string
   link_href: string | null
   starts_at: string | null
@@ -153,11 +157,15 @@ type AnnouncementRow = {
 const mapAnnouncement = (r: AnnouncementRow): Announcement => ({
   id: r.id,
   websiteId: r.website_id,
+  title: r.title ?? null,
   message: r.message,
+  ctaLabel: r.cta_label ?? null,
+  showContacts: r.show_contacts ?? true,
   linkHref: r.link_href,
   startsAt: r.starts_at,
   endsAt: r.ends_at,
   status: r.status as Announcement['status'],
+  updatedAt: r.updated_at ?? null,
 })
 
 export class SupabaseCmsRepository implements CmsRepository {
@@ -423,7 +431,7 @@ export class SupabaseCmsRepository implements CmsRepository {
   }
 
   async listAnnouncements(websiteId: string): Promise<Announcement[]> {
-    const { data, error } = await this.client.from('announcements').select('*').eq('website_id', websiteId).order('created_at', { ascending: false })
+    const { data, error } = await this.client.from('announcements').select('*').eq('website_id', websiteId).order('updated_at', { ascending: false })
     if (error) throw mapDatabaseError(error, 'Announcement')
     return (data ?? []).map(mapAnnouncement)
   }
@@ -434,6 +442,9 @@ export class SupabaseCmsRepository implements CmsRepository {
       .insert({
         website_id: input.websiteId,
         message: input.message,
+        ...(input.title !== undefined && { title: input.title || null }),
+        ...(input.ctaLabel !== undefined && { cta_label: input.ctaLabel || null }),
+        ...(input.showContacts !== undefined && { show_contacts: input.showContacts }),
         link_href: input.linkHref ?? null,
         starts_at: input.startsAt ?? null,
         ends_at: input.endsAt ?? null,
@@ -449,6 +460,9 @@ export class SupabaseCmsRepository implements CmsRepository {
       .from('announcements')
       .update({
         ...(input.message !== undefined && { message: input.message }),
+        ...(input.title !== undefined && { title: input.title || null }),
+        ...(input.ctaLabel !== undefined && { cta_label: input.ctaLabel || null }),
+        ...(input.showContacts !== undefined && { show_contacts: input.showContacts }),
         ...(input.linkHref !== undefined && { link_href: input.linkHref }),
         ...(input.startsAt !== undefined && { starts_at: input.startsAt }),
         ...(input.endsAt !== undefined && { ends_at: input.endsAt }),

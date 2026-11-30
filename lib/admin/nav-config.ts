@@ -18,6 +18,7 @@ import {
   BadgePercent,
   GalleryHorizontalEnd,
   Newspaper,
+  Handshake,
 } from 'lucide-react'
 
 /**
@@ -28,6 +29,7 @@ import {
  * time, which took `/admin` down with a server error after login.
  */
 export const ADMIN_NAV_ICONS = {
+  partners: Handshake,
   dashboard: LayoutDashboard,
   cms: FileText,
   media: ImageIcon,
@@ -97,6 +99,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Tin tức', group: 'content', href: '/admin/tin-tuc', icon: 'news', permission: 'content.article.read' },
   { label: 'Media', group: 'content', href: '/admin/media', icon: 'media', permission: 'media.asset.read' },
   { label: 'Banner quảng cáo', group: 'marketing', href: '/admin/banner', icon: 'banners', permission: 'cms.banner.read' },
+  { label: 'Đối tác', group: 'marketing', href: '/admin/doi-tac', icon: 'partners', permission: 'cms.partner.read' },
   { label: 'Ưu đãi', group: 'marketing', href: '/admin/uu-dai', icon: 'deals', permission: 'content.article.read' },
   { label: 'Popup / Thông báo', group: 'marketing', href: '/admin/cms/announcements', icon: 'announcements', permission: 'cms.announcement.update' },
   { label: 'Hỏi đáp', group: 'marketing', href: '/admin/cms/faqs', icon: 'faqs', permission: 'cms.faq.update' },

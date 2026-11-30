@@ -79,11 +79,16 @@ export type CmsBlockDefinition = {
 export type Announcement = {
   id: string
   websiteId: string
+  /** Pop-up heading (migration 0029); null on rows created before it. */
+  title: string | null
   message: string
+  ctaLabel: string | null
+  showContacts: boolean
   linkHref: string | null
   startsAt: string | null
   endsAt: string | null
   status: EntityStatus
+  updatedAt: string | null
 }
 
 /** A section plus its blocks, for creating a version's whole content tree in one call. */

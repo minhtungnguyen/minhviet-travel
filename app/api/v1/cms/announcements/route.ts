@@ -1,3 +1,5 @@
+import { revalidateTag } from 'next/cache'
+import { ANNOUNCEMENTS_CACHE_TAG } from '@/lib/announcements/get-live-announcement'
 import type { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { withRoute } from '@/shared/http/handle-route'
@@ -34,5 +36,6 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
   const actor = await resolveActor()
   const service = await getService()
   const announcement = await service.createAnnouncement(actor, parsed.data, requestId)
+  revalidateTag(ANNOUNCEMENTS_CACHE_TAG, { expire: 0 })
   return ok(announcement, requestId)
 })

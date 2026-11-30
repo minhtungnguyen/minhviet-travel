@@ -30,4 +30,11 @@ describe('article form codec', () => {
   it('adds no sources section when the field is empty', () => {
     expect(joinArticleBody('Xin chào', [], '  \n')).toEqual([{ type: 'paragraph', text: 'Xin chào' }])
   })
+
+  it('treats a single # as a section heading', () => {
+    expect(textToArticleBlocks('# Lịch trình\n\nNgày 1')).toEqual([
+      { type: 'heading', level: 2, text: 'Lịch trình' },
+      { type: 'paragraph', text: 'Ngày 1' },
+    ])
+  })
 })

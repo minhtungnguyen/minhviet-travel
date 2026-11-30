@@ -112,7 +112,7 @@ export const SEED_DEALS: SeedDeal[] = [
     slug: 'mau-team-building-doanh-nghiep-cat-ba',
     title: 'Team building Cát Bà cho doanh nghiệp: tặng gala dinner',
     excerpt: 'Mẫu ưu đãi cho đoàn doanh nghiệp: chương trình team building trọn gói, quà tặng gala. Thay bằng chương trình thật trong Admin.',
-    coverImagePath: '/enterprise-mice.webp',
+    coverImagePath: '/images/ho-so-nang-luc/doanh-nghiep-1.webp',
     coverAlt: 'Đoàn doanh nghiệp trong chương trình team building',
     isFeatured: false,
     deal: {
@@ -159,8 +159,8 @@ export const SEED_DEALS: SeedDeal[] = [
     slug: 'mau-ma-rieng-nhom-zalo',
     title: 'Mã ưu đãi riêng cho thành viên nhóm Zalo',
     excerpt: 'Mẫu ưu đãi chỉ dành cho thành viên nhóm Zalo "Ưu đãi du lịch Minh Việt". Thay bằng chương trình thật trong Admin.',
-    coverImagePath: '/images/combo/nhom-ban.jpg',
-    coverAlt: 'Nhóm bạn đi du lịch cùng nhau',
+    coverImagePath: '/images/ho-so-nang-luc/khach-hang-1.webp',
+    coverAlt: 'Đoàn khách Minh Việt Travel trên cano ra đảo',
     isFeatured: false,
     deal: {
       group: 'nhom-zalo',

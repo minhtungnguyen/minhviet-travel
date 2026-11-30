@@ -217,7 +217,7 @@ export const visaPageContentSeed: VisaPageContent = {
       {
         title: 'Đoàn doanh nghiệp, MICE',
         text: 'Visa đoàn công tác, hội chợ, du lịch khen thưởng kết hợp vé, khách sạn, sự kiện.',
-        image: { src: '/images/combo/doanh-nghiep.jpg', alt: 'Đoàn doanh nghiệp họp bàn trước chuyến công tác' },
+        image: { src: '/images/thuc-te/hop-van-phong.webp', alt: 'Buổi họp tư vấn tại văn phòng Minh Việt Travel' },
         href: '/mice',
         cta: 'Xem dịch vụ MICE',
       },

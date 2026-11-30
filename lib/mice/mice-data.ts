@@ -23,7 +23,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
     description:
       'Tìm hiểu MICE là gì và cách Minh Việt Travel thiết kế hội nghị, incentive trip, company trip, team building, gala dinner và sự kiện doanh nghiệp theo mục tiêu, ngân sách và quy mô thực tế.',
     canonicalPath: '/mice',
-    ogImage: '/enterprise-mice.webp',
+    ogImage: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp',
   },
 
   hero: {
@@ -34,10 +34,10 @@ export const miceLandingContentSeed: MiceLandingContent = {
     primaryCta: { label: 'Thiết kế chương trình MICE', href: '#mice-form' },
     secondaryCta: { label: 'Khám phá quy trình', href: '#quy-trinh-mice' },
     image: {
-      src: '/enterprise-mice.webp',
-      alt: 'Sự kiện gala dinner doanh nghiệp do Minh Việt Travel thiết kế và vận hành',
-      width: 1920,
-      height: 1080,
+      src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp',
+      alt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN',
+      width: 1600,
+      height: 1067,
     },
   },
 
@@ -63,7 +63,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
       applications: ['Họp chiến lược', 'Kick-off', 'Hội nghị khách hàng', 'Họp đối tác', 'Họp hiệp hội'],
       typicalComponents: ['Phòng hội nghị', 'Âm thanh', 'Ánh sáng', 'Phiên dịch', 'Điều phối viên'],
       ctaLabel: 'Yêu cầu tư vấn',
-      coverImage: '/brand-signing.webp', coverImageAlt: 'Buổi họp và ký kết hợp tác giữa doanh nghiệp và đối tác',
+      coverImage: '/images/thuc-te/tiep-dai-su-quan-argentina.webp', coverImageAlt: 'Buổi làm việc với đoàn Đại sứ quán Argentina tại văn phòng Minh Việt Travel',
       order: 1, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW,
     },
     {
@@ -85,7 +85,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
       applications: ['Hội nghị thường niên', 'Hội thảo ngành', 'Diễn đàn doanh nghiệp', 'Chương trình đào tạo', 'Hội nghị quốc tế'],
       typicalComponents: ['Sân khấu', 'LED', 'Backdrop', 'MC', 'Báo cáo nghiệm thu'],
       ctaLabel: 'Yêu cầu tư vấn',
-      coverImage: '/brand-leadership.webp', coverImageAlt: 'Diễn giả trình bày tại một hội nghị doanh nghiệp',
+      coverImage: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', coverImageAlt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN',
       order: 3, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW,
     },
     {
@@ -96,7 +96,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
       applications: ['Ra mắt sản phẩm', 'Triển lãm', 'Gala Dinner', 'Lễ kỷ niệm', 'Family Day', 'Sự kiện nội bộ'],
       typicalComponents: ['Sân khấu', 'Nghệ sĩ', 'Gala Dinner', 'Livestream', 'Photobooth'],
       ctaLabel: 'Yêu cầu tư vấn',
-      coverImage: '/editorial-mice.webp', coverImageAlt: 'Gala dinner doanh nghiệp với sân khấu và tiệc tối trang trọng',
+      coverImage: '/images/ho-so-nang-luc/doi-tac-1.webp', coverImageAlt: 'Hội trường sự kiện doanh nghiệp',
       order: 4, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW,
     },
   ],
@@ -183,7 +183,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
       id: 'idea-phuquoc', slug: 'gala-dinner-phu-quoc', title: 'Gala Dinner Phú Quốc', subtitle: 'Tri ân và tôn vinh',
       programType: 'Event / Gala', objective: 'Tri ân và tôn vinh', durationLabel: '3N2Đ',
       keyComponents: ['Đêm tiệc chủ đề riêng', 'Sân khấu và ánh sáng', 'Chương trình nghệ thuật'],
-      coverImage: '/enterprise-mice.webp', coverImageAlt: 'Gala dinner tri ân và tôn vinh dành cho doanh nghiệp',
+      coverImage: '/images/ho-so-nang-luc/doanh-nghiep-4.webp', coverImageAlt: 'Gala dinner của đoàn doanh nghiệp',
       order: 4, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW,
     },
     {
@@ -197,7 +197,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
       id: 'idea-catba', slug: 'team-building-cat-ba', title: 'Team Building Cát Bà', subtitle: 'Kết nối đội ngũ',
       programType: 'Team Building', objective: 'Kết nối đội ngũ', durationLabel: '2N1Đ',
       keyComponents: ['Thử thách đồng đội trên đảo', 'BBQ bãi biển', 'Không gian gắn kết tự nhiên'],
-      coverImage: '/brand-group.webp', coverImageAlt: 'Team building gắn kết đội ngũ ngoài trời',
+      coverImage: '/images/ho-so-nang-luc/doanh-nghiep-3.webp', coverImageAlt: 'Team building gắn kết đội ngũ ngoài trời',
       order: 6, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW,
     },
   ],
@@ -210,20 +210,20 @@ export const miceLandingContentSeed: MiceLandingContent = {
       solution: 'Company Trip 3 ngày 2 đêm kết hợp Team Building bãi biển và Gala Dinner theo chủ đề riêng.',
       componentsDelivered: ['Khách sạn 4 sao', 'Team Building bãi biển', 'Gala Dinner chủ đề', 'MC dẫn chương trình', 'Xe đưa đón trọn tuyến'],
       disclaimer: 'Dự án minh họa theo mô hình triển khai thực tế — thông tin doanh nghiệp được ẩn danh theo yêu cầu bảo mật.',
-      coverImage: '/brand-group.webp', coverImageAlt: 'Đoàn khách doanh nghiệp tham gia team building bãi biển',
+      coverImage: '/images/ho-so-nang-luc/hero.webp', coverImageAlt: 'Đoàn khách doanh nghiệp tham gia team building bãi biển',
       gallery: [
-        { src: '/brand-group.webp', alt: 'Team building bãi biển', width: 1200, height: 900 },
-        { src: '/enterprise-mice.webp', alt: 'Gala dinner tổng kết chương trình', width: 1200, height: 900 },
-        { src: '/editorial-mice.webp', alt: 'Không gian tiệc tối doanh nghiệp', width: 1200, height: 900 },
+        { src: '/images/ho-so-nang-luc/doanh-nghiep-1.webp', alt: 'Team building trên bãi cỏ', width: 615, height: 410 },
+        { src: '/images/ho-so-nang-luc/doanh-nghiep-4.webp', alt: 'Gala dinner tổng kết chương trình', width: 383, height: 287 },
+        { src: '/images/ho-so-nang-luc/doi-tac-1.webp', alt: 'Hội trường sự kiện doanh nghiệp', width: 701, height: 406 },
       ],
       order: 1, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW,
     },
   ],
 
   mediaItems: [
-    { id: 'media-01', slug: 'gala-dinner-doanh-nghiep', title: 'Cảm xúc Gala Dinner doanh nghiệp', kind: 'video', coverImage: '/editorial-mice.webp', coverImageAlt: 'Khoảnh khắc gala dinner doanh nghiệp', order: 1, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
-    { id: 'media-02', slug: 'team-building-gan-ket', title: 'Team Building gắn kết đội ngũ', kind: 'video', coverImage: '/brand-group.webp', coverImageAlt: 'Khoảnh khắc team building gắn kết đội ngũ', order: 2, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
-    { id: 'media-03', slug: 'hoi-nghi-doi-tac', title: 'Hội nghị và kết nối đối tác', kind: 'video', coverImage: '/brand-signing.webp', coverImageAlt: 'Khoảnh khắc hội nghị kết nối đối tác', order: 3, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
+    { id: 'media-01', slug: 'gala-dinner-doanh-nghiep', title: 'Cảm xúc Gala Dinner doanh nghiệp', kind: 'video', coverImage: '/images/ho-so-nang-luc/doanh-nghiep-4.webp', coverImageAlt: 'Khoảnh khắc gala dinner doanh nghiệp', order: 1, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
+    { id: 'media-02', slug: 'team-building-gan-ket', title: 'Team Building gắn kết đội ngũ', kind: 'video', coverImage: '/images/ho-so-nang-luc/doanh-nghiep-1.webp', coverImageAlt: 'Khoảnh khắc team building gắn kết đội ngũ', order: 2, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
+    { id: 'media-03', slug: 'hoi-nghi-doi-tac', title: 'Hội nghị và kết nối đối tác', kind: 'video', coverImage: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', coverImageAlt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN', order: 3, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
   ],
 
   verifiedStats: [],

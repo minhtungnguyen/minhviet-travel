@@ -45,3 +45,25 @@ describe('homepage facts (brief item 03)', () => {
     }
   })
 })
+
+/** Brief item 04: "Hành trình và năng lực Minh Việt Travel". */
+describe('homepage journey & capability block (brief item 04)', () => {
+  const { brandCenter } = homepageContentSchema.parse(homepageContentSeed)
+
+  it('uses the new title, not "Những việc Minh Việt đã làm"', () => {
+    expect(brandCenter.title).toBe('Hành trình và năng lực Minh Việt Travel')
+    expect(JSON.stringify(homepageContentSeed)).not.toContain('Những việc Minh Việt đã làm')
+  })
+
+  it('shows the leadership message only with text and a signer', () => {
+    const leader = brandCenter.leaderMessage
+    if (leader.approved) {
+      expect(leader.message.trim()).not.toBe('')
+      expect(leader.name.trim()).not.toBe('')
+    }
+  })
+
+  it('never states a number of years', () => {
+    expect(JSON.stringify(brandCenter)).not.toMatch(/\d+\s*năm/)
+  })
+})

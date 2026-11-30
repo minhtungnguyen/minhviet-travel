@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     url: 'https://www.minhviettravel.com/tour-thiet-ke',
     locale: 'vi_VN',
     type: 'website',
-    images: [{ url: '/enterprise-mice.webp' }],
+    images: [{ url: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp' }],
   },
 }
 

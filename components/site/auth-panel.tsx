@@ -27,7 +27,7 @@ export function AuthPanel({
           {/* Brand panel */}
           <div className="relative hidden flex-col justify-between overflow-hidden bg-deep p-10 lg:flex">
             <Image
-              src="/editorial-hero.webp"
+              src="/images/thuc-te/doan-nhat-ban-osaka.webp"
               alt=""
               fill
               sizes="50vw"

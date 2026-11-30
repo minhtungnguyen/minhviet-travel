@@ -21,10 +21,10 @@ export const homepageContentSeed: HomepageContent = {
     primaryCta: { label: 'Thiết kế chương trình riêng', href: '/tour-thiet-ke' },
     secondaryCta: { label: 'Khám phá tour có sẵn', href: '#tour-ghep-quoc-te' },
     backgroundImage: {
-      src: '/editorial-hero.webp',
-      alt: 'Du khách ngắm bình minh trên thung lũng núi đá vôi Việt Nam',
-      width: 1920,
-      height: 1080,
+      src: '/images/ho-so-nang-luc/hero.webp',
+      alt: 'Đoàn khách Minh Việt Travel chơi team building trên bãi biển',
+      width: 1580,
+      height: 1054,
     },
     // Brief item 02: a milestone, not a brand age ("5+ năm" was removed).
     proofStat: {
@@ -130,8 +130,8 @@ export const homepageContentSeed: HomepageContent = {
       asOf: '2026-11',
     },
     image: {
-      src: '/mice-audience-vietnam.jpg',
-      alt: 'Khán phòng sự kiện doanh nghiệp do Minh Việt tổ chức, khách mời vỗ tay hưởng ứng',
+      src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp',
+      alt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN',
       width: 1600,
       height: 1067,
     },
@@ -293,44 +293,52 @@ export const homepageContentSeed: HomepageContent = {
       { id: 'vietnam', name: 'Việt Nam', tagline: 'Di sản & thiên nhiên', image: { src: '/dest-vietnam.webp', alt: 'Việt Nam', width: 600, height: 800 }, href: '/destinations/vietnam' },
     ],
   },
+  // Brief item 04 "Hành trình và năng lực Minh Việt Travel" (was "Những việc
+  // Minh Việt đã làm"). Three parts: a leadership message (hidden until
+  // leadership approves text + photo), the founding milestones (years read
+  // from Admin → Cài đặt → Công ty) and group-handling capability (figures
+  // read from the stats strip, photos from the printed company profile).
   brandCenter: {
-    eyebrow: 'Năng lực',
-    title: 'Những việc Minh Việt đã làm',
+    eyebrow: 'Về Minh Việt Travel',
+    title: 'Hành trình và năng lực Minh Việt Travel',
     description:
-      'Công ty Minh Việt thành lập ngày 18/11/2013, thương hiệu Minh Việt Travel hình thành từ năm 2022. Một vài thông tin về chặng đường và năng lực tổ chức đoàn của chúng tôi.',
-    // Brief item 03: the unverified stories (signing with an industrial-park
-    // alliance, "1.200 khách tại Nhật", a leadership message not yet approved)
-    // and their invented dates were removed. These three use confirmed facts
-    // and photos from the printed company profile.
-    stories: [
-      {
-        id: 'company-milestones',
-        category: 'Hành trình hình thành',
-        title: 'Công ty Minh Việt thành lập năm 2013, thương hiệu Minh Việt Travel từ năm 2022',
-        description: 'Từ văn phòng tại Hải Phòng, Minh Việt Travel tổ chức tour, sự kiện và dịch vụ du lịch cho doanh nghiệp, gia đình và khách lẻ.',
-        image: { src: '/images/ho-so-nang-luc/thu-ngo.webp', alt: 'Buổi làm việc tại văn phòng Minh Việt Travel', width: 1200, height: 1800 },
-        href: '/about',
-        size: 'large',
-      },
-      {
-        id: 'group-capability',
-        category: 'Năng lực tổ chức',
-        title: 'Tổ chức đoàn 20 – 300 khách, trong nước và quốc tế',
-        description: 'Một đội điều phối theo đoàn từ khâu lên chương trình đến ngày về, điều hành hỗ trợ 24/7.',
-        image: { src: '/images/ho-so-nang-luc/ly-do-chon.webp', alt: 'Đoàn khách doanh nghiệp đông người tại ga cáp treo Cát Hải', width: 800, height: 800 },
-        href: '/ho-so-nang-luc',
-        size: 'small',
-      },
-      {
-        id: 'enterprise-clients',
-        category: 'Khách hàng',
-        title: 'Hơn 50 khách hàng doanh nghiệp đã đồng hành cùng Minh Việt',
-        description: 'Team building, hội nghị, gala và du lịch khen thưởng cho doanh nghiệp.',
-        image: { src: '/images/ho-so-nang-luc/doanh-nghiep-4.webp', alt: 'Đoàn doanh nghiệp dự gala dinner', width: 800, height: 800 },
-        href: '/ho-so-nang-luc',
-        size: 'small',
-      },
-    ],
+      'Từ một công ty lữ hành ở Hải Phòng đến thương hiệu Minh Việt Travel: chặng đường hình thành và cách chúng tôi tổ chức từng đoàn khách.',
+    // Text and portrait supplied by Minh Việt on 30/11/2026 (portrait cropped
+    // from /images/thuc-te/giam-doc-thuy-anh-team-kcn.webp).
+    leaderMessage: {
+      approved: true,
+      category: 'Thông điệp từ Giám đốc Điều hành',
+      headline:
+        'Mỗi hành trình cùng Minh Việt Travel không chỉ là một chuyến đi, mà là cầu nối gắn kết giá trị và mở ra những cơ hội hợp tác bền vững.',
+      message: "Kính chào Quý Khách hàng và Quý Đối tác,\n\nTrong nhịp sống hiện đại và xu thế hội nhập không ngừng của cộng đồng doanh nghiệp, nhu cầu về những chuyến đi chất lượng, an toàn và mang đậm dấu ấn riêng ngày càng trở nên thiết yếu. Minh Việt Travel ra đời với sứ mệnh trở thành người bạn đồng hành tin cậy, kiến tạo nên những trải nghiệm lữ hành trọn vẹn và chuyên nghiệp nhất.\n\nVới vai trò là Giám đốc Điều hành, tôi cùng tập thể đội ngũ Minh Việt Travel luôn đặt chữ Tâm và chữ Tín làm kim chỉ nam trong mọi hoạt động. Từ những tour du lịch nghỉ dưỡng cao cấp, hành trình khám phá văn hóa đến các chương trình du lịch kết hợp hội nghị, sự kiện (MICE) và xúc tiến giao thương dành cho doanh nghiệp – mỗi sản phẩm của chúng tôi đều được chăm chút tỉ mỉ, tối ưu hóa chi phí và cá nhân hóa theo từng nhu cầu cụ thể.\n\nSự tin tưởng và đồng hành của Quý vị chính là động lực lớn nhất để Minh Việt Travel không ngừng đổi mới, nâng cao chất lượng dịch vụ và khẳng định vị thế trên thị trường lữ hành.\n\nRất hân hạnh được đồng hành cùng Quý Khách hàng và Quý Đối tác trên những chặng đường thành công sắp tới!",
+      signOff: 'Trân trọng,',
+      name: 'Nguyễn Thị Thùy Anh',
+      jobTitle: 'Giám đốc Điều hành – Minh Việt Travel',
+      image: { src: '/images/thuc-te/giam-doc-thuy-anh-chan-dung.webp', alt: 'Bà Nguyễn Thị Thùy Anh, Giám đốc Điều hành Minh Việt Travel', width: 1200, height: 1500 },
+    },
+    journey: {
+      category: 'Hành trình hình thành và phát triển',
+      title: 'Từ Công ty Minh Việt đến thương hiệu Minh Việt Travel',
+      description:
+        'Khởi đầu là Công ty Minh Việt tại Hải Phòng, sau đó thương hiệu Minh Việt Travel ra đời, tập trung vào tour doanh nghiệp, sự kiện và dịch vụ du lịch cho gia đình.',
+      foundedLabel: 'Thành lập Công ty Minh Việt',
+      brandLabel: 'Hình thành thương hiệu Minh Việt Travel',
+      image: { src: '/images/ho-so-nang-luc/tam-nhin.webp', alt: 'Đội ngũ Minh Việt Travel tại văn phòng công ty', width: 591, height: 449 },
+      link: { label: 'Câu chuyện Minh Việt', href: '/about' },
+    },
+    capability: {
+      category: 'Năng lực tổ chức đoàn',
+      title: 'Tổ chức đoàn trong nước và quốc tế',
+      description:
+        'Một đội điều phối theo sát đoàn từ khâu lên chương trình, đặt dịch vụ đến ngày về: tour doanh nghiệp, team building, hội nghị, gala và du lịch khen thưởng.',
+      images: [
+        { src: '/images/ho-so-nang-luc/ly-do-chon.webp', alt: 'Đoàn khách doanh nghiệp đông người tại ga cáp treo Cát Hải', width: 820, height: 547, label: 'Đoàn doanh nghiệp · Cát Hải' },
+        { src: '/images/thuc-te/doan-nhat-ban-kyoto.webp', alt: 'Đoàn khách Minh Việt Travel tham quan mùa thu Nhật Bản, cổng torii đỏ', width: 1600, height: 1200, label: 'Đoàn Nhật Bản' },
+        { src: '/images/thuc-te/doan-trung-quoc-3.webp', alt: 'Đoàn khách Minh Việt Travel tại một khu du lịch ở Trung Quốc', width: 1600, height: 900, label: 'Đoàn Trung Quốc' },
+        { src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', alt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN', width: 1600, height: 1067, label: 'Kết nối doanh nghiệp' },
+      ],
+      link: { label: 'Xem hồ sơ năng lực', href: '/ho-so-nang-luc' },
+    },
     cta: { label: 'Giới thiệu Minh Việt', href: '/about' },
   },
   finalCta: {

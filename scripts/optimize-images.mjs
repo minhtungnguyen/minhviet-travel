@@ -6,13 +6,6 @@ const publicDir = path.resolve(import.meta.dirname, '..', 'public')
 
 // [source filename, max width in px, webp quality]
 const toWebp = [
-  ['editorial-hero.png', 1600, 80],
-  ['editorial-mice.png', 1600, 80],
-  ['brand-flatlay.jpg', 1200, 82],
-  ['brand-group.png', 1200, 82],
-  ['enterprise-mice.png', 1200, 82],
-  ['brand-signing.png', 1200, 82],
-  ['brand-leadership.png', 1200, 82],
   ['tour-tokyo.png', 1000, 82],
   ['tour-korea.png', 1000, 82],
   ['tour-europe.png', 1000, 82],

@@ -126,22 +126,52 @@ export interface DestinationsContent {
   destinations: DestinationContent[]
 }
 
-export interface BrandStoryContent {
-  id: string
+/**
+ * Brief item 04: "Thông điệp từ lãnh đạo". Hidden until the message and the
+ * photo are approved by leadership; `approved` is the switch in Admin.
+ */
+export interface LeaderMessageContent {
+  approved: boolean
+  category: string
+  headline: string
+  message: string
+  signOff: string
+  name: string
+  jobTitle: string
+  image?: CmsImage
+}
+
+/** Brief item 04: "Hành trình hình thành và phát triển". Years come from Admin → Cài đặt → Công ty. */
+export interface BrandJourneyContent {
   category: string
   title: string
   description: string
-  date?: string
+  foundedLabel: string
+  brandLabel: string
   image: CmsImage
-  href: string
-  size: 'large' | 'small'
+  link: CmsLink
+}
+
+/** Brief item 04: "Năng lực tổ chức đoàn trong nước và quốc tế". Figures come from the stats strip. */
+export interface BrandCapabilityContent {
+  category: string
+  title: string
+  description: string
+  images: CmsImageWithLabel[]
+  link: CmsLink
+}
+
+export interface CmsImageWithLabel extends CmsImage {
+  label?: string
 }
 
 export interface BrandCenterContent {
   eyebrow: string
   title: string
   description: string
-  stories: BrandStoryContent[]
+  leaderMessage: LeaderMessageContent
+  journey: BrandJourneyContent
+  capability: BrandCapabilityContent
   cta: CmsLink
 }
 

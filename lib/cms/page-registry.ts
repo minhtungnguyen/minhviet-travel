@@ -58,7 +58,7 @@ export const CMS_PAGES = {
       aiAdvisor: 'Khối tư vấn hành trình',
       featuredJourneys: 'Hành trình nổi bật',
       destinations: 'Điểm đến',
-      brandCenter: 'Thương hiệu & tin tức',
+      brandCenter: 'Hành trình & năng lực',
       finalCta: 'Kêu gọi cuối trang',
     },
   }),

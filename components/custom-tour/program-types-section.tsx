@@ -9,7 +9,7 @@ const PROGRAM_TYPES = [
     title: 'Tour doanh nghiệp',
     desc: 'Hành trình gắn kết nội bộ, kết hợp nghỉ dưỡng và hoạt động xây dựng văn hoá công ty.',
     fit: 'Ban lãnh đạo, phòng nhân sự',
-    image: '/brand-group.webp',
+    image: '/images/ho-so-nang-luc/ly-do-chon.webp',
   },
   {
     title: 'Company Trip',
@@ -21,13 +21,13 @@ const PROGRAM_TYPES = [
     title: 'MICE',
     desc: 'Hội nghị, hội thảo, triển lãm kết hợp du lịch — vận hành theo tiêu chuẩn tổ chức quốc tế.',
     fit: 'Tập đoàn, tổ chức quốc tế',
-    image: '/editorial-mice.webp',
+    image: '/images/ho-so-nang-luc/doi-tac-1.webp',
   },
   {
     title: 'Hội nghị / Hội thảo',
     desc: 'Không gian, hậu cần và điều phối cho sự kiện chuyên môn quy mô vừa và lớn.',
     fit: 'Cơ quan, hiệp hội ngành',
-    image: '/brand-signing.webp',
+    image: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp',
   },
   {
     title: 'Team Building',
@@ -39,13 +39,13 @@ const PROGRAM_TYPES = [
     title: 'Gala Dinner',
     desc: 'Đêm tiệc trang trọng — sân khấu, ẩm thực và chương trình nghệ thuật theo chủ đề riêng.',
     fit: 'Sự kiện tri ân, tổng kết năm',
-    image: '/enterprise-mice.webp',
+    image: '/images/ho-so-nang-luc/doanh-nghiep-4.webp',
   },
   {
     title: 'Tour khách hàng / đối tác',
     desc: 'Hành trình tri ân và chăm sóc khách hàng, đối tác chiến lược quan trọng.',
     fit: 'Bộ phận kinh doanh, đối ngoại',
-    image: '/brand-flatlay.webp',
+    image: '/images/ho-so-nang-luc/khach-hang-3.webp',
   },
   {
     title: 'Tour gia đình',

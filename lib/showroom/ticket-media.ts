@@ -358,7 +358,7 @@ export const extraTicketProducts: ShowroomProductInput[] = [
     image: img(`https://ttchospitality.vn/files/images/Thung-lung-tinh-yeu/Cau%20kinh%202.JPG`, 'Cầu kính Ngàn Thông ở Thung Lũng Tình Yêu, Đà Lạt', '/images/combo/nghi-duong.jpg'),
     gallery: [
       img(`https://ttchospitality.vn/files/images/Thung-lung-tinh-yeu/me-cung-tinh-yeu.jpg`, 'Mê cung cây xanh Thung Lũng Tình Yêu', '/images/combo/cap-doi.jpg'),
-      img(`https://ttchospitality.vn/files/images/Thung-lung-tinh-yeu/Cong%20chieng.JPG`, 'Biểu diễn cồng chiêng ở Thung Lũng Tình Yêu', '/images/combo/nhom-ban.jpg'),
+      img(`https://ttchospitality.vn/files/images/Thung-lung-tinh-yeu/Cong%20chieng.JPG`, 'Biểu diễn cồng chiêng ở Thung Lũng Tình Yêu', '/images/ho-so-nang-luc/dv-vui-choi.webp'),
       img(`https://ttchospitality.vn/files/images/Thung-lung-tinh-yeu/360tlty.jpg`, 'Toàn cảnh Thung Lũng Tình Yêu', '/images/combo/nghi-duong.jpg'),
     ],
     highlights: ['Cầu kính Ngàn Thông nối Đồi Mộng Mơ', 'Mê cung dài 1.500 m từ 24.000 cây xanh', 'Highwire, zipline và đường đi trên cao'],
@@ -417,7 +417,7 @@ export const extraTicketProducts: ShowroomProductInput[] = [
     theme: theme('#0284c7', '#22c55e'),
     image: img(`https://ttchospitality.vn/files/images/TTC%20MEKONG%20AQUA%20PARK/WBe-tao-song.png`, 'Bể tạo sóng TTC Mekong Aqua Park', '/images/combo/gia-dinh.jpg'),
     gallery: [
-      img(`https://ttchospitality.vn/files/images/TTC%20MEKONG%20AQUA%20PARK/wDuong-truot-cau-vong.png`, 'Máng trượt cầu vồng TTC Mekong Aqua Park', '/images/combo/nhom-ban.jpg'),
+      img(`https://ttchospitality.vn/files/images/TTC%20MEKONG%20AQUA%20PARK/wDuong-truot-cau-vong.png`, 'Máng trượt cầu vồng TTC Mekong Aqua Park', '/images/ho-so-nang-luc/dv-vui-choi.webp'),
       img(`https://ttchospitality.vn/files/images/TTC%20MEKONG%20AQUA%20PARK/HINH%20-%20CHECKIN%20VUON%20THU%202.JPG`, 'Vườn thú Tiny Zoo', '/images/combo/gia-dinh.jpg'),
     ],
     highlights: ['Bể tạo sóng 750 m², sóng cao 1,2 m', 'Máng trượt cầu vồng 45 m, ống xoắn gần 80 m', 'Tiny Zoo: alpaca, thiên nga, dê lùn, hươu sao'],
@@ -442,7 +442,7 @@ export const extraTicketProducts: ShowroomProductInput[] = [
     theme: theme('#7c3aed', '#06b6d4'),
     image: img(`https://ttchospitality.vn/files/images/TTC%20VAN%20PHONG%20AQUA%20PARK/Congviennuoc2.jpg`, 'TTC Van Phong Aqua Park ở Dốc Lết', '/images/combo/nha-trang.jpg'),
     gallery: [
-      img(`https://ttchospitality.vn/files/images/TTC%20VAN%20PHONG%20AQUA%20PARK/775926194_1581229936746895_2693937564328838961_n.jpg`, 'Máng trượt TTC Van Phong Aqua Park', '/images/combo/nhom-ban.jpg'),
+      img(`https://ttchospitality.vn/files/images/TTC%20VAN%20PHONG%20AQUA%20PARK/775926194_1581229936746895_2693937564328838961_n.jpg`, 'Máng trượt TTC Van Phong Aqua Park', '/images/ho-so-nang-luc/dv-vui-choi.webp'),
       img(`https://ttchospitality.vn/files/images/TTC-RESORT-DOC-LET/3-770x400.png`, 'Rừng cắm trại ở Dốc Lết', '/images/combo/nghi-duong.jpg'),
     ],
     highlights: ['3 làn trượt cầu vồng', 'Máng loa Abyss, ống xoắn King Cobra', 'Rừng cắm trại 3,5 ha và Tiny Zoo'],
@@ -468,7 +468,7 @@ export const extraTicketProducts: ShowroomProductInput[] = [
     theme: theme('#ea580c', '#0ea5e9'),
     image: img(`https://ttchospitality.vn/files/files/TTC%20TRANG%20BANG%20AQUA%20PARK/TTC%20Trang%20Bang%20Aqua%20Park%20tao%20song%20%C4%91a%20nen%20dung%20luong.png`, 'Khu tạo sóng TTC Trảng Bàng Aqua Park', '/images/combo/gia-dinh.jpg'),
     gallery: [
-      img(`https://ttchospitality.vn/files/files/TTC%20TRANG%20BANG%20AQUA%20PARK/Trang%20Bang%203.jpg`, 'Đường trượt TTC Trảng Bàng Aqua Park', '/images/combo/nhom-ban.jpg'),
+      img(`https://ttchospitality.vn/files/files/TTC%20TRANG%20BANG%20AQUA%20PARK/Trang%20Bang%203.jpg`, 'Đường trượt TTC Trảng Bàng Aqua Park', '/images/ho-so-nang-luc/dv-vui-choi.webp'),
     ],
     highlights: ['Khu tạo sóng như bãi biển', 'Đường trượt cảm giác mạnh', 'Kid Spray và sân chơi nước cho bé'],
     includes: ['Vé vào cổng người lớn, trẻ em', 'Hợp đi về trong ngày từ TP.HCM'],

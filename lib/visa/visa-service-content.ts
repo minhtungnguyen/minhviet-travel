@@ -21,7 +21,7 @@ export const visaServiceSeo = {
   description:
     'Tư vấn và chuẩn bị hồ sơ visa Hàn Quốc, Nhật Bản, Trung Quốc, Đài Loan, Schengen, Anh, Mỹ, Úc. Checklist hồ sơ theo từng nước, quy trình rõ ràng, hotline 0934 368 132.',
   canonicalPath: '/visa',
-  ogImage: '/brand-flatlay.webp',
+  ogImage: '/images/thuc-te/hop-van-phong.webp',
 }
 
 export type VisaSource = { label: string; url: string; readOn?: string }

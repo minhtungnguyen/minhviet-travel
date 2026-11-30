@@ -220,26 +220,6 @@ export interface FinalCtaContent {
   zaloHref: string
 }
 
-export interface ConsultationAsideContent {
-  eyebrow: string
-  featured: {
-    category: string
-    title: string
-    description: string
-    image: CmsImage
-    videoUrl: string
-    link: CmsLink
-  }
-  cards: {
-    id: string
-    category: string
-    title: string
-    excerpt: string
-    image: CmsImage
-    link: CmsLink
-  }[]
-}
-
 export interface HomepageSeoContent {
   title: string
   description: string
@@ -262,7 +242,6 @@ export interface HomepageContent {
   destinations: DestinationsContent
   brandCenter: BrandCenterContent
   finalCta: FinalCtaContent
-  consultationAside: ConsultationAsideContent
   seo: HomepageSeoContent
 }
 

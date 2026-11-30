@@ -433,58 +433,6 @@ export const homepageContentSeed: HomepageContent = {
     phone: '0934 368 132',
     zaloHref: 'https://zalo.me/0934368132',
   },
-  // Right column of the consultation section. Batch 2 of brief item 09 turns
-  // this into the Hải Phòng chuyên đề entry; until then it keeps the former
-  // inspiration cards, now editable in Admin. No play button while
-  // `videoUrl` is empty.
-  consultationAside: {
-    eyebrow: 'Cảm hứng cho chuyến đi',
-    featured: {
-      category: 'CẢM XÚC HÀNH TRÌNH',
-      title: 'Kiến tạo hành trình, nâng tầm trải nghiệm',
-      description:
-        'Từ ý tưởng ban đầu đến từng khoảnh khắc đáng nhớ, Minh Việt đồng hành thiết kế và vận hành trọn vẹn hành trình của bạn.',
-      image: {
-        src: '/images/hero/ha-long-bay.jpg',
-        alt: 'Vịnh Hạ Long nhìn từ trên cao với các đảo đá vôi trên mặt biển xanh ngọc',
-        width: 1600,
-        height: 900,
-      },
-      videoUrl: '',
-      link: { label: 'Đọc tin tức & câu chuyện hành trình', href: '/tin-tuc' },
-    },
-    cards: [
-      {
-        id: 'company-trip',
-        category: 'Company Trip',
-        title: 'Thiết kế Company Trip gắn kết đội ngũ',
-        excerpt: 'Cách xây dựng hành trình vừa nghỉ dưỡng, vừa tăng kết nối nội bộ cho doanh nghiệp.',
-        image: { src: '/images/thuc-te/doan-nhat-ban-osaka.webp', alt: 'Đoàn khách doanh nghiệp Minh Việt tại Nhật Bản', width: 800, height: 800 },
-        link: { label: 'Xem câu chuyện', href: '/mice' },
-      },
-      {
-        id: 'diem-den',
-        category: 'Điểm đến',
-        title: 'Những điểm đến truyền cảm hứng cho hành trình mới',
-        excerpt: 'Gợi ý điểm đến phù hợp cho doanh nghiệp, gia đình và nhóm khách riêng.',
-        image: { src: '/dest-thailand.webp', alt: 'Điểm đến Thái Lan', width: 800, height: 800 },
-        link: { label: 'Khám phá điểm đến', href: '/tours' },
-      },
-      {
-        id: 'mice',
-        category: 'MICE',
-        title: 'Từ concept đến vận hành một sự kiện trọn vẹn',
-        excerpt: 'Minh Việt đồng hành từ ý tưởng, thiết kế chương trình đến tổ chức và nghiệm thu.',
-        image: {
-          src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp',
-          alt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN',
-          width: 1600,
-          height: 1067,
-        },
-        link: { label: 'Khám phá giải pháp MICE', href: '/mice' },
-      },
-    ],
-  },
   seo: {
     title: 'Minh Việt Travel | Kiến tạo hành trình, kết nối giá trị',
     description:

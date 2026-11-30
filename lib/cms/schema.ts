@@ -271,31 +271,6 @@ export const homepageContentSchema = z.object({
     phone: z.string().min(1),
     zaloHref: z.string().min(1),
   }),
-  /** Right column of the homepage consultation section (was a hardcoded "inspiration" mock). */
-  consultationAside: z.object({
-    eyebrow: z.string().min(1),
-    featured: z.object({
-      category: z.string(),
-      title: z.string().min(1),
-      description: z.string(),
-      image: cmsImageSchema,
-      /** Leave empty until a finished video exists: no play button is shown without it. */
-      videoUrl: z.string(),
-      link: cmsLinkSchema,
-    }),
-    cards: z
-      .array(
-        z.object({
-          id: z.string().min(1),
-          category: z.string(),
-          title: z.string().min(1),
-          excerpt: z.string(),
-          image: cmsImageSchema,
-          link: cmsLinkSchema,
-        }),
-      )
-      .max(8),
-  }),
   seo: z.object({
     title: z.string().min(1),
     description: z.string().min(1),

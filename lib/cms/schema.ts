@@ -32,6 +32,22 @@ const verifiedStatSchema = z.object({
   asOf: z.string().min(1),
 })
 
+const gridCount = (max: number) => z.number().int().min(1).max(max)
+
+const partnerStripSchema = z.object({
+  eyebrow: z.string().trim().min(1).max(80),
+  title: z.string().trim().max(120).optional(),
+  description: z.string().trim().max(300).optional(),
+  phoneColumns: gridCount(4),
+  phoneRows: gridCount(6),
+  tabletColumns: gridCount(6),
+  tabletRows: gridCount(6),
+  desktopColumns: gridCount(8),
+  desktopRows: gridCount(6),
+  /** Link to the full list (About page) shown under the grid. */
+  viewAll: cmsLinkSchema.optional(),
+})
+
 const audienceSegmentSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
@@ -163,6 +179,12 @@ export const homepageContentSchema = z.object({
     }),
     segments: z.array(audienceSegmentSchema).min(1),
     stats: z.array(verifiedStatSchema).min(1),
+    /**
+     * Brief item 05: the partner logo strip. Logos themselves come from
+     * Admin → Đối tác; this only holds the heading and the grid. Each
+     * screen size shows whole rows only (no half-empty last row).
+     */
+    partners: partnerStripSchema,
   }),
   coreServices: z.object({
     eyebrow: z.string().min(1),

@@ -77,6 +77,18 @@ export const homepageContentSeed: HomepageContent = {
         asOf: '2026-11',
       },
     ],
+    // Brief item 05. Logos come from Admin → Đối tác (tick "Trang chủ").
+    partners: {
+      eyebrow: 'Đối tác đồng hành',
+      title: 'Thương hiệu Minh Việt Travel hợp tác khi tổ chức hành trình',
+      phoneColumns: 3,
+      phoneRows: 3,
+      tabletColumns: 4,
+      tabletRows: 3,
+      desktopColumns: 6,
+      desktopRows: 2,
+      viewAll: { label: 'Xem tất cả đối tác', href: '/about#doi-tac' },
+    },
   },
   coreServices: {
     eyebrow: 'Dịch vụ cốt lõi',

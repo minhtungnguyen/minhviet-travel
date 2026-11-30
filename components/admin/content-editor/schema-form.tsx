@@ -119,6 +119,15 @@ const LABELS: Record<string, string> = {
   brandLabel: 'Mốc thương hiệu (năm lấy từ Cài đặt → Công ty)',
   capability: 'Năng lực tổ chức đoàn',
   category: 'Phân loại',
+  // Trang chủ → dải logo đối tác (brief mục 05). Logo sửa ở Admin → Đối tác.
+  partners: 'Dải logo đối tác (logo sửa ở Admin → Đối tác, bật "Trang chủ")',
+  phoneColumns: 'Điện thoại: số logo mỗi hàng',
+  phoneRows: 'Điện thoại: tối đa số hàng',
+  tabletColumns: 'Máy tính bảng: số logo mỗi hàng',
+  tabletRows: 'Máy tính bảng: tối đa số hàng',
+  desktopColumns: 'Máy tính: số logo mỗi hàng',
+  desktopRows: 'Máy tính: tối đa số hàng',
+  viewAll: 'Link xem tất cả (để trống = ẩn)',
   link: 'Liên kết',
 }
 

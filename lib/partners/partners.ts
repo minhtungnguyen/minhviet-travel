@@ -124,3 +124,30 @@ export const partnerInputSchema = z.object({
 })
 
 export type PartnerInput = z.input<typeof partnerInputSchema>
+
+// Full-row grid ------------------------------------------------------------------
+
+export type FullRowGrid = {
+  /** Columns actually used (fewer than asked when there are fewer logos than one row). */
+  columns: number
+  /** How many logos this screen size shows: whole rows only. */
+  visible: number
+}
+
+/**
+ * Like tiles on a showroom wall: fill whole rows and leave the odd ones out
+ * rather than end on a half-empty row. 11 logos at 5 per row shows 10;
+ * at most `rows` rows. Fewer logos than one row: one row, all of them.
+ */
+export function fullRowGrid(total: number, columns: number, rows: number): FullRowGrid {
+  const cols = Math.max(1, Math.floor(columns))
+  const maxRows = Math.max(1, Math.floor(rows))
+  if (total <= 0) return { columns: cols, visible: 0 }
+  if (total < cols) return { columns: total, visible: total }
+  return { columns: cols, visible: Math.min(maxRows, Math.floor(total / cols)) * cols }
+}
+
+/** Homepage order: logos that have artwork come first, so a trimmed row drops name-only tiles. */
+export function logosFirst(list: Partner[]): Partner[] {
+  return [...list.filter((p) => p.logoUrl), ...list.filter((p) => !p.logoUrl)]
+}

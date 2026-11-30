@@ -2,7 +2,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { getHomepageContent } from '@/lib/cms/client'
-import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { CapabilityProfileButton } from '@/components/site/capability-profile-button'
 import { SectionHeading } from '@/components/homepage/section-heading'
 import { Reveal } from '@/components/homepage/reveal'
@@ -10,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
 export async function BrandCenterSection() {
-  const [{ brandCenter }, { company }] = await Promise.all([getHomepageContent(), getSiteInfo()])
+  const { brandCenter } = await getHomepageContent()
   const [featured, ...rest] = brandCenter.stories
 
   return (
@@ -23,7 +22,7 @@ export async function BrandCenterSection() {
             className="max-w-2xl"
           />
           <div className="hidden shrink-0 gap-3 md:flex">
-            <CapabilityProfileButton company={company} />
+            <CapabilityProfileButton />
             <Button variant="outline" size="default" render={<Link href={brandCenter.cta.href} />}>
               {brandCenter.cta.label} <ArrowRight className="size-4" />
             </Button>
@@ -86,7 +85,7 @@ export async function BrandCenterSection() {
         </div>
 
         <div className="mt-5 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center md:hidden">
-          <CapabilityProfileButton company={company} />
+          <CapabilityProfileButton />
           <Button variant="outline" size="default" render={<Link href={brandCenter.cta.href} />}>
             {brandCenter.cta.label} <ArrowRight className="size-4" />
           </Button>

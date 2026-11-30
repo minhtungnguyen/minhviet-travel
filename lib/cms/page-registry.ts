@@ -7,6 +7,7 @@ import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
 import { SHOWROOM_CMS_PAGES } from '@/lib/showroom/cms-pages'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
+import { capabilityProfileContentSchema, capabilityProfileContentSeed } from '@/lib/capability-profile/capability-profile-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -125,6 +126,34 @@ export const CMS_PAGES = {
       pillars: 'Sứ mệnh, tầm nhìn, giá trị',
       milestones: 'Các mốc chính (ngày lấy từ Cài đặt → Công ty)',
       leadership: 'Lãnh đạo & chuyên gia',
+    },
+  }),
+  'ho-so-nang-luc': definePage({
+    key: 'ho-so-nang-luc',
+    label: 'Hồ sơ năng lực',
+    path: '/ho-so-nang-luc',
+    pageType: 'STATIC_PAGE',
+    schema: capabilityProfileContentSchema,
+    seed: capabilityProfileContentSeed,
+    sectionLabels: {
+      seo: 'SEO',
+      entryButton: 'Nút "Xem Hồ Sơ Năng Lực" ở trang chủ và Giới thiệu',
+      hero: 'Ảnh bìa đầu trang',
+      download: 'Nút tải PDF (link và chữ trên nút ở Cài đặt → Công ty)',
+      facts: 'Dải số liệu (năm thành lập, năm thương hiệu lấy từ Cài đặt)',
+      letter: 'Thư ngỏ',
+      vision: 'Tầm nhìn, sứ mệnh, giá trị cốt lõi',
+      whyUs: 'Lý do chọn Minh Việt',
+      services: 'Dịch vụ cung cấp',
+      destinations: 'Tuyến điểm nổi bật',
+      enterprise: 'Sản phẩm cho doanh nghiệp',
+      leisure: 'Sản phẩm cho cá nhân, gia đình',
+      process: 'Quy trình 6 bước',
+      strengths: 'Năng lực & lợi thế',
+      clients: 'Khách hàng (bảng logo: chỉ bật khi đã được phép nêu tên)',
+      partners: 'Đối tác (logo lấy từ Admin → Đối tác)',
+      commitment: 'Cam kết',
+      closing: 'Lời cảm ơn & liên hệ',
     },
   }),
   ...SHOWROOM_CMS_PAGES,

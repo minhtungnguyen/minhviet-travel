@@ -303,12 +303,18 @@ export const homepageContentSeed: HomepageContent = {
     title: 'Hành trình và năng lực Minh Việt Travel',
     description:
       'Từ một công ty lữ hành ở Hải Phòng đến thương hiệu Minh Việt Travel: chặng đường hình thành và cách chúng tôi tổ chức từng đoàn khách.',
+    // Text supplied verbatim by Minh Việt on 30/11/2026. The portrait is
+    // still to be confirmed, so an office photo stands in for now.
     leaderMessage: {
-      approved: false,
-      category: 'Thông điệp từ lãnh đạo',
-      quote: '',
-      name: '',
-      jobTitle: '',
+      approved: true,
+      category: 'Thông điệp từ Giám đốc Điều hành',
+      headline:
+        'Mỗi hành trình cùng Minh Việt Travel không chỉ là một chuyến đi, mà là cầu nối gắn kết giá trị và mở ra những cơ hội hợp tác bền vững.',
+      message: "Kính chào Quý Khách hàng và Quý Đối tác,\n\nTrong nhịp sống hiện đại và xu thế hội nhập không ngừng của cộng đồng doanh nghiệp, nhu cầu về những chuyến đi chất lượng, an toàn và mang đậm dấu ấn riêng ngày càng trở nên thiết yếu. Minh Việt Travel ra đời với sứ mệnh trở thành người bạn đồng hành tin cậy, kiến tạo nên những trải nghiệm lữ hành trọn vẹn và chuyên nghiệp nhất.\n\nVới vai trò là Giám đốc Điều hành, tôi cùng tập thể đội ngũ Minh Việt Travel luôn đặt chữ Tâm và chữ Tín làm kim chỉ nam trong mọi hoạt động. Từ những tour du lịch nghỉ dưỡng cao cấp, hành trình khám phá văn hóa đến các chương trình du lịch kết hợp hội nghị, sự kiện (MICE) và xúc tiến giao thương dành cho doanh nghiệp – mỗi sản phẩm của chúng tôi đều được chăm chút tỉ mỉ, tối ưu hóa chi phí và cá nhân hóa theo từng nhu cầu cụ thể.\n\nSự tin tưởng và đồng hành của Quý vị chính là động lực lớn nhất để Minh Việt Travel không ngừng đổi mới, nâng cao chất lượng dịch vụ và khẳng định vị thế trên thị trường lữ hành.\n\nRất hân hạnh được đồng hành cùng Quý Khách hàng và Quý Đối tác trên những chặng đường thành công sắp tới!",
+      signOff: 'Trân trọng,',
+      name: 'Nguyễn Thị Thùy Anh',
+      jobTitle: 'Giám đốc Điều hành – Minh Việt Travel',
+      image: { src: '/images/thuc-te/hop-van-phong.webp', alt: 'Buổi họp của đội ngũ Minh Việt Travel tại văn phòng công ty', width: 1600, height: 1066 },
     },
     journey: {
       category: 'Hành trình hình thành và phát triển',
@@ -327,9 +333,9 @@ export const homepageContentSeed: HomepageContent = {
         'Một đội điều phối theo sát đoàn từ khâu lên chương trình, đặt dịch vụ đến ngày về: tour doanh nghiệp, team building, hội nghị, gala và du lịch khen thưởng.',
       images: [
         { src: '/images/ho-so-nang-luc/ly-do-chon.webp', alt: 'Đoàn khách doanh nghiệp đông người tại ga cáp treo Cát Hải', width: 820, height: 547, label: 'Đoàn doanh nghiệp · Cát Hải' },
-        { src: '/images/ho-so-nang-luc/tuyen-diem-3.webp', alt: 'Đoàn khách tại Tràng An, Ninh Bình', width: 768, height: 576, label: 'Tràng An, Ninh Bình' },
-        { src: '/images/ho-so-nang-luc/doi-tac-1.webp', alt: 'Đoàn khách dự hội nghị trong hội trường', width: 701, height: 406, label: 'Hội nghị & sự kiện' },
-        { src: '/images/ho-so-nang-luc/dv-du-thuyen.webp', alt: 'Đoàn khách mặc áo phao trên cano ra đảo', width: 771, height: 578, label: 'Trải nghiệm biển đảo' },
+        { src: '/images/thuc-te/doan-nhat-ban-kyoto.webp', alt: 'Đoàn khách Minh Việt Travel tham quan mùa thu Nhật Bản, cổng torii đỏ', width: 1600, height: 1200, label: 'Đoàn Nhật Bản' },
+        { src: '/images/thuc-te/doan-trung-quoc-3.webp', alt: 'Đoàn khách Minh Việt Travel tại một khu du lịch ở Trung Quốc', width: 1600, height: 900, label: 'Đoàn Trung Quốc' },
+        { src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', alt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN', width: 1600, height: 1067, label: 'Kết nối doanh nghiệp' },
       ],
       link: { label: 'Xem hồ sơ năng lực', href: '/ho-so-nang-luc' },
     },

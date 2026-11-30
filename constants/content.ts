@@ -30,7 +30,7 @@ export type ContentCategoryPreset = {
  * without Supabase variables), so /tin-tuc always renders its navigation.
  */
 export const CONTENT_CATEGORY_PRESETS: ContentCategoryPreset[] = [
-  { slug: 'tin-minh-viet', name: 'Tin tức Minh Việt', description: 'Hoạt động, sự kiện và dấu ấn của Minh Việt Travel.', fallbackImage: '/brand-signing.webp' },
+  { slug: 'tin-minh-viet', name: 'Tin tức Minh Việt', description: 'Hoạt động, sự kiện và dấu ấn của Minh Việt Travel.', fallbackImage: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp' },
   { slug: 'du-lich-viet-nam', name: 'Du lịch Việt Nam', description: 'Kinh nghiệm, điểm đến và lịch trình du lịch trong nước.', fallbackImage: '/images/hero/ninh-binh.jpg' },
   { slug: 'du-lich-quoc-te', name: 'Du lịch quốc tế', description: 'Cẩm nang điểm đến và kinh nghiệm du lịch nước ngoài.', fallbackImage: '/tour-tokyo.webp' },
   { slug: 'doanh-nghiep-mice', name: 'Doanh nghiệp & MICE', description: 'Du lịch doanh nghiệp, hội nghị, sự kiện và team building.', fallbackImage: '/editorial-mice.webp' },

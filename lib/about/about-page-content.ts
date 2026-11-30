@@ -55,7 +55,7 @@ export const aboutPageContentSeed: AboutPageContent = {
     title: 'Từ công ty lữ hành Hải Phòng đến thương hiệu Minh Việt Travel',
     description:
       'Công ty Cổ phần Thương mại và Dịch vụ Du lịch Minh Việt thành lập tại Hải Phòng. Năm 2022, công ty xây dựng thương hiệu Minh Việt Travel, tập trung vào tour doanh nghiệp, MICE, sự kiện và các dịch vụ du lịch đi kèm.',
-    image: { src: '/brand-signing.webp', alt: 'Minh Việt Travel làm việc cùng đối tác' },
+    image: { src: '/images/thuc-te/hop-van-phong.webp', alt: 'Buổi họp của đội ngũ Minh Việt Travel tại văn phòng công ty' },
   },
   pillars: [
     { title: 'Sứ mệnh', desc: 'Kiến tạo hành trình trọn vẹn, nâng tầm trải nghiệm cho mọi tổ chức chúng tôi đồng hành.' },
@@ -81,6 +81,6 @@ export const aboutPageContentSeed: AboutPageContent = {
     title: 'Những người đứng sau mỗi hành trình',
     description:
       'Ban điều hành Minh Việt gồm những người làm du lịch, vận hành sự kiện và công nghệ, cùng xây dựng cách phục vụ khách doanh nghiệp chu đáo hơn mỗi năm.',
-    image: { src: '/brand-leadership.webp', alt: 'Ban lãnh đạo Minh Việt Travel' },
+    image: { src: '/images/thuc-te/tiep-dai-su-quan-argentina.webp', alt: 'Đội ngũ Minh Việt Travel tiếp đoàn Đại sứ quán Argentina tại văn phòng' },
   },
 }

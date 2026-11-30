@@ -27,7 +27,7 @@ const PROGRAM_TYPES = [
     title: 'Hội nghị / Hội thảo',
     desc: 'Không gian, hậu cần và điều phối cho sự kiện chuyên môn quy mô vừa và lớn.',
     fit: 'Cơ quan, hiệp hội ngành',
-    image: '/brand-signing.webp',
+    image: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp',
   },
   {
     title: 'Team Building',

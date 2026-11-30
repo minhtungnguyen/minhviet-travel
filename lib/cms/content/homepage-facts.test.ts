@@ -55,8 +55,12 @@ describe('homepage journey & capability block (brief item 04)', () => {
     expect(JSON.stringify(homepageContentSeed)).not.toContain('Những việc Minh Việt đã làm')
   })
 
-  it('keeps the leadership message hidden until approved', () => {
-    expect(brandCenter.leaderMessage.approved).toBe(false)
+  it('shows the leadership message only with text and a signer', () => {
+    const leader = brandCenter.leaderMessage
+    if (leader.approved) {
+      expect(leader.message.trim()).not.toBe('')
+      expect(leader.name.trim()).not.toBe('')
+    }
   })
 
   it('never states a number of years', () => {

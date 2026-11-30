@@ -116,7 +116,11 @@ const leaderMessageSchema = z.object({
   /** Off until leadership approves the text and the photo. */
   approved: z.boolean(),
   category: z.string().min(1),
-  quote: z.string(),
+  /** Short pull quote shown large. */
+  headline: z.string(),
+  /** Full letter; a blank line starts a new paragraph. */
+  message: z.string(),
+  signOff: z.string(),
   name: z.string(),
   jobTitle: z.string(),
   image: cmsImageSchema.optional(),

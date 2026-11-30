@@ -111,7 +111,8 @@ const LABELS: Record<string, string> = {
   // Trang chủ → Hành trình & năng lực (brief mục 04)
   leaderMessage: 'Thông điệp từ lãnh đạo',
   approved: 'Đã được lãnh đạo duyệt (bật thì hiện trên web)',
-  quote: 'Lời thông điệp',
+  message: 'Toàn văn thông điệp (cách 1 dòng trống = đoạn mới)',
+  signOff: 'Lời kết (vd. Trân trọng,)',
   jobTitle: 'Chức vụ',
   journey: 'Hành trình hình thành và phát triển',
   foundedLabel: 'Mốc thành lập (năm lấy từ Cài đặt → Công ty)',

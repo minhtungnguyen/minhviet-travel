@@ -25,7 +25,14 @@ import type { BrandCapabilityContent } from '@/types/homepage'
 export async function BrandCenterSection() {
   const [{ brandCenter, trustStrip }, site] = await Promise.all([getHomepageContent(), getSiteInfo()])
   const { leaderMessage: leader, journey, capability } = brandCenter
-  const showLeader = leader.approved && leader.quote.trim() !== '' && leader.name.trim() !== ''
+  const showLeader = leader.approved && leader.message.trim() !== '' && leader.name.trim() !== ''
+  const paragraphs = leader.message
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+  // Greeting + first paragraph always visible; the rest folds away on the homepage.
+  const leadParas = paragraphs.slice(0, 2)
+  const moreParas = paragraphs.slice(2)
   const founded = site.company.foundedDate
   const milestones = [
     { year: yearOf(founded) || founded, detail: founded, label: journey.foundedLabel },
@@ -56,21 +63,52 @@ export async function BrandCenterSection() {
 
         {showLeader && (
           <Reveal className="mt-8">
-            <figure className="grid overflow-hidden rounded-3xl bg-mv-deep-navy text-white shadow-soft-lg sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <figure className="grid overflow-hidden rounded-3xl border border-mv-gold/30 bg-gradient-to-br from-white via-white to-mv-sky-cyan/10 shadow-soft lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
               {leader.image && (
-                <div className="relative aspect-[4/3] sm:aspect-auto sm:min-h-[280px]">
-                  <Image src={leader.image.src} alt={leader.image.alt} fill sizes="(min-width: 640px) 35vw, 100vw" className="object-cover" />
+                <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[420px]">
+                  <Image
+                    src={leader.image.src}
+                    alt={leader.image.alt}
+                    fill
+                    sizes="(min-width: 1024px) 40vw, 100vw"
+                    className="object-cover"
+                  />
                 </div>
               )}
-              <div className={cn('flex flex-col justify-center p-7 sm:p-10', !leader.image && 'sm:col-span-2')}>
-                <Badge variant="accent" className="w-fit">{leader.category}</Badge>
-                <Quote className="mt-5 size-8 text-mv-gold-light" aria-hidden />
-                <blockquote className="mt-3 whitespace-pre-line text-pretty text-lg leading-relaxed text-white/90 sm:text-xl">
-                  {leader.quote}
-                </blockquote>
-                <figcaption className="mt-6">
-                  <p className="font-display text-lg font-bold">{leader.name}</p>
-                  {leader.jobTitle && <p className="text-sm text-white/65">{leader.jobTitle}</p>}
+              <div className={cn('flex flex-col justify-center p-6 sm:p-10', !leader.image && 'lg:col-span-2')}>
+                <span className="w-fit rounded-full bg-mv-gold/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-mv-gold-deep">
+                  {leader.category}
+                </span>
+                {leader.headline && (
+                  <blockquote className="relative mt-5 pl-9">
+                    <Quote className="absolute left-0 top-0.5 size-6 text-mv-gold" aria-hidden />
+                    <p className="text-balance font-display text-xl font-bold leading-snug text-mv-deep-navy sm:text-2xl">
+                      {leader.headline}
+                    </p>
+                  </blockquote>
+                )}
+                <div className="mt-5 space-y-3 text-pretty leading-relaxed text-foreground/80">
+                  {leadParas.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
+                </div>
+                {moreParas.length > 0 && (
+                  <details className="group/more mt-3">
+                    <summary className="cursor-pointer list-none text-sm font-semibold text-mv-journey-blue hover:underline [&::-webkit-details-marker]:hidden">
+                      <span className="group-open/more:hidden">Đọc toàn bộ thông điệp</span>
+                      <span className="hidden group-open/more:inline">Thu gọn</span>
+                    </summary>
+                    <div className="mt-3 space-y-3 text-pretty leading-relaxed text-foreground/80">
+                      {moreParas.map((p) => (
+                        <p key={p}>{p}</p>
+                      ))}
+                    </div>
+                  </details>
+                )}
+                <figcaption className="mt-6 border-t border-border pt-5">
+                  {leader.signOff && <p className="text-sm italic text-muted-foreground">{leader.signOff}</p>}
+                  <p className="mt-1 font-display text-lg font-bold text-mv-deep-navy">{leader.name}</p>
+                  {leader.jobTitle && <p className="text-sm text-muted-foreground">{leader.jobTitle}</p>}
                 </figcaption>
               </div>
             </figure>

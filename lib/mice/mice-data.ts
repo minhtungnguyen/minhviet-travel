@@ -63,7 +63,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
       applications: ['Họp chiến lược', 'Kick-off', 'Hội nghị khách hàng', 'Họp đối tác', 'Họp hiệp hội'],
       typicalComponents: ['Phòng hội nghị', 'Âm thanh', 'Ánh sáng', 'Phiên dịch', 'Điều phối viên'],
       ctaLabel: 'Yêu cầu tư vấn',
-      coverImage: '/brand-signing.webp', coverImageAlt: 'Buổi họp và ký kết hợp tác giữa doanh nghiệp và đối tác',
+      coverImage: '/images/thuc-te/tiep-dai-su-quan-argentina.webp', coverImageAlt: 'Buổi làm việc với đoàn Đại sứ quán Argentina tại văn phòng Minh Việt Travel',
       order: 1, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW,
     },
     {
@@ -85,7 +85,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
       applications: ['Hội nghị thường niên', 'Hội thảo ngành', 'Diễn đàn doanh nghiệp', 'Chương trình đào tạo', 'Hội nghị quốc tế'],
       typicalComponents: ['Sân khấu', 'LED', 'Backdrop', 'MC', 'Báo cáo nghiệm thu'],
       ctaLabel: 'Yêu cầu tư vấn',
-      coverImage: '/brand-leadership.webp', coverImageAlt: 'Diễn giả trình bày tại một hội nghị doanh nghiệp',
+      coverImage: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', coverImageAlt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN',
       order: 3, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW,
     },
     {
@@ -223,7 +223,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
   mediaItems: [
     { id: 'media-01', slug: 'gala-dinner-doanh-nghiep', title: 'Cảm xúc Gala Dinner doanh nghiệp', kind: 'video', coverImage: '/editorial-mice.webp', coverImageAlt: 'Khoảnh khắc gala dinner doanh nghiệp', order: 1, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
     { id: 'media-02', slug: 'team-building-gan-ket', title: 'Team Building gắn kết đội ngũ', kind: 'video', coverImage: '/brand-group.webp', coverImageAlt: 'Khoảnh khắc team building gắn kết đội ngũ', order: 2, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
-    { id: 'media-03', slug: 'hoi-nghi-doi-tac', title: 'Hội nghị và kết nối đối tác', kind: 'video', coverImage: '/brand-signing.webp', coverImageAlt: 'Khoảnh khắc hội nghị kết nối đối tác', order: 3, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
+    { id: 'media-03', slug: 'hoi-nghi-doi-tac', title: 'Hội nghị và kết nối đối tác', kind: 'video', coverImage: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', coverImageAlt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN', order: 3, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW },
   ],
 
   verifiedStats: [],

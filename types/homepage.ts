@@ -133,7 +133,9 @@ export interface DestinationsContent {
 export interface LeaderMessageContent {
   approved: boolean
   category: string
-  quote: string
+  headline: string
+  message: string
+  signOff: string
   name: string
   jobTitle: string
   image?: CmsImage

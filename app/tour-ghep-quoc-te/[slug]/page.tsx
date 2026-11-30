@@ -1,0 +1,48 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { GroupTourDetail } from '@/components/group-tours/group-tour-detail'
+import { getGroupTour, getGroupTours } from '@/lib/group-tours/repository'
+import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
+import { SITE_URL } from '@/constants/seo'
+
+const MARKET = 'INTERNATIONAL'
+
+export const revalidate = 300
+/** Tours added in the admin get a page on first visit, no redeploy needed. */
+export const dynamicParams = true
+
+export async function generateStaticParams() {
+  const { tours } = await getGroupTours(MARKET)
+  return tours.map((tour) => ({ slug: tour.slug }))
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const found = await getGroupTour(MARKET, slug)
+  if (!found) return { title: 'Không tìm thấy | Minh Việt Travel' }
+  const { tour } = found
+  const title = tour.seoTitle ?? `${tour.name} | Minh Việt Travel`
+  const description = tour.seoDescription ?? tour.summary
+  const path = `${GROUP_TOUR_PATHS[MARKET]}/${tour.slug}`
+  const image = tour.gallery[0]?.src
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}${path}`,
+      ...(image ? { images: [{ url: image, alt: tour.name }] } : {}),
+      locale: 'vi_VN',
+      type: 'website',
+    },
+  }
+}
+
+export default async function InternationalGroupTourDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const found = await getGroupTour(MARKET, slug)
+  if (!found) notFound()
+  return <GroupTourDetail tour={found.tour} all={found.all} />
+}

@@ -1,0 +1,166 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { ExternalLink, Plus, Upload } from 'lucide-react'
+import { hasPermission, resolveActor } from '@/shared/auth/session'
+import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
+import { loadGroupTourAdmin, isMissingTable } from '@/app/admin/tour-ghep/load'
+import { formatDate, formatMillions, GROUP_TOUR_PATHS, recurrenceLabel, todayInVietnam, tourPriceFrom, upcomingDepartures } from '@/lib/group-tours/derive'
+import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
+
+export const metadata: Metadata = { title: 'Tour ghép | Minh Việt Travel Admin' }
+
+const STATUS_LABEL: Record<string, { label: string; className: string }> = {
+  PUBLISHED: { label: 'Đang hiển thị', className: 'bg-success/15 text-success' },
+  DRAFT: { label: 'Nháp', className: 'bg-secondary text-secondary-foreground' },
+  ARCHIVED: { label: 'Đã ẩn', className: 'bg-muted text-muted-foreground' },
+}
+
+const MARKETS: { value: GroupTourMarket; label: string }[] = [
+  { value: 'INTERNATIONAL', label: 'Quốc tế' },
+  { value: 'DOMESTIC', label: 'Trong nước' },
+]
+
+export default async function AdminGroupToursPage({ searchParams }: { searchParams: Promise<{ market?: string; websiteId?: string }> }) {
+  const params = await searchParams
+  const market: GroupTourMarket = params.market === 'DOMESTIC' ? 'DOMESTIC' : 'INTERNATIONAL'
+  const actor = await resolveActor()
+  if (!hasPermission(actor, 'group_tour.read')) return <AdminUnauthorized />
+
+  const { service, websiteId } = await loadGroupTourAdmin(params.websiteId)
+  let tours: GroupTour[] = []
+  let setupMissing = false
+  if (websiteId) {
+    try {
+      tours = await service.listForAdmin(actor, websiteId, market)
+    } catch (error) {
+      if (!isMissingTable(error)) throw error
+      setupMissing = true
+    }
+  }
+  const canManage = hasPermission(actor, 'group_tour.manage')
+  const today = todayInVietnam()
+
+  return (
+    <div className="max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-foreground">Tour ghép</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tour quốc tế hiện ở {GROUP_TOUR_PATHS.INTERNATIONAL}, tour trong nước ở {GROUP_TOUR_PATHS.DOMESTIC}, mỗi loại một khối trên trang chủ.
+            Ngày khởi hành đã qua tự ẩn trên web.
+          </p>
+        </div>
+        {canManage && !setupMissing && (
+          <div className="flex gap-2">
+            <Link
+              href="/admin/tour-ghep/nhap"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary"
+            >
+              <Upload className="size-4" /> Nhập hàng loạt
+            </Link>
+            <Link
+              href={`/admin/tour-ghep/new?market=${market}`}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep"
+            >
+              <Plus className="size-4" /> Thêm tour
+            </Link>
+          </div>
+        )}
+      </div>
+
+      <div className="inline-flex rounded-full bg-secondary p-1 text-sm">
+        {MARKETS.map((m) => (
+          <Link
+            key={m.value}
+            href={`/admin/tour-ghep?market=${m.value}`}
+            className={`rounded-full px-4 py-1.5 font-medium ${m.value === market ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
+          >
+            {m.label}
+          </Link>
+        ))}
+      </div>
+
+      {setupMissing && (
+        <p className="rounded-lg bg-warning/15 px-4 py-3 text-sm text-foreground">
+          Cơ sở dữ liệu chưa có bảng tour ghép (migration 0031). Website đang hiển thị dữ liệu mẫu trong code. Sau khi chạy migration 0031,
+          policies 0017 và seed 0024, các tour sẽ hiện ở đây để sửa.
+        </p>
+      )}
+
+      {!setupMissing && (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="bg-secondary/50 text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">Tour</th>
+                <th className="px-4 py-2.5 font-medium">Khu vực</th>
+                <th className="px-4 py-2.5 font-medium">Ngày sắp tới</th>
+                <th className="px-4 py-2.5 font-medium">Giá từ</th>
+                <th className="px-4 py-2.5 font-medium">Trạng thái</th>
+                <th className="px-4 py-2.5" />
+              </tr>
+            </thead>
+            <tbody>
+              {tours.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                    Chưa có tour nào. Thêm tay hoặc dùng Nhập hàng loạt.
+                  </td>
+                </tr>
+              )}
+              {tours.map((tour) => {
+                const upcoming = upcomingDepartures(tour.departures, today)
+                const from = tourPriceFrom(upcoming, tour.recurrence, tour.priceOptions)
+                return (
+                  <tr key={tour.id} className="border-t border-border">
+                    <td className="px-4 py-3">
+                      <Link href={`/admin/tour-ghep/${tour.id}`} className="font-medium text-foreground hover:text-primary">
+                        {tour.name}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">
+                        {tour.code ? `${tour.code} · ` : ''}
+                        {tour.durationDays}N{tour.durationNights}Đ{tour.isFeatured ? ' · Nổi bật' : ''}
+                        {tour.internalNote ? ' · Có ghi chú nội bộ' : ''}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{tour.countries.join(', ') || tour.region}</td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {tour.recurrence && <span className="block font-medium text-emerald-700">{recurrenceLabel(tour.recurrence)}</span>}
+                      {upcoming.length
+                        ? `${upcoming.length} ngày, gần nhất ${formatDate(upcoming[0].departureDate).dmy}`
+                        : tour.recurrence
+                          ? null
+                          : 'Hết lịch'}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{from ? formatMillions(from) : 'Liên hệ'}</td>
+                    <td className="px-4 py-3">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_LABEL[tour.status]?.className}`}>
+                        {STATUS_LABEL[tour.status]?.label ?? tour.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {tour.status === 'PUBLISHED' && (
+                        <a
+                          href={`${GROUP_TOUR_PATHS[tour.market]}/${tour.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex text-muted-foreground hover:text-primary"
+                          aria-label="Xem trên web"
+                        >
+                          <ExternalLink className="size-4" />
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Tiêu đề, ảnh bìa và chữ trên hai trang tour ghép sửa ở Nội dung trang → Tour ghép quốc tế / Tour ghép trong nước.
+      </p>
+    </div>
+  )
+}

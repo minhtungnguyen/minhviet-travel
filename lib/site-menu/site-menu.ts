@@ -88,8 +88,8 @@ export const siteMenuSeed: SiteMenu = {
           {
             heading: 'Tour ghép theo lịch',
             links: [
-              { label: 'Tour ghép trong nước', href: '/tours?type=domestic', desc: 'Khởi hành định kỳ khắp ba miền' },
-              { label: 'Tour ghép quốc tế', href: '/tours?type=intl', desc: 'Khởi hành định kỳ, ghép đoàn' },
+              { label: 'Tour ghép trong nước', href: '/tour-ghep-trong-nuoc', desc: 'Khởi hành định kỳ khắp ba miền' },
+              { label: 'Tour ghép quốc tế', href: '/tour-ghep-quoc-te', desc: 'Khởi hành định kỳ, ghép đoàn' },
             ],
           },
         ],

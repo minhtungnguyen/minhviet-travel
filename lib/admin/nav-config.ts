@@ -19,6 +19,7 @@ import {
   GalleryHorizontalEnd,
   Newspaper,
   Handshake,
+  PlaneTakeoff,
 } from 'lucide-react'
 
 /**
@@ -46,6 +47,7 @@ export const ADMIN_NAV_ICONS = {
   deals: BadgePercent,
   faqs: MessageCircleQuestion,
   showroom: Ship,
+  groupTours: PlaneTakeoff,
   visa: Stamp,
   news: Newspaper,
 } satisfies Record<string, LucideIcon>
@@ -103,6 +105,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Ưu đãi', group: 'marketing', href: '/admin/uu-dai', icon: 'deals', permission: 'content.article.read' },
   { label: 'Popup / Thông báo', group: 'marketing', href: '/admin/cms/announcements', icon: 'announcements', permission: 'cms.announcement.update' },
   { label: 'Hỏi đáp', group: 'marketing', href: '/admin/cms/faqs', icon: 'faqs', permission: 'cms.faq.update' },
+  { label: 'Tour ghép', group: 'catalog', href: '/admin/tour-ghep', icon: 'groupTours', permission: 'group_tour.read' },
   { label: 'Du thuyền & Khách sạn', group: 'catalog', href: '/admin/showroom', icon: 'showroom', permission: 'showroom.read' },
   { label: 'Danh mục visa', group: 'catalog', href: '/admin/cms/visa', icon: 'visa', permission: ['cms.page.update', 'cms.page.read'] },
   { label: 'Products', group: 'sales', href: '/admin/products', icon: 'products', permission: null, comingSoon: true },

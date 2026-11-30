@@ -16,7 +16,17 @@ import { getPublicEnv } from '@/shared/env'
  */
 export async function updateSupabaseSession(request: NextRequest) {
   let response = NextResponse.next({ request })
-  const env = getPublicEnv()
+  let env: ReturnType<typeof getPublicEnv>
+  try {
+    env = getPublicEnv()
+  } catch (error) {
+    // No Supabase env (e.g. a Vercel preview without Preview variables):
+    // public pages still render from their code fallbacks instead of every
+    // route returning 500. `user: null` keeps /admin closed (proxy.ts
+    // redirects it to /login).
+    console.error('[proxy] Supabase env missing, serving without a session:', error instanceof Error ? error.message : error)
+    return { response, user: null }
+  }
 
   const supabase = createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     cookies: {

@@ -1,0 +1,360 @@
+import Link from 'next/link'
+import { Check, Clock3, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, X } from 'lucide-react'
+import { SafeImage as Image } from '@/components/showroom/safe-image'
+import { SiteChrome } from '@/components/site/site-chrome'
+import { DepartureCalendar, type CalendarDeparture } from '@/components/group-tours/departure-calendar'
+import { RecurringDeparturePicker } from '@/components/group-tours/recurring-departure-picker'
+import { GroupTourQuoteForm } from '@/components/group-tours/group-tour-quote-form'
+import { TourCard, TRANSPORT_ICONS } from '@/components/group-tours/tour-card'
+import { GROUP_TOUR_CMS_KEY } from '@/components/group-tours/group-tour-pages'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import {
+  durationLong,
+  effectiveStatus,
+  formatDate,
+  addDays,
+  formatMillions,
+  formatVnd,
+  GROUP_TOUR_PATHS,
+  groupByMonth,
+  hasDates,
+  hotelLabel,
+  nextDepartureDate,
+  RECURRENCE_HORIZON_DAYS,
+  recurrenceLabel,
+  recurringDates,
+  returnDateOf,
+  tourPriceFrom,
+  tripSpanDays,
+  todayInVietnam,
+  toCardModel,
+  TRANSPORT_LABELS,
+  upcomingDepartures,
+} from '@/lib/group-tours/derive'
+import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
+import { SITE_URL } from '@/constants/seo'
+
+function ListBlock({ title, items, tone = 'plain' }: { title: string; items: string[]; tone?: 'yes' | 'no' | 'plain' }) {
+  if (items.length === 0) return null
+  return (
+    <div className="rounded-3xl bg-white p-6 ring-1 ring-black/5">
+      <h3 className="font-display text-lg font-bold text-mv-deep-navy">{title}</h3>
+      <ul className="mt-3 space-y-2 text-sm leading-relaxed text-foreground/85">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2.5">
+            {tone === 'yes' ? (
+              <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+            ) : tone === 'no' ? (
+              <X className="mt-0.5 size-4 shrink-0 text-mv-offer-red" />
+            ) : (
+              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-mv-gold" />
+            )}
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function TourJsonLd({ tour, path, price }: { tour: GroupTour; path: string; price?: number }) {
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'TouristTrip',
+    name: tour.name,
+    description: tour.summary,
+    url: `${SITE_URL}${path}`,
+    image: tour.gallery.map((g) => (g.src.startsWith('http') ? g.src : `${SITE_URL}${g.src}`)),
+    itinerary: tour.itinerary.map((d) => ({ '@type': 'TouristDestination', name: d.title })),
+    provider: { '@type': 'TravelAgency', name: 'Minh Việt Travel', url: SITE_URL },
+    ...(price ? { offers: { '@type': 'Offer', price, priceCurrency: 'VND', availability: 'https://schema.org/InStock', url: `${SITE_URL}${path}` } } : {}),
+  }
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
+}
+
+export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: GroupTour[] }) {
+  const [content, site] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[tour.market]), getSiteInfo()])
+  const today = todayInVietnam()
+  const upcoming = upcomingDepartures(tour.departures, today)
+  const rec = tour.recurrence
+  const repeating = rec ? recurringDates(rec, today) : []
+  const from = tourPriceFrom(upcoming, rec, tour.priceOptions)
+  const next = nextDepartureDate(upcoming, rec, today)
+  const path = `${GROUP_TOUR_PATHS[tour.market]}/${tour.slug}`
+  const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
+  const months = groupByMonth(
+    upcoming.map(
+      (d): CalendarDeparture & { departureDate: string } => ({
+        departureDate: d.departureDate,
+        date: d.departureDate,
+        returnDate: returnDateOf(d, tour.durationDays, tour.durationNights),
+        priceAdult: d.priceAdult,
+        priceChild: d.priceChild,
+        priceChildNote: d.priceChildNote,
+        priceInfant: d.priceInfant,
+        priceInfantNote: d.priceInfantNote,
+        singleSupplement: d.singleSupplement,
+        seatsAvailable: d.seatsAvailable,
+        status: effectiveStatus(d),
+        note: d.note,
+      }),
+    ),
+  )
+  const related = all
+    .filter((t) => t.id !== tour.id)
+    .map((t) => toCardModel(t, today))
+    .sort((a, b) => Number(b.region === tour.region) - Number(a.region === tour.region) || Number(hasDates(b)) - Number(hasDates(a)))
+    .slice(0, 3)
+  const [cover, ...rest] = tour.gallery
+  const facts = [
+    { icon: Clock3, label: 'Thời gian', value: durationLong(tour.durationDays, tour.durationNights) },
+    tour.departureCities.length ? { icon: MapPin, label: 'Khởi hành từ', value: tour.departureCities.join(', ') } : null,
+    {
+      icon: TRANSPORT_ICONS[tour.transportModes[0] ?? 'FLIGHT'] ?? PlaneTakeoff,
+      label: 'Phương tiện',
+      value: [tour.carrier, ...tour.transportModes.map((m) => TRANSPORT_LABELS[m])].filter(Boolean).slice(0, 2).join(' · '),
+    },
+    hotel ? { icon: Hotel, label: 'Lưu trú', value: hotel } : null,
+    tour.groupSizeNote ? { icon: Users, label: 'Đoàn', value: tour.groupSizeNote } : null,
+  ].filter((f): f is NonNullable<typeof f> => f !== null)
+
+  return (
+    <SiteChrome>
+      <TourJsonLd tour={tour} path={path} price={from} />
+      <div className="bg-gradient-to-b from-mv-ice-blue to-mv-warm-white">
+        <div className="container-mv pt-36 pb-8 lg:pt-56">
+          <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
+            <Link href="/" className="hover:text-mv-journey-blue">
+              Trang chủ
+            </Link>{' '}
+            /{' '}
+            <Link href={GROUP_TOUR_PATHS[tour.market]} className="hover:text-mv-journey-blue">
+              {content.hero.eyebrow}
+            </Link>{' '}
+            / <span className="text-mv-deep-navy">{tour.name}</span>
+          </nav>
+          <h1 className="mt-3 font-display text-3xl leading-tight font-extrabold text-mv-deep-navy sm:text-4xl lg:text-5xl">{tour.name}</h1>
+          {tour.route && <p className="mt-2 text-base text-foreground/75 sm:text-lg">{tour.route}</p>}
+
+          {/* Gallery */}
+          {cover && (
+            <div className="mt-6 grid h-[260px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-3xl sm:h-[420px] sm:gap-3">
+              <div className="relative col-span-4 row-span-2 sm:col-span-2">
+                <Image src={cover.src} alt={cover.alt} fill priority sizes="(min-width: 640px) 50vw, 100vw" className="object-cover" />
+              </div>
+              {rest.slice(0, 4).map((img) => (
+                <div key={img.src} className="relative hidden sm:block">
+                  <Image src={img.src} alt={img.alt} fill sizes="25vw" className="object-cover" />
+                </div>
+              ))}
+            </div>
+          )}
+          {rest.length > 0 && (
+            <div className="mt-2 flex gap-2 overflow-x-auto sm:hidden [scrollbar-width:none]">
+              {rest.map((img) => (
+                <div key={img.src} className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl">
+                  <Image src={img.src} alt={img.alt} fill sizes="112px" className="object-cover" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Facts bar */}
+          <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {facts.map((f) => (
+              <li key={f.label} className="flex gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-black/5">
+                <f.icon className="mt-0.5 size-5 shrink-0 text-mv-journey-blue" />
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-semibold text-muted-foreground uppercase">{f.label}</span>
+                  <span className="block text-sm font-semibold text-mv-deep-navy">{f.value}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="bg-mv-warm-white pb-14">
+        <div className="container-mv grid gap-8 lg:grid-cols-[1fr_340px]">
+          <div className="min-w-0 space-y-8">
+            <p className="text-base leading-relaxed text-foreground/85 sm:text-lg">{tour.summary}</p>
+
+            {tour.highlights.length > 0 && (
+              <div className="rounded-3xl bg-gradient-to-br from-mv-cream to-white p-6 ring-1 ring-mv-gold/30">
+                <h2 className="font-display text-xl font-bold text-mv-deep-navy">Điểm nổi bật</h2>
+                <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                  {tour.highlights.map((h) => (
+                    <li key={h} className="flex gap-2.5 text-sm leading-relaxed">
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-mv-gold" />
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <section id="lich-khoi-hanh" className="scroll-mt-28">
+              <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Lịch khởi hành và giá</h2>
+              <p className="mt-1 mb-4 text-sm text-muted-foreground">Chọn ngày để nhận báo giá. Giá người lớn, chưa gồm các khoản ghi ở mục không bao gồm.</p>
+              {rec && repeating.length > 0 && (
+                <RecurringDeparturePicker
+                  recurrence={rec}
+                  label={recurrenceLabel(rec)}
+                  quickDates={repeating.slice(0, 8)}
+                  today={today}
+                  maxDate={repeating[repeating.length - 1] ?? addDays(today, RECURRENCE_HORIZON_DAYS)}
+                  specialDates={upcoming.map((d) => d.departureDate)}
+                  spanDays={tripSpanDays(tour.durationDays, tour.durationNights)}
+                  fallbackFrom={tour.priceOptions.length > 0 ? from : undefined}
+                />
+              )}
+              {months.length > 0 && rec && repeating.length > 0 && (
+                <h3 className="mt-6 mb-3 font-display text-lg font-bold text-mv-deep-navy">Ngày lễ và ngày khởi hành riêng</h3>
+              )}
+              {(months.length > 0 || !(rec && repeating.length > 0)) && <DepartureCalendar months={months} />}
+              {tour.priceOptions.length > 0 && (
+                <div className="mt-6 overflow-hidden rounded-3xl bg-white ring-1 ring-black/5">
+                  <h3 className="bg-mv-cream px-5 py-3 font-display text-lg font-bold text-mv-deep-navy">Bảng giá theo lựa chọn</h3>
+                  <ul className="divide-y divide-mv-border-soft">
+                    {tour.priceOptions.map((o) => (
+                      <li key={o.label} className="flex items-center justify-between gap-4 px-5 py-3">
+                        <span className="min-w-0">
+                          <span className="block font-semibold text-mv-deep-navy">{o.label}</span>
+                          {o.note && <span className="block text-xs text-muted-foreground">{o.note}</span>}
+                        </span>
+                        <span className="shrink-0 font-display text-lg font-extrabold text-mv-offer-red tabular-nums">
+                          {o.priceAdult ? formatVnd(o.priceAdult) : <span className="text-sm text-mv-deep-navy">Liên hệ báo giá</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="px-5 pb-4 text-xs text-muted-foreground">Giá mỗi người lớn.</p>
+                </div>
+              )}
+              {tour.singleSupplementNote && <p className="mt-3 text-sm text-foreground/75">{tour.singleSupplementNote}</p>}
+            </section>
+
+            {tour.itinerary.length > 0 && (
+              <section>
+                <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Lịch trình</h2>
+                <ol className="relative mt-5 space-y-4 border-l-2 border-mv-ice-blue pl-6">
+                  {tour.itinerary.map((day, i) => (
+                    <li key={`${day.day}-${i}`} className="relative">
+                      <span className="absolute top-4 -left-[37px] flex size-6 items-center justify-center rounded-full bg-mv-journey-blue text-[11px] font-bold text-white ring-4 ring-mv-warm-white">
+                        {day.day}
+                      </span>
+                      <details open={i < 2} className="group rounded-2xl bg-white p-4 ring-1 ring-black/5">
+                        <summary className="cursor-pointer list-none">
+                          <span className="text-xs font-bold text-mv-journey-blue uppercase">Ngày {day.day}</span>
+                          <span className="block font-display font-bold text-mv-deep-navy">{day.title}</span>
+                          {day.meals && <span className="mt-0.5 block text-xs text-muted-foreground">Bữa ăn: {day.meals}</span>}
+                        </summary>
+                        {day.description && <p className="mt-3 text-sm leading-relaxed whitespace-pre-line text-foreground/85">{day.description}</p>}
+                        {day.overnight && <p className="mt-2 text-xs font-semibold text-mv-deep-navy">Nghỉ đêm: {day.overnight}</p>}
+                      </details>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {(tour.transportLegs.length > 0 || tour.transportNote || tour.hotelNote) && (
+              <section className="rounded-3xl bg-white p-6 ring-1 ring-black/5">
+                <h2 className="font-display text-xl font-bold text-mv-deep-navy">Chuyến bay, di chuyển và khách sạn</h2>
+                {tour.transportLegs.length > 0 && (
+                  <ul className="mt-4 space-y-2">
+                    {tour.transportLegs.map((leg, i) => (
+                      <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-mv-ice-blue/60 px-4 py-3 text-sm">
+                        {leg.code && <span className="rounded-md bg-white px-2 py-0.5 font-bold text-mv-royal">{leg.code}</span>}
+                        <span className="font-semibold text-mv-deep-navy">
+                          {leg.from} → {leg.to}
+                        </span>
+                        {(leg.departTime || leg.arriveTime) && (
+                          <span className="tabular-nums text-foreground/75">
+                            {leg.departTime} – {leg.arriveTime}
+                          </span>
+                        )}
+                        {leg.note && <span className="text-xs text-muted-foreground">{leg.note}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {tour.transportNote && <p className="mt-3 text-sm text-foreground/80">{tour.transportNote}</p>}
+                {tour.hotelNote && <p className="mt-2 text-sm text-foreground/80">{tour.hotelNote}</p>}
+              </section>
+            )}
+
+            <div className="grid gap-5 md:grid-cols-2">
+              <ListBlock title="Giá bao gồm" items={tour.includes} tone="yes" />
+              <ListBlock title="Không bao gồm" items={tour.excludes} tone="no" />
+            </div>
+            <ListBlock title="Trẻ em" items={tour.childPolicy} />
+            <ListBlock title="Lưu ý" items={tour.notes} />
+            <ListBlock title="Điều kiện hủy, đổi" items={tour.cancellationPolicy} />
+          </div>
+
+          {/* Sticky price box */}
+          <aside className="lg:sticky lg:top-28 lg:self-start">
+            <div className="rounded-3xl bg-white p-6 shadow-xl ring-1 ring-black/5">
+              {from ? (
+                <>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase">Giá từ</p>
+                  <p className="font-display text-4xl font-extrabold text-mv-offer-red tabular-nums">{formatMillions(from)}</p>
+                  <p className="text-xs text-muted-foreground">mỗi người lớn</p>
+                </>
+              ) : (
+                <p className="font-display text-2xl font-extrabold text-mv-deep-navy">Liên hệ báo giá</p>
+              )}
+              {next && (
+                <p className="mt-4 rounded-2xl bg-mv-ice-blue px-4 py-3 text-sm text-mv-royal">
+                  Ngày gần nhất: <strong>{formatDate(next).dmy}</strong>
+                  {rec && repeating.length > 0 ? (
+                    <span className="block text-xs">{recurrenceLabel(rec)}</span>
+                  ) : (
+                    upcoming.length > 1 && <span className="block text-xs">và {upcoming.length - 1} ngày khác</span>
+                  )}
+                </p>
+              )}
+              <a href="#lich-khoi-hanh" className="mt-4 block rounded-2xl bg-mv-journey-blue py-3 text-center font-semibold text-white hover:bg-mv-royal">
+                Chọn ngày khởi hành
+              </a>
+              <a href="#bao-gia" className="mt-2 block rounded-2xl bg-mv-offer-red py-3 text-center font-semibold text-white hover:opacity-95">
+                {content.quote.title}
+              </a>
+              <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                <a href={`tel:${site.hotline.tel}`} className="flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold text-mv-deep-navy ring-1 ring-mv-border-soft">
+                  <Phone className="size-4" /> {site.hotline.display}
+                </a>
+                <a
+                  href={site.zaloChatUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold text-mv-deep-navy ring-1 ring-mv-border-soft"
+                >
+                  <MessageCircle className="size-4" /> Zalo
+                </a>
+              </div>
+              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{content.quote.note}</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {related.length > 0 && (
+        <section className="bg-white py-12 lg:py-16">
+          <div className="container-mv">
+            <h2 className="font-display text-2xl font-bold text-mv-deep-navy sm:text-3xl">Tour khác bạn có thể thích</h2>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((t) => (
+                <TourCard key={t.id} tour={t} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <GroupTourQuoteForm market={tour.market} title={content.quote.title} text={content.quote.text} tourName={tour.name} />
+    </SiteChrome>
+  )
+}

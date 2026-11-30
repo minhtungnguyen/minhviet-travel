@@ -207,6 +207,8 @@ describe('repeating departures', () => {
     expect(seed('combo-da-nang-hoi-an-ba-na-hue-phong-nha').priceOptions.map((o) => o.priceAdult)).toEqual([5_140_000, 6_340_000, 6_940_000]) // +550.000
     expect(toCardModel(seed('da-nang-hue-phong-nha-2n1d'), TODAY).priceFrom).toBeUndefined()
     expect(durationLabel(1, 0)).toBe('1 ngày')
+    // Tours without a programme image of their own stay hidden until one arrives
+    expect(groupToursSeed.filter((t) => t.slug.includes('da-nang') || t.slug.includes('hoi-an') || t.slug.includes('cu-lao')).filter((t) => t.status === 'DRAFT')).toHaveLength(8)
     expect(durationLabel(3, 2)).toBe('3N2Đ')
   })
 

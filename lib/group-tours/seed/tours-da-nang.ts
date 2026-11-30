@@ -222,8 +222,9 @@ export const daNangHoiAnAfternoon: GroupTour = daily(
       { label: 'Ngũ Hành Sơn – Hội An', priceAdult: sell(350_000), note: `Trẻ em 5 – 9 tuổi: ${vnd(sell(175_000))}` },
     ],
     gallery: [G.hoiAn, G.ladyBuddha, G.marble],
-    internalNote: 'Nguồn: 3 dòng tour chiều (14h30 – 21h, ăn tối) trong bảng giá daily, gộp thành 1 tour 3 lựa chọn. Không có ảnh chương trình riêng, lịch trình viết từ chương trình combo ngày 1. Giá web = giá bảng + 150.000đ, cả giá trẻ em.',
+    internalNote: 'Nguồn: 3 dòng tour chiều (14h30 – 21h, ăn tối) trong bảng giá daily, gộp thành 1 tour 3 lựa chọn. Không có ảnh chương trình riêng, lịch trình viết từ chương trình combo ngày 1; để NHÁP theo yêu cầu người dùng 30/11. Giá web = giá bảng + 150.000đ, cả giá trẻ em.',
     position: 103,
+    status: 'DRAFT', // no programme image of its own (user, 30/11)
   },
   { pattern: 'DAILY', weekdays: [], priceChildNote: 'theo lộ trình (bảng bên dưới)', priceInfantNote: 'Miễn phí (dưới 5 tuổi)', note: 'Buổi chiều 14:30 – 21:00, có bữa tối' },
 )
@@ -316,8 +317,9 @@ export const daNangBayMau: GroupTour = daily(
     ],
     notes: [DAILY_VALID, foreignNote(100_000, 50_000), ORDER_NOTE, ID_NOTE],
     gallery: [G.hoiAn, G.marble],
-    internalNote: 'Nguồn: dòng "Rừng dừa Bảy Mẫu 8h – 15h" bảng giá daily (ghi từ 4 khách). Không có ảnh chương trình riêng, lịch trình viết chung. Giá web = giá bảng + 150.000đ, cả giá trẻ em.',
+    internalNote: 'Nguồn: dòng "Rừng dừa Bảy Mẫu 8h – 15h" bảng giá daily (ghi từ 4 khách). Không có ảnh chương trình riêng, lịch trình viết chung; để NHÁP theo yêu cầu người dùng 30/11. Giá web = giá bảng + 150.000đ, cả giá trẻ em.',
     position: 106,
+    status: 'DRAFT', // no programme image of its own (user, 30/11)
   },
   { pattern: 'DAILY', weekdays: [], priceAdult: sell(450_000), priceChild: sell(225_000), priceChildNote: '5 – 9 tuổi', priceInfantNote: 'Miễn phí (dưới 5 tuổi)', note: 'Khởi hành từ 4 khách' },
 )
@@ -434,6 +436,8 @@ type ComboSpec = {
   hasCuLaoCham?: boolean
   hasHue?: boolean
   hueQb?: boolean
+  /** No programme image of its own: kept as DRAFT until one arrives (user, 30/11). */
+  draft?: boolean
 }
 
 const combo = (s: ComboSpec): GroupTour => {
@@ -507,11 +511,11 @@ const combo = (s: ComboSpec): GroupTour => {
       { label: 'Khách sạn 3 sao', priceAdult: three, note: s.hueQb ? `${HOTELS_3}; ${HOTELS_3_HUE_QB}` : HOTELS_3 },
       { label: 'Khách sạn 4 sao', priceAdult: four, note: s.hueQb ? `${HOTELS_4}; ${HOTELS_4_HUE_QB}` : HOTELS_4 },
     ],
-    internalNote: `Nguồn: bảng giá combo Đà Nẵng (15/04 – 31/08/2026 hoặc đến khi có giá mới), dòng ${s.code}. Giá web = giá bảng + ${vnd(MARKUP_BY_DAYS[days])} (combo ${days} ngày, người dùng 30/11). ${['COMBO-01', 'COMBO-02', 'COMBO-03', 'COMBO-04', 'COMBO-05'].includes(s.code) ? 'Lịch trình theo ảnh chương trình.' : 'Không có ảnh chương trình riêng: lịch trình ghép từ các ngày của combo khác, viết chung.'}`,
+    internalNote: `Nguồn: bảng giá combo Đà Nẵng (15/04 – 31/08/2026 hoặc đến khi có giá mới), dòng ${s.code}. Giá web = giá bảng + ${vnd(MARKUP_BY_DAYS[days])} (combo ${days} ngày, người dùng 30/11). ${['COMBO-01', 'COMBO-02', 'COMBO-03', 'COMBO-04', 'COMBO-05'].includes(s.code) ? 'Lịch trình theo ảnh chương trình.' : 'Không có ảnh chương trình riêng: lịch trình ghép từ các ngày của combo khác, viết chung. Để NHÁP (ẩn trên web) theo yêu cầu người dùng 30/11, bật lại khi có chương trình.'}`,
     sourceRef: `Bảng giá combo Đà Nẵng 2026, ${s.code}`,
     isFeatured: s.n === 11 || s.n === 14,
     position: 100 + s.n,
-    status: 'PUBLISHED',
+    status: s.draft ? 'DRAFT' : 'PUBLISHED',
   }
 }
 
@@ -574,6 +578,7 @@ export const daNangCombo012 = combo({
   n: 14,
   code: 'COMBO-012',
   slug: 'combo-da-nang-hoi-an-ba-na-cu-lao-cham-3n2d',
+  draft: true,
   name: 'Combo Đà Nẵng – Hội An – Bà Nà – Cù Lao Chàm 3N2Đ',
   route: 'Đà Nẵng – Sơn Trà – Ngũ Hành Sơn – Hội An – Bà Nà Hills – Cù Lao Chàm',
   summary: 'Ba ngày trọn vẹn khởi hành hàng ngày: Hội An về đêm, Bà Nà Hills với Cầu Vàng và Cù Lao Chàm lặn ngắm san hô trước khi ra sân bay. Chọn không khách sạn, 3 sao hoặc 4 sao.',
@@ -591,6 +596,7 @@ export const daNangCombo013 = combo({
   n: 15,
   code: 'COMBO-013',
   slug: 'combo-da-nang-hoi-an-ba-na-hue-3n2d',
+  draft: true,
   name: 'Combo Đà Nẵng – Hội An – Bà Nà – Huế 3N2Đ',
   route: 'Đà Nẵng – Sơn Trà – Ngũ Hành Sơn – Hội An – Bà Nà Hills – Huế',
   summary: 'Ba ngày khởi hành hàng ngày: Hội An về đêm, Bà Nà Hills với Cầu Vàng và Kinh thành Huế trước khi ra sân bay. Chọn không khách sạn, 3 sao hoặc 4 sao.',
@@ -641,6 +647,7 @@ export const daNangCombo06 = combo({
   n: 18,
   code: 'COMBO-06',
   slug: 'combo-da-nang-hoi-an-ba-na-hue-4n3d',
+  draft: true,
   name: 'Combo Đà Nẵng – Hội An – Bà Nà – Huế 4N3Đ',
   route: 'Đà Nẵng – Sơn Trà – Ngũ Hành Sơn – Hội An – Bà Nà Hills – Huế',
   summary: 'Bốn ngày khởi hành hàng ngày: Hội An về đêm, Bà Nà Hills, Kinh thành Huế và một buổi tự do mua sắm. Chọn không khách sạn, 3 sao hoặc 4 sao.',
@@ -658,6 +665,7 @@ export const daNangCombo07 = combo({
   n: 19,
   code: 'COMBO-07',
   slug: 'combo-da-nang-hoi-an-ba-na-nui-than-tai-4n3d',
+  draft: true,
   name: 'Combo Đà Nẵng – Hội An – Bà Nà – Núi Thần Tài 4N3Đ',
   route: 'Đà Nẵng – Sơn Trà – Ngũ Hành Sơn – Hội An – Bà Nà Hills – Núi Thần Tài',
   summary: 'Bốn ngày khởi hành hàng ngày: Hội An về đêm, Bà Nà Hills, một ngày tắm khoáng nóng Núi Thần Tài và một buổi tự do mua sắm. Chọn không khách sạn, 3 sao hoặc 4 sao.',
@@ -674,6 +682,7 @@ export const daNangCombo08 = combo({
   n: 20,
   code: 'COMBO-08',
   slug: 'combo-da-nang-hoi-an-ba-na-cu-lao-cham-hue-5n4d',
+  draft: true,
   name: 'Combo Đà Nẵng – Hội An – Bà Nà – Cù Lao Chàm – Huế 5N4Đ',
   route: 'Đà Nẵng – Hội An – Bà Nà Hills – Cù Lao Chàm – Huế',
   summary: 'Năm ngày miền Trung khởi hành hàng ngày: Hội An về đêm, Bà Nà Hills, Cù Lao Chàm, Kinh thành Huế và một buổi tự do mua sắm. Chọn không khách sạn, 3 sao hoặc 4 sao.',
@@ -692,6 +701,7 @@ export const daNangCombo09 = combo({
   n: 21,
   code: 'COMBO-09',
   slug: 'combo-da-nang-hoi-an-ba-na-hue-phong-nha-5n4d',
+  draft: true,
   name: 'Combo Đà Nẵng – Hội An – Bà Nà – Huế – Phong Nha 5N4Đ',
   route: 'Đà Nẵng – Hội An – Bà Nà Hills – Huế – La Vang – Phong Nha',
   summary: 'Năm ngày qua ba tỉnh miền Trung, khởi hành hàng ngày: Hội An về đêm, Bà Nà Hills, Kinh thành Huế, Thánh địa La Vang và động Phong Nha. Chọn không khách sạn, 3 sao hoặc 4 sao.',

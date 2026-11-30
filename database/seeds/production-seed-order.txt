@@ -32,3 +32,5 @@ database/seeds/0016_site_info_settings.sql
 database/seeds/0018_promo_banners.sql
 database/seeds/0019_contact_dock_nap_settings.sql
 database/production/seed_contact_form.sql
+database/seeds/0020_partners.sql
+database/seeds/0021_announcement_popup.sql

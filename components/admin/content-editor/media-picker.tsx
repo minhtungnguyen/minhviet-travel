@@ -5,6 +5,7 @@ import { ImageIcon, Loader2, Search, Upload, X } from 'lucide-react'
 import { getBrowserSupabaseClient } from '@/shared/supabase/browser-client'
 import { listMediaImagesAction, type MediaImageOption } from '@/app/admin/noi-dung/media-actions'
 import { cn } from '@/lib/utils'
+import { buildStoragePath } from '@/lib/media/storage-path'
 
 /**
  * The shared "Chọn ảnh" field: pick from the Media Library, upload a new
@@ -36,7 +37,7 @@ function readImageDimensions(file: File): Promise<{ width: number; height: numbe
 async function uploadToLibrary(file: File): Promise<MediaImageOption> {
   if (!file.type.startsWith('image/')) throw new Error('Chỉ nhận tệp ảnh (JPG, PNG, WebP, SVG).')
   if (file.size > MAX_UPLOAD_MB * 1024 * 1024) throw new Error(`Ảnh vượt quá ${MAX_UPLOAD_MB}MB.`)
-  const storagePath = `${crypto.randomUUID()}-${file.name}`.replace(/\s+/g, '-')
+  const storagePath = buildStoragePath(file.name)
   const supabase = getBrowserSupabaseClient()
   const { error } = await supabase.storage.from('media-public').upload(storagePath, file)
   if (error) throw new Error(`Tải lên thất bại: ${error.message}`)

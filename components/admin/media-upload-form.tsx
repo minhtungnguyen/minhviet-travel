@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Upload, AlertCircle } from 'lucide-react'
 import { getBrowserSupabaseClient } from '@/shared/supabase/browser-client'
 import { MVButton } from '@/components/mv/mv-button'
+import { buildStoragePath } from '@/lib/media/storage-path'
 
 function bucketFor(visibility: 'PUBLIC' | 'PRIVATE') {
   return visibility === 'PUBLIC' ? 'media-public' : 'media-private'
@@ -47,7 +48,7 @@ export function MediaUploadForm({ folderId, maxUploadSizeMb }: { folderId?: stri
     setError(null)
     try {
       const bucket = bucketFor(visibility)
-      const storagePath = `${crypto.randomUUID()}-${file.name}`.replace(/\s+/g, '-')
+      const storagePath = buildStoragePath(file.name)
       const supabase = getBrowserSupabaseClient()
       const { error: uploadError } = await supabase.storage.from(bucket).upload(storagePath, file)
       if (uploadError) {

@@ -50,3 +50,8 @@ database/policies/0014_public_site_settings_read.sql
 database/migrations/0026_promo_banners.sql
 database/policies/0015_promo_banners_policies.sql
 database/migrations/0027_lead_attribution.sql
+database/migrations/0028_partners.sql
+database/policies/0016_partners_policies.sql
+database/migrations/0029_announcement_popup_fields.sql
+database/migrations/0030_media_storage_buckets.sql
+database/policies/0017_media_storage_policies.sql

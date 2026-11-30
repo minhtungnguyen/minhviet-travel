@@ -13,7 +13,7 @@ insert into organizations (
   id, legal_name, display_name, country_code, default_currency_code, default_language_code, default_timezone, status
 ) values (
   '00000000-0000-4000-8000-000000000001',
-  'Công ty Cổ phần Du lịch Minh Việt',
+  'Công ty Cổ phần Thương mại và Dịch vụ Du lịch Minh Việt',
   'Minh Việt Travel',
   'VN', 'VND', 'vi', 'Asia/Ho_Chi_Minh', 'ACTIVE'
 )

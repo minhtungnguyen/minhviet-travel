@@ -131,10 +131,10 @@ export function textToArticleBlocks(text: string, kept: ArticleBlock[] = []): Ar
         used.add(index)
         blocks.push(block)
       }
-    } else if (/^#{2,3}\s+/.test(line)) {
+    } else if (/^#{1,3}\s+/.test(line)) {
       flushAll()
       const level = line.startsWith('###') ? 3 : 2
-      blocks.push({ type: 'heading', level, text: line.replace(/^#{2,3}\s+/, '').trim() })
+      blocks.push({ type: 'heading', level, text: line.replace(/^#{1,3}\s+/, '').trim() })
     } else if (/^[-•*]\s+/.test(line) || /^\d+[.)]\s+/.test(line)) {
       flushParagraph()
       flushQuote()

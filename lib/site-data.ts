@@ -209,12 +209,16 @@ export const destinations: Destination[] = [
  * 3.3 (fabricated metrics with no source/asOf).
  */
 export type WhyStat = {
-  /** Which figure from Admin → Cài đặt (Số liệu) replaces `value`. */
-  statKey: 'groupYears' | 'enterpriseClients' | 'travelersThousands' | 'partners'
+  /**
+   * Which figure from Admin → Cài đặt replaces `value`. `foundedYear` is
+   * the year of "Ngày thành lập công ty", shown as a plain year (no
+   * count-up, no "N năm"): brief item 02 uses milestones, not ages.
+   */
+  statKey: 'foundedYear' | 'enterpriseClients' | 'travelersThousands' | 'partners'
   value: number; suffix: string; label: string; icon: LucideIcon; source: string; asOf: string }
 
 export const whyStats: WhyStat[] = [
-  { statKey: 'groupYears', value: 13, suffix: '', label: 'Năm kinh nghiệm của Minh Việt', icon: Clock, source: 'Hồ sơ năng lực Minh Việt Travel', asOf: '2026' },
+  { statKey: 'foundedYear', value: 2013, suffix: '', label: 'Năm thành lập Công ty Minh Việt', icon: Clock, source: 'Giấy chứng nhận đăng ký doanh nghiệp (18/11/2013)', asOf: '2013' },
   { statKey: 'enterpriseClients', value: 50, suffix: '+', label: 'Doanh nghiệp đã tin dùng', icon: Briefcase, source: 'CRM nội bộ Minh Việt, tổng lũy kế', asOf: '2026-Q2' },
   { statKey: 'travelersThousands', value: 10, suffix: 'K+', label: 'Lượt khách được phục vụ', icon: Users, source: 'Báo cáo vận hành nội bộ', asOf: '2026-Q2' },
   { statKey: 'partners', value: 150, suffix: '+', label: 'Đối tác lưu trú, vận chuyển', icon: Globe, source: 'Danh mục đối tác Minh Việt', asOf: '2026-Q2' },

@@ -32,15 +32,32 @@ export interface SiteChannel {
 }
 
 export interface SiteStats {
-  groupYears: number
-  brandYears: number
   enterpriseClients: number
   travelersThousands: number
   partners: number
 }
 
+/**
+ * Confirmed company milestones (brief item 02). Shown as dates, never as
+ * a "N năm" count: a count goes stale every year and the brand's age is
+ * not something Minh Việt wants published.
+ */
+export interface CompanyFacts {
+  /** Company founding date, "dd/mm/yyyy" (18/11/2013). */
+  foundedDate: string
+  /** Year the Minh Việt Travel brand started (2022). */
+  brandSinceYear: string
+  /** Date the domestic tour-operator licence was issued, "dd/mm/yyyy". Empty = not shown. */
+  travelLicenseDate: string
+  /** Public PDF of the company profile. Empty = no download button anywhere. */
+  capabilityProfileUrl: string
+  /** Text on the download button. */
+  capabilityProfileLabel: string
+}
+
 export interface SiteInfo {
   legalName: string
+  company: CompanyFacts
   hotline: { display: string; tel: string }
   hotlineSecondary: { display: string; tel: string } | null
   landline: { display: string; tel: string } | null
@@ -72,6 +89,11 @@ export interface SiteInfo {
 /** Setting key → where it lands in `SiteInfo`. Keep in sync with database/seeds/0016_site_info_settings.sql. */
 export const SITE_INFO_KEYS = {
   legalName: 'company.legal_name',
+  foundedDate: 'company.founded_date',
+  brandSinceYear: 'company.brand_since_year',
+  travelLicenseDate: 'company.travel_license_date',
+  capabilityProfileUrl: 'company.capability_profile_url',
+  capabilityProfileLabel: 'company.capability_profile_label',
   hotline: 'company.hotline',
   hotlineSecondary: 'company.hotline_secondary',
   landline: 'company.landline',
@@ -94,8 +116,6 @@ export const SITE_INFO_KEYS = {
   geo: 'company.geo_coordinates',
   areaServed: 'company.area_served',
   mapUrl: 'company.map_url',
-  groupYears: 'stats.group_years',
-  brandYears: 'stats.brand_years',
   enterpriseClients: 'stats.enterprise_clients',
   travelersThousands: 'stats.travelers_thousands',
   partners: 'stats.partners',
@@ -156,10 +176,58 @@ export function parseList(value: string): string[] {
     .slice(0, 20)
 }
 
+/** "18/11/2013" (or 18-11-2013). */
+export function isDayMonthYear(value: string): boolean {
+  const m = value.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/)
+  if (!m) return false
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const date = new Date(Date.UTC(y, mo - 1, d))
+  return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d
+}
+
+/** "18/11/2013" → "2013-11-18" (schema.org foundingDate). Empty when not a valid date. */
+export function toIsoDate(value: string): string {
+  if (!isDayMonthYear(value)) return ''
+  const [d, m, y] = value.split(/[/.-]/)
+  return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`
+}
+
+/** "18/11/2013" → "2013". */
+export function yearOf(value: string): string {
+  return value.match(/(\d{4})$/)?.[1] ?? ''
+}
+
+/** Hosts of personal cloud drives: a profile link there can be revoked, needs sign-in, or exposes the owner's drive. */
+const PERSONAL_DRIVE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|dropbox\.com|onedrive\.live\.com|1drv\.ms|sharepoint\.com|icloud\.com|mega\.nz)$/i
+
+/**
+ * A company-profile link the site may offer for download: a .pdf on this
+ * site ("/ho-so-nang-luc.pdf") or on any https host except personal drives.
+ */
+export function isPublicPdfUrl(value: string): boolean {
+  if (value.startsWith('/') && !value.startsWith('//')) return /\.pdf$/i.test(value.split(/[?#]/)[0])
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:') return false
+    if (PERSONAL_DRIVE_HOSTS.test(url.hostname)) return false
+    return /\.pdf$/i.test(url.pathname)
+  } catch {
+    return false
+  }
+}
+
 const isMessengerUrl = (v: string) => /^https:\/\/(m\.me|(www\.)?messenger\.com|(www\.)?facebook\.com)\//.test(v)
 
 export const SITE_INFO_FALLBACK: SiteInfo = {
   legalName: ORGANIZATION_NAME,
+  company: {
+    foundedDate: '18/11/2013',
+    brandSinceYear: '2022',
+    travelLicenseDate: '08/07/2022',
+    // Full company profile PDF shipped in public/ (Minh Việt's decision, 30/11/2026).
+    capabilityProfileUrl: '/ho-so-nang-luc/ho-so-nang-luc-minh-viet-travel.pdf',
+    capabilityProfileLabel: 'Tải hồ sơ năng lực',
+  },
   hotline: phone(ORGANIZATION_PHONE_DISPLAY),
   hotlineSecondary: phone('0973 421 858'),
   landline: phone('(0225) 662 7777'),
@@ -180,7 +248,7 @@ export const SITE_INFO_FALLBACK: SiteInfo = {
   geo: null,
   areaServed: ['Hải Phòng', 'Duyên hải Bắc Bộ', 'Việt Nam'],
   channels: CONNECT_CHANNELS.map((c) => ({ ...c })),
-  stats: { groupYears: 13, brandYears: 5, enterpriseClients: 50, travelersThousands: 10, partners: 150 },
+  stats: { enterpriseClients: 50, travelersThousands: 10, partners: 150 },
 }
 
 // Unused in the fallback on purpose: ORGANIZATION_SAME_AS still lists the
@@ -259,6 +327,13 @@ export function buildSiteInfo(
 
   const info: SiteInfo = {
     legalName: text(K.legalName, fallback.legalName),
+    company: {
+      foundedDate: text(K.foundedDate, fallback.company.foundedDate, isDayMonthYear),
+      brandSinceYear: text(K.brandSinceYear, fallback.company.brandSinceYear, (v) => /^(19|20)\d{2}$/.test(v)),
+      travelLicenseDate: optionalText(K.travelLicenseDate, fallback.company.travelLicenseDate, isDayMonthYear),
+      capabilityProfileUrl: optionalText(K.capabilityProfileUrl, fallback.company.capabilityProfileUrl, isPublicPdfUrl),
+      capabilityProfileLabel: text(K.capabilityProfileLabel, fallback.company.capabilityProfileLabel),
+    },
     hotline: phone(text(K.hotline, fallback.hotline.display, isDialable)),
     hotlineSecondary: optionalPhone(K.hotlineSecondary, fallback.hotlineSecondary),
     landline: optionalPhone(K.landline, fallback.landline),
@@ -292,8 +367,6 @@ export function buildSiteInfo(
       })
       .filter((c) => c.href !== ''),
     stats: {
-      groupYears: count(K.groupYears, fallback.stats.groupYears),
-      brandYears: count(K.brandYears, fallback.stats.brandYears),
       enterpriseClients: count(K.enterpriseClients, fallback.stats.enterpriseClients),
       travelersThousands: count(K.travelersThousands, fallback.stats.travelersThousands),
       partners: count(K.partners, fallback.stats.partners),

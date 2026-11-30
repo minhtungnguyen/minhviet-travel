@@ -153,6 +153,7 @@ export const siteMenuSeed: SiteMenu = {
             heading: 'Minh Việt Travel',
             links: [
               { label: 'Giới thiệu', href: '/about' },
+              { label: 'Hồ sơ năng lực', href: '/ho-so-nang-luc' },
               { label: 'Tin tức', href: '/tin-tuc' },
               { label: 'Liên hệ', href: '/contact' },
             ],

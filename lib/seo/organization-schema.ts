@@ -1,5 +1,5 @@
 import { ORGANIZATION_ADDRESS_COUNTRY, ORGANIZATION_BRAND_NAME, ORGANIZATION_LOGO, SITE_URL } from '@/constants/seo'
-import type { SiteInfo } from '@/lib/site-info/site-info'
+import { toIsoDate, type SiteInfo } from '@/lib/site-info/site-info'
 
 /**
  * The one TravelAgency description every page's JSON-LD uses, built from
@@ -27,6 +27,7 @@ export function buildTravelAgencySchema(site: SiteInfo) {
     '@id': `${SITE_URL}/#organization`,
     name: ORGANIZATION_BRAND_NAME,
     legalName: legalNameOnly(site.legalName),
+    ...(toIsoDate(site.company.foundedDate) ? { foundingDate: toIsoDate(site.company.foundedDate) } : {}),
     url: SITE_URL,
     logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
     image: `${SITE_URL}${ORGANIZATION_LOGO}`,

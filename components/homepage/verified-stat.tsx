@@ -24,17 +24,18 @@ export function VerifiedStat({
   const ref = useRef<HTMLParagraphElement>(null)
   const isInView = useInView(ref, { once: true, margin: '0px 0px -40px 0px' })
   const prefersReducedMotion = useReducedMotionSafe()
-  const [display, setDisplay] = useState(prefersReducedMotion ? stat.value : 0)
+  const isYear = stat.display === 'year'
+  const [display, setDisplay] = useState(prefersReducedMotion || isYear ? stat.value : 0)
 
   useEffect(() => {
-    if (!isInView || prefersReducedMotion) return
+    if (!isInView || prefersReducedMotion || isYear) return
     const controls = animate(0, stat.value, {
       duration: 1.6,
       ease: [0.16, 1, 0.3, 1],
       onUpdate: (value) => setDisplay(Math.round(value)),
     })
     return () => controls.stop()
-  }, [isInView, prefersReducedMotion, stat.value])
+  }, [isInView, prefersReducedMotion, isYear, stat.value])
 
   return (
     // Source/asOf stays in the data (and as a hover title) for internal
@@ -48,7 +49,7 @@ export function VerifiedStat({
           onDark ? 'text-paper' : 'text-mv-brand-blue',
         )}
       >
-        {display.toLocaleString('vi-VN')}
+        {isYear ? String(stat.value) : display.toLocaleString('vi-VN')}
         <span className={onDark ? 'text-mv-gold-light' : 'text-mv-gold'}>{stat.suffix}</span>
       </p>
       <p className={cn('mt-1 text-sm', onDark ? 'text-paper/60' : 'text-muted-foreground')}>

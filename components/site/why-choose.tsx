@@ -5,11 +5,13 @@ import { whyStats } from '@/lib/site-data'
 import { CountUp } from '@/components/mv/count-up'
 import { cn } from '@/lib/utils'
 import { useSiteInfo } from '@/components/site/site-info-provider'
+import { yearOf } from '@/lib/site-info/site-info'
 
 export function WhyChoose() {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
-  const { stats } = useSiteInfo()
+  const { stats, company } = useSiteInfo()
+  const foundedYear = yearOf(company.foundedDate)
 
   useEffect(() => {
     const el = ref.current
@@ -64,7 +66,11 @@ export function WhyChoose() {
                     aria-hidden
                   />
                   <p className="mt-4 text-4xl font-extrabold tracking-tight text-mv-brand-blue lg:text-5xl">
-                    <CountUp value={stats[s.statKey] ?? s.value} suffix={s.suffix} separator />
+                    {s.statKey === 'foundedYear' ? (
+                      foundedYear || s.value
+                    ) : (
+                      <CountUp value={stats[s.statKey] ?? s.value} suffix={s.suffix} separator />
+                    )}
                   </p>
                   <p className="mt-1 text-sm text-mv-slate">{s.label}</p>
                 </div>

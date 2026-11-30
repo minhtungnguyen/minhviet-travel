@@ -34,7 +34,7 @@ describe('Hồ sơ năng lực content', () => {
     expect(all).not.toMatch(/\d+\+?\s*năm/i)
   })
 
-  it('client logo board stays hidden until names are cleared for public use', () => {
-    expect(seed.clients.showLogos).toBe(false)
+  it('client logo board is shown (cleared for public use)', () => {
+    expect(seed.clients.showLogos).toBe(true)
   })
 })

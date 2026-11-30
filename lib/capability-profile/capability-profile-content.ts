@@ -10,7 +10,8 @@ import { z } from 'zod'
  * Left out on purpose and never to be added here: the business and
  * tour-operator licence scans (ID number, date of birth, home address,
  * seals, serials), personal mobile numbers, the QR code, bank details,
- * revenue, internal or contract prices.
+ * revenue, internal or contract prices. The downloadable PDF keeps every
+ * page as printed (Minh Việt's decision); only the HTML page leaves them out.
  *
  * Kept out of here too: the company facts (legal name, founding date,
  * brand year, profile PDF link, hotline, address, email). They come from
@@ -96,7 +97,7 @@ export const capabilityProfileContentSchema = z.object({
     ...heading,
     description: text(600),
     photos: z.array(image).max(8),
-    /** Client logo board. Off until Minh Việt confirms the names may be shown publicly. */
+    /** Client logo board (Minh Việt OK'd showing it publicly on 30/11/2026). */
     showLogos: z.boolean(),
     logos: image,
   }),
@@ -114,7 +115,7 @@ export const capabilityProfileContentSeed: CapabilityProfileContent = {
   seo: {
     title: 'Hồ sơ năng lực | Minh Việt Travel',
     description:
-      'Hồ sơ năng lực Minh Việt Travel: tour trong và ngoài nước, vé máy bay, khách sạn, du thuyền, combo, tour doanh nghiệp, MICE, team building. Tổ chức đoàn 50 – 300 khách.',
+      'Hồ sơ năng lực Minh Việt Travel: tour trong và ngoài nước, vé máy bay, khách sạn, du thuyền, combo, tour doanh nghiệp, MICE, team building. Tổ chức đoàn 20 – 300 khách.',
   },
   entryButton: { label: 'Xem Hồ Sơ Năng Lực' },
   hero: {
@@ -132,7 +133,7 @@ export const capabilityProfileContentSeed: CapabilityProfileContent = {
     brandLabel: 'Thương hiệu Minh Việt Travel',
     items: [
       { value: '50+', label: 'Khách hàng doanh nghiệp' },
-      { value: '50 – 300', label: 'Khách mỗi đoàn chúng tôi tổ chức' },
+      { value: '20 – 300', label: 'Khách mỗi đoàn chúng tôi tổ chức' },
       { value: '24/7', label: 'Điều hành hỗ trợ trong chuyến đi' },
     ],
   },
@@ -178,7 +179,7 @@ export const capabilityProfileContentSeed: CapabilityProfileContent = {
       'Chi phí tối ưu, báo giá minh bạch, không phát sinh',
       'Đội ngũ điều hành hỗ trợ 24/7',
       'Đối tác hàng không, khách sạn, resort trên toàn quốc',
-      'Tổ chức đoàn từ 50 đến 300 khách',
+      'Tổ chức đoàn từ 20 đến 300 khách',
       'Quy trình vận hành bài bản, kiểm soát rủi ro chặt chẽ',
     ],
     image: { src: `${IMG}/ly-do-chon.webp`, alt: 'Đoàn khách doanh nghiệp đông người tại ga cáp treo Cát Hải' },
@@ -359,7 +360,7 @@ export const capabilityProfileContentSeed: CapabilityProfileContent = {
       { src: `${IMG}/khach-hang-3.webp`, alt: 'Đoàn khách trước đền cổ' },
       { src: `${IMG}/khach-hang-4.webp`, alt: 'Đoàn khách tham quan tháp Chăm' },
     ],
-    showLogos: false,
+    showLogos: true,
     logos: { src: `${IMG}/logo-khach-hang.webp`, alt: 'Logo một số khách hàng doanh nghiệp của Minh Việt Travel' },
   },
   partners: {

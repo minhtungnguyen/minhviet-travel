@@ -13,14 +13,15 @@
 --
 -- Milestones confirmed by Minh Việt (brief item 02): company founded
 -- 18/11/2013; brand Minh Việt Travel since 2022; domestic tour-operator
--- licence issued 08/07/2022. The profile PDF link stays empty until
--- Minh Việt supplies a public PDF: empty = no download button anywhere.
+-- licence issued 08/07/2022. The profile PDF is the full printed profile
+-- shipped in public/ (Minh Việt's decision); Admin can upload a new one.
+-- Empty = no download button anywhere.
 
 insert into setting_definitions (key, namespace, value_type, default_value, description, is_secret, visibility) values
   ('company.founded_date', 'company', 'STRING', '""'::jsonb, 'Ngày thành lập công ty, dạng ngày/tháng/năm. Ví dụ: 18/11/2013', false, 'PUBLIC'),
   ('company.brand_since_year', 'company', 'STRING', '""'::jsonb, 'Năm hình thành thương hiệu Minh Việt Travel. Ví dụ: 2022 (web chỉ ghi mốc năm, không ghi số năm hoạt động).', false, 'PUBLIC'),
   ('company.travel_license_date', 'company', 'STRING', '""'::jsonb, 'Ngày cấp Giấy phép kinh doanh dịch vụ lữ hành nội địa (trang Giới thiệu). Để trống để ẩn.', false, 'PUBLIC'),
-  ('company.capability_profile_url', 'company', 'STRING', '""'::jsonb, 'Link file PDF hồ sơ năng lực công khai (nút "Tải hồ sơ năng lực"). Chỉ nhận link https kết thúc bằng .pdf, không nhận Google Drive/ổ đĩa cá nhân. Để trống để ẩn nút.', false, 'PUBLIC'),
+  ('company.capability_profile_url', 'company', 'STRING', '""'::jsonb, 'File PDF hồ sơ năng lực (nút "Tải hồ sơ năng lực" ở trang Hồ sơ năng lực). Bấm "Tải PDF lên" để thay file, hoặc dán link https kết thúc bằng .pdf (không nhận Google Drive/ổ đĩa cá nhân). Để trống để ẩn nút.', false, 'PUBLIC'),
   ('company.capability_profile_label', 'company', 'STRING', '""'::jsonb, 'Chữ trên nút tải hồ sơ năng lực. Ví dụ: Tải hồ sơ năng lực', false, 'PUBLIC')
 on conflict (key) do update set description = excluded.description, visibility = excluded.visibility;
 
@@ -39,7 +40,7 @@ join (values
   ('company.founded_date', '"18/11/2013"'::jsonb),
   ('company.brand_since_year', '"2022"'::jsonb),
   ('company.travel_license_date', '"08/07/2022"'::jsonb),
-  ('company.capability_profile_url', '""'::jsonb),
+  ('company.capability_profile_url', '"/ho-so-nang-luc/ho-so-nang-luc-minh-viet-travel.pdf"'::jsonb),
   ('company.capability_profile_label', '"Tải hồ sơ năng lực"'::jsonb)
 ) as v(key, value) on v.key = sd.key
 on conflict (setting_definition_id, scope_level, scope_resource_id) do nothing;

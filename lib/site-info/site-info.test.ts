@@ -100,7 +100,7 @@ describe('company facts (brief item 02)', () => {
     expect(SITE_INFO_FALLBACK.company.foundedDate).toBe('18/11/2013')
     expect(SITE_INFO_FALLBACK.company.brandSinceYear).toBe('2022')
     expect(SITE_INFO_FALLBACK.company.travelLicenseDate).toBe('08/07/2022')
-    expect(SITE_INFO_FALLBACK.company.capabilityProfileUrl).toBe('')
+    expect(SITE_INFO_FALLBACK.company.capabilityProfileUrl).toBe('/ho-so-nang-luc/ho-so-nang-luc-minh-viet-travel.pdf')
   })
 
   it('validates dates', () => {
@@ -130,7 +130,7 @@ describe('company facts (brief item 02)', () => {
     expect(info.company.foundedDate).toBe('18-11-2013')
     expect(info.company.brandSinceYear).toBe('2022')
     expect(info.company.travelLicenseDate).toBe('')
-    expect(info.company.capabilityProfileUrl).toBe('')
+    expect(info.company.capabilityProfileUrl).toBe('/ho-so-nang-luc/ho-so-nang-luc-minh-viet-travel.pdf')
     expect(ignored.sort()).toEqual(['company.brand_since_year', 'company.capability_profile_url'])
   })
 })

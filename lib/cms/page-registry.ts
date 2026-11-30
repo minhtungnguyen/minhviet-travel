@@ -150,7 +150,7 @@ export const CMS_PAGES = {
       leisure: 'Sản phẩm cho cá nhân, gia đình',
       process: 'Quy trình 6 bước',
       strengths: 'Năng lực & lợi thế',
-      clients: 'Khách hàng (bảng logo: chỉ bật khi đã được phép nêu tên)',
+      clients: 'Khách hàng (ảnh và bảng logo khách hàng)',
       partners: 'Đối tác (logo lấy từ Admin → Đối tác)',
       commitment: 'Cam kết',
       closing: 'Lời cảm ơn & liên hệ',

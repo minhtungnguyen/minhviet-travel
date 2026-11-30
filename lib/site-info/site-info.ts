@@ -224,7 +224,8 @@ export const SITE_INFO_FALLBACK: SiteInfo = {
     foundedDate: '18/11/2013',
     brandSinceYear: '2022',
     travelLicenseDate: '08/07/2022',
-    capabilityProfileUrl: '',
+    // Full company profile PDF shipped in public/ (Minh Việt's decision, 30/11/2026).
+    capabilityProfileUrl: '/ho-so-nang-luc/ho-so-nang-luc-minh-viet-travel.pdf',
     capabilityProfileLabel: 'Tải hồ sơ năng lực',
   },
   hotline: phone(ORGANIZATION_PHONE_DISPLAY),

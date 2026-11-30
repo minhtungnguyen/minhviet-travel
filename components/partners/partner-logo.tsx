@@ -2,8 +2,9 @@ import type { Partner } from '@/lib/partners/partners'
 import { cn } from '@/lib/utils'
 
 /**
- * One partner tile: the official logo in grey that turns to full colour on
- * hover, or the brand name set as a wordmark while no logo is uploaded.
+ * One partner tile: the official logo in its own colours and proportions
+ * (brief item 05: no greyscale, no stretching), or the brand name set as a
+ * wordmark while no logo is uploaded.
  */
 export function PartnerLogo({ partner, className }: { partner: Partner; className?: string }) {
   const body = partner.logoUrl ? (
@@ -13,10 +14,10 @@ export function PartnerLogo({ partner, className }: { partner: Partner; classNam
       alt={partner.name}
       loading="lazy"
       decoding="async"
-      className="max-h-10 w-auto max-w-[140px] object-contain opacity-70 grayscale transition duration-300 group-hover:opacity-100 group-hover:grayscale-0 sm:max-h-12"
+      className="h-auto max-h-10 w-auto max-w-[85%] object-contain transition-transform duration-300 group-hover:scale-105 sm:max-h-12"
     />
   ) : (
-    <span className="text-center font-display text-base font-semibold leading-tight text-foreground/50 transition-colors group-hover:text-mv-deep-navy sm:text-lg">
+    <span className="text-center font-display text-xs font-semibold leading-tight text-mv-deep-navy/75 transition-colors group-hover:text-mv-deep-navy sm:text-base lg:text-lg">
       {partner.name}
     </span>
   )

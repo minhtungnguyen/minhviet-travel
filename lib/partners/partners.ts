@@ -55,26 +55,56 @@ export const rowToPartner = (r: PartnerRow): Partner => ({
 
 /**
  * Starting list, used until Admin has partners (and seeded into the table
- * by database/seeds/0020_partners.sql). Names only: logos are uploaded in
- * Admin → Đối tác from each brand's official artwork.
+ * by database/seeds/0020_partners.sql + 0026_partner_logos.sql). Airline
+ * logos are the official marks in public/images/doi-tac/; other brands
+ * show their name until a logo is uploaded in Admin → Đối tác.
  */
+const LOGO_DIR = '/images/doi-tac'
+
+export const PARTNER_LOGO_FILES: Record<string, string> = {
+  'Vietnam Airlines': `${LOGO_DIR}/vietnam-airlines.svg`,
+  'Vietjet Air': `${LOGO_DIR}/vietjet-air.svg`,
+  'Sun PhuQuoc Airways': `${LOGO_DIR}/sun-phuquoc-airways.svg`,
+  'Singapore Airlines': `${LOGO_DIR}/singapore-airlines.svg`,
+  'Korean Air': `${LOGO_DIR}/korean-air.svg`,
+  ANA: `${LOGO_DIR}/all-nippon-airways.svg`,
+  'Qatar Airways': `${LOGO_DIR}/qatar-airways.svg`,
+  Emirates: `${LOGO_DIR}/emirates.svg`,
+  // Owner-supplied files 30/11/2026 (trimmed, transparent background).
+  Vinpearl: `${LOGO_DIR}/vinpearl.png`,
+  Flamingo: `${LOGO_DIR}/flamingo.png`,
+  Novotel: `${LOGO_DIR}/novotel.png`,
+  Pullman: `${LOGO_DIR}/pullman.png`,
+  'Mường Thanh': `${LOGO_DIR}/muong-thanh.png`,
+  Mövenpick: `${LOGO_DIR}/movenpick.png`,
+  'Ambassador Cruise': `${LOGO_DIR}/ambassador-cruise.png`,
+  'Halora Holdings': `${LOGO_DIR}/halora-holdings.png`,
+  'Sun World': `${LOGO_DIR}/sun-world.png`,
+  VinWonders: `${LOGO_DIR}/vinwonders.png`,
+  'TTC World': `${LOGO_DIR}/ttc-world.png`,
+  'Bảo hiểm DBV': `${LOGO_DIR}/dbv-insurance.png`,
+  'Bảo hiểm MIC': `${LOGO_DIR}/mic.png`,
+  'Bảo hiểm ABIC': `${LOGO_DIR}/abic.png`,
+}
+
 const seed = (category: PartnerCategory, names: string[], homeCount: number): Partner[] =>
   names.map((name, i) => ({
     id: `seed-${category.toLowerCase()}-${i}`,
     name,
     category,
-    logoUrl: null,
+    logoUrl: PARTNER_LOGO_FILES[name] ?? null,
     websiteUrl: null,
     showOnHome: i < homeCount,
     position: i,
   }))
 
+// Owner 30/11/2026: Flamingo and Sun PhuQuoc Airways replace Bamboo Airways and Vietravel Airlines.
 export const PARTNER_SEED: Partner[] = [
-  ...seed('AIRLINE', ['Vietnam Airlines', 'Vietjet Air', 'Bamboo Airways', 'Vietravel Airlines', 'Singapore Airlines', 'Korean Air', 'ANA', 'Qatar Airways', 'Emirates'], 4),
-  ...seed('HOTEL', ['Vinpearl', 'Marriott', 'Accor', 'InterContinental', 'Novotel', 'Pullman', 'Mường Thanh', 'Mövenpick'], 4),
+  ...seed('AIRLINE', ['Vietnam Airlines', 'Vietjet Air', 'Sun PhuQuoc Airways', 'Singapore Airlines', 'Korean Air', 'ANA', 'Qatar Airways', 'Emirates'], 3),
+  ...seed('HOTEL', ['Vinpearl', 'Flamingo', 'Marriott', 'Accor', 'InterContinental', 'Novotel', 'Pullman', 'Mường Thanh', 'Mövenpick'], 5),
   ...seed('CRUISE', ['Ambassador Cruise', 'Halora Holdings'], 2),
   ...seed('ATTRACTION', ['Sun World', 'VinWonders', 'TTC World', 'NovaWorld Phan Thiết', 'Happy Land Mộc Châu'], 2),
-  ...seed('INSURANCE', ['Bảo hiểm DBV'], 1),
+  ...seed('INSURANCE', ['Bảo hiểm DBV', 'Bảo hiểm MIC', 'Bảo hiểm ABIC'], 1),
 ]
 
 const CATEGORY_ORDER = new Map(PARTNER_CATEGORIES.map((c, i) => [c, i]))
@@ -124,3 +154,30 @@ export const partnerInputSchema = z.object({
 })
 
 export type PartnerInput = z.input<typeof partnerInputSchema>
+
+// Full-row grid ------------------------------------------------------------------
+
+export type FullRowGrid = {
+  /** Columns actually used (fewer than asked when there are fewer logos than one row). */
+  columns: number
+  /** How many logos this screen size shows: whole rows only. */
+  visible: number
+}
+
+/**
+ * Like tiles on a showroom wall: fill whole rows and leave the odd ones out
+ * rather than end on a half-empty row. 11 logos at 5 per row shows 10;
+ * at most `rows` rows. Fewer logos than one row: one row, all of them.
+ */
+export function fullRowGrid(total: number, columns: number, rows: number): FullRowGrid {
+  const cols = Math.max(1, Math.floor(columns))
+  const maxRows = Math.max(1, Math.floor(rows))
+  if (total <= 0) return { columns: cols, visible: 0 }
+  if (total < cols) return { columns: total, visible: total }
+  return { columns: cols, visible: Math.min(maxRows, Math.floor(total / cols)) * cols }
+}
+
+/** Homepage order: logos that have artwork come first, so a trimmed row drops name-only tiles. */
+export function logosFirst(list: Partner[]): Partner[] {
+  return [...list.filter((p) => p.logoUrl), ...list.filter((p) => !p.logoUrl)]
+}

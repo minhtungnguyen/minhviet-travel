@@ -26,6 +26,21 @@ export interface TrustStripContent {
   }
   segments: AudienceSegment[]
   stats: VerifiedStat[]
+  partners: PartnerStripContent
+}
+
+/** Brief item 05: heading + whole-row grid for the partner logos (logos live in Admin → Đối tác). */
+export interface PartnerStripContent {
+  eyebrow: string
+  title?: string
+  description?: string
+  phoneColumns: number
+  phoneRows: number
+  tabletColumns: number
+  tabletRows: number
+  desktopColumns: number
+  desktopRows: number
+  viewAll?: CmsLink
 }
 
 export interface ServiceTile {

@@ -190,23 +190,54 @@ export interface BrandCenterContent {
   cta: CmsLink
 }
 
+export interface FormOption {
+  value: string
+  label: string
+}
+
+export interface ConsultationTabContent {
+  eyebrow: string
+  label: string
+  title: string
+  description: string
+  cta: CmsLink
+  serviceOptions: FormOption[]
+  groupSizeLabel: string
+  groupSizePlaceholder: string
+  nextSteps: string
+}
+
 export interface FinalCtaContent {
-  corporate: {
-    eyebrow: string
-    label: string
-    title: string
-    description: string
-    cta: CmsLink
+  title?: string
+  corporate: ConsultationTabContent & {
+    guestTypeLabel: string
+    guestTypeOptions: FormOption[]
+    extraInterestsLabel: string
+    extraInterests: FormOption[]
   }
-  individual: {
-    eyebrow: string
-    label: string
-    title: string
-    description: string
-    cta: CmsLink
-  }
+  individual: ConsultationTabContent
   phone: string
   zaloHref: string
+}
+
+export interface ConsultationAsideContent {
+  eyebrow: string
+  featured: {
+    category: string
+    title: string
+    description: string
+    image: CmsImage
+    videoUrl: string
+    link: CmsLink
+  }
+  cards: {
+    id: string
+    category: string
+    title: string
+    excerpt: string
+    image: CmsImage
+    link: CmsLink
+  }[]
 }
 
 export interface HomepageSeoContent {
@@ -231,6 +262,7 @@ export interface HomepageContent {
   destinations: DestinationsContent
   brandCenter: BrandCenterContent
   finalCta: FinalCtaContent
+  consultationAside: ConsultationAsideContent
   seo: HomepageSeoContent
 }
 

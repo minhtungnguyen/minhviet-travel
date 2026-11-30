@@ -29,6 +29,22 @@ describe('buildLeadTelegramMessage', () => {
     expect(text).not.toContain('<A>')
   })
 
+  it('prints the picked label and the group details', () => {
+    const text = buildLeadTelegramMessage({
+      ...lead,
+      intent: 'corporate' as const,
+      serviceInterest: 'group-tours',
+      serviceInterestLabel: 'Tour đoàn doanh nghiệp',
+      groupSize: '120 khách',
+      guestType: 'Chuyên gia, khách Hàn Quốc',
+      extraInterests: 'Golf, Hoạt động buổi tối',
+    })
+    expect(text).toContain('🧭 Nhu cầu: Tour đoàn doanh nghiệp')
+    expect(text).not.toContain('group-tours')
+    expect(text).toContain('👥 Đoàn: 120 khách · Chuyên gia, khách Hàn Quốc')
+    expect(text).toContain('➕ Tư vấn thêm: Golf, Hoạt động buổi tối')
+  })
+
   it('says WEBSITE when the source is unknown', () => {
     const text = buildLeadTelegramMessage({ ...lead, attribution: undefined, pageTitle: undefined })
     expect(text.split('\n')[0]).toBe('🔥 <b>[YÊU CẦU MỚI - TỪ WEBSITE]</b>')

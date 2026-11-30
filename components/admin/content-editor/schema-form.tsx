@@ -129,6 +129,18 @@ const LABELS: Record<string, string> = {
   desktopRows: 'Máy tính: tối đa số hàng',
   viewAll: 'Link xem tất cả (để trống = ẩn)',
   link: 'Liên kết',
+  // Trang chủ → Khối tư vấn (brief mục 08, 09)
+  serviceOptions: 'Danh sách "Nhu cầu quan tâm" (Giá trị = mã nội bộ, giữ nguyên; Nhãn = chữ khách thấy)',
+  groupSizeLabel: 'Nhãn ô số khách',
+  groupSizePlaceholder: 'Gợi ý trong ô số khách',
+  guestTypeLabel: 'Nhãn ô đối tượng khách',
+  guestTypeOptions: 'Danh sách đối tượng khách (để trống = ẩn ô này)',
+  extraInterestsLabel: 'Nhãn nhóm "cần tư vấn thêm"',
+  extraInterests: 'Các lựa chọn tư vấn thêm (để trống = ẩn)',
+  nextSteps: 'Câu báo bước tiếp theo sau khi gửi',
+  consultationAside: 'Khối tư vấn: cột phải',
+  featured: 'Thẻ lớn',
+  videoUrl: 'Link video (để trống = không hiện nút phát)',
 }
 
 function humanize(key: string): string {

@@ -56,7 +56,8 @@ export async function submitLeadAction(
     organization: formData.get('organization') || undefined,
     email: formData.get('email'),
     phone: formData.get('phone'),
-    serviceInterest: formData.get('serviceInterest'),
+    // A select left on "Chọn nhu cầu" posts nothing: '' gets the Vietnamese "please choose" message.
+    serviceInterest: formData.get('serviceInterest') ?? '',
     message: formData.get('message') || undefined,
     aiContext: formData.get('aiContext') || undefined,
   })
@@ -86,6 +87,12 @@ export async function submitLeadAction(
     eventDate: (formData.get('eventDate') as string) || undefined,
     eventLocation: (formData.get('eventLocation') as string) || undefined,
     eventBudget: (formData.get('eventBudget') as string) || undefined,
+    // Homepage consultation form (brief items 08/09). Labels, not codes, so
+    // the sales inbox reads them as the visitor saw them.
+    serviceInterestLabel: textOrUndefined(formData.get('serviceInterestLabel'), 120),
+    groupSize: textOrUndefined(formData.get('groupSize'), 120),
+    guestType: textOrUndefined(formData.get('guestType'), 120),
+    extraInterests: textOrUndefined(formData.get('extraInterests'), 300),
     // Added by useLeadForm in the browser (never typed by the visitor):
     // the page they were on and where they came from. Length-capped and
     // schema-checked because a bot can post anything here.

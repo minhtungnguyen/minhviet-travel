@@ -30,4 +30,22 @@ describe('buildLeadEmail', () => {
     expect(html).toContain('Doanh nghiệp')
     expect(html).not.toContain('Chiến dịch')
   })
+
+  it('shows the label the visitor picked, never the internal code, plus the group fields', () => {
+    const { subject, html } = buildLeadEmail({
+      ...LEAD,
+      serviceInterest: 'foreign-experts',
+      serviceInterestLabel: 'Chương trình cho chuyên gia nước ngoài',
+      groupSize: '40 khách',
+      guestType: 'Chuyên gia, khách Nhật Bản',
+      extraInterests: 'Golf, Ẩm thực',
+    })
+    expect(subject).toContain('Chương trình cho chuyên gia nước ngoài')
+    expect(subject).not.toContain('foreign-experts')
+    expect(html).not.toContain('foreign-experts')
+    expect(html).toContain('Doanh nghiệp &amp; đoàn thể')
+    expect(html).toContain('Chuyên gia, khách Nhật Bản')
+    expect(html).toContain('Golf, Ẩm thực')
+    expect(html).toContain('40 khách')
+  })
 })

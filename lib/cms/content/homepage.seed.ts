@@ -353,25 +353,137 @@ export const homepageContentSeed: HomepageContent = {
     },
     cta: { label: 'Giới thiệu Minh Việt', href: '/about' },
   },
+  // Brief items 08 + 09: two tabs with their own "Nhu cầu quan tâm" lists
+  // (nothing pre-selected), group size, and for organisations the guest
+  // profile (incl. Japanese / Korean / Taiwanese / Chinese experts) and
+  // extra interests, always framed as "tư vấn / thiết kế theo yêu cầu".
+  // Option `value`s are what email/Telegram/CRM key on: rename labels
+  // freely, keep values stable.
   finalCta: {
+    title: 'Bạn muốn thiết kế chuyến đi như thế nào?',
     corporate: {
-      eyebrow: 'DOANH NGHIỆP / TỔ CHỨC',
-      label: 'Doanh nghiệp / Tổ chức',
+      eyebrow: 'DOANH NGHIỆP & ĐOÀN THỂ',
+      label: 'Doanh nghiệp & đoàn thể',
       title: 'Đơn vị bạn đang chuẩn bị một chuyến đi?',
       description:
-        'Để lại thông tin, chuyên viên Minh Việt sẽ liên hệ để hỏi kỹ về quy mô, ngân sách và mục tiêu, rồi gửi phương án phù hợp.',
+        'Tour đoàn, MICE, team building hay chương trình cho chuyên gia nước ngoài: để lại thông tin, chuyên viên Minh Việt sẽ hỏi kỹ quy mô, ngân sách và mục tiêu, rồi gửi phương án phù hợp.',
       cta: { label: 'Gửi yêu cầu tư vấn', href: '#lead-form' },
+      serviceOptions: [
+        { value: 'group-tours', label: 'Tour đoàn doanh nghiệp' },
+        { value: 'mice', label: 'MICE & Sự kiện' },
+        { value: 'team-building', label: 'Team building' },
+        { value: 'foreign-experts', label: 'Chương trình cho chuyên gia nước ngoài' },
+        { value: 'custom-tour-design', label: 'Thiết kế chương trình riêng' },
+        { value: 'flights', label: 'Vé máy bay cho đoàn' },
+        { value: 'hotels', label: 'Khách sạn & hội nghị' },
+        { value: 'visa', label: 'Visa cho đoàn' },
+        { value: 'insurance', label: 'Bảo hiểm du lịch' },
+        { value: 'car-rental', label: 'Thuê xe' },
+        { value: 'other', label: 'Nhu cầu khác' },
+      ],
+      groupSizeLabel: 'Số khách dự kiến',
+      groupSizePlaceholder: 'Ví dụ: 80 khách',
+      guestTypeLabel: 'Đối tượng khách',
+      guestTypeOptions: [
+        { value: 'vn-staff', label: 'Cán bộ, nhân viên Việt Nam' },
+        { value: 'japan', label: 'Chuyên gia, khách Nhật Bản' },
+        { value: 'korea', label: 'Chuyên gia, khách Hàn Quốc' },
+        { value: 'taiwan', label: 'Chuyên gia, khách Đài Loan' },
+        { value: 'china', label: 'Chuyên gia, khách Trung Quốc' },
+        { value: 'mixed', label: 'Đoàn nhiều quốc tịch / khác' },
+      ],
+      extraInterestsLabel: 'Cần tư vấn thêm (thiết kế theo yêu cầu)',
+      extraInterests: [
+        { value: 'golf', label: 'Golf' },
+        { value: 'stay', label: 'Lưu trú' },
+        { value: 'food', label: 'Ẩm thực' },
+        { value: 'resort', label: 'Nghỉ dưỡng' },
+        { value: 'wellness', label: 'Chăm sóc sức khỏe' },
+        { value: 'evening', label: 'Hoạt động buổi tối' },
+      ],
+      nextSteps:
+        'Sau khi nhận yêu cầu, chuyên viên Minh Việt sẽ gọi lại để hỏi thêm về quy mô, thời gian và ngân sách, sau đó gửi phương án và báo giá qua email hoặc Zalo.',
     },
     individual: {
-      eyebrow: 'KHÁCH HÀNG CÁ NHÂN',
-      label: 'Khách hàng cá nhân',
+      eyebrow: 'KHÁCH LẺ & GIA ĐÌNH',
+      label: 'Khách lẻ & gia đình',
       title: 'Sẵn sàng cho chuyến đi tiếp theo',
       description:
         'Chia sẻ nhu cầu của bạn, chuyên viên Minh Việt sẽ tư vấn hành trình phù hợp với thời gian, ngân sách và sở thích.',
       cta: { label: 'Gửi yêu cầu tư vấn', href: '#lead-form' },
+      serviceOptions: [
+        { value: 'tour-ghep-trong-nuoc', label: 'Tour ghép trong nước' },
+        { value: 'tour-ghep-quoc-te', label: 'Tour ghép quốc tế' },
+        { value: 'custom-tour-design', label: 'Tour gia đình thiết kế riêng' },
+        { value: 'combo', label: 'Combo nghỉ dưỡng' },
+        { value: 'flights', label: 'Vé máy bay' },
+        { value: 'hotels', label: 'Khách sạn & resort' },
+        { value: 'cruises', label: 'Du thuyền' },
+        { value: 'attraction-ticket', label: 'Vé vui chơi' },
+        { value: 'visa', label: 'Visa' },
+        { value: 'insurance', label: 'Bảo hiểm du lịch' },
+        { value: 'car-rental', label: 'Thuê xe' },
+        { value: 'other', label: 'Nhu cầu khác' },
+      ],
+      groupSizeLabel: 'Số người đi',
+      groupSizePlaceholder: 'Ví dụ: 2 người lớn, 1 trẻ em',
+      nextSteps:
+        'Chuyên viên Minh Việt sẽ gọi hoặc nhắn Zalo theo số bạn để lại, gợi ý lịch trình và báo giá phù hợp.',
     },
     phone: '0934 368 132',
     zaloHref: 'https://zalo.me/0934368132',
+  },
+  // Right column of the consultation section. Batch 2 of brief item 09 turns
+  // this into the Hải Phòng chuyên đề entry; until then it keeps the former
+  // inspiration cards, now editable in Admin. No play button while
+  // `videoUrl` is empty.
+  consultationAside: {
+    eyebrow: 'Cảm hứng cho chuyến đi',
+    featured: {
+      category: 'CẢM XÚC HÀNH TRÌNH',
+      title: 'Kiến tạo hành trình, nâng tầm trải nghiệm',
+      description:
+        'Từ ý tưởng ban đầu đến từng khoảnh khắc đáng nhớ, Minh Việt đồng hành thiết kế và vận hành trọn vẹn hành trình của bạn.',
+      image: {
+        src: '/images/hero/ha-long-bay.jpg',
+        alt: 'Vịnh Hạ Long nhìn từ trên cao với các đảo đá vôi trên mặt biển xanh ngọc',
+        width: 1600,
+        height: 900,
+      },
+      videoUrl: '',
+      link: { label: 'Đọc tin tức & câu chuyện hành trình', href: '/tin-tuc' },
+    },
+    cards: [
+      {
+        id: 'company-trip',
+        category: 'Company Trip',
+        title: 'Thiết kế Company Trip gắn kết đội ngũ',
+        excerpt: 'Cách xây dựng hành trình vừa nghỉ dưỡng, vừa tăng kết nối nội bộ cho doanh nghiệp.',
+        image: { src: '/images/thuc-te/doan-nhat-ban-osaka.webp', alt: 'Đoàn khách doanh nghiệp Minh Việt tại Nhật Bản', width: 800, height: 800 },
+        link: { label: 'Xem câu chuyện', href: '/mice' },
+      },
+      {
+        id: 'diem-den',
+        category: 'Điểm đến',
+        title: 'Những điểm đến truyền cảm hứng cho hành trình mới',
+        excerpt: 'Gợi ý điểm đến phù hợp cho doanh nghiệp, gia đình và nhóm khách riêng.',
+        image: { src: '/dest-thailand.webp', alt: 'Điểm đến Thái Lan', width: 800, height: 800 },
+        link: { label: 'Khám phá điểm đến', href: '/tours' },
+      },
+      {
+        id: 'mice',
+        category: 'MICE',
+        title: 'Từ concept đến vận hành một sự kiện trọn vẹn',
+        excerpt: 'Minh Việt đồng hành từ ý tưởng, thiết kế chương trình đến tổ chức và nghiệm thu.',
+        image: {
+          src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp',
+          alt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN',
+          width: 1600,
+          height: 1067,
+        },
+        link: { label: 'Khám phá giải pháp MICE', href: '/mice' },
+      },
+    ],
   },
   seo: {
     title: 'Minh Việt Travel | Kiến tạo hành trình, kết nối giá trị',

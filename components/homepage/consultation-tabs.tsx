@@ -20,7 +20,7 @@ import type { FinalCtaContent } from '@/types/homepage'
  * scroll horizontally (below) is the trade-off that avoids that.
  */
 const TAB_TRIGGER_CLASS =
-  'shrink-0 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-mv-fast outline-none data-[active]:!bg-mv-journey-blue data-[active]:!text-white data-[active]:shadow-soft not-data-[active]:!text-mv-slate not-data-[active]:hover:!text-mv-deep-navy focus-visible:ring-2 focus-visible:ring-mv-sky-cyan/60'
+  'min-w-0 shrink-0 rounded-full px-3 py-2.5 text-center text-xs font-semibold leading-tight sm:whitespace-nowrap sm:px-5 sm:text-sm transition-colors duration-mv-fast outline-none data-[active]:!bg-mv-journey-blue data-[active]:!text-white data-[active]:shadow-soft not-data-[active]:!text-mv-slate not-data-[active]:hover:!text-mv-deep-navy focus-visible:ring-2 focus-visible:ring-mv-sky-cyan/60'
 
 /**
  * `keepMounted` on both panels is the fix for the brief's "không mất dữ
@@ -39,6 +39,7 @@ export function ConsultationTabs({
   serviceOptions,
   defaultTab = 'organization',
   prefill,
+  homepageFields = false,
 }: {
   content: FinalCtaContent
   serviceOptions: { value: string; label: string }[]
@@ -55,11 +56,26 @@ export function ConsultationTabs({
     /** Forwarded straight to `LeadForm`'s own `aiContext` prop — e.g. the /insurance calculator's computed zone/plan/fee summary. */
     aiContext?: string
   }
+  /**
+   * Homepage (brief items 08/09): each tab uses its own "Nhu cầu quan tâm"
+   * list from Admin instead of `serviceOptions`, adds group size (and guest
+   * profile + extra interests for organisations), and shows the optional
+   * `content.title` above the tabs.
+   */
+  homepageFields?: boolean
 }) {
+  const heading = homepageFields ? content.title?.trim() : undefined
+  const titleAs = heading ? 'h3' : 'h2'
+  const corporate = content.corporate
+  const individual = content.individual
+
   return (
     <Tabs defaultValue={defaultTab} className="flex flex-col gap-5">
+      {heading && (
+        <h2 className="text-balance font-display text-2xl font-bold leading-tight text-mv-deep-navy sm:text-3xl">{heading}</h2>
+      )}
       <TabsList
-        className="inline-flex w-full max-w-full gap-1 overflow-x-auto rounded-full border border-mv-border-soft bg-white p-1 [scrollbar-width:none] sm:w-fit [&::-webkit-scrollbar]:hidden"
+        className="grid w-full max-w-full grid-cols-2 gap-1 rounded-full border border-mv-border-soft bg-white p-1 sm:inline-flex sm:w-fit"
         aria-label="Chọn loại yêu cầu tư vấn"
       >
         <TabsTab value="organization" className={TAB_TRIGGER_CLASS}>
@@ -73,7 +89,20 @@ export function ConsultationTabs({
       <TabsPanel value="organization" keepMounted>
         <OrganizationConsultationForm
           content={content}
-          serviceOptions={serviceOptions}
+          serviceOptions={homepageFields ? corporate.serviceOptions : serviceOptions}
+          titleAs={titleAs}
+          groupProfile={
+            homepageFields
+              ? {
+                  groupSizeLabel: corporate.groupSizeLabel,
+                  groupSizePlaceholder: corporate.groupSizePlaceholder,
+                  guestTypeLabel: corporate.guestTypeLabel,
+                  guestTypeOptions: corporate.guestTypeOptions,
+                  extraInterestsLabel: corporate.extraInterestsLabel,
+                  extraInterests: corporate.extraInterests,
+                }
+              : undefined
+          }
           phone={content.phone}
           zaloHref={content.zaloHref}
           prefill={prefill}
@@ -82,7 +111,13 @@ export function ConsultationTabs({
       <TabsPanel value="individual" keepMounted>
         <IndividualConsultationForm
           content={content}
-          serviceOptions={serviceOptions}
+          serviceOptions={homepageFields ? individual.serviceOptions : serviceOptions}
+          titleAs={titleAs}
+          groupProfile={
+            homepageFields
+              ? { groupSizeLabel: individual.groupSizeLabel, groupSizePlaceholder: individual.groupSizePlaceholder }
+              : undefined
+          }
           phone={content.phone}
           zaloHref={content.zaloHref}
           prefill={prefill}

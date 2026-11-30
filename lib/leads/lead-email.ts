@@ -10,6 +10,9 @@ const LABELS: Record<string, string> = {
   email: 'Email',
   phone: 'Số điện thoại',
   serviceInterest: 'Nhu cầu quan tâm',
+  groupSize: 'Số khách',
+  guestType: 'Đối tượng khách',
+  extraInterests: 'Cần tư vấn thêm',
   message: 'Lời nhắn',
   aiContext: 'Ngữ cảnh AI Advisor',
   source: 'Form',
@@ -26,10 +29,15 @@ const LABELS: Record<string, string> = {
   submittedAt: 'Thời điểm gửi',
 }
 
-const INTENT_LABELS: Record<string, string> = { corporate: 'Doanh nghiệp', individual: 'Cá nhân' }
+const INTENT_LABELS: Record<string, string> = { corporate: 'Doanh nghiệp & đoàn thể', individual: 'Khách lẻ & gia đình' }
 
 export function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
+/** "Tour ghép trong nước" when the form sent the label, else the stored value. */
+export function serviceInterestText(lead: { serviceInterest: string; serviceInterestLabel?: unknown }): string {
+  return typeof lead.serviceInterestLabel === 'string' && lead.serviceInterestLabel ? lead.serviceInterestLabel : lead.serviceInterest
 }
 
 function formatValue(key: string, value: unknown): string {
@@ -48,8 +56,11 @@ function formatValue(key: string, value: unknown): string {
 
 /** Builds the notification email the sales inbox receives for one lead. */
 export function buildLeadEmail(lead: LeadForEmail): { subject: string; html: string; replyTo: string } {
-  const rows = Object.entries(lead)
-    .filter(([key, value]) => key !== 'sessionId' && value !== undefined && value !== null && value !== '')
+  const rows = Object.entries({ ...lead, serviceInterest: serviceInterestText(lead) })
+    .filter(
+      ([key, value]) =>
+        key !== 'sessionId' && key !== 'serviceInterestLabel' && value !== undefined && value !== null && value !== '',
+    )
     .map(([key, value]) => {
       const label = escapeHtml(LABELS[key] ?? key)
       const text = escapeHtml(formatValue(key, value)).replace(/\n/g, '<br>')
@@ -58,7 +69,7 @@ export function buildLeadEmail(lead: LeadForEmail): { subject: string; html: str
     .join('')
 
   const who = lead.organization ? `${lead.fullName} (${lead.organization})` : lead.fullName
-  const subject = `[Lead mới] ${who} · ${lead.serviceInterest} · ${lead.phone}`.replace(/[\r\n]+/g, ' ').slice(0, 200)
+  const subject = `[Lead mới] ${who} · ${serviceInterestText(lead)} · ${lead.phone}`.replace(/[\r\n]+/g, ' ').slice(0, 200)
 
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111">
 <p>Có yêu cầu tư vấn mới từ website Minh Việt Travel. Bấm "Trả lời" để phản hồi trực tiếp cho khách.</p>

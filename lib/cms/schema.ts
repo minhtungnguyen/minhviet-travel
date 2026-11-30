@@ -20,6 +20,27 @@ const cmsLinkSchema = z.object({
   href: z.string().min(1),
 })
 
+/** One choice in a lead-form dropdown/checkbox list. `value` is what the CRM, email and Telegram key on; keep it stable. */
+const formOptionSchema = z.object({
+  value: z.string().regex(/^[a-z0-9-]+$/, 'Chỉ dùng chữ thường không dấu, số và dấu gạch ngang'),
+  label: z.string().min(1),
+})
+
+/** One tab of the consultation form ("Doanh nghiệp & đoàn thể" / "Khách lẻ & gia đình"). */
+const consultationTabSchema = z.object({
+  eyebrow: z.string().min(1),
+  label: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().min(1),
+  cta: cmsLinkSchema,
+  /** "Nhu cầu quan tâm" choices for this tab on the homepage. Nothing is pre-selected. */
+  serviceOptions: z.array(formOptionSchema).min(1).max(20),
+  groupSizeLabel: z.string().min(1),
+  groupSizePlaceholder: z.string(),
+  /** Shown under the submit button and on the thank-you screen: what happens after sending. */
+  nextSteps: z.string().min(1),
+})
+
 const verifiedStatSchema = z.object({
   id: z.string().min(1),
   value: z.number(),
@@ -236,22 +257,44 @@ export const homepageContentSchema = z.object({
     cta: cmsLinkSchema,
   }),
   finalCta: z.object({
-    corporate: z.object({
-      eyebrow: z.string().min(1),
-      label: z.string().min(1),
-      title: z.string().min(1),
-      description: z.string().min(1),
-      cta: cmsLinkSchema,
+    /** Optional title above the two tabs (homepage only), e.g. "Bạn muốn thiết kế chuyến đi như thế nào?". */
+    title: z.string().optional(),
+    corporate: consultationTabSchema.extend({
+      /** Brief item 08: who the group is (Việt Nam staff, Japanese/Korean/... experts). Empty list = field hidden. */
+      guestTypeLabel: z.string().min(1),
+      guestTypeOptions: z.array(formOptionSchema).max(12),
+      /** Brief item 08: golf, stay, food... always offered as "tư vấn / thiết kế theo yêu cầu". Empty list = hidden. */
+      extraInterestsLabel: z.string().min(1),
+      extraInterests: z.array(formOptionSchema).max(12),
     }),
-    individual: z.object({
-      eyebrow: z.string().min(1),
-      label: z.string().min(1),
-      title: z.string().min(1),
-      description: z.string().min(1),
-      cta: cmsLinkSchema,
-    }),
+    individual: consultationTabSchema,
     phone: z.string().min(1),
     zaloHref: z.string().min(1),
+  }),
+  /** Right column of the homepage consultation section (was a hardcoded "inspiration" mock). */
+  consultationAside: z.object({
+    eyebrow: z.string().min(1),
+    featured: z.object({
+      category: z.string(),
+      title: z.string().min(1),
+      description: z.string(),
+      image: cmsImageSchema,
+      /** Leave empty until a finished video exists: no play button is shown without it. */
+      videoUrl: z.string(),
+      link: cmsLinkSchema,
+    }),
+    cards: z
+      .array(
+        z.object({
+          id: z.string().min(1),
+          category: z.string(),
+          title: z.string().min(1),
+          excerpt: z.string(),
+          image: cmsImageSchema,
+          link: cmsLinkSchema,
+        }),
+      )
+      .max(8),
   }),
   seo: z.object({
     title: z.string().min(1),

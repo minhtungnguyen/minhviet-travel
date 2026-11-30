@@ -59,7 +59,8 @@ export const CMS_PAGES = {
       featuredJourneys: 'Hành trình nổi bật',
       destinations: 'Điểm đến',
       brandCenter: 'Hành trình & năng lực',
-      finalCta: 'Kêu gọi cuối trang',
+      finalCta: 'Khối tư vấn: biểu mẫu (2 nhóm khách)',
+      consultationAside: 'Khối tư vấn: cột phải (ảnh, thẻ cảm hứng)',
     },
   }),
   visa: definePage({

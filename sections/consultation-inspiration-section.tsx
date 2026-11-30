@@ -1,33 +1,22 @@
 import { getHomepageContent } from '@/lib/cms/client'
-import { getHomepageInspiration } from '@/lib/inspiration/inspiration-demo-data'
 import { ConsultationTabs } from '@/components/homepage/consultation-tabs'
 import { TravelInspirationHub } from '@/components/homepage/travel-inspiration-hub'
+import { asideToInspiration } from '@/lib/inspiration/aside-to-inspiration'
 
 /**
- * Sprint UI-03 — replaces `sections/final-cta-section.tsx`. Two columns
- * at `lg:` and up (form ~46%, Inspiration Hub ~54%, per brief §II);
- * below `lg` it's a single column with the form first (DOM order), which
- * also covers the "tablet too tight -> 1 column" case without extra
- * breakpoint logic. Background reuses Sprint UI-02's
- * `bg-gradient-mv-consultation` (Deep Navy -> Brand Blue) — already the
- * "gradient nhẹ, không pure black" this brief also asks for.
+ * Homepage consultation section: the lead form (left, brief item 09) and a
+ * right column edited in Admin → Nội dung trang → Trang chủ → "Cột phải
+ * khối tư vấn". Below `lg` it is one column with the form first.
  */
 export async function ConsultationInspirationSection() {
-  const { finalCta, coreServices } = await getHomepageContent()
-  const serviceOptions = coreServices.groups
-    .flatMap((group) => group.services)
-    .map((service) => ({
-      value: service.id,
-      label: service.title,
-    }))
-  const inspiration = getHomepageInspiration()
+  const { finalCta, consultationAside } = await getHomepageContent()
 
   return (
     <section id="lead-form" className="scroll-mt-20 bg-gradient-mv-consultation py-16 lg:py-20">
       <div className="container-mv">
         <div className="grid gap-10 lg:grid-cols-[0.46fr_0.54fr] lg:items-start lg:gap-9 [&>*]:min-w-0">
-          <ConsultationTabs content={finalCta} serviceOptions={serviceOptions} />
-          <TravelInspirationHub {...inspiration} />
+          <ConsultationTabs content={finalCta} serviceOptions={finalCta.corporate.serviceOptions} homepageFields />
+          <TravelInspirationHub {...asideToInspiration(consultationAside)} />
         </div>
       </div>
     </section>

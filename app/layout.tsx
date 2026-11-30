@@ -1,4 +1,5 @@
 import { Analytics } from '@vercel/analytics/next'
+import { getHomepageContent } from '@/lib/cms/client'
 import type { Metadata, Viewport } from 'next'
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import { SkipLink } from '@/components/layout/skip-link'
@@ -28,20 +29,19 @@ const jakarta = Plus_Jakarta_Sans({
   display: 'swap',
 })
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: 'Minh Việt Travel — Kiến tạo hành trình, kết nối giá trị',
-  description:
-    'Đối tác tin cậy của doanh nghiệp, tổ chức & khách hàng cao cấp. Tour đoàn, MICE & Sự kiện, Khách sạn, Du thuyền, Vé máy bay, Visa và Bảo hiểm — trải nghiệm sang trọng, chuyên nghiệp, ứng dụng AI.',
-  keywords: [
-    'Minh Việt Travel',
-    'du lịch doanh nghiệp',
-    'MICE',
-    'tour đoàn',
-    'team building',
-    'corporate travel',
-    'du thuyền cao cấp',
-  ],
+/**
+ * Site-wide fallback title/description for pages without their own: the
+ * homepage SEO block in Admin → Nội dung trang → Trang chủ → SEO (brief
+ * item 03: no hardcoded "ứng dụng AI"/"sang trọng" claim).
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = await getHomepageContent()
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: seo.title,
+    description: seo.description,
+    keywords: ['Minh Việt Travel', 'du lịch doanh nghiệp', 'MICE', 'tour đoàn', 'team building', 'du lịch Hải Phòng'],
+  }
 }
 
 export const viewport: Viewport = {

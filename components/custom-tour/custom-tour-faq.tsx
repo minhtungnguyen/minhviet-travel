@@ -34,7 +34,7 @@ export const CUSTOM_TOUR_FAQ = [
   {
     question: 'Có tổ chức đoàn lớn không?',
     answer:
-      'Có. Minh Việt tổ chức từ nhóm nhỏ vài chục người đến đoàn hàng nghìn khách cho các chương trình MICE và hội nghị quy mô lớn.',
+      'Có. Minh Việt thường tổ chức đoàn từ 20 đến 300 khách, trong nước và quốc tế. Với đoàn đông hơn, chuyên viên sẽ trao đổi phương án cụ thể trước khi báo giá.',
   },
   {
     question: 'Có hỗ trợ MICE và Gala Dinner không?',

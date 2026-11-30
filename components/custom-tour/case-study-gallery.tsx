@@ -5,16 +5,17 @@ import { Reveal } from '@/components/mv/reveal'
 import { MVButton } from '@/components/mv/mv-button'
 
 /**
- * Real photography only — no invented client names or logos. Captions stay
- * neutral (event type, not company) until specific case studies are cleared
- * for publication; see CUSTOM_TOUR_LANDING_PAGE.md "Remaining CMS work".
+ * Brief item 03: photos from the printed company profile only (real
+ * Minh Việt groups). The old set used stock images, one captioned
+ * "Ký kết hợp tác chiến lược" with no such signing on record.
  */
+const IMG = '/images/ho-so-nang-luc'
 const GALLERY = [
-  { image: '/enterprise-mice.webp', caption: 'Gala dinner doanh nghiệp', span: 'lg:col-span-2 lg:row-span-2' },
-  { image: '/brand-leadership.webp', caption: 'Ký kết hợp tác chiến lược', span: '' },
-  { image: '/brand-signing.webp', caption: 'Hội nghị đối tác', span: '' },
-  { image: '/images/hero/ha-long-bay.jpg', caption: 'Company Trip trên du thuyền', span: '' },
-  { image: '/brand-group.webp', caption: 'Team building gắn kết đội ngũ', span: '' },
+  { image: `${IMG}/doanh-nghiep-4.webp`, caption: 'Gala dinner doanh nghiệp', span: 'lg:col-span-2 lg:row-span-2' },
+  { image: `${IMG}/doanh-nghiep-1.webp`, caption: 'Team building ngoài trời', span: '' },
+  { image: `${IMG}/ly-do-chon.webp`, caption: 'Đoàn doanh nghiệp tại cáp treo Cát Hải', span: '' },
+  { image: `${IMG}/dv-du-thuyen.webp`, caption: 'Đoàn khách đi tàu trên vịnh', span: '' },
+  { image: `${IMG}/tuyen-diem-3.webp`, caption: 'Đoàn khách tại Tràng An, Ninh Bình', span: '' },
 ] as const
 
 export function CaseStudyGallery() {

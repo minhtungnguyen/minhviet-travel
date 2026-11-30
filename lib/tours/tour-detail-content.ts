@@ -108,7 +108,7 @@ const rawTourDetailContent: Record<string, TourDetailContent> = {
       { src: '/tour-tokyo.webp', alt: 'Núi Phú Sĩ nhìn từ hồ Kawaguchiko, Nhật Bản' },
       { src: '/dest-japan.webp', alt: 'Cổng torii Fushimi Inari, Kyoto, Nhật Bản' },
     ],
-    availability: 'limited',
+    availability: 'pending-confirmation',
     priceType: 'estimate',
     itinerary: [
       { day: 1, title: 'Hà Nội – Tokyo', description: 'Khởi hành từ Hà Nội, nhận phòng khách sạn tại Tokyo, tự do nghỉ ngơi.' },
@@ -122,7 +122,7 @@ const rawTourDetailContent: Record<string, TourDetailContent> = {
   },
   korea: {
     gallery: [{ src: '/tour-korea.webp', alt: 'Đảo Nami mùa thu, Hàn Quốc' }],
-    availability: 'open',
+    availability: 'pending-confirmation',
     priceType: 'estimate',
     itinerary: [
       { day: 1, title: 'Hà Nội – Seoul', description: 'Khởi hành đi Seoul, nhận phòng khách sạn.' },
@@ -136,7 +136,7 @@ const rawTourDetailContent: Record<string, TourDetailContent> = {
   },
   europe: {
     gallery: [{ src: '/tour-europe.webp', alt: 'Dãy núi Alps Thụy Sĩ nhìn từ Titlis' }],
-    availability: 'limited',
+    availability: 'pending-confirmation',
     priceType: 'estimate',
     itinerary: [
       { day: 1, title: 'TP.HCM – Zurich', description: 'Khởi hành đi Zurich (bay đêm).' },
@@ -154,7 +154,7 @@ const rawTourDetailContent: Record<string, TourDetailContent> = {
   },
   bali: {
     gallery: [{ src: '/tour-bali.webp', alt: 'Ruộng bậc thang Tegalalang, Bali, Indonesia' }],
-    availability: 'open',
+    availability: 'pending-confirmation',
     priceType: 'estimate',
     itinerary: [
       { day: 1, title: 'TP.HCM – Denpasar', description: 'Khởi hành đi Denpasar, nhận phòng resort.' },
@@ -167,7 +167,7 @@ const rawTourDetailContent: Record<string, TourDetailContent> = {
   },
   phuquoc: {
     gallery: [{ src: '/dest-vietnam.webp', alt: 'Phong cảnh Việt Nam' }],
-    availability: 'almost-full',
+    availability: 'pending-confirmation',
     priceType: 'estimate',
     itinerary: [
       { day: 1, title: 'TP.HCM – Phú Quốc', description: 'Bay tới Phú Quốc, trải nghiệm cáp treo Hòn Thơm.' },
@@ -179,7 +179,7 @@ const rawTourDetailContent: Record<string, TourDetailContent> = {
   },
   singapore: {
     gallery: [{ src: '/dest-singapore.webp', alt: 'Vịnh Marina Bay về đêm, Singapore' }],
-    availability: 'open',
+    availability: 'pending-confirmation',
     priceType: 'estimate',
     itinerary: [
       { day: 1, title: 'Hà Nội – Singapore', description: 'Khởi hành đi Singapore, tham quan khu vực Marina Bay.' },

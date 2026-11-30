@@ -43,7 +43,12 @@ export async function generateMetadata({
   const { tour, detail } = found
   const priceLabel = detail.priceType === 'estimate' ? 'Giá tham khảo' : 'Giá'
   const title = `${tour.title} | Minh Việt Travel`
-  const description = `${tour.duration} · Khởi hành từ ${tour.departure}. ${priceLabel} ${tour.price}. Lịch trình chi tiết, bao gồm/không bao gồm và chính sách thanh toán, hoàn hủy rõ ràng.`
+  const facts = [
+    tour.duration,
+    tour.departure ? `Khởi hành từ ${tour.departure}` : null,
+    tour.price ? `${priceLabel} ${tour.price}` : 'Liên hệ báo giá',
+  ].filter(Boolean)
+  const description = `${facts.join(' · ')}. Lịch trình chi tiết, bao gồm/không bao gồm và chính sách thanh toán, hoàn hủy rõ ràng.`
   const canonicalPath = `/tour/${tour.id}`
   const ogImage = detail.gallery[0]?.src ?? tour.image
 
@@ -97,11 +102,13 @@ export default async function TourDetailPage({
                 <span className="inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-foreground">
                   <Clock className="size-4 text-royal" /> {tour.duration}
                 </span>
+                {tour.departure ? (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-foreground">
+                    <MapPin className="size-4 text-royal" /> Khởi hành: {tour.departure}
+                  </span>
+                ) : null}
                 <span className="inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-foreground">
-                  <MapPin className="size-4 text-royal" /> Khởi hành: {tour.departure}
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-foreground">
-                  <CalendarDays className="size-4 text-royal" /> Gần nhất: {tour.date}
+                  <CalendarDays className="size-4 text-royal" /> {tour.date ? `Gần nhất: ${tour.date}` : 'Lịch khởi hành: liên hệ tư vấn'}
                 </span>
               </div>
 

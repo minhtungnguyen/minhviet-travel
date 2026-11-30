@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { Clock, MapPin } from 'lucide-react'
-import type { Tour } from '@/lib/site-data'
+import { TOUR_PRICE_FALLBACK, type Tour } from '@/lib/site-data'
 import { getTourDetailContent } from '@/lib/tours/tour-detail-content'
 import { MVButton } from '@/components/mv/mv-button'
 import { Badge } from '@/components/ui/badge'
@@ -52,19 +52,21 @@ export function RelatedTourCard({ tour }: { tour: Tour }) {
           <Link href={`/tour/${tour.id}`}>{tour.title}</Link>
         </h3>
 
-        <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground">
-          <li className="flex items-center gap-2">
-            <MapPin className="size-3.5 shrink-0 text-royal/70" />
-            Điểm đi: <span className="font-medium text-foreground">{tour.departure}</span>
-          </li>
-        </ul>
+        {tour.departure ? (
+          <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground">
+            <li className="flex items-center gap-2">
+              <MapPin className="size-3.5 shrink-0 text-royal/70" />
+              Điểm đi: <span className="font-medium text-foreground">{tour.departure}</span>
+            </li>
+          </ul>
+        ) : null}
 
         <div className="mt-4 flex items-end justify-between border-t border-border pt-4">
           <div>
             <p className="eyebrow text-[10px] text-muted-foreground">
-              {detail?.priceType === 'confirmed' ? 'Giá' : 'Giá tham khảo'}
+              {!tour.price || detail?.priceType === 'confirmed' ? 'Giá' : 'Giá tham khảo'}
             </p>
-            <p className="text-xl font-extrabold text-primary">{tour.price}</p>
+            <p className="text-xl font-extrabold text-primary">{tour.price || TOUR_PRICE_FALLBACK}</p>
           </div>
           <MVButton href={`/tour/${tour.id}`} variant="outline" size="sm">
             Xem hành trình

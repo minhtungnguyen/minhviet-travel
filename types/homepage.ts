@@ -81,7 +81,8 @@ export interface JourneyContent {
   country: string
   category: 'asia' | 'europe' | 'domestic'
   duration: string
-  priceFrom: number
+  /** null = no confirmed public price ("Liên hệ báo giá"). */
+  priceFrom?: number | null
   priceType: PriceType
   currency: 'VND'
   /**
@@ -113,7 +114,7 @@ export interface DestinationContent {
   id: string
   name: string
   tagline: string
-  journeyCount: number
+  journeyCount?: number
   image: CmsImage
   href: string
 }
@@ -130,7 +131,7 @@ export interface BrandStoryContent {
   category: string
   title: string
   description: string
-  date: string
+  date?: string
   image: CmsImage
   href: string
   size: 'large' | 'small'

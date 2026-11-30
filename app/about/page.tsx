@@ -12,6 +12,8 @@ import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import { legalNameOnly } from '@/lib/seo/organization-schema'
 import { CapabilityProfileButton } from '@/components/site/capability-profile-button'
+import { getHomepageContent } from '@/lib/cms/client'
+import { yearOf } from '@/lib/site-info/site-info'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getCmsPageContent('about')
@@ -21,8 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
 const PILLAR_ICONS = [Target, Compass, ShieldCheck]
 
 export default async function AboutPage() {
-  const [content, site] = await Promise.all([getCmsPageContent('about'), getSiteInfo()])
-  const { hero, story, pillars, milestones, leadership } = content
+  const [content, site, home] = await Promise.all([getCmsPageContent('about'), getSiteInfo(), getHomepageContent()])
+  const { hero, story, pillars, milestones, whyChoose, leadership } = content
   const { company } = site
   const facts = [
     { when: company.foundedDate, label: milestones.foundedLabel, detail: legalNameOnly(site.legalName) },
@@ -85,7 +87,14 @@ export default async function AboutPage() {
       </section>
 
       {/* Capability stats */}
-      <WhyChoose />
+      <WhyChoose
+        content={whyChoose}
+        stats={[
+          // Founding year from Admin → Cài đặt → Công ty, as a plain year.
+          { ...home.hero.proofStat, value: Number(yearOf(company.foundedDate)) || home.hero.proofStat.value },
+          ...home.trustStrip.stats,
+        ]}
+      />
 
       {/* Leadership */}
       <section className="bg-background py-20 lg:py-28">

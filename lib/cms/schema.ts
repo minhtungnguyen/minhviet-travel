@@ -25,6 +25,8 @@ const verifiedStatSchema = z.object({
   value: z.number(),
   suffix: z.string().optional(),
   display: z.enum(['count', 'year']).optional(),
+  /** Shown as written instead of `value` (e.g. "20 – 300", "24/7"). */
+  valueText: z.string().trim().min(1).max(20).optional(),
   label: z.string().min(1),
   source: z.string().min(1),
   asOf: z.string().min(1),
@@ -87,7 +89,8 @@ const journeyContentSchema = z.object({
   country: z.string().min(1),
   category: z.enum(['asia', 'europe', 'domestic']),
   duration: z.string().min(1),
-  priceFrom: z.number().nonnegative(),
+  /** null = no confirmed public price: the card shows "Liên hệ báo giá". */
+  priceFrom: z.number().nonnegative().nullish(),
   priceType: z.enum(['estimate', 'confirmed']),
   currency: z.literal('VND'),
   departures: z.array(tourDepartureSchema),
@@ -102,7 +105,8 @@ const destinationContentSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   tagline: z.string().min(1),
-  journeyCount: z.number().nonnegative(),
+  /** Only shown when set: a count must come from the real tour list. */
+  journeyCount: z.number().nonnegative().optional(),
   image: cmsImageSchema,
   href: z.string().min(1),
 })
@@ -112,7 +116,8 @@ const brandStoryContentSchema = z.object({
   category: z.string().min(1),
   title: z.string().min(1),
   description: z.string().min(1),
-  date: z.string().min(1),
+  /** Optional: only for a dated event that really happened. */
+  date: z.string().optional(),
   image: cmsImageSchema,
   href: z.string().min(1),
   size: z.enum(['large', 'small']),

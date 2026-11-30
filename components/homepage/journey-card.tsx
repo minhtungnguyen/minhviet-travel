@@ -62,9 +62,11 @@ export function JourneyCard({ viewModel }: { viewModel: TourCardViewModel<Journe
         <div className="mt-4 flex items-end justify-between gap-3 border-t border-mv-border-soft pt-3">
           <div>
             <p className="eyebrow text-[10px] text-mv-slate">
-              {journey.priceType === 'estimate' ? 'Giá tham khảo' : 'Giá'}
+              {journey.priceFrom == null ? 'Giá' : journey.priceType === 'estimate' ? 'Giá tham khảo' : 'Giá'}
             </p>
-            <p className="text-base font-bold text-mv-journey-blue">{formatPrice(journey.priceFrom)}</p>
+            <p className="text-base font-bold text-mv-journey-blue">
+              {journey.priceFrom == null ? 'Liên hệ báo giá' : formatPrice(journey.priceFrom)}
+            </p>
           </div>
           <Button
             variant="outline"

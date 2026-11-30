@@ -48,12 +48,17 @@ export async function HomepageJsonLd({ content }: { content: HomepageContent }) 
           '@type': 'TouristTrip',
           name: journey.title,
           touristType: journey.category,
-          offers: {
-            '@type': 'Offer',
-            priceCurrency: journey.currency,
-            price: journey.priceFrom,
-            availability: SCHEMA_AVAILABILITY[availability.status],
-          },
+          // No Offer without a confirmed public price (brief item 03).
+          ...(journey.priceFrom != null
+            ? {
+                offers: {
+                  '@type': 'Offer',
+                  priceCurrency: journey.currency,
+                  price: journey.priceFrom,
+                  availability: SCHEMA_AVAILABILITY[availability.status],
+                },
+              }
+            : {}),
         },
       }
     }),
@@ -72,8 +77,8 @@ export async function HomepageJsonLd({ content }: { content: HomepageContent }) 
   )
 }
 
-function parsePriceToNumber(price: string): number {
-  return Number(price.replace(/[^\d]/g, '')) || 0
+function parsePriceToNumber(price: string | undefined): number {
+  return Number((price ?? '').replace(/[^\d]/g, '')) || 0
 }
 
 /**
@@ -98,18 +103,23 @@ export async function TourDetailJsonLd({
     '@context': 'https://schema.org',
     '@type': 'TouristTrip',
     name: tour.title,
-    description: `${tour.duration} · Khởi hành từ ${tour.departure}.`,
+    description: tour.departure ? `${tour.duration} · Khởi hành từ ${tour.departure}.` : `${tour.duration}.`,
     touristType: tour.category,
     image: images.map((src) => `${SITE_URL}${src}`),
     url: `${SITE_URL}/tour/${tour.id}`,
     provider: organization,
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'VND',
-      price: parsePriceToNumber(tour.price),
-      availability: availability === 'closed' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
-      url: `${SITE_URL}/tour/${tour.id}`,
-    },
+    // No Offer without a confirmed public price (brief item 03).
+    ...(parsePriceToNumber(tour.price) > 0
+      ? {
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'VND',
+            price: parsePriceToNumber(tour.price),
+            availability: availability === 'closed' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+            url: `${SITE_URL}/tour/${tour.id}`,
+          },
+        }
+      : {}),
   }
 
   return (

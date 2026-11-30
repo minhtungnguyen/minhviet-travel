@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getMiceLandingContent } from '@/lib/mice/mice-repository'
+import { getCmsPageContent } from '@/lib/cms/page-content'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { MiceHero } from '@/components/mice/mice-hero'
 import { MiceDefinitionSection } from '@/components/mice/mice-definition-section'
@@ -59,7 +60,7 @@ function RelatedLinks() {
 }
 
 export default async function MicePage() {
-  const content = await getMiceLandingContent()
+  const [content, miceCms] = await Promise.all([getMiceLandingContent(), getCmsPageContent('mice')])
 
   return (
     <SiteChrome>
@@ -72,7 +73,7 @@ export default async function MicePage() {
       <MiceProcessSection steps={content.process} />
       <MiceComponentsSection groups={content.componentGroups} />
       <MiceProgramIdeasSection ideas={content.programIdeas} />
-      <MiceCaseStudySection caseStudies={content.caseStudies} />
+      <MiceCaseStudySection study={miceCms.caseStudy} />
       <MiceMediaSection items={content.mediaItems} />
       <MiceCapabilitySection points={content.capabilityPoints} stats={content.verifiedStats} />
       <RelatedLinks />

@@ -1,0 +1,196 @@
+import { z } from 'zod'
+
+/**
+ * Text and images around the tour ghép data, edited in Admin → Nội dung
+ * trang (pages `tour-ghep-quoc-te` and `tour-ghep-trong-nuoc`). The tours
+ * and their dates live in /admin/tour-ghep; this is only the page around
+ * them: SEO, hero photos, homepage section headings, benefits, Q&A and the
+ * quote box copy.
+ */
+
+const image = z.object({ src: z.string().min(1), alt: z.string().min(1) })
+const textItem = z.object({ title: z.string().min(1), text: z.string().min(1) })
+
+export const groupTourPageSchema = z.object({
+  seo: z.object({ title: z.string().min(1), description: z.string().min(1), ogImage: z.string().min(1) }),
+  hero: z.object({
+    eyebrow: z.string().min(1),
+    title: z.string().min(1),
+    accent: z.string().min(1),
+    description: z.string().min(1),
+    images: z.array(image).min(1).max(4),
+    searchPlaceholder: z.string().min(1),
+  }),
+  homeSection: z.object({
+    eyebrow: z.string().min(1),
+    title: z.string().min(1),
+    description: z.string().min(1),
+    ctaLabel: z.string().min(1),
+    emptyTitle: z.string().min(1),
+    emptyText: z.string().min(1),
+    image: image,
+  }),
+  listing: z.object({
+    title: z.string().min(1),
+    description: z.string().min(1),
+    emptyTitle: z.string().min(1),
+    emptyText: z.string().min(1),
+  }),
+  benefits: z.array(textItem).max(6),
+  quote: z.object({ title: z.string().min(1), text: z.string().min(1), note: z.string().min(1) }),
+  faq: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).max(12),
+})
+
+export type GroupTourPageContent = z.infer<typeof groupTourPageSchema>
+
+const sharedBenefits = [
+  { title: 'Lịch khởi hành rõ ràng', text: 'Mỗi tour ghi từng ngày đi, ngày về và giá theo ngày. Ngày đã qua tự ẩn.' },
+  { title: 'Giá đã gồm những gì', text: 'Bảng bao gồm và không bao gồm đặt ngay dưới lịch trình để so sánh nhanh.' },
+  { title: 'Giữ chỗ qua tư vấn viên', text: 'Chọn ngày, để lại số điện thoại, tư vấn viên gọi lại xác nhận chỗ trống.' },
+  { title: 'Hỗ trợ suốt chuyến đi', text: 'Có hướng dẫn viên theo đoàn và đường dây Điều hành 24/7 khi cần.' },
+]
+
+const sharedFaq = [
+  {
+    question: 'Tour ghép là gì?',
+    answer:
+      'Là tour đi theo đoàn chung đã có ngày khởi hành cố định. Khách lẻ, cặp đôi hay gia đình đăng ký theo ngày rồi ghép cùng đoàn, nên giá mềm hơn tour riêng.',
+  },
+  {
+    question: 'Giá hiển thị đã là giá cuối chưa?',
+    answer:
+      'Đó là giá từ cho người lớn theo ngày khởi hành. Phụ thu phòng đơn, giá trẻ em và các khoản không bao gồm ghi rõ trong từng tour. Tư vấn viên báo lại tổng tiền trước khi giữ chỗ.',
+  },
+  {
+    question: 'Ngày tôi muốn không có trong lịch thì sao?',
+    answer: 'Bấm "Nhận báo giá" và ghi ngày mong muốn. Nếu có đoàn mới hoặc đi theo đoàn riêng được, tư vấn viên sẽ báo lại.',
+  },
+]
+
+export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-nuoc', GroupTourPageContent> = {
+  'tour-ghep-quoc-te': {
+    seo: {
+      title: 'Tour ghép quốc tế khởi hành từ Hà Nội | Minh Việt Travel',
+      description:
+        'Tour ghép Nhật Bản, Hàn Quốc, Đài Loan, Trung Quốc, Sri Lanka, Mỹ: lịch khởi hành theo ngày, giá từng ngày, lịch trình chi tiết và nhận báo giá nhanh.',
+      ogImage: '/images/tour-ghep/nhat-ban-hoa-anh-dao/01.webp',
+    },
+    hero: {
+      eyebrow: 'Tour ghép quốc tế',
+      title: 'Chọn ngày, xách vali,',
+      accent: 'đi cùng đoàn',
+      description:
+        'Lịch khởi hành cập nhật theo từng ngày, giá rõ theo ngày đi. Lọc theo điểm đến, mùa, ngân sách, hãng bay và hạng khách sạn.',
+      images: [
+        { src: '/images/tour-ghep/nhat-ban-hoa-anh-dao/01.webp', alt: 'Hoa anh đào bên lâu đài Nhật Bản' },
+        { src: '/images/tour-ghep/han-quoc-truot-tuyet/01.webp', alt: 'Khu trượt tuyết Hàn Quốc' },
+        { src: '/images/tour-ghep/dai-loan/05.webp', alt: 'Cổng Đài tưởng niệm Trung Chính, Đài Bắc' },
+        { src: '/images/tour-ghep/sri-lanka/01.webp', alt: 'Sri Lanka' },
+      ],
+      searchPlaceholder: 'Tìm điểm đến, tên tour: Nhật Bản, Seoul, Hồng Kông...',
+    },
+    homeSection: {
+      eyebrow: 'Tour ghép quốc tế',
+      title: 'Lịch khởi hành sắp tới',
+      description: 'Đoàn ghép đi Nhật Bản, Hàn Quốc, Đài Loan, Trung Quốc và xa hơn. Giá theo từng ngày khởi hành.',
+      ctaLabel: 'Xem tất cả tour quốc tế',
+      emptyTitle: 'Lịch mới đang được cập nhật',
+      emptyText: 'Để lại số điện thoại, tư vấn viên gửi lịch khởi hành gần nhất cho bạn.',
+      image: { src: '/images/tour-ghep/nhat-ban-hoa-anh-dao/02.webp', alt: 'Nhật Bản mùa hoa anh đào' },
+    },
+    listing: {
+      title: 'Tất cả tour ghép quốc tế',
+      description: 'Ngày khởi hành đã qua tự ẩn. Giá là giá từ cho người lớn.',
+      emptyTitle: 'Chưa có tour khớp bộ lọc',
+      emptyText: 'Thử bỏ bớt bộ lọc, hoặc gửi yêu cầu để tư vấn viên tìm đoàn phù hợp.',
+    },
+    benefits: sharedBenefits,
+    quote: {
+      title: 'Nhận báo giá tour này',
+      text: 'Chọn ngày khởi hành, để lại số điện thoại. Tư vấn viên gọi lại báo chỗ trống và tổng chi phí.',
+      note: 'Giá có thể thay đổi theo tỷ giá, giá vé máy bay và phụ thu lễ Tết tại thời điểm giữ chỗ.',
+    },
+    faq: [
+      ...sharedFaq,
+      {
+        question: 'Visa có được hỗ trợ không?',
+        answer: 'Có. Tour có visa sẽ ghi trong mục bao gồm. Nếu tour chưa gồm visa, tư vấn viên hướng dẫn hồ sơ và làm visa cùng lúc.',
+      },
+    ],
+  },
+  'tour-ghep-trong-nuoc': {
+    seo: {
+      title: 'Tour ghép trong nước theo lịch khởi hành | Minh Việt Travel',
+      description:
+        'Tour ghép trong nước: Hạ Long, Sa Pa, Ninh Bình, Đà Nẵng, Phú Quốc và nhiều điểm đến khác, lịch khởi hành theo ngày và nhận báo giá nhanh.',
+      ogImage: '/images/hero/ha-long-bay.jpg',
+    },
+    hero: {
+      eyebrow: 'Tour ghép trong nước',
+      title: 'Đi chơi cuối tuần,',
+      accent: 'không cần lo tổ chức',
+      description: 'Đoàn ghép đi các điểm đến trong nước, lịch theo ngày và giá rõ ràng. Lọc theo vùng, mùa, ngân sách và phương tiện.',
+      images: [
+        { src: '/images/hero/ha-long-bay.jpg', alt: 'Vịnh Hạ Long' },
+        { src: '/images/hero/sapa-terraces.jpg', alt: 'Ruộng bậc thang Sa Pa' },
+        { src: '/images/hero/ninh-binh.jpg', alt: 'Ninh Bình' },
+        { src: '/images/combo/phu-quoc-sunset.jpg', alt: 'Hoàng hôn Phú Quốc' },
+      ],
+      searchPlaceholder: 'Tìm điểm đến, tên tour: Hạ Long, Sa Pa, Phú Quốc...',
+    },
+    homeSection: {
+      eyebrow: 'Tour ghép trong nước',
+      title: 'Khám phá Việt Nam cùng đoàn',
+      description: 'Lịch khởi hành theo ngày tới các điểm đến trong nước, giá rõ ràng cho từng đợt.',
+      ctaLabel: 'Xem tour trong nước',
+      emptyTitle: 'Lịch tour trong nước sắp lên',
+      emptyText: 'Minh Việt đang cập nhật lịch khởi hành. Để lại số điện thoại để nhận lịch sớm nhất.',
+      image: { src: '/images/hero/ha-long-bay.jpg', alt: 'Vịnh Hạ Long' },
+    },
+    listing: {
+      title: 'Tất cả tour ghép trong nước',
+      description: 'Ngày khởi hành đã qua tự ẩn. Giá là giá từ cho người lớn.',
+      emptyTitle: 'Lịch tour trong nước đang được cập nhật',
+      emptyText: 'Gửi yêu cầu điểm đến và ngày mong muốn, tư vấn viên sẽ báo đoàn phù hợp.',
+    },
+    benefits: sharedBenefits,
+    quote: {
+      title: 'Nhận báo giá tour này',
+      text: 'Chọn ngày khởi hành, để lại số điện thoại. Tư vấn viên gọi lại báo chỗ trống và tổng chi phí.',
+      note: 'Giá có thể thay đổi vào dịp lễ Tết và cuối tuần cao điểm.',
+    },
+    faq: sharedFaq,
+  },
+}
+
+const sectionLabels = {
+  seo: 'SEO (tiêu đề, mô tả khi chia sẻ)',
+  hero: 'Ảnh bìa và tiêu đề đầu trang',
+  homeSection: 'Khối trên trang chủ (tiêu đề, nút, khi chưa có tour)',
+  listing: 'Tiêu đề danh sách tour',
+  benefits: 'Vì sao đặt qua Minh Việt',
+  quote: 'Hộp nhận báo giá (trang chi tiết)',
+  faq: 'Hỏi đáp',
+}
+
+/** Spread into `CMS_PAGES` in lib/cms/page-registry.ts. */
+export const GROUP_TOUR_CMS_PAGES = {
+  'tour-ghep-quoc-te': {
+    key: 'tour-ghep-quoc-te',
+    label: 'Tour ghép quốc tế',
+    path: '/tour-ghep-quoc-te',
+    pageType: 'SERVICE_HUB' as const,
+    schema: groupTourPageSchema,
+    seed: groupTourPageSeeds['tour-ghep-quoc-te'],
+    sectionLabels,
+  },
+  'tour-ghep-trong-nuoc': {
+    key: 'tour-ghep-trong-nuoc',
+    label: 'Tour ghép trong nước',
+    path: '/tour-ghep-trong-nuoc',
+    pageType: 'SERVICE_HUB' as const,
+    schema: groupTourPageSchema,
+    seed: groupTourPageSeeds['tour-ghep-trong-nuoc'],
+    sectionLabels,
+  },
+}

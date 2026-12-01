@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import QRCode from 'qrcode'
 import type { Database } from '@/shared/supabase/database.types'
 import { SITE_INFO_FALLBACK, SITE_INFO_SETTING_KEYS, buildSiteInfo, type SiteInfo } from '@/lib/site-info/site-info'
+import { TRACKING_NONE, TRACKING_SETTING_KEY_LIST, resolveTracking, type TrackingConfig } from '@/lib/analytics/tracking'
 
 /** Tag to expire after an Admin → Cài đặt save. */
 export const SITE_INFO_CACHE_TAG = 'site-info'
@@ -13,6 +14,13 @@ const SITE_INFO_REVALIDATE_SECONDS = 300
 
 /** "Minh Việt Travel" organization in database/seeds/0002_organization.sql. */
 const SEED_ORGANIZATION_ID = '00000000-0000-4000-8000-000000000001'
+
+/**
+ * Every PUBLIC key the site reads: company facts plus the Google tracking
+ * ids (Admin → Settings → Analytics). An Admin save of any of them expires
+ * SITE_INFO_CACHE_TAG (app/api/v1/settings/[namespace]/[key]/route.ts).
+ */
+export const PUBLIC_SITE_SETTING_KEYS: string[] = [...SITE_INFO_SETTING_KEYS, ...TRACKING_SETTING_KEY_LIST]
 
 /**
  * PUBLIC settings for the site's organization, resolved ORGANIZATION >
@@ -37,7 +45,7 @@ const loadPublicSettingValues = unstable_cache(
     const defs = await client
       .from('setting_definitions')
       .select('id, key, default_value')
-      .in('key', SITE_INFO_SETTING_KEYS)
+      .in('key', PUBLIC_SITE_SETTING_KEYS)
       .eq('visibility', 'PUBLIC')
     if (defs.error) throw defs.error
     if (!defs.data || defs.data.length === 0) return {}
@@ -58,7 +66,7 @@ const loadPublicSettingValues = unstable_cache(
     }
     return result
   },
-  ['site-info-public-settings'],
+  ['site-info-public-settings', 'v2-tracking'],
   { tags: [SITE_INFO_CACHE_TAG], revalidate: SITE_INFO_REVALIDATE_SECONDS },
 )
 
@@ -105,4 +113,18 @@ export const getSiteInfo = cache(async (): Promise<SiteInfo> => {
     }),
   )
   return { ...info, channels }
+})
+
+/**
+ * Google Tag Manager / GA4 ids for the root layout. Same cached anon read
+ * as the company facts, so it adds no query. Never throws: any failure
+ * means no tracking script, never a broken page.
+ */
+export const getTrackingConfig = cache(async (): Promise<TrackingConfig> => {
+  try {
+    return resolveTracking(await loadPublicSettingValues())
+  } catch (error) {
+    console.error('[tracking] Không đọc được mã Google Tag Manager/GA4 từ Cài đặt.', error)
+    return TRACKING_NONE
+  }
 })

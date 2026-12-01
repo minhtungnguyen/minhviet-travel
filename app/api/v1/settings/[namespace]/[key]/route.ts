@@ -9,12 +9,11 @@ import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { settingValueDeleteQuerySchema, settingValuePutSchema } from '@/modules/settings/schemas/settings.schema'
 import { SettingsService } from '@/modules/settings/application/settings.service'
 import { SupabaseSettingsRepository } from '@/modules/settings/infrastructure/settings.repository'
-import { SITE_INFO_CACHE_TAG } from '@/lib/site-info/get-site-info'
-import { SITE_INFO_SETTING_KEYS } from '@/lib/site-info/site-info'
+import { PUBLIC_SITE_SETTING_KEYS, SITE_INFO_CACHE_TAG } from '@/lib/site-info/get-site-info'
 
-/** A saved company fact (hotline, address, Zalo…) must show on the site right away, not after the 5-minute cache. */
+/** A saved company fact (hotline, address, Zalo…) or tracking id (GTM/GA4) must show on the site right away, not after the 5-minute cache. */
 function expireSiteInfoIfNeeded(fullKey: string) {
-  if (SITE_INFO_SETTING_KEYS.includes(fullKey)) revalidateTag(SITE_INFO_CACHE_TAG, { expire: 0 })
+  if (PUBLIC_SITE_SETTING_KEYS.includes(fullKey)) revalidateTag(SITE_INFO_CACHE_TAG, { expire: 0 })
 }
 
 /**

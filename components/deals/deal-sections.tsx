@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { BadgePercent, BellRing, CalendarCheck2, CheckCircle2, Clock3, Gift, MessageCircle, Phone, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import { BadgePercent, BellRing, CalendarCheck2, CheckCircle2, Clock3, Gift, Handshake, Info, MessageCircle, Phone, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import { PartnerDealBoard } from '@/components/deals/partner-deal'
 import { DealBadge, GroupChip, SampleRibbon } from '@/components/deals/deal-card'
 import { DealCountdown } from '@/components/deals/deal-countdown'
 import { DEAL_HOTLINE_DISPLAY, DEAL_HOTLINE_TEL } from '@/lib/deals/deal-config'
@@ -194,6 +195,62 @@ export function DealSpotlight({ item, serverNow }: { item: PublicDeal; serverNow
             </div>
           </div>
         </div>
+      </div>
+    </section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Two sources: Minh Việt tour offers vs partner offers (brief item 14) */
+/* ------------------------------------------------------------------ */
+
+/** Two big tabs under the hero, so visitors see at once who gives which offer. Anchors, no JS. */
+export function DealSourceNav({ landing, ownCount, partnerCount }: { landing: DealLanding; ownCount: number; partnerCount: number }) {
+  const tabs = [
+    { href: '#uu-dai-dang-chay', label: landing.ownTitle || 'Ưu đãi tour Minh Việt', count: ownCount, icon: Sparkles, cls: 'from-[#ff4d2e] to-[#e8630a]', ring: 'ring-[#ffd9cc] hover:bg-[#fff4ef]' },
+    { href: '#uu-dai-doi-tac', label: landing.partnerTitle || 'Ưu đãi từ đối tác', count: partnerCount, icon: Handshake, cls: 'from-[#1677d2] to-[#0ea5e9]', ring: 'ring-[#cfe0ff] hover:bg-[#f3f8ff]' },
+  ]
+  return (
+    <nav aria-label="Nguồn ưu đãi" className="bg-white pt-8 lg:pt-10">
+      <div className="container-mv">
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {tabs.map(({ href, label, count, icon: Icon, cls, ring }) => (
+            <li key={href}>
+              <a href={href} className={cn('flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 transition sm:p-4', ring)}>
+                <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-md', cls)}>
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1 font-display text-base font-bold text-mv-deep-navy sm:text-lg">{label}</span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-sm font-bold text-mv-deep-navy">{count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  )
+}
+
+/** "Ưu đãi từ đối tác": below the Minh Việt offers, cooler colours, compact cards. */
+export function PartnerDealsSection({ landing, deals }: { landing: DealLanding; deals: PublicDeal[] }) {
+  return (
+    <section id="uu-dai-doi-tac" className="scroll-mt-32 bg-gradient-to-b from-[#f3f8ff] via-[#f7fbff] to-white pb-4 pt-14 lg:pb-6 lg:pt-20">
+      <div className="container-mv">
+        <div className="mb-8 max-w-2xl">
+          <p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.16em] text-mv-brand-blue">
+            <Handshake className="size-4" aria-hidden />
+            Đối tác của Minh Việt Travel
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold leading-tight text-mv-deep-navy sm:text-4xl">{landing.partnerTitle || 'Ưu đãi từ đối tác'}</h2>
+          {landing.partnerIntro && <p className="mt-3 text-base leading-relaxed text-mv-slate sm:text-lg">{landing.partnerIntro}</p>}
+        </div>
+        <PartnerDealBoard deals={deals} />
+        {landing.partnerNote && (
+          <p className="mx-auto mt-8 flex max-w-3xl items-start justify-center gap-2 text-center text-sm text-mv-slate">
+            <Info className="mt-0.5 size-4 shrink-0 text-mv-brand-blue" aria-hidden />
+            {landing.partnerNote}
+          </p>
+        )}
       </div>
     </section>
   )

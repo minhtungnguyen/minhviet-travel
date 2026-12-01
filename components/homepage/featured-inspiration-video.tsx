@@ -9,6 +9,8 @@ import { VideoModal } from '@/components/homepage/video-modal'
 
 export function FeaturedInspirationVideo({ item }: { item: TravelInspirationItem }) {
   const [modalOpen, setModalOpen] = useState(false)
+  // Brief item 09: no play button until a finished video exists.
+  const hasVideo = Boolean(item.videoUrl)
 
   return (
     <>
@@ -24,16 +26,18 @@ export function FeaturedInspirationVideo({ item }: { item: TravelInspirationItem
           {/* Navy-blue overlay, not pure black — consistent with the MICE/Hero treatment */}
           <div className="absolute inset-0 bg-gradient-to-t from-mv-deep-navy/92 via-mv-deep-navy/35 to-mv-deep-navy/10" />
 
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            aria-label={`Phát video: ${item.title}`}
-            className="absolute inset-0 flex items-center justify-center"
-          >
-            <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white/90 text-mv-deep-navy shadow-soft-lg transition-colors duration-mv-fast group-hover:bg-white sm:size-20">
-              <Play className="size-6 translate-x-0.5 fill-current sm:size-7" strokeWidth={1} />
-            </span>
-          </button>
+          {hasVideo && (
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              aria-label={`Phát video: ${item.title}`}
+              className="absolute inset-0 flex items-center justify-center"
+            >
+              <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white/90 text-mv-deep-navy shadow-soft-lg transition-colors duration-mv-fast group-hover:bg-white sm:size-20">
+                <Play className="size-6 translate-x-0.5 fill-current sm:size-7" strokeWidth={1} />
+              </span>
+            </button>
+          )}
 
           {item.videoDuration && (
             <span className="absolute right-4 top-4 rounded-full bg-mv-deep-navy/80 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">
@@ -65,7 +69,7 @@ export function FeaturedInspirationVideo({ item }: { item: TravelInspirationItem
         </Link>
       </div>
 
-      <VideoModal item={item} open={modalOpen} onClose={() => setModalOpen(false)} />
+      {hasVideo && <VideoModal item={item} open={modalOpen} onClose={() => setModalOpen(false)} />}
     </>
   )
 }

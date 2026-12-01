@@ -1,5 +1,6 @@
 import { channelLabel, type Attribution } from '@/lib/attribution/attribution'
 import type { LeadFormInput } from '@/lib/cms/schema'
+import { serviceInterestText } from '@/lib/leads/lead-email'
 
 /**
  * Telegram notifier for the internal sales group.
@@ -85,7 +86,10 @@ export function buildLeadTelegramMessage(lead: LeadForTelegram): string {
   lines.push(`👤 Khách hàng: <b>${e(lead.fullName)}</b> - 📞 <code>${e(lead.phone)}</code>`)
   if (lead.organization) lines.push(`🏢 Đơn vị: ${e(lead.organization)}`)
   if (lead.email) lines.push(`✉️ Email: ${e(lead.email)}`)
-  lines.push(`🧭 Nhu cầu: ${e(lead.serviceInterest)}`)
+  lines.push(`🧭 Nhu cầu: ${e(serviceInterestText(lead))}`)
+  const groupBits = [lead.groupSize, lead.guestType].filter((v): v is string => typeof v === 'string' && v !== '')
+  if (groupBits.length > 0) lines.push(`👥 Đoàn: ${e(groupBits.join(' · '))}`)
+  if (typeof lead.extraInterests === 'string' && lead.extraInterests) lines.push(`➕ Tư vấn thêm: ${e(lead.extraInterests)}`)
 
   const pageTitle = lead.pageTitle || SERVICE_FALLBACK_TITLE[lead.source] || lead.source
   lines.push(`📌 Tại trang: ${e(pageTitle)}`)

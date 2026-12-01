@@ -1,5 +1,5 @@
 import { Phone, MessageCircle } from 'lucide-react'
-import { LeadForm } from '@/components/homepage/lead-form'
+import { LeadForm, type GroupProfileFields } from '@/components/homepage/lead-form'
 import type { FinalCtaContent } from '@/types/homepage'
 
 type ConsultationCopy = FinalCtaContent['corporate'] | FinalCtaContent['individual']
@@ -30,6 +30,8 @@ function ConsultationFormPanel({
   phone,
   zaloHref,
   prefill,
+  groupProfile,
+  titleAs: TitleTag = 'h2',
 }: {
   copy: ConsultationCopy
   intent: 'corporate' | 'individual'
@@ -37,18 +39,27 @@ function ConsultationFormPanel({
   phone: string
   zaloHref: string
   prefill?: FormPrefill
+  groupProfile?: GroupProfileFields
+  /** h3 when a section heading already sits above the tabs (homepage). */
+  titleAs?: 'h2' | 'h3'
 }) {
   return (
     <div className="flex flex-col gap-4">
       <div>
         <p className="eyebrow text-[11px] font-semibold text-mv-gold-deep">{copy.eyebrow}</p>
-        <h2 className="mt-2 text-balance font-display text-2xl font-bold leading-tight text-mv-deep-navy sm:text-[1.75rem]">
+        <TitleTag
+          className={
+            TitleTag === 'h2'
+              ? 'mt-2 text-balance font-display text-2xl font-bold leading-tight text-mv-deep-navy sm:text-[1.75rem]'
+              : 'mt-2 text-balance font-display text-xl font-bold leading-tight text-mv-deep-navy'
+          }
+        >
           {copy.title}
-        </h2>
+        </TitleTag>
         <p className="mt-2 max-w-md text-pretty text-sm leading-relaxed text-mv-slate">{copy.description}</p>
       </div>
 
-      <LeadForm intent={intent} serviceOptions={serviceOptions} {...prefill} />
+      <LeadForm intent={intent} serviceOptions={serviceOptions} groupProfile={groupProfile} nextSteps={copy.nextSteps} {...prefill} />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-semibold text-mv-deep-navy">
         <a href={`tel:${phone.replace(/\s/g, '')}`} className="flex items-center gap-2 hover:text-mv-journey-blue">
@@ -69,12 +80,16 @@ export function OrganizationConsultationForm({
   phone,
   zaloHref,
   prefill,
+  groupProfile,
+  titleAs,
 }: {
   content: FinalCtaContent
   serviceOptions: { value: string; label: string }[]
   phone: string
   zaloHref: string
   prefill?: FormPrefill
+  groupProfile?: GroupProfileFields
+  titleAs?: 'h2' | 'h3'
 }) {
   return (
     <ConsultationFormPanel
@@ -84,6 +99,8 @@ export function OrganizationConsultationForm({
       phone={phone}
       zaloHref={zaloHref}
       prefill={prefill}
+      groupProfile={groupProfile}
+      titleAs={titleAs}
     />
   )
 }
@@ -94,12 +111,16 @@ export function IndividualConsultationForm({
   phone,
   zaloHref,
   prefill,
+  groupProfile,
+  titleAs,
 }: {
   content: FinalCtaContent
   serviceOptions: { value: string; label: string }[]
   phone: string
   zaloHref: string
   prefill?: FormPrefill
+  groupProfile?: GroupProfileFields
+  titleAs?: 'h2' | 'h3'
 }) {
   return (
     <ConsultationFormPanel
@@ -109,6 +130,8 @@ export function IndividualConsultationForm({
       phone={phone}
       zaloHref={zaloHref}
       prefill={prefill}
+      groupProfile={groupProfile}
+      titleAs={titleAs}
     />
   )
 }

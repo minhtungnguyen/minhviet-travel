@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -7,6 +8,16 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { useLeadForm } from '@/hooks/use-lead-form'
+import type { FormOption } from '@/types/homepage'
+
+export type GroupProfileFields = {
+  groupSizeLabel: string
+  groupSizePlaceholder?: string
+  guestTypeLabel?: string
+  guestTypeOptions?: FormOption[]
+  extraInterestsLabel?: string
+  extraInterests?: FormOption[]
+}
 
 export function LeadForm({
   intent,
@@ -18,6 +29,8 @@ export function LeadForm({
   audienceType,
   defaultServiceInterest,
   showEventDetails = false,
+  groupProfile,
+  nextSteps,
 }: {
   intent: 'corporate' | 'individual'
   serviceOptions: { value: string; label: string }[]
@@ -38,8 +51,40 @@ export function LeadForm({
    * landing page turns it on for a richer V1 form per its brief §XVII.
    */
   showEventDetails?: boolean
+  /**
+   * Brief items 08/09 (homepage): group size for both tabs, plus guest
+   * profile and extra interests for organisations. Each list renders only
+   * when it has entries. Values are posted as their labels so email and
+   * Telegram read in plain Vietnamese.
+   */
+  groupProfile?: GroupProfileFields
+  /** "What happens after I send this?" — shown under the button and on the thank-you card. */
+  nextSteps?: string
 }) {
   const { state, formAction, isPending } = useLeadForm()
+  // Checked in the browser first: a server round-trip would reset the form
+  // and wipe what the visitor already typed just to say "pick a need".
+  const [missingService, setMissingService] = useState(false)
+
+  // Email/Telegram show what the visitor saw ("Tour ghép trong nước"),
+  // never the internal value ("tour-ghep-trong-nuoc"); values stay as-is
+  // for the CRM.
+  const submit = (formData: FormData) => {
+    const labelOf = (options: FormOption[] | undefined, value: FormDataEntryValue | null) =>
+      options?.find((option) => option.value === value)?.label
+    const serviceLabel = labelOf(serviceOptions, formData.get('serviceInterest'))
+    if (serviceLabel) formData.set('serviceInterestLabel', serviceLabel)
+    const guestLabel = labelOf(groupProfile?.guestTypeOptions, formData.get('guestType'))
+    if (guestLabel) formData.set('guestType', guestLabel)
+    else formData.delete('guestType')
+    const extras = formData
+      .getAll('extraInterests')
+      .map((value) => labelOf(groupProfile?.extraInterests, value))
+      .filter(Boolean)
+    formData.delete('extraInterests')
+    if (extras.length > 0) formData.set('extraInterests', extras.join(', '))
+    formAction(formData)
+  }
 
   if (state.status === 'success') {
     return (
@@ -49,6 +94,7 @@ export function LeadForm({
         </span>
         <p className="font-display text-lg font-bold text-mv-deep-navy">Đã ghi nhận yêu cầu</p>
         <p className="max-w-sm text-sm text-muted-foreground">{state.message}</p>
+        {nextSteps && <p className="max-w-sm text-pretty text-sm text-mv-deep-navy">{nextSteps}</p>}
       </div>
     )
   }
@@ -56,7 +102,13 @@ export function LeadForm({
   const fieldErrors = state.status === 'error' ? state.fieldErrors : undefined
 
   return (
-    <form action={formAction} className="flex flex-col gap-4 rounded-2xl bg-card p-6 shadow-soft-lg sm:p-8">
+    <form
+      action={submit}
+      onSubmit={(event) => {
+        const missing = !new FormData(event.currentTarget).get('serviceInterest')
+        setMissingService(missing)
+        if (missing) event.preventDefault()
+      }} className="flex flex-col gap-4 rounded-2xl bg-card p-6 shadow-soft-lg sm:p-8">
       <input type="hidden" name="intent" value={intent} />
       {aiContext && <input type="hidden" name="aiContext" value={aiContext} />}
       {source && <input type="hidden" name="source" value={source} />}
@@ -92,26 +144,84 @@ export function LeadForm({
         </Field>
       </div>
 
-      <Field name="serviceInterest">
-        <FieldLabel>Nhu cầu quan tâm</FieldLabel>
-        <Select
-          name="serviceInterest"
-          // `items` lets the closed trigger show the label ("Du thuyền"), not the raw value ("cruises").
-          items={serviceOptions}
-          defaultValue={defaultServiceInterest ?? serviceOptions[0]?.value ?? null}
-        >
-          <SelectTrigger aria-label="Nhu cầu quan tâm">
-            <SelectValue>{(value: string) => serviceOptions.find((option) => option.value === value)?.label ?? value}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {serviceOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
+      <div className={groupProfile ? 'grid gap-4 sm:grid-cols-2' : 'contents'}>
+        <Field name="serviceInterest" invalid={missingService || Boolean(fieldErrors?.serviceInterest)}>
+          <FieldLabel>Nhu cầu quan tâm *</FieldLabel>
+          <Select
+            name="serviceInterest"
+            // `items` lets the closed trigger show the label ("Du thuyền"), not the raw value ("cruises").
+            items={serviceOptions}
+            // Nothing is pre-selected unless a landing page asks for it (brief item 09:
+            // a family visitor must not land on "Tour đoàn" by default).
+            defaultValue={defaultServiceInterest ?? null}
+            onValueChange={() => setMissingService(false)}
+          >
+            <SelectTrigger aria-label="Nhu cầu quan tâm" aria-invalid={missingService || Boolean(fieldErrors?.serviceInterest)}>
+              <SelectValue placeholder="Chọn nhu cầu">
+                {(value: string | null) =>
+                  (value && serviceOptions.find((option) => option.value === value)?.label) || 'Chọn nhu cầu'
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {serviceOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {(missingService || fieldErrors?.serviceInterest) && (
+            <p role="alert" className="text-xs text-destructive">Vui lòng chọn nhu cầu quan tâm</p>
+          )}
+        </Field>
+        {groupProfile && (
+          <Field name="groupSize">
+            <FieldLabel>{groupProfile.groupSizeLabel}</FieldLabel>
+            <Input name="groupSize" placeholder={groupProfile.groupSizePlaceholder} maxLength={120} />
+          </Field>
+        )}
+      </div>
+
+      {groupProfile?.guestTypeOptions && groupProfile.guestTypeOptions.length > 0 && (
+        <Field name="guestType">
+          <FieldLabel>{groupProfile.guestTypeLabel}</FieldLabel>
+          <Select name="guestType" items={groupProfile.guestTypeOptions} defaultValue={null}>
+            <SelectTrigger aria-label={groupProfile.guestTypeLabel}>
+              <SelectValue placeholder="Chọn đối tượng (không bắt buộc)">
+                {(value: string | null) =>
+                  (value && groupProfile.guestTypeOptions?.find((option) => option.value === value)?.label) ||
+                  'Chọn đối tượng (không bắt buộc)'
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {groupProfile.guestTypeOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
+
+      {groupProfile?.extraInterests && groupProfile.extraInterests.length > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium text-foreground">{groupProfile.extraInterestsLabel}</legend>
+          <div className="flex flex-wrap gap-2">
+            {groupProfile.extraInterests.map((option) => (
+              <label
+                key={option.value}
+                className="cursor-pointer select-none rounded-full border border-border bg-background px-3.5 py-2 text-sm text-mv-deep-navy transition-colors hover:border-mv-journey-blue has-[:checked]:border-mv-journey-blue has-[:checked]:bg-mv-journey-blue has-[:checked]:text-white has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30"
+              >
+                <input type="checkbox" name="extraInterests" value={option.value} className="sr-only" />
                 {option.label}
-              </SelectItem>
+              </label>
             ))}
-          </SelectContent>
-        </Select>
-      </Field>
+          </div>
+        </fieldset>
+      )}
 
       {showEventDetails && (
         <div className="flex flex-col gap-4 border-t border-border pt-4">
@@ -147,6 +257,7 @@ export function LeadForm({
       <Button type="submit" variant="journey" size="lg" className="mt-2 w-full sm:w-auto" disabled={isPending}>
         {isPending ? 'Đang gửi...' : 'Gửi yêu cầu tư vấn'}
       </Button>
+      {nextSteps && <p className="text-pretty text-xs leading-relaxed text-muted-foreground">{nextSteps}</p>}
     </form>
   )
 }

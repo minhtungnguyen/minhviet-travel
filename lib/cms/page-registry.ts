@@ -10,6 +10,7 @@ import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
 import { micePageContentSchema, micePageContentSeed } from '@/lib/mice/mice-page-content'
 import { capabilityProfileContentSchema, capabilityProfileContentSeed } from '@/lib/capability-profile/capability-profile-content'
+import { haiPhongContentSchema, haiPhongContentSeed } from '@/lib/hai-phong/hai-phong-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -59,7 +60,7 @@ export const CMS_PAGES = {
       featuredJourneys: 'Hành trình nổi bật',
       destinations: 'Điểm đến',
       brandCenter: 'Hành trình & năng lực',
-      finalCta: 'Kêu gọi cuối trang',
+      finalCta: 'Khối tư vấn: biểu mẫu (2 nhóm khách)',
     },
   }),
   visa: definePage({
@@ -167,6 +168,25 @@ export const CMS_PAGES = {
     schema: micePageContentSchema,
     seed: micePageContentSeed,
     sectionLabels: { caseStudy: 'Dự án minh họa (ảnh, quy mô, mô tả)' },
+  }),
+  'hai-phong': definePage({
+    key: 'hai-phong',
+    label: 'Khám phá Hải Phòng',
+    path: '/kham-pha-hai-phong',
+    pageType: 'LANDING_PAGE',
+    schema: haiPhongContentSchema,
+    seed: haiPhongContentSeed,
+    sectionLabels: {
+      seo: 'SEO',
+      teaser: 'Khối giới thiệu ở trang chủ (cột phải khối tư vấn)',
+      hero: 'Ảnh bìa đầu trang',
+      intro: 'Lời giới thiệu chuyên đề',
+      heritage: 'Di sản thế giới trên hành trình',
+      routes: 'Ba lối khám phá',
+      itineraries: 'Hành trình 1 ngày, 2N1Đ, 3N2Đ',
+      business: 'Doanh nghiệp & chuyên gia nước ngoài',
+      consult: 'Biểu mẫu tư vấn cuối trang',
+    },
   }),
   ...SHOWROOM_CMS_PAGES,
   // Not a page of its own: the header menu on every page. Publishing it

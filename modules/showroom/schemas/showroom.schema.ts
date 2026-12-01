@@ -118,3 +118,9 @@ export const showroomAreaInputSchema = showroomAreaSchema
   .omit({ id: true })
   .extend({ websiteId: z.string().uuid() })
 export type ShowroomAreaInput = z.infer<typeof showroomAreaInputSchema>
+
+/** Editing an existing area in the admin. The slug stays fixed: it is the #anchor other pages link to. */
+export const showroomAreaUpdateSchema = showroomAreaSchema
+  .pick({ name: true, region: true, description: true, coverImage: true, position: true })
+  .extend({ websiteId: z.string().uuid() })
+export type ShowroomAreaUpdate = z.infer<typeof showroomAreaUpdateSchema>

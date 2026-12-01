@@ -6,11 +6,19 @@ import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/show
 const EYEBROW = 'text-xs font-semibold tracking-[0.18em] text-[#a57a2c] uppercase'
 const H2 = 'mt-2 font-display text-2xl font-bold text-mv-deep-navy sm:text-3xl'
 
-export function ShowroomGuide({ editorial, availableAreas }: { editorial: ShowroomEditorial; availableAreas: Set<string> }) {
+export function ShowroomGuide({
+  editorial,
+  availableAreas,
+  eyebrow = 'Chọn vịnh',
+}: {
+  editorial: ShowroomEditorial
+  availableAreas: Set<string>
+  eyebrow?: string
+}) {
   if (!editorial.guideTitle || editorial.guides.length === 0) return null
   return (
     <section>
-      <p className={EYEBROW}>Chọn vịnh</p>
+      <p className={EYEBROW}>{eyebrow}</p>
       <h2 className={H2}>{editorial.guideTitle}</h2>
       {editorial.guideIntro && <p className="mt-3 max-w-3xl text-foreground/75">{editorial.guideIntro}</p>}
       <div className="mt-8 grid gap-5 md:grid-cols-2">

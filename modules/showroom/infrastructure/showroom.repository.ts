@@ -6,6 +6,7 @@ import {
   showroomItemSchema,
   type ShowroomArea,
   type ShowroomAreaInput,
+  type ShowroomAreaUpdate,
   type ShowroomItem,
   type ShowroomItemInput,
   type ShowroomKind,
@@ -221,5 +222,23 @@ export class ShowroomRepository {
       .single()
     if (error) this.fail(error, 'ShowroomArea')
     return (data as Row).id as string
+  }
+
+  /** Returns false when no area with this id exists on that website. */
+  async updateArea(id: string, input: ShowroomAreaUpdate) {
+    const { data, error } = await this.db
+      .from('showroom_areas')
+      .update({
+        name: input.name,
+        region: input.region ?? null,
+        description: input.description ?? null,
+        cover_image: input.coverImage ?? null,
+        position: input.position,
+      })
+      .eq('id', id)
+      .eq('website_id', input.websiteId)
+      .select('id')
+    if (error) this.fail(error, 'ShowroomArea')
+    return ((data as Row[] | null) ?? []).length > 0
   }
 }

@@ -5,6 +5,7 @@ import { visaPageContentSchema, visaPageContentSeed } from '@/lib/visa/visa-page
 import { insuranceLandingContentSchema } from '@/lib/insurance/insurance-schema'
 import { insuranceContentSeed } from '@/lib/insurance/insurance-content-seed'
 import { SHOWROOM_CMS_PAGES } from '@/lib/showroom/cms-pages'
+import { cruisePageContentSchema, cruisePageContentSeed } from '@/lib/showroom/cruise-page-content'
 import { GROUP_TOUR_CMS_PAGES } from '@/lib/group-tours/cms-content'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
@@ -248,6 +249,25 @@ export const CMS_PAGES = {
     schema: policyPageSchema,
     seed: POLICY_PAGES['huong-dan-thanh-toan'].seed,
     sectionLabels: POLICY_SECTION_LABELS,
+  }),
+  // Brief item 15. Ships and areas (vịnh, tuyến sông) stay in Admin → Showroom.
+  cruises: definePage({
+    key: 'cruises',
+    label: 'Du thuyền',
+    path: '/cruises',
+    pageType: 'SERVICE_HUB',
+    schema: cruisePageContentSchema,
+    seed: cruisePageContentSeed,
+    sectionLabels: {
+      seo: 'SEO (tiêu đề, mô tả khi chia sẻ)',
+      hero: 'Đầu trang (số tàu, số vùng tự đếm từ Showroom)',
+      seaGroup: 'Nhóm Du thuyền biển & vịnh',
+      riverGroup: 'Nhóm Du thuyền sông (thẻ tuyến chưa có tàu)',
+      guide: 'Chọn vịnh',
+      audiences: 'Tàu nào hợp với ai',
+      steps: 'Quy trình đặt tàu',
+      faqs: 'Hỏi đáp',
+    },
   }),
   ...SHOWROOM_CMS_PAGES,
   // Not a page of its own: the header menu on every page. Publishing it

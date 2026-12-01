@@ -32,7 +32,7 @@ export function ShowroomHero({
   description: string
   photos: HeroPhoto[]
   breadcrumb: string
-  anchors: { id: string; label: string; count: number }[]
+  anchors: { id: string; label: string; count?: number }[]
   stats: { value: string; label: string }[]
   theme: ShowroomTheme
 }) {
@@ -101,7 +101,7 @@ export function ShowroomHero({
                     className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm text-mv-deep-navy shadow-sm ring-1 ring-black/5 backdrop-blur transition-all hover:-translate-y-0.5 hover:shadow-md"
                   >
                     {anchor.label}
-                    <span className={cn('rounded-full px-2 text-xs font-semibold', theme.chip)}>{anchor.count}</span>
+                    {anchor.count ? <span className={cn('rounded-full px-2 text-xs font-semibold', theme.chip)}>{anchor.count}</span> : null}
                   </a>
                 </li>
               ))}

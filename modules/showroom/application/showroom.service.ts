@@ -6,6 +6,7 @@ import { resolveWebsiteOrganizationId } from '@/shared/organization/resolve-webs
 import type { ShowroomRepository } from '@/modules/showroom/infrastructure/showroom.repository'
 import {
   showroomAreaInputSchema,
+  showroomAreaUpdateSchema,
   showroomItemInputSchema,
   type ShowroomKind,
 } from '@/modules/showroom/schemas/showroom.schema'
@@ -107,5 +108,23 @@ export class ShowroomService {
       source: 'admin-ui',
     })
     return areaId
+  }
+
+  async updateArea(actor: ActorContext, id: string, rawInput: unknown, requestId: string) {
+    requirePermission(actor, 'showroom.manage')
+    const input = showroomAreaUpdateSchema.parse(rawInput)
+    await this.checkWebsiteAccess(actor, input.websiteId)
+    const found = await this.repository.updateArea(id, input)
+    if (!found) throw new AppError('NOT_FOUND', 'Không tìm thấy khu vực này.')
+    await this.auditLogger({
+      actorUserId: actor.userId,
+      organizationId: actor.organizationId,
+      websiteId: input.websiteId,
+      action: 'showroom.area.updated',
+      entityType: 'showroom_area',
+      entityId: id,
+      requestId,
+      source: 'admin-ui',
+    })
   }
 }

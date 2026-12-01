@@ -11,6 +11,10 @@ import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-
 import { micePageContentSchema, micePageContentSeed } from '@/lib/mice/mice-page-content'
 import { capabilityProfileContentSchema, capabilityProfileContentSeed } from '@/lib/capability-profile/capability-profile-content'
 import { haiPhongContentSchema, haiPhongContentSeed } from '@/lib/hai-phong/hai-phong-content'
+import { siteFooterSchema, siteFooterSeed } from '@/lib/site-footer/site-footer'
+import { faqHubContentSchema, faqHubContentSeed } from '@/lib/support/faq-hub-content'
+import { POLICY_PAGES, POLICY_SECTION_LABELS, policyPageSchema } from '@/lib/support/policy-pages'
+import { contactPageContentSchema, contactPageContentSeed } from '@/lib/contact/contact-page-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -24,7 +28,7 @@ import { haiPhongContentSchema, haiPhongContentSeed } from '@/lib/hai-phong/hai-
  * `getCmsPageContent(key)`, then add it here. No database change needed.
  */
 
-export type CmsPageType = 'HOME' | 'SERVICE_HUB' | 'LANDING_PAGE' | 'STATIC_PAGE' | 'CONTACT'
+export type CmsPageType = 'HOME' | 'SERVICE_HUB' | 'LANDING_PAGE' | 'STATIC_PAGE' | 'CONTACT' | 'POLICY'
 
 export interface CmsPageDefinition<S extends z.ZodObject = z.ZodObject> {
   key: string
@@ -188,6 +192,63 @@ export const CMS_PAGES = {
       consult: 'Biểu mẫu tư vấn cuối trang',
     },
   }),
+  contact: definePage({
+    key: 'contact',
+    label: 'Liên hệ',
+    path: '/contact',
+    pageType: 'CONTACT',
+    schema: contactPageContentSchema,
+    seed: contactPageContentSeed,
+    sectionLabels: {
+      seo: 'SEO',
+      hero: 'Đầu trang',
+      infoCard: 'Thẻ thông tin (địa chỉ, hotline, email lấy từ Cài đặt → Công ty)',
+      channels: 'Kết nối nhanh (Zalo, QR lấy từ Cài đặt)',
+      map: 'Bản đồ văn phòng',
+    },
+  }),
+  // Footer "Hỗ trợ" (brief mục 12).
+  'hoi-dap': definePage({
+    key: 'hoi-dap',
+    label: 'Hỏi đáp (trang chung)',
+    path: '/hoi-dap',
+    pageType: 'STATIC_PAGE',
+    schema: faqHubContentSchema,
+    seed: faqHubContentSeed,
+    sectionLabels: {
+      seo: 'SEO',
+      hero: 'Ảnh bìa đầu trang',
+      topics: 'Tên và mô tả từng nhóm (câu hỏi sửa ở Admin → Hỏi đáp)',
+      contact: 'Khối liên hệ cuối trang',
+    },
+  }),
+  'dieu-khoan': definePage({
+    key: 'dieu-khoan',
+    label: POLICY_PAGES['dieu-khoan'].label,
+    path: POLICY_PAGES['dieu-khoan'].path,
+    pageType: 'POLICY',
+    schema: policyPageSchema,
+    seed: POLICY_PAGES['dieu-khoan'].seed,
+    sectionLabels: POLICY_SECTION_LABELS,
+  }),
+  'chinh-sach-bao-mat': definePage({
+    key: 'chinh-sach-bao-mat',
+    label: POLICY_PAGES['chinh-sach-bao-mat'].label,
+    path: POLICY_PAGES['chinh-sach-bao-mat'].path,
+    pageType: 'POLICY',
+    schema: policyPageSchema,
+    seed: POLICY_PAGES['chinh-sach-bao-mat'].seed,
+    sectionLabels: POLICY_SECTION_LABELS,
+  }),
+  'huong-dan-thanh-toan': definePage({
+    key: 'huong-dan-thanh-toan',
+    label: POLICY_PAGES['huong-dan-thanh-toan'].label,
+    path: POLICY_PAGES['huong-dan-thanh-toan'].path,
+    pageType: 'POLICY',
+    schema: policyPageSchema,
+    seed: POLICY_PAGES['huong-dan-thanh-toan'].seed,
+    sectionLabels: POLICY_SECTION_LABELS,
+  }),
   ...SHOWROOM_CMS_PAGES,
   // Not a page of its own: the header menu on every page. Publishing it
   // expires `cms-page:site-menu`, which the root layout reads with.
@@ -202,6 +263,22 @@ export const CMS_PAGES = {
       utility: 'Thanh trên cùng (máy tính)',
       main: 'Các mục menu chính',
       cta: 'Nút liên hệ bên phải',
+    },
+  }),
+  // Not a page either: the footer on every page, read in the root layout.
+  'site-footer': definePage({
+    key: 'site-footer',
+    label: 'Chân trang (mọi trang)',
+    path: '/',
+    pageType: 'STATIC_PAGE',
+    schema: siteFooterSchema,
+    seed: siteFooterSeed,
+    sectionLabels: {
+      newsletter: 'Dải đăng ký bản tin',
+      brand: 'Câu giới thiệu dưới logo (tên công ty lấy từ Cài đặt)',
+      columns: 'Các cột liên kết (link tới trang chưa bật sẽ tự ẩn)',
+      contact: 'Tiêu đề cột liên hệ (địa chỉ, hotline lấy từ Cài đặt)',
+      bottom: 'Dòng cuối trang',
     },
   }),
   ...GROUP_TOUR_CMS_PAGES,

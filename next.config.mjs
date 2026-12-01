@@ -42,6 +42,12 @@ const nextConfig = {
       // The "Ưu đãi" nav item pointed at /deals, which never existed (404).
       { source: '/deals', destination: '/uu-dai', permanent: true },
       { source: '/deals/:slug', destination: '/uu-dai/:slug', permanent: true },
+      // Footer "Hỗ trợ" used English placeholder paths that were never built
+      // (brief mục 11-12). Temporary: the Vietnamese pages are the real ones.
+      { source: '/faq', destination: '/hoi-dap', permanent: false },
+      { source: '/policy/terms', destination: '/dieu-khoan', permanent: false },
+      { source: '/policy/privacy', destination: '/chinh-sach-bao-mat', permanent: false },
+      { source: '/policy/payment', destination: '/huong-dan-thanh-toan', permanent: false },
     ]
   },
 }

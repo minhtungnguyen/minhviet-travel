@@ -7,6 +7,9 @@
  * change is needed to add another page: add an entry here.
  */
 export const FAQ_PAGES = {
+  // General questions on /hoi-dap (footer "Hỗ trợ", brief mục 12). That
+  // page also lists the three service pages' questions below.
+  chung: { label: 'Hỏi đáp chung', path: '/hoi-dap' },
   've-may-bay': { label: 'Vé máy bay', path: '/ve-may-bay' },
   visa: { label: 'Visa', path: '/visa' },
   insurance: { label: 'Bảo hiểm du lịch', path: '/insurance' },

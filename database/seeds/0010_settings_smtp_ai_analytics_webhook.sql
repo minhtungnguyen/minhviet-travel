@@ -22,6 +22,9 @@
 -- env vars (lib/actions/lead-action.ts, newsletter-action.ts), which
 -- stay env-based; this does not replace or alias them.
 
+-- analytics.* ids are PUBLIC: the public site's anon client reads them to
+-- load GTM/GA4, and they are visible in any page source anyway (seed 0027
+-- makes the same change on databases seeded before it).
 insert into setting_definitions (key, namespace, value_type, default_value, description, is_secret, visibility) values
   ('smtp.host', 'smtp', 'STRING', '""'::jsonb, 'SMTP server hostname for outbound transactional email.', false, 'INTERNAL'),
   ('smtp.port', 'smtp', 'NUMBER', '587'::jsonb, 'SMTP server port.', false, 'INTERNAL'),
@@ -31,7 +34,7 @@ insert into setting_definitions (key, namespace, value_type, default_value, desc
   ('smtp.use_tls', 'smtp', 'BOOLEAN', 'true'::jsonb, 'Whether to use STARTTLS when connecting to the SMTP server.', false, 'INTERNAL'),
   ('ai.provider', 'ai', 'STRING', '"anthropic"'::jsonb, 'AI provider used for future content generation/rewrite/translate/SEO-optimize features.', false, 'INTERNAL'),
   ('ai.model', 'ai', 'STRING', '""'::jsonb, 'Default model identifier for AI-assisted content features.', false, 'INTERNAL'),
-  ('analytics.ga4_measurement_id', 'analytics', 'STRING', '""'::jsonb, 'Google Analytics 4 measurement id (e.g. G-XXXXXXX).', false, 'INTERNAL'),
-  ('analytics.gtm_container_id', 'analytics', 'STRING', '""'::jsonb, 'Google Tag Manager container id (e.g. GTM-XXXXXXX).', false, 'INTERNAL'),
+  ('analytics.ga4_measurement_id', 'analytics', 'STRING', '""'::jsonb, 'Google Analytics 4 measurement id (e.g. G-XXXXXXX).', false, 'PUBLIC'),
+  ('analytics.gtm_container_id', 'analytics', 'STRING', '""'::jsonb, 'Google Tag Manager container id (e.g. GTM-XXXXXXX).', false, 'PUBLIC'),
   ('webhook.outbound_url', 'webhook', 'STRING', '""'::jsonb, 'Generic outbound webhook for future integrations — distinct from the env-based lead/newsletter webhooks.', false, 'INTERNAL')
 on conflict (key) do update set description = excluded.description;

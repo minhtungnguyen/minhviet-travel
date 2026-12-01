@@ -6,7 +6,7 @@ import { SkipLink } from '@/components/layout/skip-link'
 import { AnnouncementModal } from '@/components/site/announcement-modal'
 import { SITE_URL } from '@/constants/seo'
 import { SiteInfoProvider } from '@/components/site/site-info-provider'
-import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import { getSiteInfo, getTrackingConfig } from '@/lib/site-info/get-site-info'
 import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
 import { getSiteFooter } from '@/lib/site-footer/get-site-footer'
 import { SiteFooterProvider } from '@/components/site/site-footer-provider'
@@ -16,6 +16,7 @@ import { getLiveAnnouncement } from '@/lib/announcements/get-live-announcement'
 import { PromoPopup, SitewidePromosProvider } from '@/components/promo/sitewide-promos'
 import { SiteJsonLd } from '@/components/seo/json-ld'
 import { AttributionCapture } from '@/components/analytics/attribution-capture'
+import { GoogleTagManager } from '@/components/analytics/google-tag-manager'
 import './globals.css'
 
 const inter = Inter({
@@ -58,12 +59,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [siteInfo, sitewideBanners, siteMenu, siteFooter, announcement] = await Promise.all([
+  const [siteInfo, sitewideBanners, siteMenu, siteFooter, announcement, tracking] = await Promise.all([
     getSiteInfo(),
     getSitewideBanners(),
     getSiteMenu(),
     getSiteFooter(),
     getLiveAnnouncement(),
+    getTrackingConfig(),
   ])
   return (
     <html
@@ -71,6 +73,8 @@ export default async function RootLayout({
       className={`${inter.variable} ${jakarta.variable} bg-background`}
     >
       <body className="font-sans antialiased">
+        {/* Admin → Settings → Analytics: GTM container (GA4 runs inside it). */}
+        <GoogleTagManager config={tracking} />
         <SiteInfoProvider value={siteInfo}>
           <SiteMenuProvider value={siteMenu}>
             <SiteFooterProvider value={siteFooter}>

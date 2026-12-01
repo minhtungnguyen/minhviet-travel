@@ -47,22 +47,22 @@ export async function EnterpriseMiceSection() {
                 px stays in sync with the rest of the Hero's left safe area. */}
             <div className="relative flex min-h-[480px] items-center lg:min-h-[520px]">
               <div className="max-w-xl px-8 pb-12 pt-8 sm:px-12 sm:pb-14 sm:pt-9 lg:px-16 lg:pb-16 lg:pt-10">
-                <span className="inline-flex items-center gap-2 rounded-full bg-mv-sky-cyan/15 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-mv-sky-cyan">
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-paper ring-1 ring-white/20">
                   <Sparkles className="size-3.5 text-mv-mice-gold" />
                   {enterpriseMice.badge}
                 </span>
                 <h2 className="mt-4 text-balance font-display text-3xl font-bold leading-[1.1] tracking-tight text-paper sm:text-4xl lg:text-[2.75rem]">
                   {enterpriseMice.title}
                 </h2>
-                <p className="mt-3 max-w-md text-pretty leading-relaxed text-paper/78">
+                <p className="mt-3 max-w-md text-pretty leading-relaxed text-paper/90">
                   {enterpriseMice.description}
                 </p>
 
-                <p className="mt-5 max-w-md text-pretty text-sm leading-relaxed text-paper/70 border-t border-paper/25 pt-5">
+                <p className="mt-5 max-w-md text-pretty text-sm leading-relaxed text-paper/85 border-t border-paper/25 pt-5">
                   {enterpriseMice.story}
                 </p>
 
-                <p className="mt-4 max-w-md text-pretty text-[11px] font-semibold uppercase tracking-wide text-mv-sky-cyan/80">
+                <p className="mt-4 max-w-md text-pretty text-[11px] font-semibold uppercase tracking-wide text-mv-gold-light">
                   {enterpriseMice.process.join(' · ')}
                 </p>
 

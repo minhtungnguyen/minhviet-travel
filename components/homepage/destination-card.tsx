@@ -20,9 +20,9 @@ export function DestinationCard({ destination }: { destination: DestinationConte
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-6">
         <div>
           <h3 className="font-display text-2xl text-paper">{destination.name}</h3>
-          <p className="text-sm text-paper/70">{destination.tagline}</p>
+          <p className="text-sm text-paper/90">{destination.tagline}</p>
           {destination.journeyCount ? (
-            <p className="mt-2 eyebrow text-[10px] text-paper/60">{destination.journeyCount} hành trình</p>
+            <p className="mt-2 eyebrow text-[10px] text-paper/80">{destination.journeyCount} hành trình</p>
           ) : null}
         </div>
         <ArrowUpRight className="size-5 text-paper transition-transform duration-mv-normal group-hover:translate-x-1 group-hover:-translate-y-1" />

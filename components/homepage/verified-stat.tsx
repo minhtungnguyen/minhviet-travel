@@ -40,7 +40,7 @@ export function VerifiedStat({
         {main}
         {suffix && <span className={onDark ? 'text-mv-gold-light' : 'text-mv-gold'}>{suffix}</span>}
       </p>
-      <p className={cn('mt-1 text-sm', onDark ? 'text-paper/60' : 'text-muted-foreground')}>
+      <p className={cn('mt-1 text-sm', onDark ? 'text-paper/85' : 'text-muted-foreground')}>
         {stat.label}
       </p>
     </div>

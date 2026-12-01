@@ -75,7 +75,7 @@ export default async function FaqHubPage() {
       />
 
       {/* Topic cards */}
-      <section className="relative z-10 -mt-10 pb-4 sm:-mt-14">
+      <section className="bg-white pt-10 pb-4 lg:pt-14">
         <div className="container-mv grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {topics.map(({ key, groups }) => {
             const topic = content.topics[key]
@@ -119,10 +119,9 @@ export default async function FaqHubPage() {
                     {topic.linkLabel} <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 </div>
-                <div className="mt-6 space-y-8">
-                  {groups.map((group) => (
-                    <div key={group.id}>
-                      <h3 className="text-sm font-semibold uppercase tracking-wide text-mv-journey-blue">{group.title}</h3>
+                <div className={key === 'general' ? 'mt-6 space-y-8' : 'mt-6 space-y-3'}>
+                  {groups.map((group) => {
+                    const list = (
                       <div className="mt-3 divide-y divide-mv-border-soft overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-mv-border-soft">
                         {group.items.map((item) => (
                           <details key={item.id} className="group/faq">
@@ -134,8 +133,27 @@ export default async function FaqHubPage() {
                           </details>
                         ))}
                       </div>
-                    </div>
-                  ))}
+                    )
+                    // Liên hệ & dịch vụ is open; the long service lists start
+                    // folded by sub-topic so the page stays short (all text is
+                    // still in the HTML for search engines).
+                    return key === 'general' ? (
+                      <div key={group.id}>
+                        <h3 className="text-sm font-semibold uppercase tracking-wide text-mv-journey-blue">{group.title}</h3>
+                        {list}
+                      </div>
+                    ) : (
+                      <details key={group.id} className="group/topic">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-sm font-semibold uppercase tracking-wide text-mv-journey-blue ring-1 ring-mv-border-soft hover:ring-mv-sky-cyan [&::-webkit-details-marker]:hidden">
+                          <span>
+                            {group.title} <span className="font-normal normal-case text-mv-slate">· {group.items.length} câu hỏi</span>
+                          </span>
+                          <ChevronDown className="size-5 shrink-0 transition group-open/topic:rotate-180" aria-hidden />
+                        </summary>
+                        {list}
+                      </details>
+                    )
+                  })}
                 </div>
               </div>
             )

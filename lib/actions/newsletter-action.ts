@@ -1,24 +1,18 @@
 'use server'
 
 import { newsletterSchema } from '@/lib/cms/schema'
-import { deliverToChannels, webhookChannel, type DeliveryChannel } from '@/lib/leads/deliver'
+import { deliverToChannels } from '@/lib/leads/deliver'
+import { getNewsletterChannels } from '@/lib/leads/newsletter-channels'
 
 export type NewsletterActionState =
   | { status: 'idle' }
   | { status: 'error'; message: string }
   | { status: 'success'; message: string }
 
-type Subscription = { email: string; subscribedAt: string }
-
-function getNewsletterChannels(): DeliveryChannel<Subscription>[] {
-  const url = process.env.NEWSLETTER_WEBHOOK_URL
-  return url ? [webhookChannel<Subscription>('webhook', url)] : []
-}
-
 /**
- * Only shows success when `NEWSLETTER_WEBHOOK_URL` actually accepted the
- * subscription. Previously an unset webhook still returned "Cảm ơn bạn
- * đã đăng ký" while the email only reached a log line.
+ * Only shows success when at least one channel (sales inbox email,
+ * Telegram, or `NEWSLETTER_WEBHOOK_URL`) actually accepted the
+ * subscription; see lib/leads/newsletter-channels.ts.
  */
 export async function subscribeNewsletterAction(
   _prevState: NewsletterActionState,
@@ -39,8 +33,8 @@ export async function subscribeNewsletterAction(
 
   console.error(
     result.status === 'not_configured'
-      ? '[subscribeNewsletterAction] SUBSCRIPTION NOT DELIVERED: NEWSLETTER_WEBHOOK_URL is not configured'
-      : '[subscribeNewsletterAction] SUBSCRIPTION NOT DELIVERED: webhook failed',
+      ? '[subscribeNewsletterAction] SUBSCRIPTION NOT DELIVERED: no channel configured (RESEND_API_KEY + LEADS_NOTIFY_EMAIL, TELEGRAM_*, or NEWSLETTER_WEBHOOK_URL)'
+      : '[subscribeNewsletterAction] SUBSCRIPTION NOT DELIVERED: every channel failed',
     { ...(result.status === 'failed' && { failed: result.failed }), subscription },
   )
   return { status: 'error', message: 'Không thể đăng ký lúc này, vui lòng thử lại sau.' }

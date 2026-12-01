@@ -66,9 +66,11 @@ export function checkProductionEnv(env) {
     errors.push('APP_URL is missing or invalid: password-reset emails would link to http://localhost:3000.')
   }
 
-  if (!env.NEWSLETTER_WEBHOOK_URL) {
-    warnings.push('NEWSLETTER_WEBHOOK_URL is not set: the footer newsletter form will show an error to visitors.')
-  } else if (!isUrl(env.NEWSLETTER_WEBHOOK_URL)) {
+  // Newsletter (lib/leads/newsletter-channels.ts): sales email, Telegram or a webhook.
+  const newsletterChannel = (env.RESEND_API_KEY && env.LEADS_NOTIFY_EMAIL) || (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) || env.NEWSLETTER_WEBHOOK_URL
+  if (!newsletterChannel) {
+    warnings.push('No newsletter channel (RESEND_API_KEY + LEADS_NOTIFY_EMAIL, TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID, or NEWSLETTER_WEBHOOK_URL): the footer newsletter form will show an error to visitors.')
+  } else if (env.NEWSLETTER_WEBHOOK_URL && !isUrl(env.NEWSLETTER_WEBHOOK_URL)) {
     errors.push('NEWSLETTER_WEBHOOK_URL is set but is not a valid http(s) URL.')
   }
 

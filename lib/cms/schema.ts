@@ -268,8 +268,10 @@ export const homepageContentSchema = z.object({
       extraInterests: z.array(formOptionSchema).max(12),
     }),
     individual: consultationTabSchema,
-    phone: z.string().min(1),
-    zaloHref: z.string().min(1),
+    /** Optional override. Empty = the hotline in Admin → Cài đặt → Công ty (same number as header, footer, contact bar). */
+    phone: z.string().optional(),
+    /** Optional override. Empty = "Zalo tư vấn" in Admin → Cài đặt (same link as the contact bar and /contact). */
+    zaloHref: z.string().optional(),
   }),
   seo: z.object({
     title: z.string().min(1),

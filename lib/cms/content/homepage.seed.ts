@@ -110,8 +110,8 @@ export const homepageContentSeed: HomepageContent = {
           { id: 'hotels', title: 'Khách sạn', icon: 'building', href: '/hotels' },
           { id: 'tour-ghep-quoc-te', title: 'Tour ghép Quốc tế', icon: 'globe', href: '#tour-ghep-quoc-te' },
           { id: 'cruises', title: 'Du thuyền', icon: 'ship', href: '/cruises' },
-          { id: 'tickets', title: 'Vé vui chơi', icon: 'ticket', href: '/tickets' },
-          { id: 'custom-service', title: 'Dịch vụ lẻ', icon: 'sparkles', href: '/services' },
+          { id: 'tickets', title: 'Vé vui chơi', icon: 'ticket', href: '/ve-vui-choi' },
+          { id: 'custom-service', title: 'Dịch vụ lẻ', icon: 'sparkles', href: '#lead-form' },
         ],
       },
     ],
@@ -297,12 +297,12 @@ export const homepageContentSeed: HomepageContent = {
     title: 'Thế giới trong',
     titleAccent: 'tầm với',
     destinations: [
-      { id: 'japan', name: 'Nhật Bản', tagline: 'Tinh tế & bốn mùa', image: { src: '/dest-japan.webp', alt: 'Nhật Bản', width: 600, height: 800 }, href: '/destinations/japan' },
-      { id: 'korea', name: 'Hàn Quốc', tagline: 'Năng động & hiện đại', image: { src: '/tour-korea.webp', alt: 'Hàn Quốc', width: 600, height: 800 }, href: '/destinations/korea' },
-      { id: 'europe', name: 'Châu Âu', tagline: 'Cổ kính & tráng lệ', image: { src: '/tour-europe.webp', alt: 'Châu Âu', width: 600, height: 800 }, href: '/destinations/europe' },
-      { id: 'usa', name: 'Mỹ', tagline: 'Rộng lớn & tự do', image: { src: '/dest-usa.webp', alt: 'Mỹ', width: 600, height: 800 }, href: '/destinations/usa' },
-      { id: 'singapore', name: 'Singapore', tagline: 'Hiện đại & sôi động', image: { src: '/dest-singapore.webp', alt: 'Singapore', width: 600, height: 800 }, href: '/destinations/singapore' },
-      { id: 'vietnam', name: 'Việt Nam', tagline: 'Di sản & thiên nhiên', image: { src: '/dest-vietnam.webp', alt: 'Việt Nam', width: 600, height: 800 }, href: '/destinations/vietnam' },
+      { id: 'japan', name: 'Nhật Bản', tagline: 'Tinh tế & bốn mùa', image: { src: '/dest-japan.webp', alt: 'Nhật Bản', width: 600, height: 800 }, href: '/tour-ghep-quoc-te?country=Nhật Bản#danh-sach' },
+      { id: 'korea', name: 'Hàn Quốc', tagline: 'Năng động & hiện đại', image: { src: '/tour-korea.webp', alt: 'Hàn Quốc', width: 600, height: 800 }, href: '/tour-ghep-quoc-te?country=Hàn Quốc#danh-sach' },
+      { id: 'europe', name: 'Châu Âu', tagline: 'Cổ kính & tráng lệ', image: { src: '/tour-europe.webp', alt: 'Châu Âu', width: 600, height: 800 }, href: '/tour-thiet-ke' },
+      { id: 'usa', name: 'Mỹ', tagline: 'Rộng lớn & tự do', image: { src: '/dest-usa.webp', alt: 'Mỹ', width: 600, height: 800 }, href: '/tour-ghep-quoc-te?country=Mỹ#danh-sach' },
+      { id: 'singapore', name: 'Singapore', tagline: 'Hiện đại & sôi động', image: { src: '/dest-singapore.webp', alt: 'Singapore', width: 600, height: 800 }, href: '/tour-thiet-ke' },
+      { id: 'vietnam', name: 'Việt Nam', tagline: 'Di sản & thiên nhiên', image: { src: '/dest-vietnam.webp', alt: 'Việt Nam', width: 600, height: 800 }, href: '/tour-ghep-trong-nuoc' },
     ],
   },
   // Brief item 04 "Hành trình và năng lực Minh Việt Travel" (was "Những việc
@@ -430,8 +430,6 @@ export const homepageContentSeed: HomepageContent = {
       nextSteps:
         'Chuyên viên Minh Việt sẽ gọi hoặc nhắn Zalo theo số bạn để lại, gợi ý lịch trình và báo giá phù hợp.',
     },
-    phone: '0934 368 132',
-    zaloHref: 'https://zalo.me/0934368132',
   },
   seo: {
     title: 'Minh Việt Travel | Kiến tạo hành trình, kết nối giá trị',

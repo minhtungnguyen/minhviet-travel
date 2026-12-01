@@ -25,7 +25,7 @@ const footerCols = [
     links: [
       { label: 'Tour đoàn', href: '/tours?type=group' },
       { label: 'MICE & Sự kiện', href: '/mice' },
-      { label: 'Dịch vụ lẻ', href: '/services' },
+      { label: 'Dịch vụ lẻ', href: '/#lead-form' },
       { label: 'Khách sạn', href: '/hotels' },
       { label: 'Du thuyền', href: '/cruises' },
     ],

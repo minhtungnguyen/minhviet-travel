@@ -216,8 +216,10 @@ export interface FinalCtaContent {
     extraInterests: FormOption[]
   }
   individual: ConsultationTabContent
-  phone: string
-  zaloHref: string
+  /** Empty = hotline from Admin → Cài đặt. */
+  phone?: string
+  /** Empty = "Zalo tư vấn" from Admin → Cài đặt. */
+  zaloHref?: string
 }
 
 export interface HomepageSeoContent {

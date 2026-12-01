@@ -160,6 +160,18 @@ const LABELS: Record<string, string> = {
   consult: 'Biểu mẫu tư vấn',
 }
 
+/** Labels that depend on where the field sits (checked by path suffix before LABELS). */
+const PATH_LABELS: [suffix: string, label: string][] = [
+  ['finalCta.phone', 'Hotline riêng cho khối tư vấn (để trống = dùng hotline trong Cài đặt → Công ty)'],
+  ['finalCta.zaloHref', 'Link Zalo riêng cho khối tư vấn (để trống = dùng "Zalo tư vấn" trong Cài đặt)'],
+]
+
+function labelFor(path: string[]): string {
+  const joined = path.join('.')
+  const match = PATH_LABELS.find(([suffix]) => joined === suffix || joined.endsWith(`.${suffix}`))
+  return match ? match[1] : humanize(path[path.length - 1] ?? '')
+}
+
 function humanize(key: string): string {
   if (LABELS[key]) return LABELS[key]
   const words = key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ')
@@ -225,7 +237,7 @@ export function SchemaField(props: FieldProps) {
             value={obj[childKey]}
             onChange={(v) => onChange({ ...obj, [childKey]: v })}
             path={[...path, childKey]}
-            label={humanize(childKey)}
+            label={labelFor([...path, childKey])}
             errors={errors}
             readOnly={readOnly}
           />

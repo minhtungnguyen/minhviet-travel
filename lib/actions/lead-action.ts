@@ -25,7 +25,7 @@ export type LeadActionState =
  * is configured or all fail, they get an error with the hotline so the
  * lead is never silently lost.
  */
-const SUCCESS_MESSAGE = 'Đã ghi nhận yêu cầu. Chuyên viên tư vấn Minh Việt sẽ phản hồi trong thời gian sớm nhất.'
+const SUCCESS_MESSAGE = 'Cảm ơn bạn. Chuyên viên tư vấn Minh Việt sẽ phản hồi trong thời gian sớm nhất.'
 const FAILURE_MESSAGE =
   'Hệ thống đang gặp sự cố khi gửi yêu cầu. Vui lòng gọi hotline 0934 368 132 hoặc thử lại sau ít phút.'
 

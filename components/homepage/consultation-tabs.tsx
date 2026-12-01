@@ -3,6 +3,7 @@
 import { Tabs, TabsList, TabsTab, TabsPanel } from '@/components/ui/tabs'
 import { OrganizationConsultationForm, IndividualConsultationForm } from '@/components/homepage/consultation-forms'
 import type { FinalCtaContent } from '@/types/homepage'
+import { useSiteInfo } from '@/components/site/site-info-provider'
 
 /**
  * Targets `data-[active]` (not `data-[selected]`) — the real attribute
@@ -68,6 +69,11 @@ export function ConsultationTabs({
   const titleAs = heading ? 'h3' : 'h2'
   const corporate = content.corporate
   const individual = content.individual
+  // Brief item 11: one hotline and one Zalo across the site. Admin → Cài đặt
+  // is the source; a CMS value here is only an explicit per-block override.
+  const site = useSiteInfo()
+  const phone = content.phone?.trim() || site.hotline.display
+  const zaloHref = content.zaloHref?.trim() || site.zaloChatUrl
 
   return (
     <Tabs defaultValue={defaultTab} className="flex flex-col gap-5">
@@ -103,8 +109,8 @@ export function ConsultationTabs({
                 }
               : undefined
           }
-          phone={content.phone}
-          zaloHref={content.zaloHref}
+          phone={phone}
+          zaloHref={zaloHref}
           prefill={prefill}
         />
       </TabsPanel>
@@ -118,8 +124,8 @@ export function ConsultationTabs({
               ? { groupSizeLabel: individual.groupSizeLabel, groupSizePlaceholder: individual.groupSizePlaceholder }
               : undefined
           }
-          phone={content.phone}
-          zaloHref={content.zaloHref}
+          phone={phone}
+          zaloHref={zaloHref}
           prefill={prefill}
         />
       </TabsPanel>

@@ -92,7 +92,7 @@ function databaseChannel(websiteId: string): DeliveryChannel<LeadPayload> {
 }
 
 /** Default sender works without a verified domain, but Resend then only delivers to the Resend account's own email. */
-const DEFAULT_LEADS_EMAIL_FROM = 'Minh Việt Travel <onboarding@resend.dev>'
+export const DEFAULT_LEADS_EMAIL_FROM = 'Minh Việt Travel <onboarding@resend.dev>'
 
 function emailChannel(apiKey: string, to: string, from: string): DeliveryChannel<LeadPayload> {
   const provider = new ResendEmailProvider(apiKey, from)

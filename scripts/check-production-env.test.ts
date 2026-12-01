@@ -52,6 +52,11 @@ describe('checkProductionEnv', () => {
     expect(result.errors.join()).toMatch(/APP_URL/)
     expect(result.warnings.join()).toMatch(/NEWSLETTER_WEBHOOK_URL/)
   })
+
+  it('accepts the sales email as the newsletter channel when no webhook is set', () => {
+    const result = checkProductionEnv({ ...DB, APP_URL: 'https://minhviettravel.com', RESEND_API_KEY: 're_x', LEADS_NOTIFY_EMAIL: 'a@b.vn' })
+    expect(result.warnings.join()).not.toMatch(/newsletter/i)
+  })
 })
 
 describe('assertProductionEnv', () => {

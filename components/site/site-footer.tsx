@@ -78,7 +78,7 @@ export function SiteFooter() {
           {/* Brand */}
           <div>
             <Logo height={44} onDark />
-            <p className="mt-5 max-w-xs text-pretty text-sm leading-relaxed text-white/60">
+            <p className="mt-5 max-w-xs text-pretty text-sm leading-relaxed text-white/80">
               {info.legalName}. Đối tác tin cậy
               của doanh nghiệp, tổ chức và khách hàng cao cấp.
             </p>
@@ -109,7 +109,7 @@ export function SiteFooter() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="text-sm text-white/60 transition-colors duration-mv-fast hover:text-mv-sky-cyan"
+                      className="text-sm text-white/80 transition-colors duration-mv-fast hover:text-mv-sky-cyan"
                     >
                       {link.label}
                     </Link>
@@ -124,7 +124,7 @@ export function SiteFooter() {
             <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-mv-sky-cyan">
               Liên hệ {info.supportHours}
             </h3>
-            <ul className="mt-4 space-y-3 text-sm text-white/65">
+            <ul className="mt-4 space-y-3 text-sm text-white/85">
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-mv-sky-cyan" />
                 {info.address}
@@ -136,7 +136,7 @@ export function SiteFooter() {
                 </a>
                 {info.landline && (
                   <>
-                    <span className="text-white/45">·</span>
+                    <span className="text-white/65">·</span>
                     <a href={`tel:${info.landline.tel}`} className="whitespace-nowrap font-semibold text-white hover:text-mv-sky-cyan">
                       {info.landline.display}
                     </a>
@@ -169,7 +169,7 @@ export function SiteFooter() {
 
       {/* Bottom bar */}
       <div className="border-t border-white/10">
-        <div className="container-mv flex flex-col items-center justify-between gap-2 py-6 text-xs text-white/45 sm:flex-row">
+        <div className="container-mv flex flex-col items-center justify-between gap-2 py-6 text-xs text-white/65 sm:flex-row">
           <p>© {new Date().getFullYear()} Minh Việt Travel. All rights reserved.</p>
           <p>Được vận hành và phát triển bởi Minh Việt Travel.</p>
         </div>

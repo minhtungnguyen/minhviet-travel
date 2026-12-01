@@ -7,10 +7,14 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <SiteHeader />
-      {/* Bottom padding = the phone contact bar's height, so it never covers content. */}
-      <main id="main-content" className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">{children}</main>
+      <main id="main-content" className="flex-1">{children}</main>
       <AboveFooterPromo />
       <SiteFooter />
+      {/* Room for the phone contact bar, placed after the footer in the
+          footer's own colour: the bar never covers the last links, and the
+          page no longer shows a blank white band between the last section
+          and the newsletter strip (brief mục 10). */}
+      <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] bg-mv-royal-deep sm:hidden" />
       <ContactDock />
     </div>
   )

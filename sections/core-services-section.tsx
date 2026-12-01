@@ -52,7 +52,7 @@ export async function CoreServicesSection() {
                       <ArrowUpRight
                         className={cn(
                           'size-5 shrink-0 transition-all group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-white',
-                          isMice ? 'text-mv-mice-gold/70' : 'text-white/60',
+                          isMice ? 'text-mv-mice-gold' : 'text-white/85',
                         )}
                       />
                     </Link>

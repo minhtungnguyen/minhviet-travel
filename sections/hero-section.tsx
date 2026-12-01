@@ -37,7 +37,7 @@ export async function HeroSection() {
             {hero.headline} <span className="text-gradient-gold">{hero.headlineAccent}</span>
           </h1>
 
-          <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-paper/75 sm:text-lg">
+          <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-paper/90 sm:text-lg">
             {hero.subhead}
           </p>
 

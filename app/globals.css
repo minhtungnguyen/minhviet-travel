@@ -338,6 +338,29 @@
       rgba(33, 72, 165, 0.25) 100%
     );
   }
+  /* Brief mục 10 — on phones and tablets the copy spans the full width,
+     so the left-to-right fades above leave the right half of every line
+     over bare photo. Below lg the overlays turn vertical: solid enough
+     behind the text everywhere, lighter only at the very top/bottom so
+     the photo still shows. */
+  @media (max-width: 1023px) {
+    .bg-gradient-mv-hero {
+      background: linear-gradient(
+        180deg,
+        rgba(14, 44, 104, 0.5) 0%,
+        rgba(14, 44, 104, 0.66) 35%,
+        rgba(14, 44, 104, 0.72) 75%,
+        rgba(14, 44, 104, 0.55) 100%
+      );
+    }
+    .bg-gradient-mv-mice {
+      background: linear-gradient(
+        180deg,
+        rgba(20, 52, 120, 0.86) 0%,
+        rgba(20, 52, 120, 0.82) 100%
+      );
+    }
+  }
   /* Thin gradient divider — Brand Blue → Sky Cyan */
   .divider-mv-gradient {
     background: linear-gradient(90deg, var(--mv-brand-blue), var(--mv-sky-cyan));

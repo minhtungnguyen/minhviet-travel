@@ -56,7 +56,7 @@ export function SectionHeading({
         <p
           className={cn(
             'max-w-2xl text-pretty text-base leading-relaxed sm:text-lg',
-            onDark ? 'text-paper/70' : 'text-muted-foreground',
+            onDark ? 'text-paper/85' : 'text-muted-foreground',
             align === 'center' && 'mx-auto',
           )}
         >

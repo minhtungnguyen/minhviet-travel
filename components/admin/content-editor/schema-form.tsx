@@ -95,6 +95,7 @@ const LABELS: Record<string, string> = {
   faqs: 'Câu hỏi thường gặp',
   faq: 'Hỏi đáp',
   icon: 'Biểu tượng',
+  color: 'Màu biểu tượng',
   tag: 'Nhãn',
   badge: 'Nhãn nổi bật',
   ctaLabel: 'Chữ trên nút',

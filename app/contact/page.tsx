@@ -6,6 +6,7 @@ import { ContactForm } from '@/components/site/contact-form'
 import { Reveal } from '@/components/mv/reveal'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getHomepageContent } from '@/lib/cms/client'
 import { ConnectChannels } from '@/components/site/connect-channels'
 import { LazyOfficeMap } from '@/components/site/lazy-office-map'
 
@@ -22,7 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * Cài đặt → Công ty, the same source as the footer and contact bar.
  */
 export default async function ContactPage() {
-  const [site, content] = await Promise.all([getSiteInfo(), getCmsPageContent('contact')])
+  const [site, content, { coreServices }] = await Promise.all([getSiteInfo(), getCmsPageContent('contact'), getHomepageContent()])
+  const services = coreServices.groups.flatMap((g) => g.services).map((s) => ({ id: s.id, label: s.title }))
   const phones = [site.hotline, site.hotlineSecondary, site.landline].filter((p) => p !== null)
   const info = [
     { icon: MapPin, label: 'Địa chỉ', value: site.address },
@@ -67,7 +69,7 @@ export default async function ContactPage() {
 
           <Reveal delay={100}>
             <div id="form-tu-van" className="scroll-mt-28">
-              <ContactForm />
+              <ContactForm services={services} />
             </div>
           </Reveal>
         </div>

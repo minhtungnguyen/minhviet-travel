@@ -1,13 +1,28 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { useLeadForm } from '@/hooks/use-lead-form'
 
-const services = ['Tour đoàn', 'MICE & Sự kiện', 'Khách sạn', 'Du thuyền', 'Vé máy bay', 'Visa', 'Khác']
+export type ContactServiceOption = { id: string; label: string }
 
-export function ContactForm() {
+/**
+ * "Nhu cầu quan tâm" lists the same services as the homepage grid (brief
+ * mục 13, passed in from Admin → Trang chủ → Dịch vụ cốt lõi) plus "Khác".
+ * `/contact?dich-vu=<id>` pre-selects one, e.g. "Thuê xe" from the menu.
+ * The lead stores the visible name, as before.
+ */
+export function ContactForm({ services }: { services: ContactServiceOption[] }) {
   const { state, formAction, isPending } = useLeadForm()
+  const options = [...services, { id: 'other', label: 'Khác' }]
+  const selectRef = useRef<HTMLSelectElement>(null)
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('dich-vu')
+    const match = id ? services.find((s) => s.id === id) : undefined
+    if (match && selectRef.current) selectRef.current.value = match.label
+  }, [services])
 
   if (state.status === 'success') {
     return (
@@ -80,11 +95,14 @@ export function ContactForm() {
         <span className="text-xs font-semibold text-muted-foreground">Nhu cầu quan tâm</span>
         <select
           name="serviceInterest"
-          defaultValue={services[0]}
+          ref={selectRef}
+          defaultValue={options[0].label}
           className="mt-1.5 h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none transition-colors focus:border-primary"
         >
-          {services.map((s) => (
-            <option key={s}>{s}</option>
+          {options.map((s) => (
+            <option key={s.id} value={s.label}>
+              {s.label}
+            </option>
           ))}
         </select>
       </label>

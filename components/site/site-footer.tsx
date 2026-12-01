@@ -1,49 +1,20 @@
 'use client'
 
 import Link from 'next/link'
+import { cn } from '@/lib/utils'
 import { Phone, Mail, MapPin, Globe } from 'lucide-react'
 import { Logo } from '@/components/mv/logo'
 import { FacebookIcon, YoutubeIcon, LinkedinIcon } from '@/components/mv/social-icons'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import { ConnectChannels } from '@/components/site/connect-channels'
 import { NewsletterForm } from '@/components/homepage/newsletter-form'
-
-const footerCols = [
-  {
-    heading: 'Về chúng tôi',
-    links: [
-      { label: 'Giới thiệu', href: '/about' },
-      { label: 'Hồ sơ năng lực', href: '/ho-so-nang-luc' },
-      { label: 'Tầm nhìn - Sứ mệnh', href: '/about#vision' },
-      { label: 'Đội ngũ', href: '/brand/leadership' },
-      { label: 'Tin tức', href: '/tin-tuc' },
-      { label: 'Tuyển dụng', href: '/careers' },
-    ],
-  },
-  {
-    heading: 'Dịch vụ',
-    links: [
-      { label: 'Tour đoàn', href: '/tours?type=group' },
-      { label: 'MICE & Sự kiện', href: '/mice' },
-      { label: 'Dịch vụ lẻ', href: '/#lead-form' },
-      { label: 'Khách sạn', href: '/hotels' },
-      { label: 'Du thuyền', href: '/cruises' },
-    ],
-  },
-  {
-    heading: 'Hỗ trợ',
-    links: [
-      { label: 'FAQ', href: '/faq' },
-      { label: 'Điều khoản & điều kiện', href: '/policy/terms' },
-      { label: 'Chính sách bảo mật', href: '/policy/privacy' },
-      { label: 'Hướng dẫn thanh toán', href: '/policy/payment' },
-      { label: 'Liên hệ', href: '/contact' },
-    ],
-  },
-]
+import { useSiteFooter } from '@/components/site/site-footer-provider'
+import { visibleFooterColumns } from '@/lib/site-footer/site-footer'
 
 export function SiteFooter() {
   const info = useSiteInfo()
+  const footer = useSiteFooter()
+  const footerCols = visibleFooterColumns(footer.columns, new Set(footer.hiddenPaths))
   const socials = [
     { Icon: FacebookIcon, label: 'Facebook Minh Việt Travel', href: info.facebookUrl },
     { Icon: YoutubeIcon, label: 'YouTube Minh Việt Travel', href: info.youtubeUrl },
@@ -61,11 +32,9 @@ export function SiteFooter() {
         <div className="container-mv flex flex-col items-center justify-between gap-6 py-10 lg:flex-row">
           <div className="text-center lg:text-left">
             <h2 className="font-display text-2xl font-bold text-mv-deep-navy">
-              Đăng ký nhận bản tin
+              {footer.newsletter.title}
             </h2>
-            <p className="mt-1.5 text-sm text-mv-slate">
-              Nhận ưu đãi &amp; thông tin du lịch mới nhất từ Minh Việt Travel.
-            </p>
+            <p className="mt-1.5 text-sm text-mv-slate">{footer.newsletter.description}</p>
           </div>
           <NewsletterForm />
         </div>
@@ -74,13 +43,12 @@ export function SiteFooter() {
       {/* Main footer */}
       <div className="bg-mv-royal-deep text-white">
         <div className="container-mv py-14">
-        <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.4fr]">
+        <div className="grid gap-10 lg:grid-cols-[1.5fr_3fr_1.4fr]">
           {/* Brand */}
           <div>
             <Logo height={44} onDark />
             <p className="mt-5 max-w-xs text-pretty text-sm leading-relaxed text-white/80">
-              {info.legalName}. Đối tác tin cậy
-              của doanh nghiệp, tổ chức và khách hàng cao cấp.
+              {info.legalName}. {footer.brand.tagline}
             </p>
             <div className="mt-6 flex gap-3">
               {socials.map(({ Icon, label, href }) => (
@@ -98,7 +66,9 @@ export function SiteFooter() {
             </div>
           </div>
 
-          {/* Link columns */}
+          {/* Link columns (Admin → Nội dung trang → Chân trang). Two per
+              row on phones so the footer is not one long list. */}
+          <div className={cn('grid grid-cols-2 gap-x-6 gap-y-9', footerCols.length >= 3 && 'sm:grid-cols-3', footerCols.length >= 4 && 'sm:grid-cols-4')}>
           {footerCols.map((col) => (
             <div key={col.heading}>
               <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-mv-sky-cyan">
@@ -106,7 +76,7 @@ export function SiteFooter() {
               </h3>
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((link) => (
-                  <li key={link.label}>
+                  <li key={`${link.label}-${link.href}`}>
                     <Link
                       href={link.href}
                       className="text-sm text-white/80 transition-colors duration-mv-fast hover:text-mv-sky-cyan"
@@ -118,11 +88,12 @@ export function SiteFooter() {
               </ul>
             </div>
           ))}
+          </div>
 
           {/* Contact */}
           <div>
             <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-mv-sky-cyan">
-              Liên hệ {info.supportHours}
+              {footer.contact.heading} {info.supportHours}
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-white/85">
               <li className="flex items-start gap-3">
@@ -161,7 +132,7 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="container-mv py-10">
           <h3 className="mb-5 font-display text-sm font-semibold uppercase tracking-wide text-mv-sky-cyan">
-            Kết nối với Minh Việt
+            {footer.contact.channelsHeading}
           </h3>
           <ConnectChannels tone="dark" />
         </div>
@@ -170,8 +141,8 @@ export function SiteFooter() {
       {/* Bottom bar */}
       <div className="border-t border-white/10">
         <div className="container-mv flex flex-col items-center justify-between gap-2 py-6 text-xs text-white/65 sm:flex-row">
-          <p>© {new Date().getFullYear()} Minh Việt Travel. All rights reserved.</p>
-          <p>Được vận hành và phát triển bởi Minh Việt Travel.</p>
+          <p>© {new Date().getFullYear()} {footer.bottom.copyright}</p>
+          {footer.bottom.note && <p>{footer.bottom.note}</p>}
         </div>
       </div>
       </div>

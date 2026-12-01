@@ -4,6 +4,7 @@ import { getGroupTours } from '@/lib/group-tours/repository'
 import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-repository'
 import { SITE_URL } from '@/constants/seo'
+import { getPolicyPages } from '@/lib/support/get-policy-page'
 import { tours } from '@/lib/site-data'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
 import { getSitemapContent } from '@/lib/content/content-public'
@@ -13,8 +14,7 @@ import { CONTENT_BASE_PATH, articlePath, categoryPath } from '@/constants/conten
 
 /**
  * Only lists routes that are actually implemented and publicly indexable.
- * Nav/footer links to not-yet-built pages (e.g. /services, /destinations,
- * /faq) are intentionally excluded — submitting a 404 to search engines is
+ * Nav/footer links to not-yet-built pages (e.g. /services, /destinations) are intentionally excluded — submitting a 404 to search engines is
  * worse than omitting it. Add each page here as it ships (see
  * PROJECT_AUDIT.md §6 "Module thiếu" for what's still pending).
  */
@@ -36,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/ho-so-nang-luc`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/kham-pha-hai-phong`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/contact`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/hoi-dap`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/insurance`, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${SITE_URL}/insurance/kien-thuc`, changeFrequency: 'weekly', priority: 0.5 },
     { url: `${SITE_URL}${CONTENT_BASE_PATH}`, changeFrequency: 'daily', priority: 0.8 },
@@ -119,9 +120,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     )
   }
 
+  // Footer policy pages: listed only once switched on in Admin (mục 12).
+  const policyRoutes: MetadataRoute.Sitemap = (await getPolicyPages())
+    .filter((p) => p.live)
+    .map((p) => ({ url: `${SITE_URL}${p.path}`, changeFrequency: 'yearly' as const, priority: 0.3 }))
+
   // De-duplicate by URL: the sitemap must never list the same page twice.
   const seen = new Set<string>()
-  return [...staticRoutes, ...insuranceArticleRoutes, ...tourRoutes, ...contentRoutes, ...showroomRoutes].filter((entry) => {
+  return [...staticRoutes, ...policyRoutes, ...insuranceArticleRoutes, ...tourRoutes, ...contentRoutes, ...showroomRoutes].filter((entry) => {
     if (seen.has(entry.url)) return false
     seen.add(entry.url)
     return true

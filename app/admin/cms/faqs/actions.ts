@@ -20,6 +20,7 @@ import {
 import { flightFaqGroups } from '@/lib/flight/flight-service-content'
 import { visaFaqGroups } from '@/lib/visa/visa-service-content'
 import { insuranceFaqGroups } from '@/lib/insurance/insurance-service-content'
+import { generalFaqGroups } from '@/lib/support/general-faq'
 
 export type ActionResult = { ok: true } | { ok: false; message: string }
 
@@ -27,6 +28,7 @@ const PERMISSION = 'cms.faq.update'
 
 /** Copy shipped in code per page: what "Nạp nội dung hiện có" imports. */
 const DEFAULT_CONTENT: Record<FaqPageKey, { id: string; title: string; items: { question: string; answer: string }[] }[]> = {
+  chung: generalFaqGroups,
   've-may-bay': flightFaqGroups,
   visa: visaFaqGroups,
   insurance: insuranceFaqGroups,
@@ -66,6 +68,8 @@ function refresh(pageKey?: FaqPageKey) {
   revalidatePath('/admin/cms/faqs')
   if (pageKey) revalidatePath(FAQ_PAGES[pageKey].path)
   else for (const page of Object.values(FAQ_PAGES)) revalidatePath(page.path)
+  // /hoi-dap lists every page's questions, not only "Hỏi đáp chung".
+  revalidatePath(FAQ_PAGES.chung.path)
 }
 
 async function run(fn: () => Promise<void>): Promise<ActionResult> {

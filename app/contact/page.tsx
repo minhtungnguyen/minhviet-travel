@@ -5,16 +5,24 @@ import { PageHero } from '@/components/site/page-hero'
 import { ContactForm } from '@/components/site/contact-form'
 import { Reveal } from '@/components/mv/reveal'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
+import { getCmsPageContent } from '@/lib/cms/page-content'
 import { ConnectChannels } from '@/components/site/connect-channels'
 import { LazyOfficeMap } from '@/components/site/lazy-office-map'
 
-export const metadata: Metadata = {
-  title: 'Liên hệ | Minh Việt Travel',
-  description: 'Kết nối với đội ngũ chuyên viên tư vấn giải pháp du lịch doanh nghiệp & MICE của Minh Việt Travel.',
+export const revalidate = 300
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = await getCmsPageContent('contact')
+  return { title: seo.title, description: seo.description }
 }
 
+/**
+ * Liên hệ (footer "Hỗ trợ", brief mục 11-12). Text from Admin → Nội dung
+ * trang → Liên hệ; address, phones, email, hours, Zalo and QR from Admin →
+ * Cài đặt → Công ty, the same source as the footer and contact bar.
+ */
 export default async function ContactPage() {
-  const site = await getSiteInfo()
+  const [site, content] = await Promise.all([getSiteInfo(), getCmsPageContent('contact')])
   const phones = [site.hotline, site.hotlineSecondary, site.landline].filter((p) => p !== null)
   const info = [
     { icon: MapPin, label: 'Địa chỉ', value: site.address },
@@ -25,17 +33,18 @@ export default async function ContactPage() {
   return (
     <SiteChrome>
       <PageHero
-        eyebrow="Liên hệ"
-        title="Kết nối với đội ngũ chuyên viên Minh Việt"
-        description="Chia sẻ nhu cầu của bạn — chuyên viên tư vấn sẽ phản hồi trong vòng 24 giờ làm việc."
-        breadcrumb="Liên hệ"
+        eyebrow={content.hero.eyebrow}
+        title={content.hero.title}
+        description={content.hero.description}
+        image={content.hero.image?.src}
+        breadcrumb={content.hero.eyebrow}
       />
 
       <section className="bg-background py-20 lg:py-28">
         <div className="container-mv grid gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
           <Reveal>
             <div className="rounded-3xl bg-gradient-to-br from-navy to-deep p-8 shadow-soft-lg sm:p-9">
-              <p className="eyebrow text-[11px] font-semibold text-gold">Thông tin liên hệ</p>
+              <p className="eyebrow text-[11px] font-semibold text-gold">{content.infoCard.eyebrow}</p>
               <h2 className="mt-3 font-display text-xl font-bold text-paper">{site.legalName}</h2>
               <ul className="mt-7 space-y-6">
                 {info.map((i) => {
@@ -64,16 +73,14 @@ export default async function ContactPage() {
         </div>
 
         <div className="container-mv mt-16 lg:mt-20">
-          <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Kết nối nhanh với Minh Việt</h2>
-          <p className="mt-2 max-w-2xl text-sm text-mv-slate">
-            Nhắn Zalo cho chuyên viên, vào nhóm ưu đãi, theo dõi Zalo OA và Fanpage, hoặc mở bản đồ chỉ đường tới văn phòng. Trên máy tính, bạn quét mã bằng điện thoại.
-          </p>
+          <h2 className="font-display text-2xl font-bold text-mv-deep-navy">{content.channels.title}</h2>
+          <p className="mt-2 max-w-2xl text-sm text-mv-slate">{content.channels.description}</p>
           <ConnectChannels tone="light" className="mt-8" />
         </div>
 
         <div className="container-mv mt-16 lg:mt-20">
-          <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Đường tới văn phòng</h2>
-          <p className="mt-2 max-w-2xl text-sm text-mv-slate">Bấm Chỉ đường để Google Maps dẫn đường từ chỗ bạn tới văn phòng.</p>
+          <h2 className="font-display text-2xl font-bold text-mv-deep-navy">{content.map.title}</h2>
+          <p className="mt-2 max-w-2xl text-sm text-mv-slate">{content.map.description}</p>
           <div className="mt-8">
             <LazyOfficeMap />
           </div>

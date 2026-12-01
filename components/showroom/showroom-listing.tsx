@@ -251,6 +251,7 @@ async function CruiseListing() {
                 ))}
               </div>
             )}
+            {content.riverGroup.photoCredit && <p className="-mt-6 text-xs text-muted-foreground">{content.riverGroup.photoCredit}</p>}
           </div>
         </div>
       )}

@@ -6,6 +6,11 @@
 -- page is correct even before this seed runs; the seed only adds the three
 -- river routes and labels the existing bays in Admin → Showroom.
 --
+-- Cover photos are sample photos from Wikimedia Commons (open licences,
+-- credited on the page via Admin → Nội dung trang → Du thuyền →
+-- riverGroup.photoCredit); replace them in Admin → Showroom → click the
+-- area, then update or clear that credit line.
+--
 -- No ship, schedule or price is added: Minh Việt will add ships per river
 -- in Admin → Showroom once confirmed. Until then each river shows a
 -- "Nhận tư vấn" card.
@@ -31,13 +36,13 @@ from sites s
 cross join (values
   ('7a1c0000-0000-4000-8000-000000000021', 'song-sai-gon', 'Sông Sài Gòn',
    'TP. Hồ Chí Minh. Tàu thường xuất phát từ khu bến Bạch Đằng ở trung tâm, đi dọc sông ngắm Thủ Thiêm và thành phố lên đèn.',
-   null, 11),
+   '/images/showroom/du-thuyen-song/song-sai-gon.webp', 11),
   ('7a1c0000-0000-4000-8000-000000000022', 'song-han', 'Sông Hàn',
    'Đà Nẵng. Đi thuyền buổi tối qua cầu Rồng, cầu sông Hàn và cầu Trần Thị Lý khi hai bờ lên đèn.',
-   '/images/combo/da-nang-dragon-bridge.jpg', 12),
+   '/images/showroom/du-thuyen-song/song-han.webp', 12),
   ('7a1c0000-0000-4000-8000-000000000023', 'song-huong', 'Sông Hương',
    'Huế. Thuyền ngược dòng lên chùa Thiên Mụ bên bờ sông, buổi tối nghe ca Huế trên thuyền.',
-   '/images/tour-ghep/mien-trung/hue-ngomon.webp', 13)
+   '/images/showroom/du-thuyen-song/song-huong.webp', 13)
 ) as v(id, slug, name, description, cover_image, position)
 where not exists (
   select 1 from showroom_areas a

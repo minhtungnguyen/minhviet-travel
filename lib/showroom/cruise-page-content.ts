@@ -45,6 +45,12 @@ export const cruisePageContentSchema = z.object({
     /** Line on that card telling the visitor what happens next. */
     pendingNote: text(300),
     ctaLabel: text(40),
+    /**
+     * Credit line under the river cards for sample photos that need one
+     * (Creative Commons). Clear it once the photos are replaced with the
+     * suppliers' own in Admin → Showroom.
+     */
+    photoCredit: z.string().trim().max(600).optional(),
   }),
   guide: z.object({
     eyebrow: text(60),
@@ -114,6 +120,8 @@ export const cruisePageContentSeed: CruisePageContent = {
     pendingBadge: 'Đang cập nhật tàu',
     pendingNote: 'Gửi ngày đi và số khách, Minh Việt gợi ý tàu và báo giá theo đúng ngày.',
     ctaLabel: 'Nhận tư vấn',
+    photoCredit:
+      'Ảnh minh họa từ Wikimedia Commons: sông Sài Gòn – RG72 (CC BY-SA 4.0); sông Hàn – Daderot (CC0); sông Hương – Christophe95 (CC BY-SA 4.0).',
   },
   guide: {
     eyebrow: 'Chọn vịnh',

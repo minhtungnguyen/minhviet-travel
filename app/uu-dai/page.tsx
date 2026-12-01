@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { DealBoard } from '@/components/deals/deal-board'
 import { DealCard } from '@/components/deals/deal-card'
-import { DealEmpty, DealHero, DealHowTo, DealSpotlight, DealZaloBand, SectionTitle } from '@/components/deals/deal-sections'
+import { DealEmpty, DealHero, DealHowTo, DealSourceNav, DealSpotlight, DealZaloBand, PartnerDealsSection, SectionTitle } from '@/components/deals/deal-sections'
+import { splitBySource } from '@/lib/deals/deal-source'
 import { getDealBoard } from '@/lib/deals/deals-public'
 import { DEALS_BASE_PATH } from '@/lib/deals/deal-config'
 import { SITE_URL } from '@/constants/seo'
@@ -10,7 +11,7 @@ import { PromoSlot } from '@/components/promo/promo-slot'
 
 const TITLE = 'Ưu đãi du lịch, combo và khuyến mãi | Minh Việt Travel'
 const DESCRIPTION =
-  'Chương trình ưu đãi của Minh Việt Travel: combo hè và Tết, du thuyền, tour đặt sớm, giờ chót và ưu đãi doanh nghiệp. Hạn chót, quà tặng và điều kiện ghi rõ trên từng chương trình.'
+  'Ưu đãi tour Minh Việt Travel (combo hè và Tết, du thuyền, tour đặt sớm, giờ chót, doanh nghiệp) và ưu đãi từ đối tác. Hạn chót, quyền lợi và điều kiện ghi rõ trên từng chương trình.'
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -35,9 +36,11 @@ export const revalidate = 300
 export default async function DealsPage() {
   const board = await getDealBoard()
   const serverNow = new Date().toISOString()
-  const live = board.deals.filter((d) => d.state !== 'ended')
+  // Brief item 14: Minh Việt tour offers and partner offers are two separate blocks.
+  const { own, partner } = splitBySource(board.deals)
+  const live = own.filter((d) => d.state !== 'ended')
   const running = live.filter((d) => d.state === 'active')
-  const ended = board.deals.filter((d) => d.state === 'ended').slice(0, 6)
+  const ended = own.filter((d) => d.state === 'ended').slice(0, 6)
   const spotlight = running.find((d) => d.isFeatured) ?? null
   const rest = spotlight ? live.filter((d) => d.key !== spotlight.key) : live
 
@@ -46,16 +49,20 @@ export default async function DealsPage() {
       <DealHero landing={board.landing} zaloHref={board.zaloGroupHref} activeCount={running.length} nearestEnd={running.map((d) => d.deal.endsAt).sort()[0] ?? null} />
       <PromoSlot placement="SERVICE_TOP" path="/uu-dai" />
 
+      {partner.length > 0 && <DealSourceNav landing={board.landing} ownCount={live.length} partnerCount={partner.length} />}
+
       {spotlight && <DealSpotlight item={spotlight} serverNow={serverNow} />}
 
       <section id="uu-dai-dang-chay" className="scroll-mt-32 bg-gradient-to-b from-white via-[#fffaf6] to-white py-14 lg:py-20">
         <div className="container-mv">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <SectionTitle eyebrow="Đang diễn ra" title="Ưu đãi đang chạy" description="Sắp xếp theo hạn chót gần nhất. Hết hạn, ưu đãi tự chuyển xuống mục Đã kết thúc." />
+            <SectionTitle eyebrow="Minh Việt Travel tổ chức" title={board.landing.ownTitle || 'Ưu đãi tour Minh Việt'} description={board.landing.ownIntro} />
           </div>
           {rest.length ? <DealBoard deals={rest} serverNow={serverNow} /> : !spotlight && <DealEmpty zaloHref={board.zaloGroupHref} />}
         </div>
       </section>
+
+      {partner.length > 0 && <PartnerDealsSection landing={board.landing} deals={partner} />}
 
       <DealZaloBand landing={board.landing} zaloHref={board.zaloGroupHref} />
 

@@ -22,6 +22,44 @@ export type DealTone = z.infer<typeof dealToneSchema>
 const line = (max: number) => z.string().trim().min(1).max(max)
 const optionalLine = (max: number) => z.string().trim().max(max).optional()
 
+/** Site paths (/images/x.jpg) or public Media Library URLs (Supabase storage), the only hosts next/image allows. */
+export const dealImageSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^(\/(?!\/)[A-Za-z0-9._/-]+|https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/\S+)$/, 'Ảnh phải là đường dẫn trong website hoặc ảnh từ Media')
+
+/**
+ * Who an offer from a partner is meant for. Used as the filter chips of the
+ * "Ưu đãi từ đối tác" block (labels and colours: lib/deals/deal-config.ts).
+ */
+export const PARTNER_SEGMENT_KEYS = ['doanh-nghiep-doan-the', 'khach-le-gia-dinh', 'moi-khach-hang'] as const
+export const partnerSegmentSchema = z.enum(PARTNER_SEGMENT_KEYS)
+export type PartnerSegment = z.infer<typeof partnerSegmentSchema>
+
+/**
+ * Present only on an offer that a PARTNER gives (Yến sào, học viện, bia…),
+ * so visitors see clearly who provides it. A deal without this block is a
+ * Minh Việt Travel tour offer. Brief item 14.
+ */
+export const dealPartnerSchema = z
+  .object({
+    /** Partner's name exactly as they want it shown. */
+    name: line(120),
+    /** Partner's official logo (only when Minh Việt has permission to use it). */
+    logo: dealImageSchema.optional(),
+    /** Partner's own site or page, shown as "Về đối tác". */
+    website: safeHrefSchema.optional(),
+    segment: partnerSegmentSchema,
+    /** Đối tượng áp dụng, e.g. "Khách đặt tour Minh Việt Travel từ 01/12/2026". */
+    audience: line(200),
+    /** Cách nhận ưu đãi: one step per line. */
+    howToClaim: z.array(line(300)).min(1).max(6),
+  })
+  .strict()
+
+export type DealPartner = z.infer<typeof dealPartnerSchema>
+
 export const dealSchema = z
   .object({
     group: dealGroupSchema,
@@ -49,8 +87,18 @@ export const dealSchema = z
     ctaHref: safeHrefSchema.optional(),
     /** Sample content shipped with the site: shown with a "Mẫu" ribbon until replaced. */
     isSample: z.boolean().default(false),
+    /** Set → "Ưu đãi từ đối tác"; absent → "Ưu đãi tour Minh Việt". */
+    partner: dealPartnerSchema.optional(),
   })
   .strict()
+  .refine((deal) => !deal.partner || deal.highlights.length > 0, {
+    message: 'Ưu đãi đối tác cần ghi rõ quyền lợi khách nhận được',
+    path: ['highlights'],
+  })
+  .refine((deal) => !deal.partner || deal.conditions.length > 0, {
+    message: 'Ưu đãi đối tác cần ghi điều kiện áp dụng',
+    path: ['conditions'],
+  })
   .refine((deal) => !deal.startsAt || new Date(deal.startsAt) < new Date(deal.endsAt), {
     message: 'Ngày bắt đầu phải trước hạn chót',
     path: ['endsAt'],
@@ -65,20 +113,18 @@ export const dealLandingSchema = z
     heroHighlight: optionalLine(80),
     heroSubtitle: optionalLine(400),
     /** Site paths (/images/x.jpg) or public Media Library URLs (Supabase storage), the only hosts next/image allows. */
-    heroImages: z
-      .array(
-        z
-          .string()
-          .trim()
-          .max(500)
-          .regex(/^(\/(?!\/)[A-Za-z0-9._/-]+|https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/\S+)$/, 'Ảnh phải là đường dẫn trong website hoặc ảnh từ Media'),
-      )
-      .max(3)
-      .default([]),
+    heroImages: z.array(dealImageSchema).max(3).default([]),
     zaloGroupUrl: safeHrefSchema.optional(),
     zaloGroupName: optionalLine(80),
     zaloGroupPitch: optionalLine(300),
     hotline: optionalLine(20),
+    /** Heading + intro of the Minh Việt tour offers block. */
+    ownTitle: optionalLine(80),
+    ownIntro: optionalLine(300),
+    /** Heading + intro + footnote of the "Ưu đãi từ đối tác" block. */
+    partnerTitle: optionalLine(80),
+    partnerIntro: optionalLine(300),
+    partnerNote: optionalLine(300),
   })
   .strict()
 

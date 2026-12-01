@@ -5,7 +5,7 @@ import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { DealLandingForm } from '@/components/admin/deals/deal-landing-form'
 import { CreateDealCategoryButton } from '@/components/admin/deals/create-deal-category-button'
 import { listAdminDeals, loadDealAdmin } from '@/app/admin/uu-dai/load'
-import { DEALS_BASE_PATH, DEFAULT_DEAL_LANDING, dealGroup } from '@/lib/deals/deal-config'
+import { DEALS_BASE_PATH, DEFAULT_DEAL_LANDING, dealGroup, partnerSegment } from '@/lib/deals/deal-config'
 import { dealState, formatDealDate } from '@/lib/deals/deal-status'
 import { cn } from '@/lib/utils'
 
@@ -36,7 +36,7 @@ export default async function AdminDealsPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Ưu đãi</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Mỗi ưu đãi là một bài viết có nhãn giảm giá, hạn chót và điều kiện. Hết hạn chót, ưu đãi tự chuyển sang mục “Đã kết thúc” trên website.
+          Mỗi ưu đãi là một bài viết có nhãn, hạn chót và điều kiện, thuộc một trong hai khối: “Ưu đãi tour Minh Việt” hoặc “Ưu đãi từ đối tác”. Hết hạn chót, ưu đãi tự rời khối đang chạy.
         </p>
       </div>
       <a href={DEALS_BASE_PATH} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
@@ -114,7 +114,19 @@ export default async function AdminDealsPage() {
                           {!d.deal && <span className="text-red-600">Thiếu thông tin ưu đãi</span>}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{d.deal ? dealGroup(d.deal.group).label : ''}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {d.deal?.partner ? (
+                          <>
+                            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700">Đối tác: {d.deal.partner.name}</span>
+                            <span className="mt-0.5 block text-xs">{partnerSegment(d.deal.partner.segment).label}</span>
+                          </>
+                        ) : d.deal ? (
+                          <>
+                            <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700">Tour Minh Việt</span>
+                            <span className="mt-0.5 block text-xs">{dealGroup(d.deal.group).label}</span>
+                          </>
+                        ) : null}
+                      </td>
                       <td className="px-4 py-3 whitespace-nowrap">{d.deal ? formatDealDate(d.deal.endsAt) : ''}</td>
                       <td className="px-4 py-3">
                         {state && (
@@ -137,7 +149,7 @@ export default async function AdminDealsPage() {
 
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-display text-base font-semibold">Cài đặt trang Ưu đãi</h2>
-        <p className="mb-4 mt-0.5 text-xs text-muted-foreground">Tiêu đề, ảnh đầu trang và nhóm Zalo mà các nút “Vào nhóm Zalo” dẫn tới.</p>
+        <p className="mb-4 mt-0.5 text-xs text-muted-foreground">Tiêu đề, ảnh đầu trang, tiêu đề hai khối ưu đãi và nhóm Zalo mà các nút “Vào nhóm Zalo” dẫn tới.</p>
         <DealLandingForm categoryId={ctx.category.id} landing={ctx.category.landing ?? DEFAULT_DEAL_LANDING} canWrite={ctx.can.taxonomy} />
       </section>
     </div>

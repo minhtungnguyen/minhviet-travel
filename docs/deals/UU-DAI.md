@@ -16,6 +16,15 @@ Bảng tin khuyến mãi của Minh Việt Travel. Mỗi ưu đãi là **một b
 - "Nội dung mẫu": hiện nhãn mẫu, không cho Google lập chỉ mục, không vào sitemap.
 - Quyền: MARKETING soạn và gửi duyệt; MANAGER/ADMIN đăng. Sửa ưu đãi đang hiển thị (kể cả chỉ đổi hạn chót) cần quyền đăng bài (DB chặn ở `policies/0010`).
 
+## Hai khối: Ưu đãi tour Minh Việt và Ưu đãi từ đối tác (brief mục 14)
+
+- Trong form ưu đãi, mục **Ai cung cấp ưu đãi** chọn "Ưu đãi tour Minh Việt" hoặc "Ưu đãi từ đối tác".
+- Ưu đãi đối tác lưu thêm khối `deal.partner` (tên, logo, website, nhóm khách, đối tượng áp dụng, cách nhận). Bắt buộc: tên đối tác, đối tượng, quyền lợi, điều kiện, hạn chót, ít nhất một bước cách nhận.
+- Nhóm khách: Doanh nghiệp & đoàn thể, Khách lẻ & gia đình, Mọi khách hàng (lọc bằng chip trên trang).
+- Khối đối tác nằm dưới khối Minh Việt, màu xanh, thẻ gọn; chỉ hiện khi có ít nhất một ưu đãi đối tác đang hiển thị và còn hạn. Ưu đãi đối tác hết hạn tự ẩn (không vào mục Đã kết thúc). Ưu đãi nổi bật đầu trang chỉ lấy từ khối Minh Việt.
+- Tiêu đề, lời giới thiệu hai khối và ghi chú cuối khối đối tác: Admin → Ưu đãi → Cài đặt trang Ưu đãi.
+- Không cần migration: `deal` là jsonb. 3 thẻ đối tác mẫu (`lib/deals/deal-partner-seed.ts`) chỉ hiện khi không có database (Preview), không ghi vào database.
+
 ## Database (chưa chạy lên production)
 
 Thứ tự, sau 0020/0021/policies 0008/seeds 0012 (đã có trên prod):

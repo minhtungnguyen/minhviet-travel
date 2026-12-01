@@ -26,6 +26,11 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
     zaloGroupName: landing.zaloGroupName ?? '',
     zaloGroupPitch: landing.zaloGroupPitch ?? '',
     hotline: landing.hotline ?? '',
+    ownTitle: landing.ownTitle ?? '',
+    ownIntro: landing.ownIntro ?? '',
+    partnerTitle: landing.partnerTitle ?? '',
+    partnerIntro: landing.partnerIntro ?? '',
+    partnerNote: landing.partnerNote ?? '',
   })
   const bind = (key: keyof typeof f) => ({
     value: f[key],
@@ -50,6 +55,11 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
         zaloGroupName: opt(f.zaloGroupName),
         zaloGroupPitch: opt(f.zaloGroupPitch),
         hotline: opt(f.hotline),
+        ownTitle: opt(f.ownTitle),
+        ownIntro: opt(f.ownIntro),
+        partnerTitle: opt(f.partnerTitle),
+        partnerIntro: opt(f.partnerIntro),
+        partnerNote: opt(f.partnerNote),
       })
       if (!result.ok) setError(result.message)
       else {
@@ -99,6 +109,32 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
         <span className="text-sm font-medium">Hotline hiển thị</span>
         <input className={INPUT} maxLength={20} {...bind('hotline')} />
       </label>
+      <fieldset className="space-y-4 rounded-lg border border-border p-4">
+        <legend className="px-1 text-sm font-semibold">Hai khối ưu đãi</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Tiêu đề khối Minh Việt</span>
+            <input className={INPUT} maxLength={80} placeholder="Ưu đãi tour Minh Việt" {...bind('ownTitle')} />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Tiêu đề khối đối tác</span>
+            <input className={INPUT} maxLength={80} placeholder="Ưu đãi từ đối tác" {...bind('partnerTitle')} />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Giới thiệu khối Minh Việt</span>
+            <textarea className={AREA} rows={3} maxLength={300} {...bind('ownIntro')} />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Giới thiệu khối đối tác</span>
+            <textarea className={AREA} rows={3} maxLength={300} {...bind('partnerIntro')} />
+          </label>
+        </div>
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">Ghi chú cuối khối đối tác</span>
+          <textarea className={AREA} rows={2} maxLength={300} {...bind('partnerNote')} />
+          <span className="block text-xs text-muted-foreground">Khối đối tác chỉ hiện khi có ít nhất một ưu đãi đối tác đang hiển thị và còn hạn.</span>
+        </label>
+      </fieldset>
       {error && (
         <p className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">
           <AlertCircle className="mt-0.5 size-4 shrink-0" /> {error}

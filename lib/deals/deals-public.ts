@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { isContentHubOffline, readContentHub, type HubContext } from '@/lib/content/content-public'
 import { SEED_DEALS, type SeedDeal } from '@/lib/deals/deal-seed'
+import { SEED_PARTNER_DEALS } from '@/lib/deals/deal-partner-seed'
 import { DEAL_CATEGORY_SLUG, DEAL_ZALO_FALLBACK, DEFAULT_DEAL_LANDING, dealPath } from '@/lib/deals/deal-config'
 import { compareDeals, dealState, type DealState } from '@/lib/deals/deal-status'
 import { buildTableOfContents, type TocEntry } from '@/modules/content/domain/article-content'
@@ -20,8 +21,12 @@ import { dealLandingSchema, dealSchema, type Deal, type DealLanding } from '@/mo
  * "Nội dung mẫu", so the design can still be reviewed.
  */
 
+/** Who gives the offer: Minh Việt Travel itself, or a partner (brief item 14). */
+export type DealSource = 'minhviet' | 'partner'
+
 export type PublicDeal = {
   key: string
+  source: DealSource
   id: string
   slug: string
   href: string
@@ -80,6 +85,7 @@ function zaloHref(landing: DealLanding): string {
 
 function defaultCtaLabel(deal: Deal): string {
   if (deal.ctaLabel) return deal.ctaLabel
+  if (deal.partner) return 'Nhận ưu đãi'
   return deal.group === 'nhom-zalo' ? 'Vào nhóm Zalo' : 'Giữ chỗ ngay'
 }
 
@@ -91,6 +97,7 @@ function build(
 ): PublicDeal {
   return {
     key: base.id,
+    source: deal.partner ? 'partner' : 'minhviet',
     ...base,
     href: dealPath(base.slug),
     deal,
@@ -157,6 +164,9 @@ function rowToDeal(row: DealRow, mediaUrls: Map<string, string>, groupHref: stri
   )
 }
 
+/** Offline fallback: Minh Việt sample deals + sample partner cards. */
+const ALL_SAMPLES: SeedDeal[] = [...SEED_DEALS, ...SEED_PARTNER_DEALS]
+
 type DbBoard = { landing: DealLanding; deals: PublicDeal[] } | null
 
 const loadDbBoard = cache(async (): Promise<DbBoard> =>
@@ -196,7 +206,7 @@ export const getDealBoard = cache(async (): Promise<DealBoard> => {
   return {
     landing,
     zaloGroupHref: groupHref,
-    deals: SEED_DEALS.map((s) => fromSeed(s, groupHref, now)).sort((a, b) => compareDeals(a, b, now)),
+    deals: ALL_SAMPLES.map((s) => fromSeed(s, groupHref, now)).sort((a, b) => compareDeals(a, b, now)),
     usingSamples: true,
   }
 })
@@ -207,7 +217,7 @@ export const getPublicDeal = cache(async (slug: string): Promise<PublicDealDetai
   const db = await loadDbBoard()
 
   if (!db) {
-    const seed = SEED_DEALS.find((s) => s.slug === wanted)
+    const seed = ALL_SAMPLES.find((s) => s.slug === wanted)
     if (!seed) return null
     const card = fromSeed(seed, zaloHref(DEFAULT_DEAL_LANDING), now)
     return { ...card, body: seed.body, toc: buildTableOfContents(seed.body), mediaUrls: {}, seo: { title: `${seed.title} | Ưu đãi Minh Việt Travel`, description: seed.excerpt, isIndexed: false } }

@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { CalendarClock, CheckCircle2, ChevronLeft, Gift, MessageCircle, Phone, Info, Ticket, Users } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ChevronLeft, ExternalLink, Gift, Handshake, MessageCircle, Phone, Info, Ticket, Users } from 'lucide-react'
+import { PartnerDealCard, PartnerLogo, PartnerSegmentChip } from '@/components/deals/partner-deal'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { ArticleBody } from '@/components/content/article-body'
 import { DealBadge, DealCard, GroupChip, SampleRibbon } from '@/components/deals/deal-card'
@@ -43,7 +44,9 @@ export default async function DealDetailPage({ params }: { params: Params }) {
   const ended = item.state === 'ended'
   const upcoming = item.state === 'upcoming'
   const board = await getDealBoard()
-  const more = board.deals.filter((d) => d.key !== item.key && d.state !== 'ended').slice(0, 3)
+  const partner = deal.partner
+  // "More" stays within the same source: partner offers next to partner offers.
+  const more = board.deals.filter((d) => d.key !== item.key && d.state !== 'ended' && d.source === item.source).slice(0, 3)
 
   return (
     <SiteChrome>
@@ -68,9 +71,20 @@ export default async function DealDetailPage({ params }: { params: Params }) {
             </div>
 
             <div className="flex flex-col gap-5">
-              <div className="flex flex-wrap gap-2">
-                <GroupChip deal={deal} />
-              </div>
+              {partner ? (
+                <div className="flex items-center gap-3 rounded-2xl bg-white/80 p-3 ring-1 ring-[#dbe7f5]">
+                  <PartnerLogo partner={partner} className="size-14" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mv-brand-blue">Ưu đãi từ đối tác</p>
+                    <p className="font-display text-lg font-bold text-mv-deep-navy">{partner.name}</p>
+                  </div>
+                  <PartnerSegmentChip segment={partner.segment} className="ml-auto hidden sm:inline-flex" />
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <GroupChip deal={deal} />
+                </div>
+              )}
               <h1 className="font-display text-3xl font-extrabold leading-tight text-mv-deep-navy sm:text-4xl">{item.title}</h1>
               {item.excerpt && <p className="text-lg leading-relaxed text-mv-slate">{item.excerpt}</p>}
 
@@ -83,6 +97,15 @@ export default async function DealDetailPage({ params }: { params: Params }) {
                   <DealCountdown target={deal.endsAt} serverNow={serverNow} size="lg" label={`Hạn chót ${formatDealDate(deal.endsAt)}, còn`} />
                 )}
                 <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+                  {partner && (
+                    <div className="flex gap-2 sm:col-span-2">
+                      <Users className="mt-0.5 size-4 shrink-0 text-[#0f9488]" aria-hidden />
+                      <div>
+                        <dt className="text-mv-slate">Đối tượng áp dụng</dt>
+                        <dd className="font-semibold text-mv-deep-navy">{partner.audience}</dd>
+                      </div>
+                    </div>
+                  )}
                   {deal.travelPeriod && (
                     <div className="flex gap-2">
                       <CalendarClock className="mt-0.5 size-4 shrink-0 text-mv-journey-blue" aria-hidden />
@@ -154,7 +177,7 @@ export default async function DealDetailPage({ params }: { params: Params }) {
           <aside className="space-y-6">
             {deal.highlights.length > 0 && (
               <div className="rounded-3xl bg-gradient-to-br from-[#fff4ef] to-[#fffaf3] p-6 ring-1 ring-[#ffe1d6]">
-                <h2 className="font-display text-lg font-bold text-mv-deep-navy">Bạn nhận được</h2>
+                <h2 className="font-display text-lg font-bold text-mv-deep-navy">{partner ? 'Quyền lợi' : 'Bạn nhận được'}</h2>
                 <ul className="mt-3 space-y-2.5 text-sm text-mv-deep-navy">
                   {deal.highlights.map((h) => (
                     <li key={h} className="flex gap-2">
@@ -178,6 +201,28 @@ export default async function DealDetailPage({ params }: { params: Params }) {
                 </ul>
               </div>
             )}
+            {partner && (
+              <div className="rounded-3xl bg-white p-6 ring-1 ring-[#cfe0ff]">
+                <h2 className="flex items-center gap-2 font-display text-lg font-bold text-mv-deep-navy">
+                  <Handshake className="size-5 text-mv-brand-blue" aria-hidden />
+                  Cách nhận ưu đãi
+                </h2>
+                <ol className="mt-3 space-y-2.5 text-sm text-mv-deep-navy">
+                  {partner.howToClaim.map((step, i) => (
+                    <li key={step} className="flex gap-2.5">
+                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-mv-brand-blue text-xs font-bold text-white">{i + 1}</span>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+                {partner.website && (
+                  <a href={partner.website} {...external(partner.website)} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-mv-brand-blue hover:underline">
+                    Về {partner.name}
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                )}
+              </div>
+            )}
             <div className="rounded-3xl bg-[#e8f1ff] p-6 ring-1 ring-[#cfe0ff]">
               <h2 className="font-display text-lg font-bold text-mv-deep-navy">Nhận ưu đãi sớm hơn</h2>
               <p className="mt-1.5 text-sm text-mv-slate">Thành viên nhóm Zalo “{board.landing.zaloGroupName || 'Ưu đãi du lịch Minh Việt'}” được báo chương trình mới đầu tiên.</p>
@@ -193,11 +238,9 @@ export default async function DealDetailPage({ params }: { params: Params }) {
       {more.length > 0 && (
         <section className="bg-gradient-to-b from-white to-[#fff8f1] py-14">
           <div className="container-mv">
-            <h2 className="font-display text-2xl font-extrabold text-mv-deep-navy sm:text-3xl">Ưu đãi khác đang chạy</h2>
+            <h2 className="font-display text-2xl font-extrabold text-mv-deep-navy sm:text-3xl">{partner ? 'Ưu đãi đối tác khác' : 'Ưu đãi khác đang chạy'}</h2>
             <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {more.map((d) => (
-                <DealCard key={d.key} item={d} serverNow={serverNow} />
-              ))}
+              {more.map((d) => (d.source === 'partner' ? <PartnerDealCard key={d.key} item={d} /> : <DealCard key={d.key} item={d} serverNow={serverNow} />))}
             </div>
           </div>
         </section>

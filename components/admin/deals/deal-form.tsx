@@ -6,9 +6,9 @@ import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowLeft, CheckCircle2, ExternalLink, ImageIcon, Tag } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { deleteDealAction, saveDealAction, unpublishDealAction, type DealIntent } from '@/app/admin/uu-dai/actions'
-import { DEAL_GROUPS, DEAL_TONE_CLASSES, dealPath } from '@/lib/deals/deal-config'
+import { DEAL_GROUPS, DEAL_TONE_CLASSES, PARTNER_SEGMENTS, dealPath } from '@/lib/deals/deal-config'
 import { isoToVnLocal, joinBody, parseLines, splitBody, vnLocalToIso } from '@/lib/deals/deal-form-codec'
-import { DEAL_TONES, type Deal, type DealGroup, type DealTone } from '@/modules/content/schemas/deal.schema'
+import { DEAL_TONES, type Deal, type DealGroup, type DealTone, type PartnerSegment } from '@/modules/content/schemas/deal.schema'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
 import type { MediaOption } from '@/app/admin/uu-dai/load'
@@ -109,7 +109,16 @@ export function DealForm({
     ctaLabel: deal?.ctaLabel ?? '',
     ctaHref: deal?.ctaHref ?? '',
     isSample: deal?.isSample ?? false,
+    // Brief item 14: "Ưu đãi tour Minh Việt" vs "Ưu đãi từ đối tác".
+    source: (deal?.partner ? 'partner' : 'minhviet') as 'minhviet' | 'partner',
+    partnerName: deal?.partner?.name ?? '',
+    partnerLogo: deal?.partner?.logo ?? '',
+    partnerWebsite: deal?.partner?.website ?? '',
+    partnerSegment: (deal?.partner?.segment ?? 'doanh-nghiep-doan-the') as PartnerSegment,
+    partnerAudience: deal?.partner?.audience ?? '',
+    partnerHowToClaim: (deal?.partner?.howToClaim ?? []).join('\n'),
   })
+  const isPartner = f.source === 'partner'
   const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) => {
     setSaved(null)
     setF((prev) => ({ ...prev, [key]: value }))
@@ -130,8 +139,16 @@ export function DealForm({
       setError('Hãy chọn hạn chót của ưu đãi.')
       return
     }
+    if (isPartner) {
+      if (!f.partnerName.trim()) return setError('Hãy nhập tên đối tác.')
+      if (!f.partnerAudience.trim()) return setError('Hãy ghi đối tượng áp dụng của ưu đãi đối tác.')
+      if (!parseLines(f.partnerHowToClaim).length) return setError('Hãy ghi ít nhất một bước “Cách nhận ưu đãi”.')
+      if (!parseLines(f.highlights).length) return setError('Hãy ghi quyền lợi cụ thể khách nhận được.')
+      if (!parseLines(f.conditions).length) return setError('Hãy ghi điều kiện áp dụng của đối tác.')
+    }
     const dealPayload = {
-      group: f.group,
+      // Partner offers are grouped by audience, not by the Minh Việt groups.
+      group: isPartner ? 'khac' : f.group,
       badge: f.badge.trim(),
       tone: f.tone,
       startsAt: vnLocalToIso(f.startsAt),
@@ -145,6 +162,16 @@ export function DealForm({
       ctaLabel: opt(f.ctaLabel),
       ctaHref: opt(f.ctaHref),
       isSample: f.isSample,
+      partner: isPartner
+        ? {
+            name: f.partnerName.trim(),
+            logo: opt(f.partnerLogo),
+            website: opt(f.partnerWebsite),
+            segment: f.partnerSegment,
+            audience: f.partnerAudience.trim(),
+            howToClaim: parseLines(f.partnerHowToClaim),
+          }
+        : undefined,
     }
     const payload: Record<string, unknown> = {
       title: f.title.trim(),
@@ -255,8 +282,61 @@ export function DealForm({
             {body.kept.length > 0 && <p className="text-xs text-muted-foreground">Bài có {body.kept.length} khối ảnh/FAQ khác, được giữ nguyên ở cuối bài.</p>}
           </Card>
 
+          <Card title="Ai cung cấp ưu đãi" description="Trang Ưu đãi chia hai khối riêng để khách biết rõ bên nào cung cấp.">
+            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Nguồn ưu đãi">
+              {(
+                [
+                  { key: 'minhviet', title: 'Ưu đãi tour Minh Việt', text: 'Chương trình do Minh Việt Travel tổ chức và giữ chỗ.' },
+                  { key: 'partner', title: 'Ưu đãi từ đối tác', text: 'Quyền lợi do đối tác cung cấp. Chỉ đăng khi đối tác đã xác nhận còn hiệu lực.' },
+                ] as const
+              ).map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={f.source === o.key}
+                  disabled={readOnly}
+                  onClick={() => set('source', o.key)}
+                  className={cn('rounded-lg border p-3.5 text-left text-sm transition', f.source === o.key ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/40')}
+                >
+                  <span className="block font-semibold text-foreground">{o.title}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{o.text}</span>
+                </button>
+              ))}
+            </div>
+            {isPartner && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Tên đối tác *" hint="Đúng tên đối tác muốn hiển thị.">
+                  <input className={INPUT} maxLength={120} {...text('partnerName')} placeholder="VD: Học viện HPM" />
+                </Field>
+                <Field label="Nhóm khách áp dụng *">
+                  <select className={INPUT} {...text('partnerSegment')}>
+                    {PARTNER_SEGMENTS.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Đối tượng áp dụng *" hint="VD: “Doanh nghiệp đặt tour đoàn từ 20 khách”." className="sm:col-span-2">
+                  <input className={INPUT} maxLength={200} {...text('partnerAudience')} />
+                </Field>
+                <Field label="Logo đối tác" hint="Chỉ dùng khi đã được phép. Đường dẫn /images/... hoặc link ảnh copy từ Media. Để trống: hiện chữ viết tắt.">
+                  <input className={INPUT} {...text('partnerLogo')} placeholder="/images/doi-tac/..." />
+                </Field>
+                <Field label="Website / trang của đối tác">
+                  <input className={INPUT} {...text('partnerWebsite')} placeholder="https://..." />
+                </Field>
+                <Field label="Cách nhận ưu đãi *" hint="Mỗi dòng một bước, tối đa 6 bước." className="sm:col-span-2">
+                  <textarea className={AREA} rows={3} {...text('partnerHowToClaim')} placeholder={'Nhắn Zalo Minh Việt Travel, báo tên ưu đãi\nNhận mã/quà tại đối tác khi xuất trình xác nhận'} />
+                </Field>
+              </div>
+            )}
+          </Card>
+
           <Card title="Thông tin ưu đãi" description="Nhãn lớn trên ảnh, hạn chót và điều kiện. Hết hạn chót, ưu đãi tự chuyển sang mục “Đã kết thúc”.">
             <div className="grid gap-4 sm:grid-cols-2">
+              {!isPartner && (
               <Field label="Nhóm ưu đãi *">
                 <select className={INPUT} {...text('group')}>
                   {DEAL_GROUPS.map((g) => (
@@ -266,6 +346,7 @@ export function DealForm({
                   ))}
                 </select>
               </Field>
+              )}
               <Field label="Nhãn ưu đãi *" hint="Ngắn gọn: “Giảm 15%”, “Tặng 1 đêm”, “Mua 4 tặng 1”.">
                 <input className={INPUT} required maxLength={40} {...text('badge')} />
               </Field>
@@ -309,13 +390,13 @@ export function DealForm({
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Khách nhận được" hint="Mỗi dòng một ý: quà tặng, dịch vụ kèm.">
+              <Field label={isPartner ? 'Quyền lợi cụ thể *' : 'Khách nhận được'} hint={isPartner ? 'Mỗi dòng một quyền lợi, đúng như đối tác xác nhận.' : 'Mỗi dòng một ý: quà tặng, dịch vụ kèm.'}>
                 <textarea className={AREA} rows={5} {...text('highlights')} />
               </Field>
-              <Field label="Điều kiện áp dụng" hint="Mỗi dòng một điều kiện.">
+              <Field label={isPartner ? 'Điều kiện áp dụng *' : 'Điều kiện áp dụng'} hint="Mỗi dòng một điều kiện.">
                 <textarea className={AREA} rows={5} {...text('conditions')} />
               </Field>
-              <Field label="Chữ trên nút" hint="Mặc định: “Giữ chỗ ngay”.">
+              <Field label="Chữ trên nút" hint={isPartner ? 'Mặc định: “Nhận ưu đãi”. Có thể dùng “Xem chi tiết”.' : 'Mặc định: “Giữ chỗ ngay”.'}>
                 <input className={INPUT} maxLength={40} {...text('ctaLabel')} />
               </Field>
               <Field label="Link của nút" hint="Mặc định: nhóm Zalo trong Cài đặt trang. Có thể dùng link Zalo, tel:0934368132 hoặc trang trong website.">

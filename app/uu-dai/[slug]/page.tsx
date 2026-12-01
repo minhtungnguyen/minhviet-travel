@@ -13,6 +13,7 @@ import { getDealBoard, getPublicDeal } from '@/lib/deals/deals-public'
 import { DEALS_BASE_PATH, DEAL_HOTLINE_DISPLAY, DEAL_HOTLINE_TEL, dealPath } from '@/lib/deals/deal-config'
 import { formatDealDate } from '@/lib/deals/deal-status'
 import { SITE_URL } from '@/constants/seo'
+import { cn } from '@/lib/utils'
 
 type Params = Promise<{ slug: string }>
 
@@ -60,7 +61,17 @@ export default async function DealDetailPage({ params }: { params: Params }) {
 
           <div className="mt-6 grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
             <div className="relative aspect-[16/10] overflow-hidden rounded-[2rem] shadow-xl ring-4 ring-white">
-              <Image src={item.image.src} alt={item.image.alt} fill priority sizes="(min-width: 1024px) 58vw, 100vw" className={ended ? 'object-cover grayscale-[0.6]' : 'object-cover'} />
+              {partner ? (
+                // Partner vouchers carry text: show them whole on a blurred copy instead of cropping.
+                <>
+                  <Image src={item.image.src} alt="" aria-hidden fill sizes="(min-width: 1024px) 58vw, 100vw" className="scale-125 object-cover opacity-60 blur-2xl saturate-150" />
+                  <div className="absolute inset-x-4 bottom-4 top-16 sm:inset-x-8 sm:bottom-8">
+                    <Image src={item.image.src} alt={item.image.alt} fill priority sizes="(min-width: 1024px) 52vw, 92vw" className={cn('object-contain drop-shadow-[0_20px_28px_rgb(7_29_58/0.45)]', ended && 'grayscale-[0.6]')} />
+                  </div>
+                </>
+              ) : (
+                <Image src={item.image.src} alt={item.image.alt} fill priority sizes="(min-width: 1024px) 58vw, 100vw" className={ended ? 'object-cover grayscale-[0.6]' : 'object-cover'} />
+              )}
               <div className="absolute left-5 top-5">
                 <DealBadge deal={deal} className="text-2xl" />
               </div>

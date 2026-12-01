@@ -8,17 +8,22 @@ import type { SeedDeal } from '@/lib/deals/deal-seed'
  * real partner offers are created in Admin → Ưu đãi → Thêm ưu đãi →
  * "Ưu đãi từ đối tác", once the partner has confirmed them in writing.
  *
- * The partner names come from the brief's list of partners to consider.
- * Every benefit, condition and deadline below is a placeholder in square
- * brackets: nothing here is a real offer and no discount is invented.
+ * Cover images = voucher pictures Minh Việt Travel sent on 01/12/2026 as
+ * temporary samples (public/images/uu-dai-doi-tac/). In Admin a real offer
+ * gets its own image from Media; nothing here is hardcoded on a live page.
+ *
+ * HPM and Dr Green: benefits are placeholders in square brackets (the
+ * education and dental pictures are stand-ins, not their vouchers).
+ * FDI Work: wording copied from the printed FDI Work voucher only
+ * (Giảm 50%, 4 services, valid until 31/12/2026); nothing added.
  */
 export const SEED_PARTNER_DEALS: SeedDeal[] = [
   {
     slug: 'mau-doi-tac-hoc-vien-hpm',
     title: 'Học viện HPM: ưu đãi đào tạo cho doanh nghiệp đi cùng Minh Việt',
     excerpt: 'Thẻ mẫu cho ưu đãi đối tác dành cho doanh nghiệp và đoàn thể. Quyền lợi thật sẽ được cập nhật khi Học viện HPM xác nhận.',
-    coverImagePath: '/images/combo/trip-planning.jpg',
-    coverAlt: 'Lên kế hoạch cho chuyến đi',
+    coverImagePath: '/images/uu-dai-doi-tac/mau-voucher-giao-duc.jpg',
+    coverAlt: 'Ảnh voucher giáo dục mẫu',
     isFeatured: false,
     deal: {
       group: 'khac',
@@ -42,8 +47,8 @@ export const SEED_PARTNER_DEALS: SeedDeal[] = [
     slug: 'mau-doi-tac-dr-green',
     title: 'Dr Green: ưu đãi dành cho khách của Minh Việt Travel',
     excerpt: 'Thẻ mẫu cho ưu đãi đối tác dành cho khách lẻ và gia đình. Quyền lợi thật sẽ được cập nhật khi Dr Green xác nhận.',
-    coverImagePath: '/images/combo/resort-breakfast.jpg',
-    coverAlt: 'Bữa sáng nghỉ dưỡng',
+    coverImagePath: '/images/uu-dai-doi-tac/mau-voucher-nha-khoa.jpg',
+    coverAlt: 'Ảnh voucher chăm sóc răng miệng mẫu',
     isFeatured: false,
     deal: {
       group: 'khac',
@@ -65,27 +70,37 @@ export const SEED_PARTNER_DEALS: SeedDeal[] = [
   },
   {
     slug: 'mau-doi-tac-fdi-work',
-    title: 'FDI Work: ưu đãi cho doanh nghiệp FDI và chuyên gia nước ngoài',
-    excerpt: 'Thẻ mẫu cho ưu đãi đối tác áp dụng cho mọi khách hàng. Quyền lợi thật sẽ được cập nhật khi FDI Work xác nhận.',
-    coverImagePath: '/images/combo/khach-cong-tac.jpg',
-    coverAlt: 'Khách công tác',
+    title: 'FDI Work: giảm 50% tất cả dịch vụ tuyển dụng',
+    excerpt: 'Voucher FDI Work giảm 50% cho các dịch vụ tuyển dụng: mở tài khoản nhà tuyển dụng, đăng tin, tìm kiếm và sàng lọc ứng viên, săn nhân sự.',
+    coverImagePath: '/images/uu-dai-doi-tac/mau-voucher-fdi-work.jpg',
+    coverAlt: 'Voucher FDI Work giảm 50%',
     isFeatured: false,
     deal: {
       group: 'khac',
-      badge: 'Thẻ mẫu',
+      badge: 'Giảm 50%',
       tone: 'gold',
-      endsAt: '2027-03-31T16:59:00.000Z',
-      highlights: ['[Quyền lợi cụ thể do FDI Work xác nhận]'],
-      conditions: ['[Điều kiện áp dụng do FDI Work xác nhận]'],
-      ctaLabel: 'Nhận ưu đãi',
+      endsAt: '2026-12-31T16:59:00.000Z',
+      highlights: [
+        'Giảm 50% tất cả các dịch vụ của FDI Work',
+        'Áp dụng: mở tài khoản nhà tuyển dụng, đăng tin tuyển dụng',
+        'Áp dụng: tìm kiếm & sàng lọc ứng viên, săn nhân sự',
+      ],
+      conditions: ['Hạn sử dụng voucher đến 31/12/2026'],
+      ctaLabel: 'Nhận voucher',
       isSample: true,
       partner: {
         name: 'FDI Work',
-        segment: 'moi-khach-hang',
-        audience: '[Đối tượng áp dụng do FDI Work xác nhận]',
-        howToClaim: ['Nhắn Zalo hoặc gọi Minh Việt Travel, báo tên ưu đãi'],
+        logo: '/images/uu-dai-doi-tac/mau-logo-fdi-work.jpg',
+        website: 'https://fdiwork.com',
+        segment: 'doanh-nghiep-doan-the',
+        audience: 'Doanh nghiệp có nhu cầu tuyển dụng nhân sự',
+        howToClaim: ['Nhắn Zalo hoặc gọi Minh Việt Travel để nhận voucher FDI Work', 'Dùng voucher khi đăng ký dịch vụ tại fdiwork.com'],
       },
     },
-    body: [{ type: 'paragraph', text: 'Đây là thẻ mẫu để duyệt cách trình bày, chưa phải ưu đãi thật. Nội dung sẽ được thay bằng quyền lợi FDI Work xác nhận.' }],
+    body: [
+      { type: 'paragraph', text: 'Voucher FDI Work giảm 50% tất cả các dịch vụ của FDI Work, hạn sử dụng đến 31/12/2026.' },
+      { type: 'heading', level: 2, text: 'Dịch vụ áp dụng' },
+      { type: 'list', ordered: false, items: ['Mở tài khoản nhà tuyển dụng', 'Đăng tin tuyển dụng', 'Tìm kiếm & sàng lọc ứng viên', 'Săn nhân sự'] },
+    ],
   },
 ]

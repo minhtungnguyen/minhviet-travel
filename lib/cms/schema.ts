@@ -75,10 +75,39 @@ const audienceSegmentSchema = z.object({
   icon: z.enum(['building', 'landmark', 'users', 'briefcase']),
 })
 
+/**
+ * Brief item 13: one service catalog. `id` doubles as the value of the
+ * "Nhu cầu quan tâm" option in every consultation form, so keep ids
+ * stable once leads exist. `color` picks the icon's colour family (all
+ * icons share one line style, only the colour changes).
+ */
+export const SERVICE_ICON_KEYS = [
+  'group',
+  'briefcase',
+  'sparkles',
+  'building',
+  'ship',
+  'plane',
+  'ticket',
+  'globe',
+  'hotel',
+  'ferris',
+  'map',
+  'palm',
+  'stamp',
+  'shield',
+  'car',
+  'presentation',
+] as const
+export const SERVICE_COLOR_KEYS = ['blue', 'sky', 'teal', 'emerald', 'amber', 'orange', 'rose', 'violet', 'indigo'] as const
+
 const serviceTileSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
-  icon: z.enum(['group', 'briefcase', 'sparkles', 'building', 'ship', 'plane', 'ticket', 'globe']),
+  icon: z.enum(SERVICE_ICON_KEYS),
+  color: z.enum(SERVICE_COLOR_KEYS).optional(),
+  /** One short line under the name, e.g. "Tư vấn theo yêu cầu". */
+  note: z.string().trim().max(40).optional(),
   href: z.string().min(1),
 })
 

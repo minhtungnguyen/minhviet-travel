@@ -93,25 +93,52 @@ export const homepageContentSeed: HomepageContent = {
   coreServices: {
     eyebrow: 'Dịch vụ cốt lõi',
     title: 'Một đầu mối, trọn vẹn hành trình',
+    // Brief mục 13: same names, order and targets as the "Dịch vụ du lịch"
+    // menu (lib/site-menu) and the footer "Dịch vụ" column (lib/site-footer).
+    // Ids are also the form option values, so existing ones stay unchanged.
     groups: [
       {
         id: 'bespoke',
         label: 'Thiết kế theo yêu cầu',
         services: [
-          { id: 'group-tours', title: 'Tour đoàn', icon: 'group', href: '/tours?type=group' },
-          { id: 'mice', title: 'MICE & Sự kiện', icon: 'briefcase', href: '/mice' },
+          {
+            id: 'group-tours',
+            title: 'Tour đoàn',
+            icon: 'group',
+            color: 'blue',
+            note: 'Doanh nghiệp, cơ quan, đoàn thể',
+            href: '/tour-thiet-ke',
+          },
+          {
+            id: 'mice',
+            title: 'Sự kiện & MICE',
+            icon: 'presentation',
+            color: 'indigo',
+            note: 'Hội nghị, gala, khen thưởng',
+            href: '/mice',
+          },
         ],
       },
       {
         id: 'ready-made',
-        label: 'Dịch vụ có sẵn',
+        label: 'Dịch vụ du lịch',
         services: [
-          { id: 'flights', title: 'Vé máy bay', icon: 'plane', href: '/ve-may-bay' },
-          { id: 'hotels', title: 'Khách sạn', icon: 'building', href: '/hotels' },
-          { id: 'tour-ghep-quoc-te', title: 'Tour ghép Quốc tế', icon: 'globe', href: '#tour-ghep-quoc-te' },
-          { id: 'cruises', title: 'Du thuyền', icon: 'ship', href: '/cruises' },
-          { id: 'tickets', title: 'Vé vui chơi', icon: 'ticket', href: '/ve-vui-choi' },
-          { id: 'custom-service', title: 'Dịch vụ lẻ', icon: 'sparkles', href: '#lead-form' },
+          { id: 'flights', title: 'Vé máy bay', icon: 'plane', color: 'sky', href: '/ve-may-bay' },
+          { id: 'cruises', title: 'Du thuyền cao cấp', icon: 'ship', color: 'teal', href: '/cruises' },
+          { id: 'tours', title: 'Tour du lịch trong và ngoài nước', icon: 'map', color: 'emerald', href: '/tours' },
+          { id: 'hotels', title: 'Khách sạn & resort', icon: 'hotel', color: 'violet', href: '/hotels' },
+          { id: 'tickets', title: 'Vé vui chơi giải trí', icon: 'ferris', color: 'rose', href: '/ve-vui-choi' },
+          { id: 'combo', title: 'Combo nghỉ dưỡng', icon: 'palm', color: 'amber', href: '/combo' },
+          { id: 'visa', title: 'Visa', icon: 'stamp', color: 'indigo', href: '/visa' },
+          { id: 'insurance', title: 'Bảo hiểm du lịch', icon: 'shield', color: 'emerald', href: '/insurance' },
+          {
+            id: 'car-rental',
+            title: 'Thuê xe',
+            icon: 'car',
+            color: 'orange',
+            note: 'Tư vấn theo yêu cầu',
+            href: '/contact?dich-vu=car-rental#form-tu-van',
+          },
         ],
       },
     ],

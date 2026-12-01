@@ -1,3 +1,4 @@
+import type { SERVICE_COLOR_KEYS, SERVICE_ICON_KEYS } from '@/lib/cms/schema'
 import type { CmsImage, CmsLink, ConfidenceLevel, PriceType, VerifiedStat } from '@/types/cms'
 import type { TourDeparture } from '@/types/tour-availability'
 
@@ -46,7 +47,9 @@ export interface PartnerStripContent {
 export interface ServiceTile {
   id: string
   title: string
-  icon: 'group' | 'briefcase' | 'sparkles' | 'building' | 'ship' | 'plane' | 'ticket' | 'globe'
+  icon: (typeof SERVICE_ICON_KEYS)[number]
+  color?: (typeof SERVICE_COLOR_KEYS)[number]
+  note?: string
   href: string
 }
 

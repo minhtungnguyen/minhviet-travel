@@ -16,7 +16,9 @@ import { z } from 'zod'
  * Structure follows the brief (mục 01, 13, 16): Tour · Sự kiện & MICE ·
  * Dịch vụ du lịch · Điểm đến · Ưu đãi · Về chúng tôi, plus a "Liên hệ"
  * button. Mục 13/16 later only change targets and add pages, not this
- * shape.
+ * shape. Mục 13: the "Dịch vụ du lịch" panel uses the same names, order
+ * and links as the homepage service grid (lib/cms/content/homepage.seed.ts)
+ * and the footer "Dịch vụ" column; site-menu.test.ts checks they match.
  */
 
 const href = z.string().trim().min(1, 'Cần đường dẫn').max(300)
@@ -126,10 +128,11 @@ export const siteMenuSeed: SiteMenu = {
             heading: 'Đặt dịch vụ',
             links: [
               { label: 'Vé máy bay', href: '/ve-may-bay' },
-              { label: 'Khách sạn & resort', href: '/hotels' },
               { label: 'Du thuyền cao cấp', href: '/cruises' },
-              { label: 'Combo nghỉ dưỡng', href: '/combo' },
+              { label: 'Tour du lịch trong và ngoài nước', href: '/tours' },
+              { label: 'Khách sạn & resort', href: '/hotels' },
               { label: 'Vé vui chơi giải trí', href: '/ve-vui-choi' },
+              { label: 'Combo nghỉ dưỡng', href: '/combo' },
             ],
           },
           {
@@ -137,7 +140,7 @@ export const siteMenuSeed: SiteMenu = {
             links: [
               { label: 'Visa', href: '/visa' },
               { label: 'Bảo hiểm du lịch', href: '/insurance' },
-              { label: 'Thuê xe', href: '/contact', desc: 'Tư vấn theo yêu cầu' },
+              { label: 'Thuê xe', href: '/contact?dich-vu=car-rental#form-tu-van', desc: 'Tư vấn theo yêu cầu' },
             ],
           },
         ],

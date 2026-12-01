@@ -21,7 +21,7 @@ export const siteFooterSchema = z.object({
     tagline: z.string().trim().min(1).max(200),
   }),
   columns: z
-    .array(z.object({ heading: label, links: z.array(z.object({ label, href })).min(1).max(10) }))
+    .array(z.object({ heading: label, links: z.array(z.object({ label, href })).min(1).max(12) }))
     .min(1)
     .max(4),
   contact: z.object({ heading: label, channelsHeading: label }),
@@ -54,12 +54,19 @@ export const siteFooterSeed: SiteFooter = {
     },
     {
       heading: 'Dịch vụ',
+      // Mục 13: same names and order as the homepage service grid.
       links: [
-        { label: 'Tour đoàn', href: '/tours?type=group' },
-        { label: 'MICE & Sự kiện', href: '/mice' },
-        { label: 'Dịch vụ lẻ', href: '/#lead-form' },
-        { label: 'Khách sạn', href: '/hotels' },
-        { label: 'Du thuyền', href: '/cruises' },
+        { label: 'Tour đoàn', href: '/tour-thiet-ke' },
+        { label: 'Sự kiện & MICE', href: '/mice' },
+        { label: 'Vé máy bay', href: '/ve-may-bay' },
+        { label: 'Du thuyền cao cấp', href: '/cruises' },
+        { label: 'Tour du lịch trong và ngoài nước', href: '/tours' },
+        { label: 'Khách sạn & resort', href: '/hotels' },
+        { label: 'Vé vui chơi giải trí', href: '/ve-vui-choi' },
+        { label: 'Combo nghỉ dưỡng', href: '/combo' },
+        { label: 'Visa', href: '/visa' },
+        { label: 'Bảo hiểm du lịch', href: '/insurance' },
+        { label: 'Thuê xe', href: '/contact?dich-vu=car-rental#form-tu-van' },
       ],
     },
     {

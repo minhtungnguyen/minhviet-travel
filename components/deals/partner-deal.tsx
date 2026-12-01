@@ -64,24 +64,40 @@ export function PartnerDealCard({ item }: { item: PublicDeal }) {
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-[0_18px_40px_-26px_rgb(7_29_58/0.4)] ring-1 ring-[#dbe7f5] transition duration-300 hover:-translate-y-1 hover:shadow-[0_26px_48px_-26px_rgb(22_119_210/0.45)]">
-      <span className={cn('h-1.5 w-full bg-gradient-to-r', segment.bar)} aria-hidden />
-      <Link href={item.href} className="relative block aspect-[16/7] overflow-hidden" aria-label={item.title}>
-        <Image src={item.image.src} alt={item.image.alt} fill sizes="(min-width: 1280px) 380px, (min-width: 768px) 45vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/5 to-transparent" aria-hidden />
-        <div className="absolute left-4 top-3.5">
+      {/* Voucher stage: the partner's voucher/banner shown whole (object-contain) on a blurred copy of itself, so no text on it is cropped. */}
+      <Link href={item.href} className={cn('relative block aspect-[16/10] overflow-hidden bg-gradient-to-br', segment.bar)} aria-label={item.title}>
+        <Image src={item.image.src} alt="" aria-hidden fill sizes="(min-width: 1280px) 380px, (min-width: 768px) 45vw, 100vw" className="scale-125 object-cover opacity-60 blur-xl saturate-150" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-black/25" aria-hidden />
+        <div className="absolute inset-x-3 bottom-4 top-12 sm:inset-x-4">
+          <Image
+            src={item.image.src}
+            alt={item.image.alt}
+            fill
+            sizes="(min-width: 1280px) 340px, (min-width: 768px) 40vw, 90vw"
+            className="rotate-[-1.5deg] object-contain drop-shadow-[0_16px_22px_rgb(7_29_58/0.45)] transition duration-500 group-hover:rotate-0 group-hover:scale-[1.04]"
+          />
+        </div>
+        <div className="absolute left-4 top-3">
           <DealBadge deal={deal} className="px-3 py-1.5 text-base" />
         </div>
-        <div className="absolute right-4 top-3.5 flex flex-col items-end gap-2">
+        <div className="absolute right-4 top-3 flex flex-col items-end gap-2">
           {deal.isSample && <SampleRibbon />}
           {upcoming && <span className="rounded-full bg-[#1677d2] px-3 py-1 text-xs font-bold uppercase text-white">Sắp mở</span>}
         </div>
       </Link>
 
-      <div className="relative flex flex-1 flex-col gap-4 px-5 pb-5 sm:px-6 sm:pb-6">
-        <div className="flex items-end gap-3">
-          <PartnerLogo partner={partner} className="-mt-8 ring-4 ring-white" />
-          <div className="min-w-0 pb-0.5 pt-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mv-slate">Ưu đãi từ đối tác</p>
+      {/* Ticket perforation between the voucher and its terms. */}
+      <div className="relative h-0" aria-hidden>
+        <span className="absolute -left-3 -top-3 size-6 rounded-full bg-[#f3f8ff] ring-1 ring-[#dbe7f5]" />
+        <span className="absolute -right-3 -top-3 size-6 rounded-full bg-[#f3f8ff] ring-1 ring-[#dbe7f5]" />
+        <span className="absolute inset-x-5 top-0 border-t-2 border-dashed border-[#cfe0ff]" />
+      </div>
+
+      <div className="relative flex flex-1 flex-col gap-4 px-5 pb-5 pt-5 sm:px-6 sm:pb-6">
+        <div className="flex items-center gap-3">
+          <PartnerLogo partner={partner} className="size-12 rounded-xl shadow-sm" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mv-brand-blue">Ưu đãi từ đối tác</p>
             <p className="truncate font-display text-base font-bold text-mv-deep-navy">{partner.name}</p>
           </div>
         </div>

@@ -33,13 +33,15 @@ describe('partner offers (brief item 14)', () => {
     expect(PARTNER_SEGMENTS.map((s) => s.key).sort()).toEqual([...PARTNER_SEGMENT_KEYS].sort())
   })
 
-  it('sample partner cards are valid, marked as samples and invent no benefit', () => {
+  it('sample partner cards are valid, marked as samples, use the voucher pictures and invent no benefit', () => {
     for (const seed of SEED_PARTNER_DEALS) {
       const parsed = dealSchema.safeParse(seed.deal)
       expect(parsed.success, seed.slug).toBe(true)
       expect(seed.deal.isSample).toBe(true)
       expect(seed.deal.partner).toBeDefined()
-      for (const line of [...seed.deal.highlights, ...seed.deal.conditions]) expect(line.startsWith('['), line).toBe(true)
+      // FDI Work wording is copied from its printed voucher; the others stay placeholders.
+      if (seed.deal.partner?.name !== 'FDI Work') for (const line of [...seed.deal.highlights, ...seed.deal.conditions]) expect(line.startsWith('['), line).toBe(true)
+      expect(seed.coverImagePath.startsWith('/images/uu-dai-doi-tac/'), seed.slug).toBe(true)
     }
     const slugs = [...SEED_DEALS, ...SEED_PARTNER_DEALS].map((s) => s.slug)
     expect(new Set(slugs).size).toBe(slugs.length)

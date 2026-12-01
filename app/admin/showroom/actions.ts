@@ -64,3 +64,14 @@ export async function createShowroomAreaAction(input: unknown): Promise<Showroom
     return { ok: false, message: toMessage(error) }
   }
 }
+
+export async function updateShowroomAreaAction(id: string, input: unknown): Promise<ShowroomActionResult> {
+  try {
+    const actor = await resolveActor()
+    await (await getService()).updateArea(actor, id, input, newRequestId())
+    revalidatePublic()
+    return { ok: true, id }
+  } catch (error) {
+    return { ok: false, message: toMessage(error) }
+  }
+}

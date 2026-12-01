@@ -4,6 +4,7 @@ import { ExternalLink, Plus } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { ShowroomAreaForm } from '@/components/admin/showroom/showroom-area-form'
+import { ShowroomAreaList } from '@/components/admin/showroom/showroom-area-editor'
 import { loadShowroomAdmin, isMissingTable } from '@/app/admin/showroom/load'
 import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
 import type { ShowroomArea, ShowroomItem, ShowroomKind } from '@/modules/showroom/schemas/showroom.schema'
@@ -125,15 +126,12 @@ export default async function AdminShowroomPage({ searchParams }: { searchParams
         <div className="rounded-xl border border-border bg-card p-5">
           <h2 className="font-display text-base font-semibold text-foreground">Khu vực {config.label.toLowerCase()}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            {kind === 'CRUISE' ? 'Vịnh tàu chạy. Trang Du thuyền chia nhóm theo khu vực này.' : 'Điểm đến, gộp theo vùng (Miền Bắc, Miền Trung, Miền Nam).'} Khu vực chưa có mục nào sẽ không hiện trên web.
+            {kind === 'CRUISE'
+              ? 'Vịnh hoặc tuyến sông tàu chạy, chia hai nhóm "Biển & vịnh" và "Sông". Vùng biển chưa có tàu sẽ không hiện trên web; tuyến sông chưa có tàu vẫn hiện thẻ "Đang cập nhật tàu" kèm nút nhận tư vấn.'
+              : 'Điểm đến, gộp theo vùng (Miền Bắc, Miền Trung, Miền Nam). Khu vực chưa có mục nào sẽ không hiện trên web.'}{' '}
+            {canManage && 'Bấm vào một khu vực để sửa tên, nhóm, giới thiệu và ảnh bìa.'}
           </p>
-          <ul className="mt-3 flex flex-wrap gap-2 text-sm">
-            {areas.map((area) => (
-              <li key={area.id} className="rounded-full border border-border px-3 py-1">
-                {area.region ? `${area.region} · ` : ''}{area.name}
-              </li>
-            ))}
-          </ul>
+          <ShowroomAreaList areas={areas} websiteId={websiteId} kind={kind} canManage={canManage} />
           {canManage && <ShowroomAreaForm websiteId={websiteId} kind={kind} nextPosition={areas.length + 1} />}
         </div>
       )}

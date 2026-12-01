@@ -7,6 +7,7 @@ import { PromoSlot } from '@/components/promo/promo-slot'
 export const metadata: Metadata = {
   title: 'Tour đoàn & Tour ghép | Minh Việt Travel',
   description: 'Danh sách hành trình tuyển chọn cho doanh nghiệp, tổ chức và khách hàng cao cấp.',
+  alternates: { canonical: '/tours' },
 }
 
 export default function ToursPage() {

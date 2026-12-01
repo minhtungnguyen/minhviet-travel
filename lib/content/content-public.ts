@@ -17,6 +17,7 @@ import {
   articlePath,
 } from '@/constants/content'
 import { DEAL_CATEGORY_SLUG, dealPath } from '@/lib/deals/deal-config'
+import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
 
 /**
  * The one seam every public Content Hub page (/tin-tuc/**, the homepage
@@ -405,8 +406,10 @@ const getDbArticle = async (slug: string): Promise<PublicArticleDetail | null> =
       author: await toPublicAuthor(ctx, author),
       reviewer: await toPublicAuthor(ctx, reviewer),
       seo: {
-        title: seo?.title ?? `${article.title} | Minh Việt Travel`,
-        description: seo?.meta_description ?? article.excerpt ?? '',
+        // Empty "Tiêu đề SEO" (or the raw "<title> | Minh Việt Travel" the
+        // editor used to store for it) → cleaned, ≤60 characters, no emoji.
+        title: seo?.title && seo.title !== `${article.title} | Minh Việt Travel` ? seo.title : buildSeoTitle(article.title),
+        description: seo?.meta_description || buildMetaDescription(article.excerpt),
         ogTitle: seo?.og_title ?? null,
         ogDescription: seo?.og_description ?? null,
         ogImage: seo?.og_image_media_id ? mediaUrls.get(seo.og_image_media_id) ?? null : null,

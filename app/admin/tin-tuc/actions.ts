@@ -9,6 +9,7 @@ import { newRequestId } from '@/shared/http/request-id'
 import { getContentService } from '@/lib/content/get-content-service'
 import { CONTENT_BASE_PATH } from '@/constants/content'
 import { articleCreateSchema, articleUpdateSchema, categoryCreateSchema, categoryUpdateSchema } from '@/modules/content/schemas/content.schema'
+import { buildSeoTitle } from '@/lib/seo/meta-text'
 
 export type NewsActionResult = { ok: true; id?: string } | { ok: false; message: string }
 
@@ -60,7 +61,7 @@ async function saveSeo(websiteId: string, articleId: string, slug: string, fallb
       entity_type: 'content_article',
       entity_id: articleId,
       slug,
-      title: input.title || `${fallbackTitle} | Minh Việt Travel`,
+      title: input.title || buildSeoTitle(fallbackTitle),
       meta_description: input.description || null,
     },
     { onConflict: 'website_id,entity_type,entity_id,locale' },

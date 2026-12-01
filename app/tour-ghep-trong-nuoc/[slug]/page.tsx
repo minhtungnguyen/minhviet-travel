@@ -4,6 +4,7 @@ import { GroupTourDetail } from '@/components/group-tours/group-tour-detail'
 import { getGroupTour, getGroupTours } from '@/lib/group-tours/repository'
 import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { SITE_URL } from '@/constants/seo'
+import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
 
 const MARKET = 'DOMESTIC'
 
@@ -21,8 +22,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const found = await getGroupTour(MARKET, slug)
   if (!found) return { title: 'Không tìm thấy | Minh Việt Travel' }
   const { tour } = found
-  const title = tour.seoTitle ?? `${tour.name} | Minh Việt Travel`
-  const description = tour.seoDescription ?? tour.summary
+  const title = tour.seoTitle || buildSeoTitle(tour.name)
+  const description = tour.seoDescription || buildMetaDescription(tour.summary)
   const path = `${GROUP_TOUR_PATHS[MARKET]}/${tour.slug}`
   const image = tour.gallery[0]?.src
   return {

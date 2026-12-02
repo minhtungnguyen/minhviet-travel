@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { getMiceLandingContent } from '@/lib/mice/mice-repository'
-import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getMicePage } from '@/lib/mice/mice-repository'
+import type { MicePageContent } from '@/lib/mice/mice-page-content'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { MiceHero } from '@/components/mice/mice-hero'
 import { MiceDefinitionSection } from '@/components/mice/mice-definition-section'
@@ -20,7 +20,7 @@ import { MiceConsultationForm } from '@/components/mice/mice-consultation-form'
 import { PromoSlot } from '@/components/promo/promo-slot'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { seo } = await getMiceLandingContent()
+  const { seo } = (await getMicePage()).content
   return {
     title: seo.title,
     description: seo.description,
@@ -36,22 +36,14 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-/** Related-links row — internal linking for SEO (brief §XIX) to routes that don't have a natural anchor elsewhere on the page. */
-function RelatedLinks() {
-  const links = [
-    { label: 'Team Building', href: '/team-building' },
-    { label: 'Tour doanh nghiệp', href: '/tour-doanh-nghiep' },
-    { label: 'Tour thiết kế riêng', href: '/tour-thiet-ke' },
-    { label: 'Khách sạn', href: '/hotels' },
-    { label: 'Du thuyền', href: '/cruises' },
-    { label: 'Liên hệ', href: '/contact' },
-    { label: 'Về Minh Việt', href: '/about' },
-  ]
+/** "Tìm hiểu thêm" row — internal links for SEO (brief §XIX), edited in Admin. */
+function RelatedLinks({ related }: { related: MicePageContent['relatedLinks'] }) {
+  if (related.links.length === 0) return null
   return (
     <div className="border-t border-border bg-background py-8">
       <div className="container-mv flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
-        <span className="font-semibold text-mv-deep-navy">Tìm hiểu thêm:</span>
-        {links.map((l) => (
+        <span className="font-semibold text-mv-deep-navy">{related.label}</span>
+        {related.links.map((l) => (
           <Link key={l.href} href={l.href} className="text-mv-journey-blue hover:underline">
             {l.label}
           </Link>
@@ -62,26 +54,26 @@ function RelatedLinks() {
 }
 
 export default async function MicePage() {
-  const [content, miceCms] = await Promise.all([getMiceLandingContent(), getCmsPageContent('mice')])
+  const { content, cms } = await getMicePage()
 
   return (
     <SiteChrome>
       <MiceHero hero={content.hero} />
       <PromoSlot placement="SERVICE_TOP" path="/mice" />
-      <MiceDefinitionSection solutions={content.solutions} />
-      <MiceObjectivesSection objectives={content.objectives} />
-      <MiceSolutionsSection solutions={content.solutions} />
-      <MiceBenefitsSection categories={content.benefitCategories} />
-      <MiceProcessSection steps={content.process} />
-      <MiceComponentsSection groups={content.componentGroups} />
-      <MiceProgramIdeasSection ideas={content.programIdeas} />
-      <MiceCaseStudySection study={miceCms.caseStudy} />
-      <MiceMediaSection items={content.mediaItems} />
-      <MiceCapabilitySection points={content.capabilityPoints} stats={content.verifiedStats} />
-      <RelatedLinks />
-      <MiceFaqSection faqs={content.faqs} />
+      <MiceDefinitionSection solutions={content.solutions} heading={cms.definition} />
+      <MiceObjectivesSection objectives={content.objectives} heading={cms.objectives} />
+      <MiceSolutionsSection solutions={content.solutions} heading={cms.solutions} />
+      <MiceBenefitsSection categories={content.benefitCategories} heading={cms.benefits} />
+      <MiceProcessSection steps={content.process} heading={cms.process} />
+      <MiceComponentsSection groups={content.componentGroups} heading={cms.components} />
+      <MiceProgramIdeasSection ideas={content.programIdeas} heading={cms.programIdeas} />
+      <MiceCaseStudySection study={cms.caseStudy} />
+      <MiceMediaSection items={content.mediaItems} heading={cms.media} />
+      <MiceCapabilitySection points={content.capabilityPoints} stats={content.verifiedStats} heading={cms.capability} />
+      <RelatedLinks related={cms.relatedLinks} />
+      <MiceFaqSection faqs={content.faqs} heading={cms.faq} />
       <MiceFinalCta finalCta={content.finalCta} />
-      <MiceConsultationForm />
+      <MiceConsultationForm heading={cms.form} />
     </SiteChrome>
   )
 }

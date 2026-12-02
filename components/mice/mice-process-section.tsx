@@ -5,14 +5,14 @@ import type { MiceProcessStep } from '@/types/mice'
 
 const STEP_ICONS: LucideIcon[] = [ClipboardList, Target, Lightbulb, PenTool, Radio, ClipboardCheck]
 
-export function MiceProcessSection({ steps }: { steps: MiceProcessStep[] }) {
+export function MiceProcessSection({ steps, heading }: { steps: MiceProcessStep[]; heading: { eyebrow: string; title: string; description?: string } }) {
   return (
     <section id="quy-trinh-mice" className="section-py-md scroll-mt-20 border-t border-border bg-background">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="Quy trình"
-          title="Sáu bước, một đầu mối vận hành"
-          description="Mỗi bước đều có đầu ra rõ ràng — không phải một quy trình nội bộ trừu tượng, mà là những gì doanh nghiệp nhận được ở từng giai đoạn."
+          eyebrow={heading.eyebrow}
+          title={heading.title}
+          description={heading.description || undefined}
           className="max-w-2xl"
         />
 

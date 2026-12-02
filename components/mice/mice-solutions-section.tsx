@@ -5,14 +5,14 @@ import { Reveal } from '@/components/mv/reveal'
 import { MVButton } from '@/components/mv/mv-button'
 import type { MiceSolution } from '@/types/mice'
 
-export function MiceSolutionsSection({ solutions }: { solutions: MiceSolution[] }) {
+export function MiceSolutionsSection({ solutions, heading }: { solutions: MiceSolution[]; heading: { eyebrow: string; title: string; description?: string } }) {
   return (
     <section id="giai-phap-mice" className="section-py-md scroll-mt-20 border-t border-border bg-background">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="Bốn nhóm giải pháp"
-          title="Một khung, bốn hướng triển khai"
-          description="Phần lớn chương trình thực tế là sự kết hợp của nhiều nhóm dưới đây, không chỉ một nhóm đơn lẻ."
+          eyebrow={heading.eyebrow}
+          title={heading.title}
+          description={heading.description || undefined}
           className="max-w-2xl"
         />
 

@@ -5,14 +5,14 @@ import { Reveal } from '@/components/mv/reveal'
 import { MVButton } from '@/components/mv/mv-button'
 import type { MiceProgramIdea } from '@/types/mice'
 
-export function MiceProgramIdeasSection({ ideas }: { ideas: MiceProgramIdea[] }) {
+export function MiceProgramIdeasSection({ ideas, heading }: { ideas: MiceProgramIdea[]; heading: { eyebrow: string; title: string; description?: string } }) {
   return (
     <section className="section-py-md border-t border-border bg-background">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="Ý tưởng chương trình"
-          title="Vài ý tưởng để hình dung"
-          description="Các mẫu dưới đây chỉ để gợi ý — không phải bảng giá cố định."
+          eyebrow={heading.eyebrow}
+          title={heading.title}
+          description={heading.description || undefined}
           className="max-w-2xl"
         />
 

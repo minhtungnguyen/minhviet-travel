@@ -52,13 +52,13 @@ function MediaTile({ item }: { item: MiceMediaItem }) {
   )
 }
 
-export function MiceMediaSection({ items }: { items: MiceMediaItem[] }) {
+export function MiceMediaSection({ items, heading }: { items: MiceMediaItem[]; heading: { eyebrow: string; title: string; description?: string } }) {
   if (items.length === 0) return null
 
   return (
     <section className="section-py-md border-t border-border bg-background">
       <div className="container-mv">
-        <SectionHeader eyebrow="Cảm xúc chương trình" title="Cảm xúc sau mỗi chương trình" className="max-w-2xl" />
+        <SectionHeader eyebrow={heading.eyebrow} title={heading.title} description={heading.description || undefined} className="max-w-2xl" />
 
         <Reveal>
           <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -13,7 +13,7 @@ const MICE_SERVICE_OPTION = { value: 'mice', label: 'MICE & Sự kiện' }
  * this brief asks for (guest count / date / location / budget — all
  * optional, grouped under "Thông tin bổ sung").
  */
-export async function MiceConsultationForm() {
+export async function MiceConsultationForm({ heading }: { heading: { eyebrow: string; title: string } }) {
   const { finalCta, coreServices } = await getHomepageContent()
   const existingOptions = coreServices.groups.flatMap((group) => group.services).map((service) => ({
     value: service.id,
@@ -30,8 +30,8 @@ export async function MiceConsultationForm() {
     <section id="mice-form" className="scroll-mt-20 border-t border-mv-border-soft bg-mv-deep-navy py-16 lg:py-20">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="Gửi yêu cầu"
-          title="Bắt đầu thiết kế chương trình MICE của bạn"
+          eyebrow={heading.eyebrow}
+          title={heading.title}
           onDark
           className="mx-auto max-w-xl text-center"
         />

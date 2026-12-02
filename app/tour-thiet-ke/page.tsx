@@ -12,45 +12,53 @@ import { CustomTourFAQ } from '@/components/custom-tour/custom-tour-faq'
 import { CustomTourFinalCta } from '@/components/custom-tour/custom-tour-final-cta'
 import { CustomTourConsultationForm } from '@/components/custom-tour/custom-tour-consultation-form'
 import { PromoSlot } from '@/components/promo/promo-slot'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
+import { menuParentOf } from '@/lib/site-menu/menu-breadcrumb'
+import { SITE_URL } from '@/constants/seo'
 
-export const metadata: Metadata = {
-  title: 'Tour thiết kế trọn gói theo yêu cầu | Minh Việt Travel',
-  description:
-    'Minh Việt Travel thiết kế và tổ chức tour doanh nghiệp, MICE, team building, gala dinner, tour gia đình và đoàn riêng theo mục tiêu, ngân sách và yêu cầu thực tế.',
-  alternates: { canonical: '/tour-thiet-ke' },
-  openGraph: {
-    title: 'Tour thiết kế trọn gói theo yêu cầu | Minh Việt Travel',
-    description:
-      'Minh Việt Travel thiết kế và tổ chức tour doanh nghiệp, MICE, team building, gala dinner, tour gia đình và đoàn riêng theo mục tiêu, ngân sách và yêu cầu thực tế.',
-    url: 'https://www.minhviettravel.com/tour-thiet-ke',
-    locale: 'vi_VN',
-    type: 'website',
-    images: [{ url: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp' }],
-  },
+const PATH = '/tour-thiet-ke'
+
+/** Content: Admin → Nội dung trang → key `tour-thiet-ke` (code seed while CMS is empty). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = await getCmsPageContent('tour-thiet-ke')
+  return {
+    title: seo.title,
+    description: seo.description,
+    alternates: { canonical: PATH },
+    openGraph: {
+      title: seo.title,
+      description: seo.description,
+      url: `${SITE_URL}${PATH}`,
+      locale: 'vi_VN',
+      type: 'website',
+      images: [{ url: seo.ogImage }],
+    },
+  }
 }
 
 /**
  * Conversion landing page for the Homepage Hero's "Thiết kế chương trình
  * riêng" CTA — content-first (10 storytelling sections), form last. Every
  * section is a Server Component; only the reused `ConsultationTabs` form
- * tree is interactive. No CMS content model for this page yet — copy is
- * local to these components (see CUSTOM_TOUR_LANDING_PAGE.md §12).
+ * tree is interactive. Text and images: CMS key `tour-thiet-ke`.
  */
-export default function CustomTourLandingPage() {
+export default async function CustomTourLandingPage() {
+  const [c, menu] = await Promise.all([getCmsPageContent('tour-thiet-ke'), getSiteMenu()])
   return (
     <SiteChrome>
-      <CustomTourHero />
-      <PromoSlot placement="SERVICE_TOP" path="/tour-thiet-ke" />
-      <AudienceSection />
-      <ProgramTypesSection />
-      <ProcessSection />
-      <CustomizationSection />
-      <InspirationProgramsSection />
-      <CapabilitySection />
-      <CaseStudyGallery />
-      <CustomTourFAQ />
-      <CustomTourFinalCta />
-      <CustomTourConsultationForm />
+      <CustomTourHero hero={c.hero} parent={menuParentOf(menu, PATH)} />
+      <PromoSlot placement="SERVICE_TOP" path={PATH} />
+      <AudienceSection content={c.audiences} />
+      <ProgramTypesSection content={c.programTypes} />
+      <ProcessSection content={c.process} />
+      <CustomizationSection content={c.customization} />
+      <InspirationProgramsSection content={c.inspiration} />
+      <CapabilitySection content={c.capability} />
+      <CaseStudyGallery content={c.gallery} />
+      <CustomTourFAQ content={c.faq} />
+      <CustomTourFinalCta content={c.finalCta} />
+      <CustomTourConsultationForm content={c.form} />
     </SiteChrome>
   )
 }

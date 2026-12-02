@@ -29,14 +29,14 @@ const OBJECTIVE_ICONS: Record<string, LucideIcon> = {
   'obj-thuong-nien': CalendarDays,
 }
 
-export function MiceObjectivesSection({ objectives }: { objectives: MiceObjective[] }) {
+export function MiceObjectivesSection({ objectives, heading }: { objectives: MiceObjective[]; heading: { eyebrow: string; title: string; description?: string } }) {
   return (
     <section className="section-py-md border-t border-mv-border-soft bg-mv-ice-blue">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="Mục tiêu doanh nghiệp"
-          title="Bắt đầu từ điều doanh nghiệp muốn đạt được"
-          description="Trước khi chọn loại hình chương trình, Minh Việt bắt đầu từ mục tiêu thực sự của bạn."
+          eyebrow={heading.eyebrow}
+          title={heading.title}
+          description={heading.description || undefined}
           className="max-w-2xl"
         />
 

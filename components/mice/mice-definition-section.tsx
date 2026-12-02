@@ -12,14 +12,14 @@ const TERM_ICON = { meeting: Users2, incentive: Gift, conference: Presentation, 
  * `solutions` content the deeper §VIII section uses, so the two never
  * drift out of sync with each other.
  */
-export function MiceDefinitionSection({ solutions }: { solutions: MiceSolution[] }) {
+export function MiceDefinitionSection({ solutions, heading }: { solutions: MiceSolution[]; heading: { eyebrow: string; title: string; description?: string } }) {
   return (
     <section className="section-py-md border-t border-border bg-background">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="MICE là gì"
-          title="MICE: Meetings, Incentives, Conferences, Exhibitions"
-          description="MICE là mô hình kết hợp hoạt động doanh nghiệp với du lịch, lưu trú, hội họp, sự kiện, khen thưởng và trải nghiệm tập thể — thay vì tách rời từng phần, cả chương trình được thiết kế và vận hành như một thể thống nhất."
+          eyebrow={heading.eyebrow}
+          title={heading.title}
+          description={heading.description || undefined}
           className="max-w-3xl"
         />
 

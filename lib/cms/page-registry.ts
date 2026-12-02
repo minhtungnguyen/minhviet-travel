@@ -10,7 +10,8 @@ import { GROUP_TOUR_CMS_PAGES } from '@/lib/group-tours/cms-content'
 import { AUDIENCE_CMS_PAGES } from '@/lib/audience-tours/cms-pages'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
-import { micePageContentSchema, micePageContentSeed } from '@/lib/mice/mice-page-content'
+import { customTourContentSchema, customTourContentSeed, customTourSectionLabels } from '@/lib/custom-tour/custom-tour-content'
+import { micePageContentSchema, micePageContentSeed, miceSectionLabels } from '@/lib/mice/mice-page-content'
 import { capabilityProfileContentSchema, capabilityProfileContentSeed } from '@/lib/capability-profile/capability-profile-content'
 import { haiPhongContentSchema, haiPhongContentSeed } from '@/lib/hai-phong/hai-phong-content'
 import { siteFooterSchema, siteFooterSeed } from '@/lib/site-footer/site-footer'
@@ -173,7 +174,16 @@ export const CMS_PAGES = {
     pageType: 'LANDING_PAGE',
     schema: micePageContentSchema,
     seed: micePageContentSeed,
-    sectionLabels: { caseStudy: 'Dự án minh họa (ảnh, quy mô, mô tả)' },
+    sectionLabels: miceSectionLabels,
+  }),
+  'tour-thiet-ke': definePage({
+    key: 'tour-thiet-ke',
+    label: 'Tour thiết kế trọn gói',
+    path: '/tour-thiet-ke',
+    pageType: 'LANDING_PAGE',
+    schema: customTourContentSchema,
+    seed: customTourContentSeed,
+    sectionLabels: customTourSectionLabels,
   }),
   'hai-phong': definePage({
     key: 'hai-phong',

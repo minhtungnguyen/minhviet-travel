@@ -1,8 +1,7 @@
 import { getHomepageContent } from '@/lib/cms/client'
 import { ConsultationTabs } from '@/components/homepage/consultation-tabs'
 import { SectionHeader } from '@/components/mv/section'
-
-const CUSTOM_TOUR_SERVICE_OPTION = { value: 'custom-tour-design', label: 'Thiết kế chương trình riêng' }
+import type { CustomTourContent } from '@/lib/custom-tour/custom-tour-content'
 
 /**
  * Reuses the exact same `ConsultationTabs` → `LeadForm` → `submitLeadAction`
@@ -10,10 +9,10 @@ const CUSTOM_TOUR_SERVICE_OPTION = { value: 'custom-tour-design', label: 'Thiế
  * prefill is layered on top: a landing-specific service option prepended
  * (and selected by default) plus hidden CRM tags, per task brief §14.
  */
-export async function CustomTourConsultationForm() {
+export async function CustomTourConsultationForm({ content }: { content: CustomTourContent['form'] }) {
   const { finalCta, coreServices } = await getHomepageContent()
   const serviceOptions = [
-    CUSTOM_TOUR_SERVICE_OPTION,
+    content.defaultOption,
     ...coreServices.groups.flatMap((group) => group.services).map((service) => ({
       value: service.id,
       label: service.title,
@@ -24,8 +23,8 @@ export async function CustomTourConsultationForm() {
     <section id="custom-tour-form" className="scroll-mt-20 border-t border-mv-border-soft bg-mv-deep-navy py-16 lg:py-20">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="Gửi yêu cầu"
-          title="Bắt đầu thiết kế chương trình của bạn"
+          eyebrow={content.eyebrow}
+          title={content.title}
           onDark
           className="mx-auto max-w-xl text-center"
         />
@@ -39,7 +38,7 @@ export async function CustomTourConsultationForm() {
               source: 'CUSTOM_TOUR_LANDING',
               landingIntent: 'CUSTOM_DESIGN',
               serviceType: 'GROUP_TOUR',
-              defaultServiceInterest: CUSTOM_TOUR_SERVICE_OPTION.value,
+              defaultServiceInterest: content.defaultOption.value,
             }}
           />
         </div>

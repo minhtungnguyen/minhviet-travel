@@ -39,6 +39,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Related-links row — internal linking for SEO (brief §XIX) to routes that don't have a natural anchor elsewhere on the page. */
 function RelatedLinks() {
   const links = [
+    { label: 'Team Building', href: '/team-building' },
+    { label: 'Tour doanh nghiệp', href: '/tour-doanh-nghiep' },
     { label: 'Tour thiết kế riêng', href: '/tour-thiet-ke' },
     { label: 'Khách sạn', href: '/hotels' },
     { label: 'Du thuyền', href: '/cruises' },

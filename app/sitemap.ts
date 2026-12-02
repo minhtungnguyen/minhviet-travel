@@ -45,6 +45,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/contact`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/hoi-dap`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/tour-thiet-ke`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE_URL}/tour-doanh-nghiep`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE_URL}/tour-gia-dinh`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE_URL}/team-building`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}${CONTENT_BASE_PATH}`, changeFrequency: 'daily', priority: 0.8 },
   ]
 

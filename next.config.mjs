@@ -48,6 +48,10 @@ const nextConfig = {
       { source: '/policy/terms', destination: '/dieu-khoan', permanent: false },
       { source: '/policy/privacy', destination: '/chinh-sach-bao-mat', permanent: false },
       { source: '/policy/payment', destination: '/huong-dan-thanh-toan', permanent: false },
+      // Brief mục 16: the menu used to send these two to the shared /tours
+      // list (which ignored ?type). Each now has its own page.
+      { source: '/tours', has: [{ type: 'query', key: 'type', value: 'corporate' }], destination: '/tour-doanh-nghiep', permanent: true },
+      { source: '/tours', has: [{ type: 'query', key: 'type', value: 'family' }], destination: '/tour-gia-dinh', permanent: true },
     ]
   },
 }

@@ -83,8 +83,8 @@ export const siteMenuSeed: SiteMenu = {
             heading: 'Tour thiết kế riêng',
             links: [
               { label: 'Tour thiết kế trọn gói', href: '/tour-thiet-ke', desc: 'Lịch trình riêng theo yêu cầu' },
-              { label: 'Tour doanh nghiệp', href: '/tours?type=corporate', desc: 'Công tác, khảo sát, khen thưởng' },
-              { label: 'Tour gia đình', href: '/tours?type=family', desc: 'Hành trình cho cả nhà' },
+              { label: 'Tour doanh nghiệp', href: '/tour-doanh-nghiep', desc: 'Công tác, khảo sát, khen thưởng' },
+              { label: 'Tour gia đình', href: '/tour-gia-dinh', desc: 'Hành trình cho cả nhà' },
             ],
           },
           {
@@ -106,7 +106,7 @@ export const siteMenuSeed: SiteMenu = {
             heading: 'Sự kiện & MICE',
             links: [
               { label: 'MICE & Sự kiện', href: '/mice', desc: 'Hội nghị, hội thảo, gala, khen thưởng' },
-              { label: 'Team Building', href: '/mice#giai-phap-mice', desc: 'Gắn kết đội ngũ' },
+              { label: 'Team Building', href: '/team-building', desc: 'Bãi biển, resort, trong nhà' },
             ],
           },
           {

@@ -36,6 +36,24 @@ describe('site menu seed', () => {
     expect(labels.some((l) => /mice|team ?building/i.test(l))).toBe(false)
   })
 
+  it('sends each Tour and MICE entry to its own page, never two to the same one (brief mục 16)', () => {
+    for (const label of ['Tour', 'Sự kiện & MICE']) {
+      const item = siteMenuSeed.main.items.find((i) => i.label === label)
+      const main = item?.columns[0].links.map((l) => l.href.split(/[?#]/)[0]) ?? []
+      expect(main.length).toBeGreaterThan(1)
+      expect(new Set(main).size).toBe(main.length)
+      expect(main.every((href) => !href.includes('?'))).toBe(true)
+    }
+    const tour = siteMenuSeed.main.items.find((i) => i.label === 'Tour')
+    expect(tour?.columns.flatMap((c) => c.links.map((l) => l.label))).toEqual([
+      'Tour thiết kế trọn gói',
+      'Tour doanh nghiệp',
+      'Tour gia đình',
+      'Tour ghép trong nước',
+      'Tour ghép quốc tế',
+    ])
+  })
+
   it('rejects an empty label', () => {
     const bad = structuredClone(siteMenuSeed)
     bad.main.items[0].label = '  '

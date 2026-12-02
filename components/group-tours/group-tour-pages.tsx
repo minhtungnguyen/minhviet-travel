@@ -9,6 +9,8 @@ import { getGroupTours } from '@/lib/group-tours/repository'
 import { GROUP_TOUR_PATHS, todayInVietnam, toCardModel } from '@/lib/group-tours/derive'
 import type { GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 import { SITE_URL } from '@/constants/seo'
+import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
+import { menuParentOf } from '@/lib/site-menu/menu-breadcrumb'
 
 export const GROUP_TOUR_CMS_KEY = {
   INTERNATIONAL: 'tour-ghep-quoc-te',
@@ -36,7 +38,9 @@ export async function groupTourListingMetadata(market: GroupTourMarket) {
 }
 
 export async function GroupTourListingPage({ market }: { market: GroupTourMarket }) {
-  const [content, data] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[market]), getGroupTours(market)])
+  const [content, data, menu] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[market]), getGroupTours(market), getSiteMenu()])
+  // Middle breadcrumb level ("Tour") comes from the header menu (brief mục 16).
+  const parent = menuParentOf(menu, GROUP_TOUR_PATHS[market])
   const today = todayInVietnam()
   const cards = data.tours.map((tour) => toCardModel(tour, today))
   const { hero } = content
@@ -56,7 +60,16 @@ export async function GroupTourListingPage({ market }: { market: GroupTourMarket
               <Link href="/" className="hover:text-mv-journey-blue">
                 Trang chủ
               </Link>{' '}
-              / <span className="text-mv-deep-navy">{hero.eyebrow}</span>
+              /{' '}
+              {parent && (
+                <>
+                  <Link href={parent.href} className="hover:text-mv-journey-blue">
+                    {parent.label}
+                  </Link>{' '}
+                  /{' '}
+                </>
+              )}
+              <span className="text-mv-deep-navy">{hero.eyebrow}</span>
             </nav>
             <p className="eyebrow text-[11px] font-semibold text-mv-gold-deep">{hero.eyebrow}</p>
             <h1 className="mt-3 font-display text-4xl leading-[1.08] font-extrabold text-mv-deep-navy sm:text-5xl lg:text-6xl">

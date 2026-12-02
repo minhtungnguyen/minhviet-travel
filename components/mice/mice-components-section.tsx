@@ -60,14 +60,14 @@ const ITEM_ICON: Record<string, LucideIcon> = {
   'Báo cáo nghiệm thu': ClipboardCheck,
 }
 
-export function MiceComponentsSection({ groups }: { groups: MiceComponentGroup[] }) {
+export function MiceComponentsSection({ groups, heading }: { groups: MiceComponentGroup[]; heading: { eyebrow: string; title: string; description?: string } }) {
   return (
     <section className="section-py-md border-t border-mv-border-soft bg-mv-ice-blue">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="Cấu phần tùy chỉnh"
-          title="Mọi hạng mục đều có thể tích hợp trong một chương trình"
-          description="Từ di chuyển đến sân khấu, media và điều phối tại chỗ — Minh Việt tổng hợp thành một báo giá duy nhất, một đầu mối duy nhất."
+          eyebrow={heading.eyebrow}
+          title={heading.title}
+          description={heading.description || undefined}
           className="max-w-2xl"
         />
 

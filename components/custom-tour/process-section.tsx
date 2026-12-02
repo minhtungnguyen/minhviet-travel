@@ -1,48 +1,19 @@
 import { ClipboardList, Target, Lightbulb, PenTool, Calculator, CheckCheck } from 'lucide-react'
 import { SectionHeader } from '@/components/mv/section'
 import { Reveal } from '@/components/mv/reveal'
+import type { CustomTourContent } from '@/lib/custom-tour/custom-tour-content'
 
-const STEPS = [
-  {
-    icon: ClipboardList,
-    title: 'Tiếp nhận nhu cầu',
-    desc: 'Lắng nghe mục tiêu, đối tượng, số lượng khách, ngân sách và thời gian dự kiến của bạn.',
-  },
-  {
-    icon: Target,
-    title: 'Phân tích mục tiêu',
-    desc: 'Xác định trọng tâm chuyến đi: gắn kết đội ngũ, đối ngoại, tri ân khách hàng hay nghỉ dưỡng gia đình.',
-  },
-  {
-    icon: Lightbulb,
-    title: 'Xây dựng concept',
-    desc: 'Phác thảo ý tưởng chủ đề, điểm đến và nhịp độ hành trình phù hợp với mục tiêu đã xác định.',
-  },
-  {
-    icon: PenTool,
-    title: 'Thiết kế chương trình',
-    desc: 'Hoàn thiện lịch trình chi tiết: di chuyển, lưu trú, hoạt động, ẩm thực và các dịch vụ đi kèm.',
-  },
-  {
-    icon: Calculator,
-    title: 'Báo giá và điều chỉnh',
-    desc: 'Gửi báo giá minh bạch theo từng hạng mục, điều chỉnh theo phản hồi cho đến khi bạn hài lòng.',
-  },
-  {
-    icon: CheckCheck,
-    title: 'Tổ chức và nghiệm thu',
-    desc: 'Vận hành trọn gói, điều phối tại chỗ xuyên suốt hành trình và nghiệm thu sau khi kết thúc.',
-  },
-] as const
+const ICONS = [ClipboardList, Target, Lightbulb, PenTool, Calculator, CheckCheck]
 
-export function ProcessSection() {
+
+export function ProcessSection({ content }: { content: CustomTourContent['process'] }) {
   return (
     <section id="quy-trinh" className="section-py-md scroll-mt-20 border-t border-border bg-background">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="Quy trình"
-          title="Sáu bước, một đầu mối đồng hành"
-          description="Không bàn giao giữa chừng — cùng một đội ngũ theo sát chương trình từ ý tưởng đầu tiên đến ngày nghiệm thu."
+          eyebrow={content.eyebrow}
+          title={content.title}
+          description={content.description || undefined}
           className="max-w-2xl"
         />
 
@@ -50,8 +21,8 @@ export function ProcessSection() {
           {/* Subtle connecting line — desktop 3-col rows only, not a technical flowchart. */}
           <div className="pointer-events-none absolute inset-x-0 top-6 hidden border-t border-dashed border-mv-border-soft lg:block" aria-hidden />
 
-          {STEPS.map((step, i) => {
-            const Icon = step.icon
+          {content.steps.map((step, i) => {
+            const Icon = ICONS[i % ICONS.length]
             return (
               <Reveal key={step.title} delay={i * 70}>
                 <div className="relative flex flex-col gap-3">
@@ -64,7 +35,7 @@ export function ProcessSection() {
                     </span>
                   </div>
                   <h3 className="font-display text-lg font-bold text-mv-deep-navy">{step.title}</h3>
-                  <p className="text-pretty text-sm leading-relaxed text-mv-slate">{step.desc}</p>
+                  <p className="text-pretty text-sm leading-relaxed text-mv-slate">{step.description}</p>
                 </div>
               </Reveal>
             )

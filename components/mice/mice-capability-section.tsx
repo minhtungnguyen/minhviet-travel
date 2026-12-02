@@ -20,14 +20,16 @@ const ICONS: LucideIcon[] = [UserCheck, ClipboardList, Network, Wallet, Calendar
 export function MiceCapabilitySection({
   points,
   stats,
+  heading,
 }: {
   points: MiceLandingContent['capabilityPoints']
   stats: MiceLandingContent['verifiedStats']
+  heading: { eyebrow: string; title: string }
 }) {
   return (
     <section className="section-py-md border-t border-mv-border-soft bg-mv-deep-navy">
       <div className="container-mv">
-        <SectionHeader eyebrow="Năng lực vận hành" title="Đủ hệ thống để vận hành, đủ tận tâm để đồng hành" onDark className="max-w-2xl" />
+        <SectionHeader eyebrow={heading.eyebrow} title={heading.title} onDark className="max-w-2xl" />
 
         {stats.length > 0 && (
           <div className="mt-8 grid grid-cols-2 gap-x-8 gap-y-6 border-b border-white/10 pb-8 sm:grid-cols-3">

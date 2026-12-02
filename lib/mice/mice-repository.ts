@@ -1,28 +1,24 @@
 import 'server-only'
 import { cache } from 'react'
-import { miceLandingContentSeed } from '@/lib/mice/mice-data'
 import { getHomepageContent } from '@/lib/cms/client'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { toMiceLandingContent } from '@/lib/mice/mice-landing-adapter'
 import type { MiceLandingContent } from '@/types/mice'
+import type { MicePageContent } from '@/lib/mice/mice-page-content'
 
 /**
- * The seam a real CMS integration needs to replace — mirrors
- * `lib/cms/client.ts`'s `getHomepageContent()`. Every /mice section
- * component calls this and depends only on `MiceLandingContent`.
+ * /mice content: Admin → Nội dung trang → Sự kiện & MICE (key `mice`),
+ * shaped into the `MiceLandingContent` the section components take.
  *
  * Verified stats are merged in from the same `getHomepageContent()` the
- * Homepage already renders (`hero.proofStat` = 5+ years,
- * `trustStrip.stats[0]` = 50+ doanh nghiệp) so there is exactly one
- * source of truth. The "300+ chương trình MICE" stat
- * (`enterpriseMice.proofStat`) is deliberately excluded — its only
- * citation is an internal ops report with no external verification
- * trail, and this task's brief explicitly calls for not propagating an
- * unverified figure to a new page. See
- * MICE_LANDING_PAGE_SPEC_AND_IMPLEMENTATION.md.
+ * Homepage already renders (`hero.proofStat`, `trustStrip.stats[0]` = 50+
+ * doanh nghiệp) so there is exactly one source of truth. The unverified
+ * "300+ chương trình MICE" stat is deliberately excluded.
  */
-export const getMiceLandingContent = cache(async (): Promise<MiceLandingContent> => {
-  const { hero, trustStrip } = await getHomepageContent()
-  return {
-    ...miceLandingContentSeed,
-    verifiedStats: [hero.proofStat, trustStrip.stats[0]].filter(Boolean),
-  }
+export const getMicePage = cache(async (): Promise<{ cms: MicePageContent; content: MiceLandingContent }> => {
+  const [cms, { hero, trustStrip }] = await Promise.all([getCmsPageContent('mice'), getHomepageContent()])
+  const content = toMiceLandingContent(cms)
+  return { cms, content: { ...content, verifiedStats: [hero.proofStat, trustStrip.stats[0]].filter(Boolean) } }
 })
+
+export const getMiceLandingContent = cache(async (): Promise<MiceLandingContent> => (await getMicePage()).content)

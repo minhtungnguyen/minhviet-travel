@@ -11,14 +11,14 @@ const CATEGORY_ICON: Record<string, LucideIcon> = {
 }
 
 /** Editorial blocks, not a table — matches brief §IX ("không dùng bảng khô cứng"). */
-export function MiceBenefitsSection({ categories }: { categories: MiceBenefitCategory[] }) {
+export function MiceBenefitsSection({ categories, heading }: { categories: MiceBenefitCategory[]; heading: { eyebrow: string; title: string; description?: string } }) {
   return (
     <section className="section-py-md border-t border-mv-border-soft bg-mv-mist-blue">
       <div className="container-mv">
         <SectionHeader
-          eyebrow="Lợi ích"
-          title="Giá trị MICE mang lại, theo từng khía cạnh"
-          description="Không chỉ là một chuyến đi — mỗi chương trình tác động đến con người, kinh doanh, thương hiệu và cách tổ chức vận hành."
+          eyebrow={heading.eyebrow}
+          title={heading.title}
+          description={heading.description || undefined}
           className="max-w-2xl"
         />
 

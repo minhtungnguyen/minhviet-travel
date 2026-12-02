@@ -17,6 +17,7 @@ import {
 import { ProductDetailBody, ProductDetailHero, productFaqs } from '@/components/showroom/product-detail'
 import { ShowroomLandingJsonLd, ShowroomProductJsonLd } from '@/components/showroom/product-json-ld'
 import { ParkExperiences, ParkGallery, TicketHero, TicketSpotlight } from '@/components/showroom/ticket-sections'
+import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
 
 /*
  * Page assemblies for every showroom route. `app/combo/**` and
@@ -123,8 +124,8 @@ export async function productMetadata(kind: ShowroomKind, destinationSlug: strin
   const { product, destination } = found
   return pageMetadata(
     `${c.basePath}/${destination.slug}/${product.slug}`,
-    `${product.title} | Minh Việt Travel`,
-    `${product.summary} Nhận báo giá qua hotline 0934 368 132 hoặc Zalo.`,
+    buildSeoTitle(product.title),
+    buildMetaDescription(`${product.summary} Nhận báo giá qua hotline 0934 368 132 hoặc Zalo.`),
     (product.image ?? destination.image)?.src ?? c.seo.ogImage,
   )
 }

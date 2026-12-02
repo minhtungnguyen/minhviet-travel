@@ -4,6 +4,7 @@ import { ShowroomDetail } from '@/components/showroom/showroom-detail'
 import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
 import { getShowroom, getShowroomItem } from '@/lib/showroom/showroom-repository'
 import { SITE_URL } from '@/constants/seo'
+import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
 
 const config = SHOWROOM_CONFIG.CRUISE
 
@@ -21,8 +22,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const found = await getShowroomItem('CRUISE', slug)
   if (!found) return { title: 'Không tìm thấy | Minh Việt Travel' }
   const { item } = found
-  const title = item.seoTitle ?? `${item.name} | Minh Việt Travel`
-  const description = item.seoDescription ?? item.summary
+  const title = item.seoTitle || buildSeoTitle(item.name)
+  const description = item.seoDescription || buildMetaDescription(item.summary)
   const path = `${config.basePath}/${item.slug}`
   const image = item.gallery[0]?.src
   return {

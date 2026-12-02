@@ -18,6 +18,13 @@ import { CONTENT_BASE_PATH, articlePath, categoryPath } from '@/constants/conten
  * worse than omitting it. Add each page here as it ships (see
  * PROJECT_AUDIT.md §6 "Module thiếu" for what's still pending).
  */
+/**
+ * Rebuilt at most once an hour even when nobody saves in Admin, so deals
+ * that end and posts scheduled for later drop in/out on their own. Admin
+ * saves (news, deals, tour ghép, showroom) still refresh it immediately.
+ */
+export const revalidate = 3600
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1 },
@@ -37,8 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/kham-pha-hai-phong`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/contact`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/hoi-dap`, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${SITE_URL}/insurance`, changeFrequency: 'weekly', priority: 0.6 },
-    { url: `${SITE_URL}/insurance/kien-thuc`, changeFrequency: 'weekly', priority: 0.5 },
+    { url: `${SITE_URL}/tour-thiet-ke`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}${CONTENT_BASE_PATH}`, changeFrequency: 'daily', priority: 0.8 },
   ]
 

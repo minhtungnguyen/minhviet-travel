@@ -8,6 +8,7 @@ import { compareDeals, dealState, type DealState } from '@/lib/deals/deal-status
 import { buildTableOfContents, type TocEntry } from '@/modules/content/domain/article-content'
 import { articleBodySchema, type ArticleBlock } from '@/modules/content/schemas/content.schema'
 import { dealLandingSchema, dealSchema, type Deal, type DealLanding } from '@/modules/content/schemas/deal.schema'
+import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
 
 /**
  * The one seam /uu-dai reads through.
@@ -250,8 +251,8 @@ export const getPublicDeal = cache(async (slug: string): Promise<PublicDealDetai
       toc: buildTableOfContents(body),
       mediaUrls: Object.fromEntries(mediaUrls),
       seo: {
-        title: seo?.title ?? `${card.title} | Ưu đãi Minh Việt Travel`,
-        description: seo?.meta_description ?? card.excerpt,
+        title: seo?.title && seo.title !== `${card.title} | Minh Việt Travel` ? seo.title : buildSeoTitle(card.title, ' | Ưu đãi Minh Việt Travel'),
+        description: seo?.meta_description || buildMetaDescription(card.excerpt),
         // Sample deals are never indexed, even if someone publishes one by mistake.
         isIndexed: (seo?.is_indexed ?? true) && !card.deal.isSample,
       },

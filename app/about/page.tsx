@@ -17,7 +17,7 @@ import { yearOf } from '@/lib/site-info/site-info'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getCmsPageContent('about')
-  return { title: seo.title, description: seo.description }
+  return { title: seo.title, description: seo.description, alternates: { canonical: '/about' } }
 }
 
 const PILLAR_ICONS = [Target, Compass, ShieldCheck]

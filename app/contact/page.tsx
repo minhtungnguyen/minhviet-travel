@@ -14,7 +14,7 @@ export const revalidate = 300
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getCmsPageContent('contact')
-  return { title: seo.title, description: seo.description }
+  return { title: seo.title, description: seo.description, alternates: { canonical: '/contact' } }
 }
 
 /**

@@ -12,7 +12,7 @@ import { slugifyVi } from '@/lib/faq/faq-pages'
 export async function policyMetadata(key: PolicyPageKey): Promise<Metadata> {
   const content = await getPolicyPage(key)
   if (!isPolicyLive(content)) return { title: 'Không tìm thấy trang | Minh Việt Travel', robots: { index: false } }
-  return { title: content.seo.title, description: content.seo.description }
+  return { title: content.seo.title, description: content.seo.description, alternates: { canonical: `/${key}` } }
 }
 
 /**

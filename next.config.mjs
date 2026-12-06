@@ -37,8 +37,10 @@ const nextConfig = {
       // Individual stories are not written yet: temporary, so each one can
       // later point at its own article without a cached permanent redirect.
       { source: '/brand/news/:slug', destination: '/tin-tuc/tin-minh-viet', permanent: false },
-      // No team page yet. Temporary until /about has a leadership section.
+      // Old footer links (brief mục 17): Đội ngũ is a block on /about, shown
+      // once switched on; Tuyển dụng is /tuyen-dung. Temporary redirects.
       { source: '/brand/leadership', destination: '/about', permanent: false },
+      { source: '/careers', destination: '/tuyen-dung', permanent: false },
       // The "Ưu đãi" nav item pointed at /deals, which never existed (404).
       { source: '/deals', destination: '/uu-dai', permanent: true },
       { source: '/deals/:slug', destination: '/uu-dai/:slug', permanent: true },

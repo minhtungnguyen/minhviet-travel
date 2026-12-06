@@ -153,7 +153,7 @@ export const capabilityProfileContentSeed: CapabilityProfileContent = {
     title: 'Tầm nhìn, sứ mệnh và giá trị cốt lõi',
     visionTitle: 'Tầm nhìn',
     visionText:
-      'Trở thành thương hiệu du lịch uy tín, sáng tạo và khác biệt hàng đầu tại Hải Phòng, nơi mỗi hành trình là một trải nghiệm gắn kết con người và lan tỏa những giá trị tốt đẹp.',
+      'Trở thành thương hiệu du lịch uy tín, sáng tạo và khác biệt tại Hải Phòng, nơi mỗi hành trình là một trải nghiệm gắn kết con người và lan tỏa những giá trị tốt đẹp.',
     missionTitle: 'Sứ mệnh',
     missionItems: [
       'Mang đến sản phẩm và dịch vụ du lịch chất lượng, an toàn, tiện lợi và giàu cảm xúc.',

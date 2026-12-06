@@ -6,9 +6,9 @@ import { z } from 'zod'
  * links and QR codes are NOT here: they come from Admin → Cài đặt → Công
  * ty, so the footer can never disagree with the contact page.
  *
- * A link to Điều khoản / Bảo mật / Hướng dẫn thanh toán is hidden
- * automatically while that page is not switched on (brief mục 12), so the
- * footer never sends a visitor to a 404.
+ * A link to Điều khoản / Bảo mật / Hướng dẫn thanh toán (brief mục 12),
+ * Đội ngũ or Tuyển dụng (mục 17) is hidden automatically while that page
+ * or block is not switched on, so the footer never sends a visitor to a 404.
  */
 
 const label = z.string().trim().min(1, 'Cần nhập chữ').max(60)
@@ -41,15 +41,15 @@ export const siteFooterSeed: SiteFooter = {
   brand: { tagline: 'Đối tác tin cậy của doanh nghiệp, tổ chức và khách hàng cao cấp.' },
   columns: [
     {
-      // Mục 17 fixes Tầm nhìn / Đội ngũ / Tuyển dụng: links kept as they were.
+      // Mục 17: Đội ngũ and Tuyển dụng hide themselves while switched off.
       heading: 'Về chúng tôi',
       links: [
         { label: 'Giới thiệu', href: '/about' },
         { label: 'Hồ sơ năng lực', href: '/ho-so-nang-luc' },
         { label: 'Tầm nhìn - Sứ mệnh', href: '/about#vision' },
-        { label: 'Đội ngũ', href: '/brand/leadership' },
+        { label: 'Đội ngũ', href: '/about#doi-ngu' },
         { label: 'Tin tức', href: '/tin-tuc' },
-        { label: 'Tuyển dụng', href: '/careers' },
+        { label: 'Tuyển dụng', href: '/tuyen-dung' },
       ],
     },
     {
@@ -87,9 +87,18 @@ export const siteFooterSeed: SiteFooter = {
   },
 }
 
-/** Drops links to pages that are switched off, then columns left empty. */
+/**
+ * Drops links to pages that are switched off, then columns left empty. A
+ * hidden entry is a path ("/dieu-khoan" hides "/dieu-khoan#muc-1" too) or a
+ * path + anchor ("/about#doi-ngu" hides only that block's link, not /about).
+ */
 export function visibleFooterColumns(columns: SiteFooter['columns'], hiddenPaths: ReadonlySet<string>) {
+  const isHidden = (href: string) => {
+    const path = href.split(/[?#]/)[0]
+    const hash = href.includes('#') ? href.slice(href.indexOf('#')) : ''
+    return hiddenPaths.has(path) || (hash !== '' && hiddenPaths.has(path + hash))
+  }
   return columns
-    .map((col) => ({ ...col, links: col.links.filter((l) => !hiddenPaths.has(l.href.split(/[?#]/)[0])) }))
+    .map((col) => ({ ...col, links: col.links.filter((l) => !isHidden(l.href)) }))
     .filter((col) => col.links.length > 0)
 }

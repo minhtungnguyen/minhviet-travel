@@ -17,6 +17,7 @@ import { haiPhongContentSchema, haiPhongContentSeed } from '@/lib/hai-phong/hai-
 import { siteFooterSchema, siteFooterSeed } from '@/lib/site-footer/site-footer'
 import { faqHubContentSchema, faqHubContentSeed } from '@/lib/support/faq-hub-content'
 import { POLICY_PAGES, POLICY_SECTION_LABELS, policyPageSchema } from '@/lib/support/policy-pages'
+import { careersPageContentSchema, careersPageContentSeed } from '@/lib/careers/careers-page-content'
 import { contactPageContentSchema, contactPageContentSeed } from '@/lib/contact/contact-page-content'
 
 /**
@@ -133,10 +134,25 @@ export const CMS_PAGES = {
       seo: 'SEO',
       hero: 'Ảnh bìa đầu trang',
       story: 'Câu chuyện Minh Việt',
-      pillars: 'Sứ mệnh, tầm nhìn, giá trị',
       milestones: 'Các mốc chính (ngày lấy từ Cài đặt → Công ty)',
       whyChoose: 'Vì sao chọn Minh Việt (số liệu lấy từ Trang chủ → Dải số liệu)',
-      leadership: 'Lãnh đạo & chuyên gia',
+      leadership: 'Tiêu đề khối Lãnh đạo (thông điệp và ảnh sửa ở Trang chủ → Hành trình & năng lực → Thông điệp từ lãnh đạo; Tầm nhìn, sứ mệnh sửa ở Hồ sơ năng lực)',
+      team: 'Đội ngũ (bật "Hiện trên website" khi đã có danh sách được duyệt; tắt thì link chân trang tự ẩn)',
+    },
+  }),
+  // Brief mục 17: footer "Tuyển dụng".
+  'tuyen-dung': definePage({
+    key: 'tuyen-dung',
+    label: 'Tuyển dụng',
+    path: '/tuyen-dung',
+    pageType: 'STATIC_PAGE',
+    schema: careersPageContentSchema,
+    seed: careersPageContentSeed,
+    sectionLabels: {
+      seo: 'SEO (tiêu đề, mô tả khi chia sẻ)',
+      page: 'Đầu trang (tắt "Hiện trên website" thì trang và link chân trang cùng ẩn)',
+      posts: 'Bài tuyển dụng (không ghi con số hoa hồng, thu nhập)',
+      apply: 'Khối đăng ký (hotline, Zalo lấy từ Cài đặt → Công ty)',
     },
   }),
   'ho-so-nang-luc': definePage({

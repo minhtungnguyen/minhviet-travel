@@ -94,8 +94,8 @@ export const audiencePageSchema = z.object({
     eyebrow: text(60),
     title: text(160),
     description: z.string().trim().max(400),
-    /** Empty list = section hidden. */
-    images: z.array(image).max(8),
+    /** Empty list = section hidden. Up to 24 so Admin can keep adding real photos. */
+    images: z.array(image).max(24),
   }),
   process: z.object({
     eyebrow: text(60),

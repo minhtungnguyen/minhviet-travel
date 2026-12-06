@@ -250,6 +250,16 @@ export const homepageContentSchema = z.object({
     proofStat: verifiedStatSchema,
     image: cmsImageSchema,
     cta: cmsLinkSchema,
+    /**
+     * Dải ảnh sự kiện thật ngay dưới khối MICE: chỉ ảnh, không ghi tên
+     * khách hàng. Tắt `show` để ẩn cả dải.
+     */
+    moments: z.object({
+      show: z.boolean(),
+      label: z.string().min(1).max(60),
+      cta: cmsLinkSchema,
+      images: z.array(z.object({ src: z.string().min(1), alt: z.string().min(1) })).min(3).max(10),
+    }),
   }),
   aiAdvisor: z.object({
     eyebrow: z.string().min(1),

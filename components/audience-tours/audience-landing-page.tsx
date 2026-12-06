@@ -76,9 +76,11 @@ type Mood = {
   softBg: string
   iconBg: string
   chip: string
+  /** Optional colour band under the hero (team building: the arch/jersey colours from the photos). */
+  stripe?: string
 }
 
-/** Colour mood per page: navy/gold for business, warm sunset for families, fresh green for team building. */
+/** Colour mood per page: navy/gold for business, warm sunset for families, red–orange–yellow–blue for team building (the inflatable arches and team shirts in Minh Việt's own photos). */
 const MOODS: Record<AudiencePageKey, Mood> = {
   'tour-doanh-nghiep': {
     heroBg: 'bg-gradient-to-br from-mv-ice-blue via-white to-mv-cream',
@@ -101,14 +103,15 @@ const MOODS: Record<AudiencePageKey, Mood> = {
     chip: 'bg-white text-mv-deep-navy ring-orange-200',
   },
   'team-building': {
-    heroBg: 'bg-gradient-to-br from-emerald-50 via-white to-cyan-50',
-    accentText: 'text-emerald-600',
-    eyebrowText: 'text-emerald-700',
-    bar: 'bg-emerald-400',
-    button: 'bg-emerald-700 hover:bg-emerald-800',
-    softBg: 'bg-emerald-50/70',
-    iconBg: 'bg-emerald-100 text-emerald-700',
-    chip: 'bg-white text-mv-deep-navy ring-emerald-200',
+    heroBg: 'bg-gradient-to-br from-amber-100 via-orange-50 to-sky-100',
+    accentText: 'text-red-600',
+    eyebrowText: 'text-sky-700',
+    bar: 'bg-gradient-to-r from-red-500 via-amber-400 to-sky-500',
+    button: 'bg-red-600 hover:bg-red-700',
+    softBg: 'bg-gradient-to-b from-amber-50 to-orange-50/60',
+    iconBg: 'bg-gradient-to-br from-orange-500 to-red-500 text-white',
+    chip: 'bg-white text-mv-deep-navy ring-amber-300',
+    stripe: 'bg-gradient-to-r from-red-500 via-orange-400 via-40% via-amber-300 via-60% to-sky-500',
   },
 }
 
@@ -281,6 +284,7 @@ export async function AudienceLandingPage({ pageKey }: { pageKey: AudiencePageKe
             ))}
           </div>
         </div>
+        {mood.stripe && <div aria-hidden className={cn('absolute inset-x-0 bottom-0 h-1.5', mood.stripe)} />}
       </section>
 
       <PromoSlot placement="SERVICE_TOP" path={def.path} />

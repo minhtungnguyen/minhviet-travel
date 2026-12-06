@@ -1,6 +1,7 @@
 import type { AudiencePageContent } from '@/lib/audience-tours/audience-page-content'
 
 const HS = '/images/ho-so-nang-luc'
+const TB = '/images/team-building'
 
 /** /team-building — written by Minh Việt's team (no outside source). Sample programs await confirmation. */
 export const teamBuildingSeed: AudiencePageContent = {
@@ -16,9 +17,9 @@ export const teamBuildingSeed: AudiencePageContent = {
     description:
       'Một buổi trên bãi biển, một ngày ở resort hay xen vào chuyến du lịch công ty. Minh Việt Travel thiết kế trò chơi theo mục tiêu của doanh nghiệp và lo trọn dụng cụ, MC, quản trò, âm thanh và an toàn cho cả đoàn.',
     images: [
-      { src: `${HS}/hero.webp`, alt: 'Các đội thi chạy tiếp sức trên bãi biển trong chương trình team building' },
-      { src: `${HS}/doanh-nghiep-2.webp`, alt: 'Đoàn doanh nghiệp kéo co trên sân cỏ' },
-      { src: `${HS}/cam-ket-2.webp`, alt: 'Cả đoàn hò reo sau phần thi team building' },
+      { src: `${TB}/doan-cong-hoi-bai-bien.webp`, alt: 'Cả đoàn mặc áo đội đỏ, cam, vàng chụp ảnh trước cổng hơi team building trên bãi biển' },
+      { src: `${TB}/flycam-vong-tron-hang-dua.webp`, alt: 'Ảnh flycam các đội xếp vòng tròn giữa cổng hơi cầu vồng trên bãi cát hàng dừa' },
+      { src: `${TB}/cong-start-san-co.webp`, alt: 'Cổng hơi START và dụng cụ trò chơi dựng sẵn trên sân cỏ' },
     ],
     primaryCta: { label: 'Nhận kịch bản & báo giá', href: '#tu-van' },
     secondaryCta: { label: 'Xem hình thức tổ chức', href: '#chuong-trinh' },
@@ -55,7 +56,7 @@ export const teamBuildingSeed: AudiencePageContent = {
         groupSize: 'Đoàn 30 – 300 khách',
         description:
           'Trò chơi vận động theo đội trên cát: kéo co, tiếp sức, xây biểu tượng đội. Hợp Cát Bà, Đồ Sơn, Hạ Long, Sầm Sơn, Nha Trang, Phú Quốc.',
-        image: { src: '/images/hai-phong/bai-tam-cat-ba.webp', alt: 'Bãi tắm ở Cát Bà, Hải Phòng' },
+        image: { src: `${TB}/cong-cau-vong-chan-nui.webp`, alt: 'Cổng hơi cầu vồng dựng trên bãi biển dưới chân núi đá' },
         highlights: ['MC, quản trò, âm thanh', 'Áo đội, cờ đội theo màu', 'Nước uống, y tế tại chỗ'],
         cta: { label: 'Nhận kịch bản mẫu', href: '#tu-van' },
       },
@@ -99,11 +100,28 @@ export const teamBuildingSeed: AudiencePageContent = {
   gallery: {
     eyebrow: 'Ảnh thực tế',
     title: 'Khoảnh khắc từ các buổi team building',
-    description: 'Ảnh do Minh Việt Travel chụp trong các chương trình đã tổ chức.',
+    description: 'Ảnh do Minh Việt Travel chụp trong các chương trình đã tổ chức: trò chơi theo đội, xếp hình flycam, cổng hơi và ảnh đoàn.',
     images: [
-      { src: `${HS}/doanh-nghiep-3.webp`, alt: 'Các đội cổ vũ nhau trong phần thi team building' },
-      { src: `${HS}/khach-hang-1.webp`, alt: 'Cả đoàn mặc áo phao trên cano' },
-      { src: `${HS}/tuyen-diem-3.webp`, alt: 'Đoàn doanh nghiệp đông người giữa núi đá vôi' },
+      // Ảnh gửi 06/12/2026 (chỉ ảnh, đã bỏ ảnh lộ rõ tên/logo khách hàng)
+      { src: `${TB}/vuot-chuong-ngai-cong-hoi.webp`, alt: 'Vượt chướng ngại vật cổng hơi trên bãi cát' },
+      { src: `${TB}/bong-khong-lo-bai-bien.webp`, alt: 'Các đội đỡ bóng khổng lồ trên bãi biển' },
+      { src: `${TB}/flycam-leo-tuong-hoi.webp`, alt: 'Ảnh flycam người chơi leo tường hơi trên bãi cát' },
+      { src: `${TB}/khoi-dong-bai-bien.webp`, alt: 'Cả đoàn giơ tay khởi động trên bãi biển hàng dừa' },
+      { src: `${TB}/san-choi-cong-hoi.webp`, alt: 'Sân chơi cổng hơi cầu vồng và chướng ngại vật dựng sẵn trên bãi biển' },
+      { src: `${TB}/flycam-cong-cau-vong.webp`, alt: 'Ảnh flycam ba đội xếp vòng tròn trước cổng hơi cầu vồng trên bãi cát' },
+      { src: `${TB}/anh-doan-bai-bien-cat-ba.webp`, alt: 'Ảnh đoàn đông người trên bãi biển, phía sau là cổng hơi và núi đá' },
+      { src: `${HS}/hero.webp`, alt: 'Các đội thi chạy tiếp sức trên bãi biển' },
+      { src: `${HS}/doanh-nghiep-2.webp`, alt: 'Hai hàng cổ vũ đồng đội chạy về đích trên sân cỏ' },
+      { src: `${TB}/flycam-xep-hinh-san-co.webp`, alt: 'Ảnh flycam các đội xếp hình trên sân cỏ rộng' },
+      { src: `${TB}/flycam-vong-tron-bai-bien.webp`, alt: 'Ảnh flycam các đội ngồi thành vòng tròn trên bãi biển' },
+      { src: `${TB}/cong-cau-vong-bai-bien.webp`, alt: 'Cổng hơi cầu vồng và sân chơi dựng sẵn trên bãi biển' },
+      { src: `${HS}/cam-ket-2.webp`, alt: 'Cả đoàn tung khăn hò reo sau phần thi' },
+      { src: `${TB}/flycam-xep-chu-bai-bien.webp`, alt: 'Ảnh flycam các đội xếp chữ trên bãi biển' },
+      { src: `${TB}/flycam-xep-hinh-bai-cat.webp`, alt: 'Ảnh flycam các đội xếp hình trên bãi cát cạnh bờ biển' },
+      { src: `${HS}/doanh-nghiep-3.webp`, alt: 'Các đội cổ vũ nhau trong phần thi' },
+      { src: `${TB}/flycam-xep-chu-ven-bien.webp`, alt: 'Ảnh flycam đoàn xếp chữ dưới cổng hơi ven biển' },
+      { src: `${TB}/flycam-xep-chu-bai-tam.webp`, alt: 'Ảnh flycam đoàn xếp chữ trên bãi tắm' },
+      { src: `${TB}/flycam-xep-chu-quang-truong.webp`, alt: 'Ảnh flycam đoàn xếp chữ trên quảng trường cạnh sân khấu' },
     ],
   },
   process: {

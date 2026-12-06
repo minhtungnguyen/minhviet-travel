@@ -130,6 +130,9 @@ const LABELS: Record<string, string> = {
   channels: 'Khối Kết nối nhanh',
   map: 'Khối bản đồ',
   bottom: 'Dòng cuối trang',
+  // Trang chủ → Doanh nghiệp & MICE → dải ảnh sự kiện
+  moments: 'Dải ảnh sự kiện thật (ngay dưới khối MICE; chỉ ảnh, không ghi tên khách hàng)',
+  show: 'Hiện trên website',
   // Trang chủ → Hành trình & năng lực (brief mục 04)
   leaderMessage: 'Thông điệp từ lãnh đạo',
   approved: 'Đã được lãnh đạo duyệt (bật thì hiện trên web)',

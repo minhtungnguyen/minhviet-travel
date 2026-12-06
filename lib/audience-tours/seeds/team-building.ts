@@ -102,6 +102,12 @@ export const teamBuildingSeed: AudiencePageContent = {
     title: 'Khoảnh khắc từ các buổi team building',
     description: 'Ảnh do Minh Việt Travel chụp trong các chương trình đã tổ chức: trò chơi theo đội, xếp hình flycam, cổng hơi và ảnh đoàn.',
     images: [
+      // Ảnh gửi 06/12/2026 (chỉ ảnh, đã bỏ ảnh lộ rõ tên/logo khách hàng)
+      { src: `${TB}/vuot-chuong-ngai-cong-hoi.webp`, alt: 'Vượt chướng ngại vật cổng hơi trên bãi cát' },
+      { src: `${TB}/bong-khong-lo-bai-bien.webp`, alt: 'Các đội đỡ bóng khổng lồ trên bãi biển' },
+      { src: `${TB}/flycam-leo-tuong-hoi.webp`, alt: 'Ảnh flycam người chơi leo tường hơi trên bãi cát' },
+      { src: `${TB}/khoi-dong-bai-bien.webp`, alt: 'Cả đoàn giơ tay khởi động trên bãi biển hàng dừa' },
+      { src: `${TB}/san-choi-cong-hoi.webp`, alt: 'Sân chơi cổng hơi cầu vồng và chướng ngại vật dựng sẵn trên bãi biển' },
       { src: `${TB}/flycam-cong-cau-vong.webp`, alt: 'Ảnh flycam ba đội xếp vòng tròn trước cổng hơi cầu vồng trên bãi cát' },
       { src: `${TB}/anh-doan-bai-bien-cat-ba.webp`, alt: 'Ảnh đoàn đông người trên bãi biển, phía sau là cổng hơi và núi đá' },
       { src: `${HS}/hero.webp`, alt: 'Các đội thi chạy tiếp sức trên bãi biển' },

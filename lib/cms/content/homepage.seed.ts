@@ -175,6 +175,20 @@ export const homepageContentSeed: HomepageContent = {
       height: 1067,
     },
     cta: { label: 'Yêu cầu thiết kế chương trình', href: '/mice' },
+    // Ảnh team building thật do Minh Việt gửi 06/12/2026. Chỉ ảnh, không ghi
+    // tên khách hàng; đã bỏ ảnh lộ rõ tên/logo khách.
+    moments: {
+      show: true,
+      label: 'Khoảnh khắc team building',
+      cta: { label: 'Xem thêm', href: '/team-building' },
+      images: [
+        { src: '/images/team-building/flycam-vong-tron-hang-dua.webp', alt: 'Ảnh flycam các đội xếp vòng tròn giữa sân chơi cổng hơi trên bãi cát hàng dừa' },
+        { src: '/images/team-building/bong-khong-lo-bai-bien.webp', alt: 'Các đội đỡ bóng khổng lồ trên bãi biển' },
+        { src: '/images/team-building/vuot-chuong-ngai-cong-hoi.webp', alt: 'Vượt chướng ngại vật cổng hơi trên bãi cát' },
+        { src: '/images/team-building/flycam-leo-tuong-hoi.webp', alt: 'Ảnh flycam người chơi leo tường hơi trên bãi cát' },
+        { src: '/images/team-building/khoi-dong-bai-bien.webp', alt: 'Cả đoàn giơ tay khởi động trên bãi biển hàng dừa' },
+      ],
+    },
   },
   aiAdvisor: {
     eyebrow: 'Gợi ý hành trình',

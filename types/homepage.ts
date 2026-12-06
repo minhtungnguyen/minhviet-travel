@@ -74,6 +74,13 @@ export interface EnterpriseMiceContent {
   proofStat: VerifiedStat
   image: CmsImage
   cta: CmsLink
+  /** Dải ảnh sự kiện thật dưới khối MICE (chỉ ảnh, không tên khách hàng). */
+  moments: {
+    show: boolean
+    label: string
+    cta: CmsLink
+    images: { src: string; alt: string }[]
+  }
 }
 
 export interface AIAdvisorQuestion {

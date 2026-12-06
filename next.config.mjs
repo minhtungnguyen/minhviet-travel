@@ -54,6 +54,10 @@ const nextConfig = {
       // list (which ignored ?type). Each now has its own page.
       { source: '/tours', has: [{ type: 'query', key: 'type', value: 'corporate' }], destination: '/tour-doanh-nghiep', permanent: true },
       { source: '/tours', has: [{ type: 'query', key: 'type', value: 'family' }], destination: '/tour-gia-dinh', permanent: true },
+      // Brief mục 23: "Thuê xe" used to open the contact form (mục 13). Any
+      // link still saved that way (published menu/footer/homepage in the CMS,
+      // shared links) now lands on the real page. Temporary on purpose.
+      { source: '/contact', has: [{ type: 'query', key: 'dich-vu', value: 'car-rental' }], destination: '/car-rental', permanent: false },
     ]
   },
 }

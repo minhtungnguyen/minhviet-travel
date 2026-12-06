@@ -140,7 +140,7 @@ export const siteMenuSeed: SiteMenu = {
             links: [
               { label: 'Visa', href: '/visa' },
               { label: 'Bảo hiểm du lịch', href: '/insurance' },
-              { label: 'Thuê xe', href: '/contact?dich-vu=car-rental#form-tu-van', desc: 'Tư vấn theo yêu cầu' },
+              { label: 'Thuê xe', href: '/car-rental', desc: 'Xe ghép, bao xe, sân bay, tự lái' },
             ],
           },
         ],

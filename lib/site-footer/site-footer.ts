@@ -66,7 +66,7 @@ export const siteFooterSeed: SiteFooter = {
         { label: 'Combo nghỉ dưỡng', href: '/combo' },
         { label: 'Visa', href: '/visa' },
         { label: 'Bảo hiểm du lịch', href: '/insurance' },
-        { label: 'Thuê xe', href: '/contact?dich-vu=car-rental#form-tu-van' },
+        { label: 'Thuê xe', href: '/car-rental' },
       ],
     },
     {

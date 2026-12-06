@@ -4,12 +4,15 @@ import { createContext, useContext } from 'react'
 import { siteFooterSeed, type SiteFooterData } from '@/lib/site-footer/site-footer'
 
 /**
- * The seed hides every policy link: outside the provider (error pages)
+ * The seed hides every switchable link (policies, Đội ngũ, Tuyển dụng): outside the provider (error pages)
  * the footer must not link to a page that may be switched off.
  */
 const fallback: SiteFooterData = {
   ...siteFooterSeed,
-  hiddenPaths: ['/dieu-khoan', '/chinh-sach-bao-mat', '/huong-dan-thanh-toan', '/policy/terms', '/policy/privacy', '/policy/payment'],
+  hiddenPaths: [
+    '/dieu-khoan', '/chinh-sach-bao-mat', '/huong-dan-thanh-toan', '/policy/terms', '/policy/privacy', '/policy/payment',
+    '/about#doi-ngu', '/brand/leadership', '/tuyen-dung', '/careers',
+  ],
 }
 
 const SiteFooterContext = createContext<SiteFooterData>(fallback)

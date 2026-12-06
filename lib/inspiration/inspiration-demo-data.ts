@@ -37,7 +37,7 @@ export const inspirationDemoItems: TravelInspirationItem[] = [
     videoProvider: 'internal',
     videoDuration: null,
     ctaLabel: 'Xem câu chuyện hành trình',
-    ctaUrl: '/brand/news',
+    ctaUrl: '/tin-tuc',
     priority: 100,
     featured: true,
     publishFrom: now,

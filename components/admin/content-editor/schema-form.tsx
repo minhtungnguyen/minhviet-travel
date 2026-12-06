@@ -133,6 +133,13 @@ const LABELS: Record<string, string> = {
   // Trang chủ → Doanh nghiệp & MICE → dải ảnh sự kiện
   moments: 'Dải ảnh sự kiện thật (ngay dưới khối MICE; chỉ ảnh, không ghi tên khách hàng)',
   show: 'Hiện trên website',
+  members: 'Thành viên',
+  role: 'Chức danh',
+  posts: 'Bài tuyển dụng',
+  apply: 'Khối đăng ký',
+  zaloLabel: 'Chữ nút Zalo',
+  hotlineLabel: 'Chữ nút hotline',
+  formHref: 'Đường dẫn nút form',
   // Trang chủ → Hành trình & năng lực (brief mục 04)
   leaderMessage: 'Thông điệp từ lãnh đạo',
   approved: 'Đã được lãnh đạo duyệt (bật thì hiện trên web)',

@@ -11,8 +11,15 @@ import { z } from 'zod'
  * Cài đặt → Công ty so the homepage, footer, JSON-LD and this page can
  * never say different things (brief item 02).
  *
+ * Also kept out (brief item 17, one source each):
+ * - Tầm nhìn, Sứ mệnh, Giá trị cốt lõi: Admin → Nội dung trang → Hồ sơ năng
+ *   lực → "Tầm nhìn, sứ mệnh, giá trị cốt lõi". /about#vision shows that block.
+ * - The CEO message and portrait: Admin → Nội dung trang → Trang chủ →
+ *   "Hành trình & năng lực" → Thông điệp từ lãnh đạo.
+ *
  * Copy rules (brief items 02, 03 and 17): no "N năm" count for the brand, no
- * claim that a licence is being applied for, no unverified figures.
+ * claim that a licence is being applied for, no unverified figures, no
+ * boastful "hàng đầu".
  */
 
 const text = (max = 400) => z.string().trim().min(1).max(max)
@@ -22,7 +29,6 @@ export const aboutPageContentSchema = z.object({
   seo: z.object({ title: text(120), description: text(300) }),
   hero: z.object({ eyebrow: text(60), title: text(160), description: text(400), image }),
   story: z.object({ eyebrow: text(60), title: text(160), description: text(800), image }),
-  pillars: z.array(z.object({ title: text(60), desc: text(300) })).length(3),
   milestones: z.object({
     eyebrow: text(60),
     title: text(160),
@@ -32,7 +38,21 @@ export const aboutPageContentSchema = z.object({
   }),
   /** Stat tiles: the numbers come from Trang chủ → "Dải số liệu & đối tác" (one source). */
   whyChoose: z.object({ eyebrow: text(60), title: text(160), description: text(600) }),
-  leadership: z.object({ eyebrow: text(60), title: text(160), description: text(600), image }),
+  /** Heading above the CEO message card (the message itself: Trang chủ → Thông điệp từ lãnh đạo). */
+  leadership: z.object({ eyebrow: text(60), title: text(160), description: z.string().trim().max(600).optional() }),
+  /**
+   * Đội ngũ (#doi-ngu). Off until Minh Việt has an approved list: while off
+   * or empty the block is not rendered and the footer link "Đội ngũ" hides.
+   */
+  team: z.object({
+    show: z.boolean(),
+    eyebrow: text(60),
+    title: text(160),
+    description: z.string().trim().max(600).optional(),
+    members: z
+      .array(z.object({ name: text(80), role: text(120), image: image.optional() }))
+      .max(40),
+  }),
 })
 
 export type AboutPageContent = z.infer<typeof aboutPageContentSchema>
@@ -57,12 +77,6 @@ export const aboutPageContentSeed: AboutPageContent = {
       'Công ty Cổ phần Thương mại và Dịch vụ Du lịch Minh Việt thành lập tại Hải Phòng. Năm 2022, công ty xây dựng thương hiệu Minh Việt Travel, tập trung vào tour doanh nghiệp, MICE, sự kiện và các dịch vụ du lịch đi kèm.',
     image: { src: '/images/thuc-te/hop-van-phong.webp', alt: 'Buổi họp của đội ngũ Minh Việt Travel tại văn phòng công ty' },
   },
-  pillars: [
-    { title: 'Sứ mệnh', desc: 'Kiến tạo hành trình trọn vẹn, nâng tầm trải nghiệm cho mọi tổ chức chúng tôi đồng hành.' },
-    // Brief item 03: the vision as printed in the company profile (was "hàng đầu Việt Nam").
-    { title: 'Tầm nhìn', desc: 'Trở thành thương hiệu du lịch uy tín, sáng tạo và khác biệt tại Hải Phòng, nơi mỗi hành trình gắn kết con người.' },
-    { title: 'Giá trị cốt lõi', desc: 'Chuyên nghiệp, minh bạch và cam kết chất lượng trong từng chi tiết vận hành.' },
-  ],
   milestones: {
     eyebrow: 'Các mốc chính',
     title: 'Thông tin doanh nghiệp',
@@ -77,10 +91,20 @@ export const aboutPageContentSeed: AboutPageContent = {
       'Chúng tôi nghe kỹ nhu cầu, lên chương trình cẩn thận và có người điều hành theo đoàn suốt chuyến đi.',
   },
   leadership: {
-    eyebrow: 'Lãnh đạo & chuyên gia',
-    title: 'Những người đứng sau mỗi hành trình',
-    description:
-      'Ban điều hành Minh Việt gồm những người làm du lịch, vận hành sự kiện và công nghệ, cùng xây dựng cách phục vụ khách doanh nghiệp chu đáo hơn mỗi năm.',
-    image: { src: '/images/thuc-te/tiep-dai-su-quan-argentina.webp', alt: 'Đội ngũ Minh Việt Travel tiếp đoàn Đại sứ quán Argentina tại văn phòng' },
+    eyebrow: 'Lãnh đạo',
+    title: 'Thông điệp từ Giám đốc Điều hành',
   },
+  // Owner 06/12/2026: not shown yet (team still small). Tick "Hiện trên
+  // website" and add members when ready.
+  team: {
+    show: false,
+    eyebrow: 'Đội ngũ',
+    title: 'Những người đi cùng đoàn của bạn',
+    members: [],
+  },
+}
+
+/** The Đội ngũ block (and its footer link) shows only when switched on and it has people. */
+export function isTeamLive(content: Pick<AboutPageContent, 'team'>): boolean {
+  return content.team.show && content.team.members.length > 0
 }

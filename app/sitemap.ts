@@ -5,6 +5,7 @@ import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-repository'
 import { SITE_URL } from '@/constants/seo'
 import { getPolicyPages } from '@/lib/support/get-policy-page'
+import { isCareersPageLive } from '@/lib/careers/get-careers-page'
 import { tours } from '@/lib/site-data'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
 import { getSitemapContent } from '@/lib/content/content-public'
@@ -133,6 +134,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const policyRoutes: MetadataRoute.Sitemap = (await getPolicyPages())
     .filter((p) => p.live)
     .map((p) => ({ url: `${SITE_URL}${p.path}`, changeFrequency: 'yearly' as const, priority: 0.3 }))
+  // Tuyển dụng (mục 17): only while switched on.
+  if (await isCareersPageLive()) policyRoutes.push({ url: `${SITE_URL}/tuyen-dung`, changeFrequency: 'monthly', priority: 0.3 })
 
   // De-duplicate by URL: the sitemap must never list the same page twice.
   const seen = new Set<string>()

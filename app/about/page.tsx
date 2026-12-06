@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { ShieldCheck, Target, Compass } from 'lucide-react'
+import { CheckCircle2, Compass, UserRound } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { PageHero } from '@/components/site/page-hero'
 import { SectionHeader } from '@/components/mv/section'
@@ -14,17 +14,26 @@ import { legalNameOnly } from '@/lib/seo/organization-schema'
 import { CapabilityProfileButton } from '@/components/site/capability-profile-button'
 import { getHomepageContent } from '@/lib/cms/client'
 import { yearOf } from '@/lib/site-info/site-info'
+import { isTeamLive } from '@/lib/about/about-page-content'
+import { LeaderMessageCard, isLeaderMessageLive } from '@/components/site/leader-message-card'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getCmsPageContent('about')
   return { title: seo.title, description: seo.description, alternates: { canonical: '/about' } }
 }
 
-const PILLAR_ICONS = [Target, Compass, ShieldCheck]
-
 export default async function AboutPage() {
-  const [content, site, home] = await Promise.all([getCmsPageContent('about'), getSiteInfo(), getHomepageContent()])
-  const { hero, story, pillars, milestones, whyChoose, leadership } = content
+  const [content, site, home, profile] = await Promise.all([
+    getCmsPageContent('about'),
+    getSiteInfo(),
+    getHomepageContent(),
+    getCmsPageContent('ho-so-nang-luc'),
+  ])
+  const { hero, story, milestones, whyChoose, leadership, team } = content
+  // One source with /ho-so-nang-luc: Admin → Nội dung trang → Hồ sơ năng lực → Tầm nhìn.
+  const { vision } = profile
+  const leader = home.brandCenter.leaderMessage
+  const showTeam = isTeamLive(content)
   const { company } = site
   const facts = [
     { when: company.foundedDate, label: milestones.foundedLabel, detail: legalNameOnly(site.legalName) },
@@ -51,19 +60,42 @@ export default async function AboutPage() {
           </Reveal>
           <Reveal delay={100}>
             <SectionHeader eyebrow={story.eyebrow} title={story.title} description={story.description} />
-            <div className="mt-10 grid gap-6 sm:grid-cols-3">
-              {pillars.map((p, i) => {
-                const Icon = PILLAR_ICONS[i] ?? Target
-                return (
-                  <div key={p.title} className="border-t border-border pt-4">
-                    <Icon className="size-5 text-primary" strokeWidth={1.75} />
-                    <p className="mt-3 font-display text-base font-bold text-foreground">{p.title}</p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{p.desc}</p>
-                  </div>
-                )
-              })}
-            </div>
           </Reveal>
+        </div>
+      </section>
+
+      {/* Tầm nhìn, sứ mệnh, giá trị cốt lõi: footer "Tầm nhìn - Sứ mệnh" links to #vision */}
+      <section id="vision" className="scroll-mt-24 bg-gradient-to-b from-mv-ice-blue/70 to-white py-16 lg:py-24">
+        <div className="container-mv">
+          <SectionHeader eyebrow={vision.eyebrow} title={vision.title} align="center" className="mx-auto max-w-3xl" />
+          <div className="mt-12 grid gap-6 lg:grid-cols-2">
+            <Reveal className="rounded-3xl bg-mv-brand-blue p-7 text-white shadow-soft-lg sm:p-9">
+              <Compass className="size-7 text-mv-sky-cyan" strokeWidth={1.75} aria-hidden />
+              <p className="mt-4 font-display text-xl font-bold sm:text-2xl">{vision.visionTitle}</p>
+              <p className="mt-3 text-pretty text-lg leading-relaxed text-white/90">{vision.visionText}</p>
+            </Reveal>
+            <Reveal delay={80} className="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-mv-border-soft sm:p-9">
+              <p className="font-display text-xl font-bold text-mv-deep-navy sm:text-2xl">{vision.missionTitle}</p>
+              <ul className="mt-4 space-y-3">
+                {vision.missionItems.map((m) => (
+                  <li key={m} className="flex gap-2.5 leading-relaxed text-mv-slate">
+                    <CheckCircle2 className="mt-1 size-4 shrink-0 text-mv-sky-cyan" aria-hidden />
+                    {m}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
+          <p className="mt-12 text-center font-display text-lg font-bold text-mv-deep-navy">{vision.valuesTitle}</p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {vision.values.map((v, i) => (
+              <Reveal key={v.title} delay={i * 60} className="rounded-2xl border border-mv-border-soft bg-white p-6 shadow-soft">
+                <span className="grid size-10 place-items-center rounded-full bg-mv-gold/15 font-display font-extrabold text-mv-gold-deep">{i + 1}</span>
+                <p className="mt-4 font-display text-lg font-bold text-mv-deep-navy">{v.title}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-mv-slate">{v.desc}</p>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -96,19 +128,41 @@ export default async function AboutPage() {
         ]}
       />
 
-      {/* Leadership */}
-      <section className="bg-background py-20 lg:py-28">
-        <div className="container-mv grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
-          <Reveal>
+      {/* Leadership: the approved CEO message, same source as the homepage */}
+      {isLeaderMessageLive(leader) && (
+        <section id="lanh-dao" className="scroll-mt-24 bg-background py-20 lg:py-28">
+          <div className="container-mv">
             <SectionHeader eyebrow={leadership.eyebrow} title={leadership.title} description={leadership.description} />
-          </Reveal>
-          <Reveal delay={100}>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-soft-lg">
-              <Image src={leadership.image.src} alt={leadership.image.alt} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
-            </div>
-          </Reveal>
-        </div>
-      </section>
+            <LeaderMessageCard leader={leader} className="mt-10" />
+          </div>
+        </section>
+      )}
+
+      {/* Đội ngũ: hidden until switched on in Admin with an approved list */}
+      {showTeam && (
+        <section id="doi-ngu" className="scroll-mt-24 border-t border-border bg-mv-cream/40 py-16 lg:py-24">
+          <div className="container-mv">
+            <SectionHeader eyebrow={team.eyebrow} title={team.title} description={team.description} />
+            <ul className="mt-10 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+              {team.members.map((m) => (
+                <li key={m.name + m.role} className="overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-mv-border-soft">
+                  <div className="relative aspect-[4/5] bg-mv-ice-blue">
+                    {m.image ? (
+                      <Image src={m.image.src} alt={m.image.alt} fill sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 50vw" className="object-cover object-[50%_25%]" />
+                    ) : (
+                      <UserRound className="absolute inset-0 m-auto size-12 text-mv-journey-blue/40" aria-hidden />
+                    )}
+                  </div>
+                  <div className="p-4">
+                    <p className="font-display font-bold text-mv-deep-navy">{m.name}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{m.role}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {/* Clients & partners */}
       <Partners />

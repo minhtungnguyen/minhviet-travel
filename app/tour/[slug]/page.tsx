@@ -19,6 +19,8 @@ import { RelatedTourCard } from '@/components/site/tour-detail/related-tour-card
 import { Reveal } from '@/components/mv/reveal'
 import { TourDetailJsonLd } from '@/components/seo/json-ld'
 import { SITE_URL } from '@/constants/seo'
+import { PageComments } from '@/components/comments/page-comments'
+import { PageShare } from '@/components/comments/page-share'
 
 export function generateStaticParams() {
   return tours.map((t) => ({ slug: t.id }))
@@ -64,6 +66,7 @@ export async function generateMetadata({
       locale: 'vi_VN',
       type: 'website',
     },
+    twitter: { card: 'summary_large_image', title, description, images: [ogImage] },
   }
 }
 
@@ -110,6 +113,7 @@ export default async function TourDetailPage({
                 <span className="inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-foreground">
                   <CalendarDays className="size-4 text-royal" /> {tour.date ? `Gần nhất: ${tour.date}` : 'Lịch khởi hành: liên hệ tư vấn'}
                 </span>
+                <PageShare path={`/tour/${tour.id}`} title={tour.title} text={`${tour.title} · ${tour.duration}`} align="end" className="sm:ml-auto" />
               </div>
 
               <div className="mt-8">
@@ -146,6 +150,8 @@ export default async function TourDetailPage({
                 />
               </div>
             </Reveal>
+
+            <PageComments path={`/tour/${tour.id}`} title={tour.title} />
           </div>
 
           <Reveal delay={100}>

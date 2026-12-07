@@ -14,8 +14,9 @@ import { z } from 'zod'
  * entry itself is a button (opens with mouse, Enter/Space or tap).
  *
  * Structure follows the brief (mục 01, 13, 16): Tour · Sự kiện & MICE ·
- * Dịch vụ du lịch · Điểm đến · Ưu đãi · Về chúng tôi, plus a "Liên hệ"
- * button. Mục 13/16 later only change targets and add pages, not this
+ * Dịch vụ du lịch · Điểm đến · Ưu đãi · Tin tức · Về chúng tôi, plus a
+ * "Liên hệ" button. Tin tức is its own top-level link (owner, 07/12/2026),
+ * no longer inside the "Về chúng tôi" drop-down. Mục 13/16 later only change targets and add pages, not this
  * shape. Mục 13: the "Dịch vụ du lịch" panel uses the same names, order
  * and links as the homepage service grid (lib/cms/content/homepage.seed.ts)
  * and the footer "Dịch vụ" column; site-menu.test.ts checks they match.
@@ -165,6 +166,7 @@ export const siteMenuSeed: SiteMenu = {
         ],
       },
       { label: 'Ưu đãi', href: '/uu-dai', highlight: true, columns: [] },
+      { label: 'Tin tức', href: '/tin-tuc', highlight: false, columns: [] },
       {
         label: 'Về chúng tôi',
         href: '/about',
@@ -175,7 +177,6 @@ export const siteMenuSeed: SiteMenu = {
             links: [
               { label: 'Giới thiệu', href: '/about' },
               { label: 'Hồ sơ năng lực', href: '/ho-so-nang-luc' },
-              { label: 'Tin tức', href: '/tin-tuc' },
               { label: 'Liên hệ', href: '/contact' },
             ],
           },

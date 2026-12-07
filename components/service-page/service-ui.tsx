@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import { ChevronDown, MapPin, MessageCircle, Phone } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -120,7 +121,10 @@ export function ServiceFaq({
   eyebrow = 'Hỏi đáp',
   title,
   description,
+  path,
 }: {
+  /** Page path, for the side banners beside the Q&A (Admin → Banner quảng cáo). */
+  path: string
   groups: ServiceFaqGroup[]
   eyebrow?: string
   title: string
@@ -145,7 +149,7 @@ export function ServiceFaq({
           </nav>
         )}
 
-        <div className="mx-auto mt-10 max-w-3xl space-y-10">
+        <FaqSideRails path={path} className="mx-auto mt-10 max-w-3xl space-y-10">
           {groups.map((group) => (
             <div key={group.id} id={`hoi-dap-${group.id}`} className="scroll-mt-40">
               <h3 className="flex items-center gap-2 font-display text-xl font-bold text-mv-deep-navy">
@@ -168,7 +172,7 @@ export function ServiceFaq({
               </div>
             </div>
           ))}
-        </div>
+        </FaqSideRails>
       </div>
     </section>
   )

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import { CalendarCheck2, Headset, ReceiptText, ShieldCheck } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
@@ -159,7 +160,8 @@ export async function GroupTourListingPage({ market }: { market: GroupTourMarket
         <section className="bg-mv-warm-white py-12 lg:py-16">
           <div className="container-mv max-w-3xl">
             <h2 className="font-display text-2xl font-bold text-mv-deep-navy sm:text-3xl">Hỏi đáp</h2>
-            <div className="mt-6 divide-y divide-mv-border-soft rounded-3xl bg-white px-6 ring-1 ring-black/5">
+            <FaqSideRails path={GROUP_TOUR_PATHS[market]} className="mt-6">
+            <div className="divide-y divide-mv-border-soft rounded-3xl bg-white px-6 ring-1 ring-black/5">
               {content.faq.map((f) => (
                 <details key={f.question} className="group py-4">
                   <summary className="cursor-pointer list-none font-semibold text-mv-deep-navy marker:hidden">
@@ -170,6 +172,7 @@ export async function GroupTourListingPage({ market }: { market: GroupTourMarket
                 </details>
               ))}
             </div>
+            </FaqSideRails>
             <p className="mt-6 text-center text-sm">
               <Link href={GROUP_TOUR_PATHS[otherMarket]} className="font-semibold text-mv-journey-blue underline">
                 {otherMarket === 'DOMESTIC' ? 'Xem tour ghép trong nước' : 'Xem tour ghép quốc tế'}

@@ -79,7 +79,7 @@ export default async function VisaPage() {
         service={{ value: 'visa', label: 'Visa' }}
         prefill={{ source: 'VISA_LANDING', landingIntent: 'VISA', serviceType: 'VISA' }}
       />
-      <ServiceFaq groups={faqGroups} title={content.faq.title} description={content.faq.description} />
+      <ServiceFaq path="/visa" groups={faqGroups} title={content.faq.title} description={content.faq.description} />
       <VisaCrossSell content={content.crossSell} />
       <ServiceFinalCta
         icon={Stamp}

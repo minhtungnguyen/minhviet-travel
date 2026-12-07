@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -506,7 +507,7 @@ export function FlightServiceFaq({ groups }: { groups: PublicFaqGroup[] }) {
           ))}
         </nav>
 
-        <div className="mx-auto mt-10 max-w-3xl space-y-10">
+        <FaqSideRails path="/ve-may-bay" className="mx-auto mt-10 max-w-3xl space-y-10">
           {groups.map((group) => (
             <div key={group.id} id={group.id} className="scroll-mt-40">
               <h3 className="flex items-center gap-2 font-display text-xl font-bold text-mv-deep-navy">
@@ -529,7 +530,7 @@ export function FlightServiceFaq({ groups }: { groups: PublicFaqGroup[] }) {
               </div>
             </div>
           ))}
-        </div>
+        </FaqSideRails>
       </div>
     </section>
   )

@@ -15,6 +15,8 @@ export const PROMO_PLACEMENTS = [
   'ARTICLE_INLINE',
   'ABOVE_FOOTER',
   'POPUP',
+  'FAQ_SIDE_LEFT',
+  'FAQ_SIDE_RIGHT',
 ] as const
 
 export type PromoPlacement = (typeof PROMO_PLACEMENTS)[number]
@@ -30,6 +32,8 @@ type PlacementInfo = {
   mobileAspect: string
   /** Whether target_paths applies to this placement. */
   pageTargeting: boolean
+  /** Tall side banner shown whole (no cropping), desktop only. */
+  vertical?: boolean
 }
 
 export const PLACEMENT_INFO: Record<PromoPlacement, PlacementInfo> = {
@@ -96,6 +100,28 @@ export const PLACEMENT_INFO: Record<PromoPlacement, PlacementInfo> = {
     mobileAspect: '4 / 5',
     pageTargeting: true,
   },
+  FAQ_SIDE_LEFT: {
+    label: 'Cột dọc bên trái mục Hỏi đáp',
+    where:
+      'Khoảng trống bên trái khối Hỏi đáp của Visa, Bảo hiểm, Vé máy bay, Tour ghép, Thuê xe, Tour doanh nghiệp, Tour gia đình, Team building. Chỉ hiện trên màn hình rộng từ 1280px, đi theo khi cuộn trong phạm vi khối Hỏi đáp',
+    desktopSize: '600 × 1200 px (ảnh dọc, tỷ lệ 1:2 hoặc 9:16, hiển thị không cắt)',
+    mobileSize: 'Không dùng (ẩn trên điện thoại và máy tính bảng)',
+    desktopAspect: '1 / 2',
+    mobileAspect: '1 / 2',
+    pageTargeting: true,
+    vertical: true,
+  },
+  FAQ_SIDE_RIGHT: {
+    label: 'Cột dọc bên phải mục Hỏi đáp',
+    where:
+      'Khoảng trống bên phải khối Hỏi đáp của các trang như cột trái, thêm MICE và Tour thiết kế. Chỉ hiện trên màn hình rộng từ 1280px, đi theo khi cuộn trong phạm vi khối Hỏi đáp',
+    desktopSize: '600 × 1200 px (ảnh dọc, tỷ lệ 1:2 hoặc 9:16, hiển thị không cắt)',
+    mobileSize: 'Không dùng (ẩn trên điện thoại và máy tính bảng)',
+    desktopAspect: '1 / 2',
+    mobileAspect: '1 / 2',
+    pageTargeting: true,
+    vertical: true,
+  },
 }
 
 /** Pages a banner can be limited to (path prefixes). */
@@ -110,6 +136,12 @@ export const TARGETABLE_PAGES: { path: string; label: string }[] = [
   { path: '/combo', label: 'Combo' },
   { path: '/tours', label: 'Tour' },
   { path: '/tour-thiet-ke', label: 'Tour thiết kế' },
+  { path: '/tour-ghep-quoc-te', label: 'Tour ghép quốc tế' },
+  { path: '/tour-ghep-trong-nuoc', label: 'Tour ghép trong nước' },
+  { path: '/tour-doanh-nghiep', label: 'Tour doanh nghiệp' },
+  { path: '/tour-gia-dinh', label: 'Tour gia đình' },
+  { path: '/team-building', label: 'Team building' },
+  { path: '/car-rental', label: 'Thuê xe' },
   { path: '/mice', label: 'MICE' },
   { path: '/uu-dai', label: 'Ưu đãi' },
   { path: '/tin-tuc', label: 'Tin tức' },
@@ -151,6 +183,8 @@ export type PromoBanner = {
   startsAt: string | null
   endsAt: string | null
   position: number
+  /** Preview builds only: small yellow note such as "Bản thử". Never set from the database. */
+  previewNote?: string
 }
 
 export type PromoBannerRow = {

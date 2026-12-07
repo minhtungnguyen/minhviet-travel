@@ -80,6 +80,7 @@ export default async function InsurancePage() {
       <InsuranceBenefitsSection content={content.benefits} benefitRows={content.benefitRows} />
       <InsuranceCompareTable content={content.compare} plans={content.plans} rows={content.benefitRows} />
       <ServiceFaq
+        path="/insurance"
         groups={faqGroups}
         title={content.faqSection.title}
         description={content.faqSection.description}

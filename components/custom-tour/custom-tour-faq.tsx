@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import { SectionHeader } from '@/components/mv/section'
 import { Reveal } from '@/components/mv/reveal'
 import { Accordion, AccordionItem, AccordionTrigger, AccordionPanel } from '@/components/ui/accordion'
@@ -31,7 +32,8 @@ export function CustomTourFAQ({ content }: { content: CustomTourContent['faq'] }
       <div className="container-mv">
         <SectionHeader eyebrow={content.eyebrow} title={content.title} className="max-w-2xl" />
 
-        <Reveal className="mt-10 max-w-3xl">
+        <FaqSideRails path="/tour-thiet-ke" rightOnly className="mt-10 max-w-3xl">
+        <Reveal>
           <Accordion className="rounded-2xl bg-card px-6 shadow-soft">
             {content.items.map((item) => (
               <AccordionItem key={item.question} value={item.question}>
@@ -43,6 +45,7 @@ export function CustomTourFAQ({ content }: { content: CustomTourContent['faq'] }
             ))}
           </Accordion>
         </Reveal>
+        </FaqSideRails>
       </div>
     </section>
   )

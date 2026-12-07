@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { buildThreads, checkComment, kindAllowed, pageVariant, type PublicCommentRow } from '@/lib/comments/comments'
+import { buildThreads, checkComment, kindAllowed, normalizeVietnamPhone, pageVariant, type PublicCommentRow } from '@/lib/comments/comments'
 import { COMMENT_CMS_KEY, commentContentSchema, commentContentSeed } from '@/lib/comments/comment-content'
 import { CMS_PAGES } from '@/lib/cms/page-registry'
 
-const ok = { authorName: 'Lan Anh', body: 'Tour này có phù hợp với người lớn tuổi không ạ?' }
+const ok = { authorName: 'Lan Anh', authorEmail: 'lan@example.com', authorPhone: '0912 345 678', body: 'Tour này có phù hợp với người lớn tuổi không ạ?' }
 
 describe('Bình luận & Chia sẻ (brief mục 19)', () => {
   it('CMS seed is valid and registered', () => {
     expect(commentContentSchema.safeParse(commentContentSeed).success).toBe(true)
+    // Old optional-email copy saved in the CMS can no longer reach the form.
+    const legacy = { ...commentContentSeed.form, emailLabel: 'Email (không bắt buộc)', privacyNote: 'cũ' }
+    const parsed = commentContentSchema.shape.form.parse(legacy) as Record<string, unknown>
+    expect(parsed.emailLabel).toBeUndefined()
+    expect(parsed.privacyNote).toBeUndefined()
+    expect(JSON.stringify(commentContentSeed).toLowerCase()).not.toContain('không bắt buộc')
     expect(CMS_PAGES[COMMENT_CMS_KEY].key).toBe(COMMENT_CMS_KEY)
   })
 
@@ -33,7 +39,7 @@ describe('Bình luận & Chia sẻ (brief mục 19)', () => {
 
   it('accepts a normal question', () => {
     expect(checkComment(ok)).toEqual({ ok: true, spam: false })
-    expect(checkComment({ ...ok, authorEmail: 'lan@example.com' })).toEqual({ ok: true, spam: false })
+    expect(checkComment({ ...ok, authorPhone: '+84 912.345.678' })).toEqual({ ok: true, spam: false })
   })
 
   it('rejects links, phone numbers, ID numbers and emails in the text', () => {
@@ -50,6 +56,31 @@ describe('Bình luận & Chia sẻ (brief mục 19)', () => {
     expect(checkComment({ ...ok, authorName: 'A' })).toMatchObject({ ok: false, field: 'authorName' })
     expect(checkComment({ ...ok, authorName: 'shop.com' })).toMatchObject({ ok: false, field: 'authorName' })
     expect(checkComment({ ...ok, authorEmail: 'not-an-email' })).toMatchObject({ ok: false, field: 'authorEmail' })
+    expect(checkComment({ ...ok, authorEmail: 'lan@gmail' })).toMatchObject({ ok: false, field: 'authorEmail' })
+  })
+
+  it('requires email and a Vietnamese phone number (owner, 07/12/2026)', () => {
+    expect(checkComment({ ...ok, authorEmail: '' })).toMatchObject({ ok: false, field: 'authorEmail' })
+    expect(checkComment({ ...ok, authorEmail: '   ' })).toMatchObject({ ok: false, field: 'authorEmail' })
+    expect(checkComment({ ...ok, authorPhone: '' })).toMatchObject({ ok: false, field: 'authorPhone' })
+    expect(checkComment({ ...ok, authorPhone: '12345' })).toMatchObject({ ok: false, field: 'authorPhone' })
+    expect(checkComment({ ...ok, authorPhone: '0112345678' })).toMatchObject({ ok: false, field: 'authorPhone' })
+    expect(checkComment({ ...ok, authorPhone: '0912 abc 678' })).toMatchObject({ ok: false, field: 'authorPhone' })
+  })
+
+  it('normalises Vietnamese phone numbers', () => {
+    expect(normalizeVietnamPhone('0912 345 678')).toBe('0912345678')
+    expect(normalizeVietnamPhone('091.234.5678')).toBe('0912345678')
+    expect(normalizeVietnamPhone('+84 912-345-678')).toBe('0912345678')
+    expect(normalizeVietnamPhone('84912345678')).toBe('0912345678')
+    expect(normalizeVietnamPhone('0346 123 456')).toBe('0346123456')
+    expect(normalizeVietnamPhone('0225 3123 456')).toBe('02253123456')
+    expect(normalizeVietnamPhone('+84 225 3123 456')).toBe('02253123456')
+    expect(normalizeVietnamPhone('091234567')).toBeNull()
+    expect(normalizeVietnamPhone('09123456789')).toBeNull()
+    expect(normalizeVietnamPhone('0612345678')).toBeNull()
+    expect(normalizeVietnamPhone('+1 912 345 678')).toBeNull()
+    expect(normalizeVietnamPhone('')).toBeNull()
     expect(checkComment({ ...ok, body: 'abc' })).toMatchObject({ ok: false, field: 'body' })
   })
 

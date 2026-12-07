@@ -7,12 +7,20 @@ import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { getLeadDatabaseEnv } from '@/shared/env'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { getCommentContent } from '@/lib/comments/get-comments'
-import { checkComment, COMMENT_LIMITS, KIND_LABEL, kindAllowed, normalizeText } from '@/lib/comments/comments'
+import {
+  checkComment,
+  COMMENT_LIMITS,
+  KIND_LABEL,
+  kindAllowed,
+  normalizeText,
+  normalizeVietnamPhone,
+  type CommentField,
+} from '@/lib/comments/comments'
 import { escapeTelegramHtml, getTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
 
 export type CommentActionState =
   | { status: 'idle' }
-  | { status: 'error'; message: string; field?: 'authorName' | 'authorEmail' | 'body' }
+  | { status: 'error'; message: string; field?: CommentField }
   | { status: 'success'; message: string }
 
 const UNAVAILABLE = 'Chưa gửi được lúc này. Bạn thử lại sau ít phút, hoặc gọi hotline / nhắn Zalo để được trả lời ngay.'
@@ -45,7 +53,8 @@ async function recentCount(db: SupabaseClient, ipHash: string, sinceMs: number):
  * Public submit for the Hỏi đáp / Bình luận form (brief mục 19).
  * No account needed. Order of defences: honeypot + fill time (bots get a
  * fake success and nothing is stored), field rules (no links, no phone
- * numbers or emails in the text), rate limit per salted IP hash, blocked
+ * numbers or emails in the text; email + Vietnamese phone required in
+ * their own private fields), rate limit per salted IP hash, blocked
  * words → stored as SPAM. Everything else is stored PENDING and only
  * appears after staff approve it in Admin → Bình luận.
  *
@@ -69,10 +78,14 @@ export async function submitCommentAction(_prev: CommentActionState, formData: F
   if (!variantOn) return { status: 'error', message: 'Trang này chưa nhận bình luận.' }
 
   const authorName = normalizeText(field(formData, 'authorName', 200))
-  const authorEmail = field(formData, 'authorEmail', 200).trim()
+  const authorEmail = field(formData, 'authorEmail', 200).trim().toLowerCase()
+  const authorPhoneRaw = field(formData, 'authorPhone', 40)
   const body = normalizeText(field(formData, 'body', 5000))
-  const check = checkComment({ authorName, authorEmail, body }, content.settings.blockedWords)
+  // Email and phone are required (owner, 07/12/2026): people who mean well
+  // leave a way to reach them; anonymous junk stops here.
+  const check = checkComment({ authorName, authorEmail, authorPhone: authorPhoneRaw, body }, content.settings.blockedWords)
   if (!check.ok) return { status: 'error', message: check.message, field: check.field }
+  const authorPhone = normalizeVietnamPhone(authorPhoneRaw)
 
   if (!getLeadDatabaseEnv()) {
     console.error('[comments] SUPABASE_SERVICE_ROLE_KEY/DEFAULT_WEBSITE_ID chưa cấu hình, không lưu được bình luận.')
@@ -99,18 +112,28 @@ export async function submitCommentAction(_prev: CommentActionState, formData: F
 
     const h = await headers()
     const pageTitle = normalizeText(field(formData, 'pageTitle', 200))
-    const { error } = await db.from('page_comments').insert({
+    const row = {
       website_id: cmsWebsiteId(),
       page_path: pagePath,
       page_title: pageTitle,
       kind,
       author_name: authorName,
-      author_email: authorEmail || null,
+      author_email: authorEmail,
+      author_phone: authorPhone,
       body,
       status: check.spam ? 'SPAM' : 'PENDING',
       ip_hash: ipHash,
       user_agent: (h.get('user-agent') ?? '').slice(0, 300) || null,
-    })
+    }
+    let { error } = await db.from('page_comments').insert(row)
+    if (error && /author_phone/.test(error.message)) {
+      // Code deployed before migration 0033: keep the post (email is still
+      // saved) instead of failing the visitor. Fixed by applying 0033.
+      console.error('[comments] Thiếu cột author_phone (migration 0033 chưa chạy), lưu bình luận không kèm SĐT.')
+      const { author_phone: _skip, ...withoutPhone } = row
+      void _skip
+      ;({ error } = await db.from('page_comments').insert(withoutPhone))
+    }
     if (error) throw new Error(error.message)
 
     if (!check.spam) {

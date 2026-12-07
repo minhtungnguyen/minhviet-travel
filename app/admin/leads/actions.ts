@@ -5,8 +5,8 @@ import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { newRequestId } from '@/shared/http/request-id'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
-import { INTERACTION_LABEL, isInteractionKind, isSalesStage, SALES_STAGE_LABEL, type InteractionKind, type SalesStage } from '@/lib/leads/admin-leads'
-import { leadClient } from '@/app/admin/leads/load'
+import { manualChannel, manualSourceLabel, normalizePhone, INTERACTION_LABEL, isInteractionKind, isSalesStage, SALES_STAGE_LABEL, type InteractionKind, type ManualChannel, type SalesStage } from '@/lib/leads/admin-leads'
+import { findLeadDuplicates, leadClient, type DuplicateHit } from '@/app/admin/leads/load'
 
 export type LeadActionResult = { ok: boolean; message: string }
 
@@ -137,4 +137,119 @@ export async function addLeadInteractionAction(id: string, kind: InteractionKind
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : 'Có lỗi xảy ra.' }
   }
+}
+
+export type ManualLeadInput = {
+  fullName: string
+  phone: string
+  email: string
+  organization: string
+  intent: 'individual' | 'corporate'
+  channel: ManualChannel
+  service: string
+  message: string
+  /** Only used by people who can assign; everyone else always gets the lead themself. */
+  assignTo?: string
+  nextAction?: string
+  nextActionDueIso?: string | null
+}
+
+export type ManualLeadResult = LeadActionResult & { duplicates?: DuplicateHit[]; id?: string }
+
+/**
+ * Tạo khách từ chat cá nhân. First call (force=false) only checks duplicates:
+ * if the phone/email already exists it returns them and creates nothing, so
+ * staff can open the old lead instead. force=true creates anyway (never
+ * deletes or merges by itself). Source is recorded as "<kênh> - <tên nhân viên>".
+ */
+export async function createManualLeadAction(input: ManualLeadInput, force = false): Promise<ManualLeadResult> {
+  try {
+    const actor = await resolveActor()
+    if (!hasPermission(actor, 'forms.submission.read')) return NO_PERMISSION
+    const fullName = input.fullName.trim().slice(0, 120)
+    const phone = input.phone.trim().slice(0, 30)
+    const email = input.email.trim().slice(0, 160)
+    const channel = manualChannel(input.channel)
+    if (!fullName) return { ok: false, message: 'Vui lòng nhập tên khách (tên Zalo cũng được).' }
+    if (normalizePhone(phone).length < 9) return { ok: false, message: 'Vui lòng nhập số điện thoại của khách (ít nhất 9 chữ số).' }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, message: 'Email không hợp lệ.' }
+    if (!channel) return { ok: false, message: 'Vui lòng chọn kênh khách liên hệ.' }
+    if (!actor.organizationId) return { ok: false, message: 'Tài khoản chưa gắn với công ty.' }
+
+    if (!force) {
+      const duplicates = await findLeadDuplicates(phone, email)
+      if (duplicates.length > 0) return { ok: false, message: 'Khách này có thể đã có trong hệ thống.', duplicates }
+    }
+
+    const client = await leadClient()
+    const { data: me } = await client.from('user_profiles').select('display_name').eq('id', actor.userId).maybeSingle()
+    const { data: form, error: formError } = await client.from('forms').select('id').eq('website_id', cmsWebsiteId()).eq('key', 'manual-entry').maybeSingle()
+    if (formError || !form) return { ok: false, message: 'Chưa bật tính năng nhập tay (cần chạy migration 0037).' }
+
+    const canAssign = hasPermission(actor, 'forms.submission.assign')
+    const assignee = canAssign && input.assignTo && UUID.test(input.assignTo) ? input.assignTo : actor.userId
+    let due: string | null = null
+    const nextAction = (input.nextAction ?? '').trim().slice(0, 300)
+    if (nextAction && input.nextActionDueIso) {
+      const d = new Date(input.nextActionDueIso)
+      if (!Number.isNaN(d.getTime())) due = d.toISOString()
+    }
+
+    const { data, error } = await client
+      .from('form_submissions')
+      .insert({
+        organization_id: actor.organizationId,
+        website_id: cmsWebsiteId(),
+        form_id: (form as { id: string }).id,
+        submission_type: input.intent === 'corporate' ? 'corporate' : 'individual',
+        full_name: fullName,
+        phone,
+        email: email || null,
+        status: 'NEW',
+        sales_stage: 'contacted',
+        is_read: true,
+        first_channel: channel.attribution,
+        last_channel: channel.attribution,
+        assigned_to: assignee,
+        created_by: actor.userId,
+        source_label: manualSourceLabel(channel.key, String((me as { display_name?: string } | null)?.display_name ?? '')),
+        next_action: nextAction && due ? nextAction : null,
+        next_action_due_at: nextAction && due ? due : null,
+        payload: {
+          organization: input.organization.trim().slice(0, 160) || undefined,
+          serviceInterestLabel: input.service.trim().slice(0, 120) || undefined,
+          message: input.message.trim().slice(0, 4000) || undefined,
+          formSource: 'manual-entry',
+          channel: channel.key,
+        },
+      })
+      .select('id')
+    if (error || !data?.[0]) return { ok: false, message: 'Không tạo được khách. Bạn chỉ có thể tạo khách do chính mình phụ trách.' }
+    const id = String((data[0] as { id: string }).id)
+    await recordAuditLog({
+      actorUserId: actor.userId,
+      organizationId: actor.organizationId,
+      websiteId: cmsWebsiteId(),
+      action: force ? 'lead.manual_create.forced' : 'lead.manual_create',
+      entityType: 'form_submission',
+      entityId: id,
+      requestId: newRequestId(),
+      source: 'admin-ui',
+      reason: channel.label,
+    })
+    revalidatePath('/admin/leads')
+    return { ok: true, message: 'Đã tạo khách.', id }
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : 'Có lỗi xảy ra.' }
+  }
+}
+
+/** Gộp: mark `id` as a duplicate of the older lead `intoId`. Nothing is deleted; undo with unmergeLeadAction. */
+export async function mergeLeadAction(id: string, intoId: string): Promise<LeadActionResult> {
+  if (!UUID.test(intoId) || id === intoId) return { ok: false, message: 'Khách gộp vào không hợp lệ.' }
+  return update(id, { duplicate_of: intoId, is_read: true }, 'lead.merge', 'Đã gộp vào khách cũ. Bản này vẫn được giữ trong mục Tất cả.', { reason: `gộp vào ${intoId}` })
+}
+
+export async function unmergeLeadAction(id: string): Promise<LeadActionResult> {
+  return update(id, { duplicate_of: null }, 'lead.unmerge', 'Đã tách ra, khách trở lại danh sách.')
 }

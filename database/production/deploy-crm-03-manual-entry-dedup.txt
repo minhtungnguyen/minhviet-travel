@@ -1,0 +1,18 @@
+# CRM tháng 1 — PR 3: tạo khách từ chat cá nhân + chống trùng.
+# Production steps, ONLY on the owner's "deploy". Needs PR 1 + PR 2 first.
+#
+# 1. migration (name it 0037_lead_manual_entry_dedup) — also inserts the
+#    'manual-entry' form for every website:
+database/migrations/0037_lead_manual_entry_dedup.sql
+# 2. policy (name it policies_0024_lead_manual_entry_dedup):
+database/policies/0024_lead_manual_entry_dedup.sql
+# 3. seed 0033 is a no-op on prod (migration already inserted the form).
+#
+# Check afterwards:
+#   select count(*) from forms where key = 'manual-entry';              -> 1 per website
+#   select phone, phone_normalized from form_submissions limit 3;       -> 0xxxxxxxxx form
+#   select count(*), count(distinct phone_normalized) from form_submissions; -> how many real duplicates exist today
+#   Admin → Yêu cầu tư vấn: "Tạo khách từ chat cá nhân" button shows.
+#
+# Rollback: policies/0024 header, then migrations/0037 header. Merged leads
+# simply become normal leads again; nothing was deleted.

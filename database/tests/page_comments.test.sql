@@ -48,6 +48,7 @@ select from pg_temp.check_sql('anon reads approved posts (public columns)', 'ano
 select from pg_temp.check_sql('anon never sees pending posts', 'anon', null, $q$select id from page_comments where status = 'PENDING'$q$, false);
 select from pg_temp.check_sql('anon never sees spam', 'anon', null, $q$select id from page_comments where status = 'SPAM'$q$, false);
 select from pg_temp.check_sql('anon cannot read email', 'anon', null, 'select author_email from page_comments', false);
+select from pg_temp.check_sql('anon cannot read phone (0033)', 'anon', null, 'select author_phone from page_comments', false);
 select from pg_temp.check_sql('anon cannot read ip hash', 'anon', null, 'select ip_hash from page_comments', false);
 select from pg_temp.check_sql('anon cannot read booking note', 'anon', null, 'select verified_note from page_comments', false);
 select from pg_temp.check_sql('anon cannot insert', 'anon', null,
@@ -55,15 +56,23 @@ select from pg_temp.check_sql('anon cannot insert', 'anon', null,
 select from pg_temp.check_sql('anon cannot approve', 'anon', null,
   $q$update page_comments set status = 'APPROVED' where id = 'c0000000-0000-4000-8000-000000000002'$q$, false);
 
+-- 0033: phone format (the site normalises to 0xxxxxxxxx before insert)
+select from pg_temp.check_sql('service insert with valid phone', 'postgres', null,
+  $q$insert into page_comments (website_id, page_path, author_name, author_email, author_phone, body) values ('00000000-0000-4000-8000-000000000003', '/tin-tuc/bai-a', 'Lan', 'lan@example.com', '0912345678', 'Câu hỏi')$q$, true);
+select from pg_temp.check_sql('phone with bad format is refused', 'postgres', null,
+  $q$insert into page_comments (website_id, page_path, author_name, author_email, author_phone, body) values ('00000000-0000-4000-8000-000000000003', '/tin-tuc/bai-a', 'Lan', 'lan@example.com', '+84 912', 'Câu hỏi')$q$, false);
+
 -- Signed in without permission
 select from pg_temp.check_sql('no-role account sees nothing (no email leak)', 'authenticated', '22222222-2222-4222-8222-000000000003',
   'select author_email from page_comments', false);
+select from pg_temp.check_sql('no-role account cannot read phone', 'authenticated', '22222222-2222-4222-8222-000000000003',
+  'select author_phone from page_comments', false);
 select from pg_temp.check_sql('no-role account cannot approve', 'authenticated', '22222222-2222-4222-8222-000000000003',
   $q$update page_comments set status = 'APPROVED' where id = 'c0000000-0000-4000-8000-000000000002'$q$, false);
 
 -- Viewer: read only
 select from pg_temp.check_sql('viewer reads the queue incl. pending', 'authenticated', '22222222-2222-4222-8222-000000000002',
-  $q$select author_email from page_comments where status = 'PENDING'$q$, true);
+  $q$select author_email, author_phone from page_comments where status = 'PENDING'$q$, true);
 select from pg_temp.check_sql('viewer cannot approve', 'authenticated', '22222222-2222-4222-8222-000000000002',
   $q$update page_comments set status = 'APPROVED' where id = 'c0000000-0000-4000-8000-000000000002'$q$, false);
 

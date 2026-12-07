@@ -1,10 +1,10 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
-import { BadgeCheck, MessageCircleQuestion, MessagesSquare, Send, Sparkles } from 'lucide-react'
+import { useActionState, useEffect, useId, useRef, useState } from 'react'
+import { BadgeCheck, Lock, MessageCircleQuestion, MessagesSquare, Send, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { submitCommentAction, type CommentActionState } from '@/lib/actions/comment-action'
-import type { CommentKind, CommentVariant, PublicComment } from '@/lib/comments/comments'
+import { checkComment, normalizeText, type CommentField, type CommentKind, type CommentVariant, type PublicComment } from '@/lib/comments/comments'
 import type { CommentContent } from '@/lib/comments/comment-content'
 
 type Props = {
@@ -59,10 +59,14 @@ function CommentItem({ comment, content }: { comment: PublicComment; content: Co
 }
 
 function CommentForm({ kind, pagePath, pageTitle, content }: { kind: CommentKind; pagePath: string; pageTitle: string; content: CommentContent }) {
+  const formId = useId()
   const [state, action, pending] = useActionState<CommentActionState, FormData>(submitCommentAction, { status: 'idle' })
   // Controlled, so an error never wipes what the visitor typed (React resets
   // uncontrolled forms after every action).
-  const [values, setValues] = useState({ authorName: '', authorEmail: '', body: '' })
+  const [values, setValues] = useState({ authorName: '', authorEmail: '', authorPhone: '', body: '' })
+  // Same rules as the server (lib/comments/comments.ts), checked first in the
+  // browser so the visitor sees what to fix without a round trip.
+  const [clientError, setClientError] = useState<{ field?: CommentField; message: string } | null>(null)
   // Set in the browser after load: a bot posting the raw HTML has no start time.
   const startedAt = useRef(0)
   useEffect(() => {
@@ -71,21 +75,40 @@ function CommentForm({ kind, pagePath, pageTitle, content }: { kind: CommentKind
   const [handled, setHandled] = useState<CommentActionState>(state)
   if (state !== handled) {
     setHandled(state)
-    if (state.status === 'success') setValues({ authorName: values.authorName, authorEmail: '', body: '' })
+    // Keep name, email and phone so a second question needs no retyping.
+    if (state.status === 'success') setValues({ ...values, body: '' })
   }
   const submit = (formData: FormData) => {
+    const check = checkComment({
+      authorName: normalizeText(values.authorName),
+      authorEmail: values.authorEmail.trim(),
+      authorPhone: values.authorPhone,
+      body: normalizeText(values.body),
+    })
+    if (!check.ok) {
+      setClientError({ field: check.field, message: check.message })
+      if (check.field) document.getElementById(`${formId}-${check.field}`)?.focus()
+      return
+    }
+    setClientError(null)
     formData.set('startedAt', String(startedAt.current))
     action(formData)
   }
   const bind = (name: keyof typeof values) => ({
     name,
     value: values[name],
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValues((v) => ({ ...v, [name]: e.target.value })),
+    id: `${formId}-${name}`,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setValues((v) => ({ ...v, [name]: e.target.value }))
+      if (clientError?.field === name) setClientError(null)
+    },
   })
 
   const placeholder =
     kind === 'QUESTION' ? content.form.questionPlaceholder : kind === 'EXPERIENCE' ? content.form.experiencePlaceholder : content.form.commentPlaceholder
-  const err = (name: string) => (state.status === 'error' && state.field === name ? state.message : null)
+  const err = (name: CommentField) =>
+    clientError ? (clientError.field === name ? clientError.message : null) : state.status === 'error' && state.field === name ? state.message : null
+  const describedBy = (name: CommentField) => (err(name) ? `${formId}-${name}-error` : undefined)
   const inputClass =
     'w-full rounded-xl border border-mv-border-soft bg-white px-3.5 py-2.5 text-[15px] text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-mv-journey-blue focus:ring-2 focus:ring-mv-journey-blue/20'
 
@@ -102,24 +125,54 @@ function CommentForm({ kind, pagePath, pageTitle, content }: { kind: CommentKind
         </label>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <label className="block text-sm">
           <span className="mb-1 block font-semibold text-mv-deep-navy">{content.form.nameLabel} *</span>
-          <input {...bind('authorName')} required minLength={2} maxLength={60} autoComplete="name" className={inputClass} aria-invalid={Boolean(err('authorName'))} />
-          {err('authorName') && <span className="mt-1 block text-xs text-mv-offer-red">{err('authorName')}</span>}
+          <input {...bind('authorName')} required minLength={2} maxLength={60} autoComplete="name" className={inputClass} aria-invalid={Boolean(err('authorName'))} aria-describedby={describedBy('authorName')} />
+          {err('authorName') && <span id={`${formId}-authorName-error`} className="mt-1 block text-xs text-mv-offer-red">{err('authorName')}</span>}
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block font-semibold text-mv-deep-navy">{content.form.emailLabel}</span>
-          <input {...bind('authorEmail')} type="email" maxLength={120} autoComplete="email" className={inputClass} aria-invalid={Boolean(err('authorEmail'))} />
-          <span className={cn('mt-1 block text-xs', err('authorEmail') ? 'text-mv-offer-red' : 'text-muted-foreground')}>{err('authorEmail') ?? content.form.emailHint}</span>
+          <span className="mb-1 block font-semibold text-mv-deep-navy">{content.form.contactEmailLabel} *</span>
+          <input
+            {...bind('authorEmail')}
+            type="email"
+            required
+            maxLength={120}
+            autoComplete="email"
+            inputMode="email"
+            placeholder={content.form.contactEmailPlaceholder}
+            className={inputClass}
+            aria-invalid={Boolean(err('authorEmail'))}
+            aria-describedby={describedBy('authorEmail') ?? `${formId}-contact-hint`}
+          />
+          {err('authorEmail') && <span id={`${formId}-authorEmail-error`} className="mt-1 block text-xs text-mv-offer-red">{err('authorEmail')}</span>}
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block font-semibold text-mv-deep-navy">{content.form.contactPhoneLabel} *</span>
+          <input
+            {...bind('authorPhone')}
+            type="tel"
+            required
+            maxLength={20}
+            autoComplete="tel"
+            inputMode="tel"
+            placeholder={content.form.contactPhonePlaceholder}
+            className={inputClass}
+            aria-invalid={Boolean(err('authorPhone'))}
+            aria-describedby={describedBy('authorPhone') ?? `${formId}-contact-hint`}
+          />
+          {err('authorPhone') && <span id={`${formId}-authorPhone-error`} className="mt-1 block text-xs text-mv-offer-red">{err('authorPhone')}</span>}
         </label>
       </div>
+      <p id={`${formId}-contact-hint`} className="mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+        <Lock className="mt-0.5 size-3.5 shrink-0 text-mv-journey-blue" aria-hidden /> {content.form.contactHint}
+      </p>
       <label className="mt-3 block text-sm">
         <span className="mb-1 block font-semibold text-mv-deep-navy">{content.form.bodyLabel} *</span>
-        <textarea {...bind('body')} required minLength={5} maxLength={2000} rows={3} placeholder={placeholder} className={cn(inputClass, 'resize-y')} aria-invalid={Boolean(err('body'))} />
-        {err('body') && <span className="mt-1 block text-xs text-mv-offer-red">{err('body')}</span>}
+        <textarea {...bind('body')} required minLength={5} maxLength={2000} rows={3} placeholder={placeholder} className={cn(inputClass, 'resize-y')} aria-invalid={Boolean(err('body'))} aria-describedby={describedBy('body')} />
+        {err('body') && <span id={`${formId}-body-error`} className="mt-1 block text-xs text-mv-offer-red">{err('body')}</span>}
       </label>
-      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{content.form.privacyNote}</p>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{content.form.bodyPrivacyNote}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="submit"
@@ -129,7 +182,7 @@ function CommentForm({ kind, pagePath, pageTitle, content }: { kind: CommentKind
           <Send className="size-4" aria-hidden /> {pending ? 'Đang gửi…' : content.form.submitLabel}
         </button>
         <p role="status" aria-live="polite" className={cn('text-sm', state.status === 'success' ? 'font-medium text-emerald-700' : 'text-mv-offer-red')}>
-          {state.status === 'success' ? state.message : state.status === 'error' && !state.field ? state.message : ''}
+          {state.status === 'success' && !clientError ? state.message : clientError && !clientError.field ? clientError.message : !clientError && state.status === 'error' && !state.field ? state.message : ''}
         </p>
       </div>
     </form>

@@ -7,7 +7,8 @@ import { z } from 'zod'
  * the "Xem trang" link.
  *
  * Copy rules: no sample comments or reviews, never promise a reply time
- * the team cannot keep, ask visitors not to post personal data.
+ * the team cannot keep, ask visitors not to post personal data in the
+ * public text. Email + phone are required in their own private fields.
  */
 
 const text = (max = 300) => z.string().trim().min(1).max(max)
@@ -43,14 +44,23 @@ export const commentContentSchema = z.object({
   }),
   form: z.object({
     nameLabel: text(40),
-    emailLabel: text(60),
-    emailHint: text(200),
+    /**
+     * Email + SĐT bắt buộc (chủ web, 07/12/2026). Tên khóa mới (không dùng
+     * lại emailLabel/emailHint/privacyNote cũ) để chữ cũ "Email (không bắt
+     * buộc)" đã lưu trong CMS không thể đè lên form mới.
+     */
+    contactEmailLabel: text(60),
+    contactEmailPlaceholder: text(80),
+    contactPhoneLabel: text(60),
+    contactPhonePlaceholder: text(80),
+    /** Dòng chú thích dưới hai ô Email/SĐT: không hiện công khai, dùng để làm gì. */
+    contactHint: text(300),
     bodyLabel: text(60),
     questionPlaceholder: text(200),
     experiencePlaceholder: text(200),
     commentPlaceholder: text(200),
-    /** Nhắc không đăng số điện thoại, giấy tờ… */
-    privacyNote: text(300),
+    /** Nhắc không ghi SĐT, email, giấy tờ vào nội dung (nội dung sẽ hiện công khai). */
+    bodyPrivacyNote: text(300),
     submitLabel: text(40),
     /** Hiện sau khi gửi: bài chờ duyệt. */
     pendingMessage: text(300),
@@ -105,13 +115,16 @@ export const commentContentSeed: CommentContent = {
   },
   form: {
     nameLabel: 'Tên hiển thị',
-    emailLabel: 'Email (không bắt buộc)',
-    emailHint: 'Không hiện công khai, chỉ dùng để Minh Việt Travel trả lời riêng khi cần.',
+    contactEmailLabel: 'Email',
+    contactEmailPlaceholder: 'ten@gmail.com',
+    contactPhoneLabel: 'Số điện thoại',
+    contactPhonePlaceholder: '0912 345 678',
+    contactHint: 'Email và số điện thoại không hiện công khai, chỉ để Minh Việt Travel xác minh người gửi và liên hệ riêng khi cần.',
     bodyLabel: 'Nội dung',
     questionPlaceholder: 'Ví dụ: Tour có phù hợp với người lớn tuổi không?',
     experiencePlaceholder: 'Chuyến đi của bạn thế nào: lịch trình, hướng dẫn viên, khách sạn, bữa ăn…',
     commentPlaceholder: 'Viết bình luận của bạn…',
-    privacyNote: 'Vui lòng không ghi số điện thoại, số CCCD/hộ chiếu hay thông tin cá nhân khác vào nội dung. Cần tư vấn riêng, bạn gọi hotline hoặc nhắn Zalo.',
+    bodyPrivacyNote: 'Nội dung sẽ hiện công khai sau khi duyệt, nên bạn không cần ghi lại số điện thoại, email hay số CCCD/hộ chiếu vào đây (đã có ô riêng ở trên). Cần tư vấn ngay, bạn gọi hotline hoặc nhắn Zalo.',
     submitLabel: 'Gửi',
     pendingMessage: 'Cảm ơn bạn. Nội dung đã được gửi và sẽ hiện lên sau khi Minh Việt Travel duyệt.',
   },

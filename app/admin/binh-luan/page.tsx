@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BadgeCheck, ExternalLink } from 'lucide-react'
+import { BadgeCheck, ExternalLink, Mail, Phone } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { CommentModeration } from '@/components/admin/comments/comment-moderation'
@@ -12,6 +12,10 @@ export const metadata: Metadata = { title: 'Bình luận | Minh Việt Travel Ad
 export const dynamic = 'force-dynamic'
 
 const TABS: CommentStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'SPAM']
+/** 0912345678 → 0912 345 678; 02253123456 → 0225 312 3456. */
+function formatPhone(p: string) {
+  return `${p.slice(0, 4)} ${p.slice(4, 7)} ${p.slice(7)}`
+}
 const dateFmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
 
 export default async function AdminComments({ searchParams }: { searchParams: Promise<{ trang_thai?: string }> }) {
@@ -36,7 +40,7 @@ export default async function AdminComments({ searchParams }: { searchParams: Pr
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Bình luận & Hỏi đáp</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Câu hỏi, trải nghiệm và bình luận khách gửi ở trang chi tiết tour và bài viết. Bài mới chỉ hiện lên web sau khi được duyệt. Email khách để trả lời riêng, không bao giờ hiện công khai. Chữ của khu này sửa ở Nội dung trang → Bình luận & Chia sẻ.
+          Câu hỏi, trải nghiệm và bình luận khách gửi ở trang chi tiết tour và bài viết. Bài mới chỉ hiện lên web sau khi được duyệt. Email và số điện thoại khách (bắt buộc từ 07/12/2026) chỉ hiện ở đây để xác minh người gửi và liên hệ riêng, không bao giờ hiện công khai. Chữ của khu này sửa ở Nội dung trang → Bình luận & Chia sẻ.
         </p>
       </div>
 
@@ -72,7 +76,25 @@ export default async function AdminComments({ searchParams }: { searchParams: Pr
             </div>
             <p className="mt-2 text-sm">
               <span className="font-semibold text-foreground">{c.authorName}</span>
-              {c.authorEmail && <span className="text-muted-foreground"> · {c.authorEmail}</span>}
+              {c.authorEmail && (
+                <>
+                  {' · '}
+                  <a href={`mailto:${c.authorEmail}`} className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">
+                    <Mail className="size-3.5" aria-hidden /> {c.authorEmail}
+                  </a>
+                </>
+              )}
+              {c.authorPhone && (
+                <>
+                  {' · '}
+                  <a href={`tel:${c.authorPhone}`} className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">
+                    <Phone className="size-3.5" aria-hidden /> {formatPhone(c.authorPhone)}
+                  </a>
+                </>
+              )}
+              {!c.isStaffReply && (!c.authorEmail || !c.authorPhone) && (
+                <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Gửi trước khi bắt buộc Email/SĐT</span>
+              )}
               {c.verifiedBooking && (
                 <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                   <BadgeCheck className="size-3.5" /> Đã tham gia tour · {c.verifiedNote}

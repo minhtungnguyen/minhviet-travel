@@ -237,6 +237,13 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['finalCta.zaloHref', 'Link Zalo riêng cho khối tư vấn (để trống = dùng "Zalo tư vấn" trong Cài đặt)'],
   ['contact.hotline', 'Hotline riêng của trang (thay hotline công ty trên trang này)'],
   ['contact.zaloHref', 'Link Zalo riêng của trang (https://zalo.me/...)'],
+  // Bình luận & Chia sẻ (brief mục 19; Email + SĐT bắt buộc từ 07/12/2026)
+  ['form.contactEmailLabel', 'Nhãn ô Email (bắt buộc)'],
+  ['form.contactEmailPlaceholder', 'Gợi ý trong ô Email'],
+  ['form.contactPhoneLabel', 'Nhãn ô Số điện thoại (bắt buộc)'],
+  ['form.contactPhonePlaceholder', 'Gợi ý trong ô Số điện thoại'],
+  ['form.contactHint', 'Chú thích dưới ô Email/SĐT (không hiện công khai)'],
+  ['form.bodyPrivacyNote', 'Dòng nhắc dưới ô Nội dung'],
   ['routeBoard.routes', 'Các tuyến (mỗi tuyến một dòng giá; tắt "Hiện trên website" để ẩn)'],
 ]
 

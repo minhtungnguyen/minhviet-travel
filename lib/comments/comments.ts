@@ -83,14 +83,33 @@ export const COMMENT_LIMITS = {
 
 export type CommentCheck =
   | { ok: true; spam: boolean }
-  | { ok: false; field?: 'authorName' | 'authorEmail' | 'body'; message: string }
+  | { ok: false; field?: CommentField; message: string }
+
+export type CommentField = 'authorName' | 'authorEmail' | 'authorPhone' | 'body'
 
 const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|vn|info|xyz|top|ru|cn|io|me|link|site|online|shop)\b)/i
 const EMAIL_IN_TEXT = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const EMAIL = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i
 /** 9+ digits once spaces, dots and dashes are removed: phone, CCCD, passport, card. */
 function hasLongNumber(text: string): boolean {
   return /\d[\d\s.\-]{7,}\d/.test(text) && (text.match(/\d[\d\s.\-]{7,}\d/g) ?? []).some((m) => m.replace(/\D/g, '').length >= 9)
+}
+
+/**
+ * Vietnamese phone number as a visitor may type it (spaces, dots, dashes,
+ * brackets, +84 / 84 / 0 prefix) → 0xxxxxxxxx, or null when it is not a
+ * valid number. Mobile: 10 digits starting 03/05/07/08/09. Landline: 11
+ * digits starting 02. Matches the database check in migration 0033.
+ */
+export function normalizeVietnamPhone(value: string): string | null {
+  const raw = value.trim()
+  if (!raw || /[^\d\s.\-()+]/.test(raw)) return null
+  let digits = raw.replace(/\D/g, '')
+  if (raw.startsWith('+') && !digits.startsWith('84')) return null
+  if (digits.startsWith('84') && (digits.length === 11 || digits.length === 12)) digits = `0${digits.slice(2)}`
+  if (/^0[35789]\d{8}$/.test(digits)) return digits
+  if (/^02\d{9}$/.test(digits)) return digits
+  return null
 }
 
 export function normalizeText(value: string): string {
@@ -103,7 +122,7 @@ export function normalizeText(value: string): string {
  * to look at, never shown).
  */
 export function checkComment(
-  input: { authorName: string; authorEmail?: string; body: string },
+  input: { authorName: string; authorEmail?: string; authorPhone?: string; body: string },
   blockedWords: string[] = [],
 ): CommentCheck {
   const name = normalizeText(input.authorName)
@@ -113,7 +132,11 @@ export function checkComment(
     return { ok: false, field: 'authorName', message: `Tên hiển thị từ ${COMMENT_LIMITS.nameMin} đến ${COMMENT_LIMITS.nameMax} ký tự.` }
   }
   if (LINK.test(name) || /\d{6,}/.test(name)) return { ok: false, field: 'authorName', message: 'Tên hiển thị không chứa đường link hay số điện thoại.' }
-  if (email && (email.length > 120 || !EMAIL.test(email))) return { ok: false, field: 'authorEmail', message: 'Email chưa đúng định dạng.' }
+  if (!email) return { ok: false, field: 'authorEmail', message: 'Vui lòng nhập email để Minh Việt Travel xác minh và liên hệ khi cần.' }
+  if (email.length > 120 || !EMAIL.test(email)) return { ok: false, field: 'authorEmail', message: 'Email chưa đúng định dạng, ví dụ: ten@gmail.com.' }
+  const phone = input.authorPhone?.trim() ?? ''
+  if (!phone) return { ok: false, field: 'authorPhone', message: 'Vui lòng nhập số điện thoại để Minh Việt Travel xác minh và liên hệ khi cần.' }
+  if (!normalizeVietnamPhone(phone)) return { ok: false, field: 'authorPhone', message: 'Số điện thoại chưa đúng, ví dụ: 0912 345 678.' }
   if (body.length < COMMENT_LIMITS.bodyMin) return { ok: false, field: 'body', message: 'Nội dung hơi ngắn, bạn viết thêm một chút nhé.' }
   if (body.length > COMMENT_LIMITS.bodyMax) return { ok: false, field: 'body', message: `Nội dung tối đa ${COMMENT_LIMITS.bodyMax} ký tự.` }
   if (LINK.test(body)) return { ok: false, field: 'body', message: 'Vui lòng không gắn đường link trong nội dung.' }
@@ -121,7 +144,7 @@ export function checkComment(
     return {
       ok: false,
       field: 'body',
-      message: 'Vì an toàn cho bạn, vui lòng không ghi số điện thoại, email hay số giấy tờ vào nội dung. Email có thể điền vào ô riêng (không hiện công khai).',
+      message: 'Vì an toàn cho bạn, vui lòng không ghi số điện thoại, email hay số giấy tờ vào nội dung. Email và số điện thoại đã có ô riêng phía trên (không hiện công khai).',
     }
   }
   const haystack = `${name}\n${body}`.toLowerCase()

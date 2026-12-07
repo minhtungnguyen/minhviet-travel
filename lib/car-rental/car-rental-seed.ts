@@ -67,7 +67,7 @@ export const carRentalSeed: CarRentalContent = {
     description:
       'Minh Việt tư vấn và điều phối phương tiện từ đối tác vận tải theo tuyến đường, lịch trình và số lượng khách. Bạn gửi hành trình, chuyên viên tìm xe phù hợp và báo giá trước khi chốt.',
     chips: ['Xe ghép & bao xe', 'Xe 5 – 45 chỗ', 'Đưa đón sân bay Nội Bài', 'Điều hành 24/7'],
-    images: [],
+    images: [{ src: '/images/thue-xe/dau-trang-thue-xe.webp', alt: 'Xe đa dụng màu đen đỗ bên đường trong thành phố (ảnh minh họa)' }],
     searchTitle: 'Bạn cần đi đâu?',
     searchButton: 'Tìm xe',
     quoteButton: 'Nhận báo giá',
@@ -184,7 +184,7 @@ export const carRentalSeed: CarRentalContent = {
         serves: 'Xe ghép và bao xe các tuyến Hà Nội, Hải Phòng, Quảng Ninh, Nam Định, Thái Bình.',
         priceBasis: 'Có giá tham khảo theo tuyến',
         modes: ['bao', 'ghep'],
-        images: [],
+        images: [{ src: '/images/thue-xe/xe-5-cho-sedan.webp', alt: 'Xe sedan 5 chỗ màu bạc (ảnh minh họa)', credit: 'Ảnh: EurovisionNim, CC BY-SA 4.0, Wikimedia (đã chỉnh sửa)' }],
       },
       {
         id: 'xe-7-cho',
@@ -196,7 +196,7 @@ export const carRentalSeed: CarRentalContent = {
         serves: 'Bao xe theo tuyến, đưa đón sân bay Nội Bài, gia đình và nhóm nhỏ.',
         priceBasis: 'Có giá tham khảo theo tuyến',
         modes: ['bao', 'san-bay'],
-        images: [],
+        images: [{ src: '/images/thue-xe/xe-7-cho-mpv.webp', alt: 'Xe MPV 7 chỗ màu đỏ (ảnh minh họa)', credit: 'Ảnh: Captainmorlypogi1959, CC BY-SA 4.0, Wikimedia (đã chỉnh sửa)' }],
       },
       {
         id: 'xe-9-cho',
@@ -208,7 +208,7 @@ export const carRentalSeed: CarRentalContent = {
         serves: 'Bao xe theo tuyến, đưa đón sân bay, khách công tác cần xe rộng.',
         priceBasis: 'Có giá tham khảo theo tuyến',
         modes: ['bao', 'san-bay'],
-        images: [],
+        images: [{ src: '/images/thue-xe/xe-9-cho-limousine.webp', alt: 'Xe van cao cấp nhiều chỗ màu đen (ảnh minh họa)' }],
       },
       {
         id: 'xe-16-cho',
@@ -220,7 +220,7 @@ export const carRentalSeed: CarRentalContent = {
         serves: 'Nhóm 10 – 15 khách, bao xe liên tỉnh, đưa đón sân bay (Limousine 11 – 16 chỗ).',
         priceBasis: 'Có giá tham khảo theo tuyến',
         modes: ['bao', 'san-bay'],
-        images: [],
+        images: [{ src: '/images/thue-xe/xe-16-cho.webp', alt: 'Xe khách 16 chỗ màu bạc (ảnh minh họa)', credit: 'Ảnh: Ethan Llamas, CC BY-SA 4.0, Wikimedia (đã chỉnh sửa)' }],
       },
       {
         id: 'xe-29-cho',
@@ -232,7 +232,7 @@ export const carRentalSeed: CarRentalContent = {
         serves: 'Đoàn công ty, hội nghị, team building, đưa đón theo lịch trình.',
         priceBasis: 'Liên hệ báo giá',
         modes: ['bao'],
-        images: [],
+        images: [{ src: '/images/thue-xe/xe-29-cho.webp', alt: 'Xe khách cỡ nhỏ khoảng 29 chỗ, cửa lên xuống mở (ảnh minh họa)', credit: 'Ảnh: Ethan Llamas, CC BY-SA 4.0, Wikimedia (đã chỉnh sửa)' }],
       },
       {
         id: 'xe-35-cho',
@@ -244,7 +244,7 @@ export const carRentalSeed: CarRentalContent = {
         serves: 'Đoàn công ty, tour đoàn, sự kiện, MICE.',
         priceBasis: 'Liên hệ báo giá',
         modes: ['bao'],
-        images: [],
+        images: [{ src: '/images/thue-xe/xe-35-cho.webp', alt: 'Xe khách cỡ trung khoảng 35 chỗ màu trắng (ảnh minh họa)', credit: 'Ảnh: Ki hoon, CC BY-SA 4.0, Wikimedia (đã chỉnh sửa)' }],
       },
       {
         id: 'xe-45-cho',
@@ -256,7 +256,7 @@ export const carRentalSeed: CarRentalContent = {
         serves: 'Đoàn lớn, company trip, hội nghị nhiều xe.',
         priceBasis: 'Liên hệ báo giá',
         modes: ['bao'],
-        images: [],
+        images: [{ src: '/images/thue-xe/xe-45-cho.webp', alt: 'Xe khách du lịch 45 chỗ màu trắng (ảnh minh họa)', credit: 'Ảnh: Ki hoon, CC BY-SA 4.0, Wikimedia (đã chỉnh sửa)' }],
       },
     ],
   },
@@ -307,7 +307,7 @@ export const carRentalSeed: CarRentalContent = {
     description: 'Xe điện nhỏ gọn, tiết kiệm, hợp đi lại trong thành phố và đi ngắn ngày.',
     vehicleName: 'VinFast VF 3',
     area: 'Khu vực nội thành Hải Phòng',
-    images: [],
+    images: [{ src: '/images/thue-xe/thue-xe-tu-lai-vf3.webp', alt: 'Xe điện VinFast VF 3 màu vàng, nhìn từ phía trước (ảnh minh họa)' }],
     dailyRates: [
       { label: 'Thứ 2 – Thứ 6', price: k(450), unit: '/ngày' },
       { label: 'Thứ 7 – Chủ nhật', price: k(550), unit: '/ngày' },

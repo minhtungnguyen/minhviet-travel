@@ -203,6 +203,7 @@ export async function CarRentalPage() {
           {heroImage && (
             <Image src={heroImage.src} alt={heroImage.alt} fill priority sizes="100vw" className="object-cover opacity-35" />
           )}
+          {heroImage?.credit && <PhotoCredit text={heroImage.credit} className="z-[1]" />}
           <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(37,169,224,0.25),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,158,11,0.18),transparent_50%)]" />
           <div
             aria-hidden
@@ -397,6 +398,7 @@ export async function CarRentalPage() {
                     {photo ? (
                       <div className="relative aspect-[16/9] overflow-hidden">
                         <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                        {photo.credit && <PhotoCredit text={photo.credit} />}
                       </div>
                     ) : (
                       <VehicleArt seats={v.seats} />
@@ -515,6 +517,7 @@ export async function CarRentalPage() {
                   {c.selfDrive.images[0] ? (
                     <div className="relative aspect-[4/3]">
                       <Image src={c.selfDrive.images[0].src} alt={c.selfDrive.images[0].alt} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+                      {c.selfDrive.images[0].credit && <PhotoCredit text={c.selfDrive.images[0].credit} />}
                     </div>
                   ) : (
                     <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-gradient-to-br from-mv-deep-navy via-[#0b3566] to-cyan-700">
@@ -704,5 +707,14 @@ export async function CarRentalPage() {
         </section>
       </CarTripProvider>
     </SiteChrome>
+  )
+}
+
+/** Author + licence line required by free-licence photos (CC BY / CC BY-SA). */
+function PhotoCredit({ text, className }: { text: string; className?: string }) {
+  return (
+    <span className={cn('pointer-events-none absolute bottom-1.5 right-2 max-w-[92%] rounded bg-black/50 px-1.5 py-0.5 text-right text-[10px] leading-tight text-white/90', className)}>
+      {text}
+    </span>
   )
 }

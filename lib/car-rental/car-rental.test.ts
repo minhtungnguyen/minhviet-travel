@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { carRentalContentSchema } from '@/lib/car-rental/car-rental-content'
 import { carRentalSeed } from '@/lib/car-rental/car-rental-seed'
-import { normalizePlace, orientRoute, priceRange, routeMatches, routePlaces, routePrice, tripSummary } from '@/lib/car-rental/car-rental-utils'
+import { heroRouteStops, normalizePlace, orientRoute, priceRange, routeMatches, routePlaces, routePrice, tripSummary } from '@/lib/car-rental/car-rental-utils'
 import { CMS_PAGES } from '@/lib/cms/page-registry'
 
 const routes = carRentalSeed.routeBoard.routes
@@ -102,5 +102,22 @@ describe('route search', () => {
       'Bao xe',
     )
     expect(summary).toBe('Hình thức: Bao xe | Điểm đón: Hà Nội | Điểm đến: Hải Phòng | Ngày giờ đi: 24/12/2026 lúc 07:30 | Số khách: 4 | Hành lý: 3 vali | Loại xe mong muốn: Xe 7 – 8 chỗ')
+  })
+})
+
+describe('heroRouteStops', () => {
+  it('orders the hero stops west to east regardless of route-list order', () => {
+    expect(heroRouteStops(['Hải Phòng', 'Hạ Long', 'Hà Nội', 'Cẩm Phả', 'Vân Đồn', 'Nam Định'])).toEqual([
+      'Hà Nội',
+      'Hải Phòng',
+      'Hạ Long',
+      'Cẩm Phả',
+    ])
+  })
+  it('keeps the CMS spelling and skips places that are not on the corridor', () => {
+    expect(heroRouteStops(['ha long', 'Thái Bình', 'HÀ NỘI'])).toEqual(['HÀ NỘI', 'ha long'])
+  })
+  it('falls back to the route list when fewer than two corridor places exist', () => {
+    expect(heroRouteStops(['Đà Nẵng', 'Huế', 'Hà Nội'])).toEqual(['Đà Nẵng', 'Huế', 'Hà Nội'])
   })
 })

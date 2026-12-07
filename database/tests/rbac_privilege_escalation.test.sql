@@ -306,8 +306,10 @@ select '5.01 ADMIN seed excludes role.manage', not exists (
   select 1 from role_permissions rp join roles r on r.id = rp.role_id join permissions p on p.id = rp.permission_id
   where r.key = 'ADMIN' and p.key = 'role.manage'), null;
 insert into test_results
-select '5.03 ADMIN holds every permission except role.manage', not exists (
-  select 1 from permissions p where p.key <> 'role.manage' and not exists (
+select '5.03 ADMIN holds every permission except role.manage and the seeds/0031 sensitive keys', not exists (
+  select 1 from permissions p where p.key <> all(array['role.manage',
+    'finance.cost.read', 'finance.cost.update', 'quote.discount.approve',
+    'customer.export', 'campaign.send', 'integration.manage']) and not exists (
     select 1 from role_permissions rp join roles r on r.id = rp.role_id
     where r.key = 'ADMIN' and rp.permission_id = p.id)), null;
 insert into test_results

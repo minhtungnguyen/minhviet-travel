@@ -15,7 +15,8 @@ begin
   join roles r on r.id = rp.role_id
   join permissions p on p.id = rp.permission_id
   where p.key = 'forms.submission.read';
-  if readers is distinct from array['ADMIN', 'MANAGER', 'SALES', 'SUPER_ADMIN'] then
+  -- seeds/0031 adds CEO, OPS_MANAGER, SALES_MANAGER (all-records lead roles).
+  if readers is distinct from array['ADMIN', 'CEO', 'MANAGER', 'OPS_MANAGER', 'SALES', 'SALES_MANAGER', 'SUPER_ADMIN'] then
     raise exception 'FAIL lead readers are %', readers;
   end if;
 

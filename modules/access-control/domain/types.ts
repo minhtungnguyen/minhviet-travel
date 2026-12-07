@@ -35,7 +35,11 @@ export type EmployeeProfile = {
   hireDate: string | null
 }
 
-/** The fixed 8 roles seeded in Sprint 1 — see sprint-1-implementation-plan.md §1.2. */
+/**
+ * Seeded roles: the 8 Sprint 1 roles plus the 10 travel-company roles from
+ * database/seeds/0031_travel_company_roles.sql. Roles are data (table
+ * `roles`), so `Role.key` still accepts any string.
+ */
 export type RoleKey =
   | 'SUPER_ADMIN'
   | 'ADMIN'
@@ -45,6 +49,16 @@ export type RoleKey =
   | 'OPERATION'
   | 'MARKETING'
   | 'VIEWER'
+  | 'CEO'
+  | 'SALES_MANAGER'
+  | 'CUSTOMER_CARE'
+  | 'OPS_MANAGER'
+  | 'PRODUCT'
+  | 'TOUR_GUIDE'
+  | 'CHIEF_ACCOUNTANT'
+  | 'ACCOUNTANT'
+  | 'CONTENT_EDITOR'
+  | 'CONTENT_WRITER'
 
 export type Role = {
   id: string

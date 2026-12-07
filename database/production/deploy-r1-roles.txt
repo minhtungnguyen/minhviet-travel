@@ -1,0 +1,17 @@
+Bước R1 – vai trò công ty lữ hành (thiết kế 07/12/2026)
+Chỉ chạy khi chủ web nói "deploy".
+
+1. Kiểm tra trước (đọc):
+   select r.key, count(*) from role_permissions rp join roles r on r.id = rp.role_id group by 1 order by 1;
+2. Chạy: database/seeds/0031_travel_company_roles.sql
+   (chỉ thêm vai trò, quyền; đổi tên hiển thị; không thu quyền của ai)
+3. Kiểm tra sau:
+   - 18 vai trò: select key, name from roles order by key;
+   - quyền nhạy cảm: select p.key, array_agg(r.key order by r.key) from role_permissions rp
+       join roles r on r.id = rp.role_id join permissions p on p.id = rp.permission_id
+       where p.module in ('finance','quote','customer','campaign','integration') group by 1;
+     ADMIN không được có trong danh sách.
+   - Số dòng của 8 vai trò cũ chỉ tăng (MANAGER +2, SUPER_ADMIN +6), không giảm.
+Không cần chạy lại policies/0007 hay seeds/0003: thay đổi ở hai file đó chỉ để
+lần chạy lại sau này không cấp quyền nhạy cảm cho ADMIN.
+Quay lui: xem đầu file seeds/0031.

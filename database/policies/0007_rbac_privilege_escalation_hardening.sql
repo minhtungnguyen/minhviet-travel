@@ -392,7 +392,12 @@ insert into role_permissions (role_id, permission_id)
 select r.id, p.id
 from roles r cross join permissions p
 where r.key = 'SUPER_ADMIN'
-   or (r.key = 'ADMIN' and p.key <> 'role.manage')
+   or (r.key = 'ADMIN' and p.key <> all(array[
+         'role.manage',
+         -- Sensitive keys (seeds/0031) stay SUPER_ADMIN-only on ADMIN's side.
+         'finance.cost.read', 'finance.cost.update', 'quote.discount.approve',
+         'customer.export', 'campaign.send', 'integration.manage'
+       ]))
 on conflict do nothing;
 
 delete from role_permissions rp

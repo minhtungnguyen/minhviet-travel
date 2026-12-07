@@ -21,6 +21,12 @@ import { careersPageContentSchema, careersPageContentSeed } from '@/lib/careers/
 import { contactPageContentSchema, contactPageContentSeed } from '@/lib/contact/contact-page-content'
 import { carRentalContentSchema, carRentalSectionLabels } from '@/lib/car-rental/car-rental-content'
 import { carRentalSeed } from '@/lib/car-rental/car-rental-seed'
+import {
+  BUSINESS_ACCOUNT_PATH,
+  businessAccountContentSchema,
+  businessAccountContentSeed,
+  businessAccountSectionLabels,
+} from '@/lib/business-account/business-account-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -246,6 +252,17 @@ export const CMS_PAGES = {
       channels: 'Kết nối nhanh (Zalo, QR lấy từ Cài đặt)',
       map: 'Bản đồ văn phòng',
     },
+  }),
+  // Brief mục 18 (giai đoạn 1, phương án A): yêu cầu cấp tài khoản doanh
+  // nghiệp + chữ trang Đăng nhập nội bộ. No portal features are promised.
+  'tai-khoan-doanh-nghiep': definePage({
+    key: 'tai-khoan-doanh-nghiep',
+    label: 'Tài khoản doanh nghiệp',
+    path: BUSINESS_ACCOUNT_PATH,
+    pageType: 'STATIC_PAGE',
+    schema: businessAccountContentSchema,
+    seed: businessAccountContentSeed,
+    sectionLabels: businessAccountSectionLabels,
   }),
   // Footer "Hỗ trợ" (brief mục 12).
   'hoi-dap': definePage({

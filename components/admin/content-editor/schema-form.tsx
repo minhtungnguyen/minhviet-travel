@@ -108,7 +108,8 @@ const LABELS: Record<string, string> = {
   highlight: 'Tô đỏ nổi bật',
   viewAllLabel: 'Chữ link "Xem tất cả" cuối bảng',
   taglines: 'Từ khóa giữa thanh trên cùng',
-  showAccountLinks: 'Hiện Đăng nhập / Đăng ký',
+  showAccountLinks: 'Hiện link Tài khoản doanh nghiệp (trang yêu cầu cấp tài khoản)',
+  accountLinkLabel: 'Chữ link Tài khoản doanh nghiệp',
   // Chân trang + trang Hỗ trợ (brief mục 12)
   published: 'Hiện trên website (chỉ bật khi đã có bản chính thức được duyệt)',
   sections: 'Các mục (mỗi mục: tiêu đề + nội dung; dòng bắt đầu bằng "- " là gạch đầu dòng)',

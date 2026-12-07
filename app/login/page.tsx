@@ -3,10 +3,13 @@ import Link from 'next/link'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { AuthPanel } from '@/components/site/auth-panel'
 import { LoginForm } from '@/components/site/login-form'
+import { getBusinessAccountContent } from '@/lib/business-account/get-business-account'
+import { BUSINESS_ACCOUNT_PATH } from '@/lib/business-account/business-account-content'
 
 export const metadata: Metadata = {
-  title: 'Đăng nhập | Minh Việt Travel',
-  description: 'Đăng nhập cổng khách hàng doanh nghiệp Minh Việt Travel.',
+  title: 'Đăng nhập nội bộ | Minh Việt Travel',
+  description: 'Đăng nhập dành cho nhân viên Minh Việt Travel.',
+  robots: { index: false, follow: false },
 }
 
 const BANNERS = {
@@ -15,12 +18,18 @@ const BANNERS = {
   reset_success: { type: 'success' as const, message: 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập.' },
 }
 
+/**
+ * Staff sign-in (always lands in /admin). Brief mục 18: there is no
+ * customer portal yet, so customers are pointed to the business-account
+ * request page instead of a "Đăng ký ngay" that created nothing.
+ */
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ next?: string; expired?: string; error?: string; reset?: string }>
 }) {
-  const params = await searchParams
+  const [params, content] = await Promise.all([searchParams, getBusinessAccountContent()])
+  const { staffLogin } = content
   const banner = params.expired
     ? BANNERS.expired
     : params.error === 'link_expired'
@@ -32,13 +41,15 @@ export default async function LoginPage({
   return (
     <SiteChrome>
       <AuthPanel
-        title="Đăng nhập"
-        subtitle="Truy cập cổng khách hàng doanh nghiệp Minh Việt Travel."
+        title={staffLogin.title}
+        subtitle={staffLogin.subtitle}
+        panelText={staffLogin.panelText}
+        image={content.page.image}
         footer={
           <>
-            Chưa có tài khoản?{' '}
-            <Link href="/register" className="font-semibold text-primary hover:underline">
-              Đăng ký ngay
+            {staffLogin.customerPrompt}{' '}
+            <Link href={BUSINESS_ACCOUNT_PATH} className="font-semibold text-primary hover:underline">
+              {staffLogin.customerLinkLabel}
             </Link>
           </>
         }

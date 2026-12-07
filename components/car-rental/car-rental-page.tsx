@@ -40,7 +40,7 @@ import { getCmsPageContent } from '@/lib/cms/page-content'
 import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
 import { menuParentOf } from '@/lib/site-menu/menu-breadcrumb'
 import type { CarMode, CarRentalContent } from '@/lib/car-rental/car-rental-content'
-import { formatVnd, MODE_FALLBACK_LABEL, routePlaces } from '@/lib/car-rental/car-rental-utils'
+import { formatVnd, heroRouteStops, MODE_FALLBACK_LABEL, routePlaces } from '@/lib/car-rental/car-rental-utils'
 import { isDialable, toTel } from '@/lib/site-info/site-info'
 import { SITE_URL } from '@/constants/seo'
 import { cn } from '@/lib/utils'
@@ -107,16 +107,33 @@ function Heading({ eyebrow, title, description, dark }: { eyebrow: string; title
   )
 }
 
-/** Animated route line along the bottom of the hero: the stops come from the route list, so it follows the CMS. */
+/** Smooth line (Catmull-Rom → cubic Bézier) that passes exactly through every point. */
+function smoothPath(points: { x: number; y: number }[]): string {
+  let d = `M${points[0].x} ${points[0].y}`
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i - 1] ?? points[i]
+    const p1 = points[i]
+    const p2 = points[i + 1]
+    const p3 = points[i + 2] ?? p2
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 }
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 }
+    d += ` C ${c1.x.toFixed(1)} ${c1.y.toFixed(1)}, ${c2.x.toFixed(1)} ${c2.y.toFixed(1)}, ${p2.x} ${p2.y}`
+  }
+  return d
+}
+
+/** Animated route line along the bottom of the hero: one continuous trip from west to east, stops from the CMS route list. */
 function RouteGraphic({ places }: { places: string[] }) {
-  const anchors = [
-    { x: 60, y: 118 },
-    { x: 450, y: 96 },
-    { x: 820, y: 78 },
-    { x: 1140, y: 66 },
-  ]
-  const stops = places.slice(0, anchors.length)
-  const d = 'M-40 140 C 0 128, 30 122, 60 118 S 300 30, 450 96 S 700 140, 820 78 S 1040 40, 1140 66 S 1240 90, 1260 80'
+  const stops = heroRouteStops(places)
+  const n = Math.max(stops.length, 1)
+  // Spread stops evenly, rising gently left → right like a journey towards the coast.
+  const anchors = stops.map((_, i) => ({
+    x: Math.round(150 + (n === 1 ? 0 : (i * 900) / (n - 1))),
+    y: Math.round(112 - (n === 1 ? 0 : (i * 42) / (n - 1)) + (i % 2 === 1 ? 8 : 0)),
+  }))
+  const first = anchors[0] ?? { x: 150, y: 112 }
+  const last = anchors[anchors.length - 1] ?? first
+  const d = smoothPath([{ x: -40, y: first.y + 16 }, ...anchors, { x: 1240, y: last.y - 6 }])
   return (
     <svg viewBox="0 0 1200 160" aria-hidden className="h-full w-full" preserveAspectRatio="xMidYMax meet">
       <defs>
@@ -142,7 +159,19 @@ function RouteGraphic({ places }: { places: string[] }) {
       {stops.map((place, i) => (
         <g key={place}>
           <circle cx={anchors[i].x} cy={anchors[i].y} r="6" fill="#071d3a" stroke="#fbbf24" strokeWidth="3" />
-          <text x={anchors[i].x} y={anchors[i].y + 30} textAnchor="middle" fill="rgba(255,255,255,0.7)" fontSize="15" fontWeight="700" letterSpacing="0.5">
+          <text
+            x={anchors[i].x}
+            y={anchors[i].y + 30}
+            textAnchor="middle"
+            fill="rgba(255,255,255,0.85)"
+            stroke="#071d3a"
+            strokeWidth="5"
+            strokeLinejoin="round"
+            paintOrder="stroke"
+            fontSize="15"
+            fontWeight="700"
+            letterSpacing="0.5"
+          >
             {place}
           </text>
         </g>

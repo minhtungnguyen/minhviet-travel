@@ -82,6 +82,19 @@ export function routePlaces(routes: Route[]): string[] {
   return [...seen.values()]
 }
 
+/**
+ * Stops of the hero route line, in geographic order (west → east along the
+ * Hà Nội – Quảng Ninh corridor). Only places that appear in the CMS route list
+ * are drawn, and the CMS spelling is kept as the label.
+ */
+const HERO_CORRIDOR = ['Hà Nội', 'Hải Phòng', 'Hạ Long', 'Cẩm Phả', 'Vân Đồn', 'Móng Cái']
+
+export function heroRouteStops(places: string[], max = 4): string[] {
+  const byKey = new Map(places.map((p) => [normalizePlace(p), p]))
+  const ordered = HERO_CORRIDOR.map((p) => byKey.get(normalizePlace(p))).filter((p): p is string => Boolean(p))
+  return ordered.length >= 2 ? ordered.slice(0, max) : places.slice(0, max)
+}
+
 export const MODE_FALLBACK_LABEL: Record<CarMode, string> = {
   ghep: 'Xe ghép',
   bao: 'Bao xe',

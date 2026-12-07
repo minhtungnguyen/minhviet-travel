@@ -8,14 +8,15 @@
 -- or less than this.
 
 insert into roles (key, name, description, is_system, status) values
-  ('SUPER_ADMIN', 'Super Admin', 'Full platform access, including role management.', true, 'ACTIVE'),
-  ('ADMIN', 'Admin', 'Full operational access.', true, 'ACTIVE'),
-  ('MANAGER', 'Manager', 'Manages content, forms, SEO and master data across the organization.', false, 'ACTIVE'),
-  ('SALES', 'Sales', 'Handles inbound leads and booking requests.', false, 'ACTIVE'),
-  ('BOOKING', 'Booking', 'Processes confirmed booking requests.', false, 'ACTIVE'),
-  ('OPERATION', 'Operation', 'Coordinates supplier and product operations.', false, 'ACTIVE'),
-  ('MARKETING', 'Marketing', 'Manages CMS content, SEO and campaign forms.', false, 'ACTIVE'),
-  ('VIEWER', 'Viewer', 'Read-only access for reporting and oversight.', false, 'ACTIVE')
+  -- Tên tiếng Việt và 10 vai trò bổ sung: seeds/0031_travel_company_roles.sql.
+  ('SUPER_ADMIN', 'Quản trị hệ thống', 'Toàn quyền kỹ thuật: định nghĩa vai trò, cấu hình tích hợp, khóa API. Tối đa 2 người, bắt buộc MFA.', true, 'ACTIVE'),
+  ('ADMIN', 'Quản trị viên', 'Tạo tài khoản, gán vai trò có sẵn, cài đặt website và menu. Không sửa định nghĩa vai trò, không xem giá vốn.', true, 'ACTIVE'),
+  ('MANAGER', 'Giám đốc điều hành', 'Điều phối kinh doanh, điều hành, marketing; duyệt báo giá và nội dung; xem báo cáo.', false, 'ACTIVE'),
+  ('SALES', 'Nhân viên kinh doanh', 'Nhận lead, tư vấn, lập báo giá, chốt booking cho khách mình phụ trách.', false, 'ACTIVE'),
+  ('BOOKING', 'Booker (đặt dịch vụ)', 'Đặt phòng, vé máy bay, vé tham quan, du thuyền cho booking được giao.', false, 'ACTIVE'),
+  ('OPERATION', 'Điều hành tour', 'Lập lịch đoàn, đặt xe, hướng dẫn viên, nhà hàng; theo dõi đoàn được giao.', false, 'ACTIVE'),
+  ('MARKETING', 'Marketing', 'Banner, ưu đãi, popup, SEO, soạn chiến dịch; chỉ xem số liệu lead tổng hợp.', false, 'ACTIVE'),
+  ('VIEWER', 'Chỉ xem', 'Xem nội dung và báo cáo tổng hợp; không thấy dữ liệu cá nhân của khách.', false, 'ACTIVE')
 on conflict (key) do update set name = excluded.name, description = excluded.description;
 
 insert into permissions (key, module, action, description) values
@@ -56,7 +57,12 @@ on conflict do nothing;
 -- before 2026-11 ADMIN got every permission and was SUPER_ADMIN in all but name.
 insert into role_permissions (role_id, permission_id)
 select r.id, p.id from roles r cross join permissions p
-where r.key = 'ADMIN' and p.key <> 'role.manage'
+where r.key = 'ADMIN' and p.key <> all(array[
+  'role.manage',
+  -- Sensitive keys from seeds/0031 stay off ADMIN even if this file re-runs later.
+  'finance.cost.read', 'finance.cost.update', 'quote.discount.approve',
+  'customer.export', 'campaign.send', 'integration.manage'
+])
 on conflict do nothing;
 
 insert into role_permissions (role_id, permission_id)

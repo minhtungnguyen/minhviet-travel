@@ -19,6 +19,8 @@ import { faqHubContentSchema, faqHubContentSeed } from '@/lib/support/faq-hub-co
 import { POLICY_PAGES, POLICY_SECTION_LABELS, policyPageSchema } from '@/lib/support/policy-pages'
 import { careersPageContentSchema, careersPageContentSeed } from '@/lib/careers/careers-page-content'
 import { contactPageContentSchema, contactPageContentSeed } from '@/lib/contact/contact-page-content'
+import { carRentalContentSchema, carRentalSectionLabels } from '@/lib/car-rental/car-rental-content'
+import { carRentalSeed } from '@/lib/car-rental/car-rental-seed'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -139,6 +141,16 @@ export const CMS_PAGES = {
       leadership: 'Tiêu đề khối Lãnh đạo (thông điệp và ảnh sửa ở Trang chủ → Hành trình & năng lực → Thông điệp từ lãnh đạo; Tầm nhìn, sứ mệnh sửa ở Hồ sơ năng lực)',
       team: 'Đội ngũ (bật "Hiện trên website" khi đã có danh sách được duyệt; tắt thì link chân trang tự ẩn)',
     },
+  }),
+  // Brief mục 23: Thuê xe (routes, vehicle groups, prices, own hotline).
+  'car-rental': definePage({
+    key: 'car-rental',
+    label: 'Thuê xe',
+    path: '/car-rental',
+    pageType: 'SERVICE_HUB',
+    schema: carRentalContentSchema,
+    seed: carRentalSeed,
+    sectionLabels: carRentalSectionLabels,
   }),
   // Brief mục 17: footer "Tuyển dụng".
   'tuyen-dung': definePage({

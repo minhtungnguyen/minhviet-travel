@@ -42,6 +42,7 @@ type FormState = {
   openInNewTab: boolean
   isSponsored: boolean
   sponsorName: string
+  badgeLabel: string
   utmSource: string
   utmMedium: string
   utmCampaign: string
@@ -62,6 +63,7 @@ function initialState(b: AdminBanner | null, placement: PromoPlacement): FormSta
     openInNewTab: b?.openInNewTab ?? false,
     isSponsored: b?.isSponsored ?? false,
     sponsorName: b?.sponsorName ?? '',
+    badgeLabel: b?.badgeLabel ?? '',
     utmSource: b?.utmSource ?? 'minhviettravel',
     utmMedium: b?.utmMedium ?? 'banner',
     utmCampaign: b?.utmCampaign ?? '',
@@ -108,6 +110,7 @@ export function BannerForm({ initial, defaultPlacement, canManage }: { initial: 
             openInNewTab: false,
             isSponsored: form.isSponsored,
             sponsorName: form.sponsorName || null,
+            badgeLabel: form.badgeLabel || null,
             utmSource: null,
             utmMedium: null,
             utmCampaign: null,
@@ -133,6 +136,7 @@ export function BannerForm({ initial, defaultPlacement, canManage }: { initial: 
         openInNewTab: form.openInNewTab,
         isSponsored: form.isSponsored,
         sponsorName: form.sponsorName,
+        badgeLabel: form.badgeLabel,
         utmSource: form.utmSource,
         utmMedium: form.utmMedium,
         utmCampaign: form.utmCampaign,
@@ -223,17 +227,25 @@ export function BannerForm({ initial, defaultPlacement, canManage }: { initial: 
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-4">
         <h2 className="font-display text-base font-semibold">2. Ảnh banner</h2>
-        <p className="text-xs text-muted-foreground">
-          Kích thước gợi ý: máy tính {info.desktopSize}, điện thoại {info.mobileSize}. Chữ quan trọng nên đặt giữa ảnh để không bị cắt.
-        </p>
+        {info.vertical ? (
+          <p className="text-xs text-muted-foreground">
+            Kích thước gợi ý: {info.desktopSize}. Ảnh hiện nguyên khung, rộng khoảng 200 đến 300px trên màn hình, nên dùng chữ to, ít chữ; mã QR khó quét trên máy tính nên hãy đặt đường dẫn bấm vào ở mục 3.
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Kích thước gợi ý: máy tính {info.desktopSize}, điện thoại {info.mobileSize}. Chữ quan trọng nên đặt giữa ảnh để không bị cắt.
+          </p>
+        )}
         <ImageField label="Ảnh cho máy tính" value={form.desktop} readOnly={readOnly} onChange={(v) => set('desktop', v)} />
         {(errors.get('imageDesktop') || errors.get('alt')) && <p className="text-xs text-destructive">{errors.get('imageDesktop') ?? errors.get('alt')}</p>}
-        <ImageField label="Ảnh cho điện thoại (không bắt buộc, để trống sẽ dùng ảnh máy tính)" value={form.mobile} optional readOnly={readOnly} onChange={(v) => set('mobile', v)} />
+        {!info.vertical && (
+          <ImageField label="Ảnh cho điện thoại (không bắt buộc, để trống sẽ dùng ảnh máy tính)" value={form.mobile} optional readOnly={readOnly} onChange={(v) => set('mobile', v)} />
+        )}
         {preview && (
           <div>
             <p className="mb-2 text-sm font-medium text-foreground">Xem trước</p>
-            <div className={cn(form.placement === 'NEWS_SIDEBAR' || form.placement === 'POPUP' ? 'max-w-xs' : '')}>
-              <BannerCreative banner={preview} className="pointer-events-none" />
+            <div className={cn(form.placement === 'NEWS_SIDEBAR' || form.placement === 'POPUP' ? 'max-w-xs' : '', info.vertical && 'max-w-[260px]')}>
+              <BannerCreative banner={preview} className="pointer-events-none" natural={info.vertical} />
             </div>
           </div>
         )}
@@ -273,6 +285,11 @@ export function BannerForm({ initial, defaultPlacement, canManage }: { initial: 
         {form.isSponsored && (
           <Field label="Tên đối tác (hiện cạnh nhãn Tài trợ, không bắt buộc)">
             <input className={INPUT} value={form.sponsorName} disabled={readOnly} onChange={(e) => set('sponsorName', e.target.value)} />
+          </Field>
+        )}
+        {!form.isSponsored && (
+          <Field label="Nhãn góc banner (không bắt buộc, vd. “Thông tin hữu ích”, để trống thì không hiện nhãn)" error={errors.get('badgeLabel')}>
+            <input className={INPUT} value={form.badgeLabel} disabled={readOnly} maxLength={40} onChange={(e) => set('badgeLabel', e.target.value)} />
           </Field>
         )}
       </section>

@@ -1,4 +1,5 @@
 import { SectionHeader } from '@/components/mv/section'
+import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import { Reveal } from '@/components/mv/reveal'
 import { Accordion, AccordionItem, AccordionTrigger, AccordionPanel } from '@/components/ui/accordion'
 import type { MiceFAQ } from '@/types/mice'
@@ -15,7 +16,8 @@ export function MiceFaqSection({ faqs, heading }: { faqs: MiceFAQ[]; heading: { 
       <div className="container-mv">
         <SectionHeader eyebrow={heading.eyebrow} title={heading.title} description={heading.description || undefined} className="max-w-2xl" />
 
-        <Reveal className="mt-10 max-w-3xl">
+        <FaqSideRails path="/mice" rightOnly className="mt-10 max-w-3xl">
+        <Reveal>
           <Accordion className="rounded-2xl bg-card px-6 shadow-soft">
             {faqs.map((item) => (
               <AccordionItem key={item.id} value={item.id}>
@@ -25,6 +27,7 @@ export function MiceFaqSection({ faqs, heading }: { faqs: MiceFAQ[]; heading: { 
             ))}
           </Accordion>
         </Reveal>
+        </FaqSideRails>
       </div>
     </section>
   )

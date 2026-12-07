@@ -41,7 +41,18 @@ function useViewTracking(id: string) {
   return ref
 }
 
-export function BannerCreative({ banner, className, eager }: { banner: PromoBanner; className?: string; eager?: boolean }) {
+export function BannerCreative({
+  banner,
+  className,
+  eager,
+  natural,
+}: {
+  banner: PromoBanner
+  className?: string
+  eager?: boolean
+  /** Show the whole image at its own shape (tall side banners) instead of cropping to the placement ratio. */
+  natural?: boolean
+}) {
   const info = PLACEMENT_INFO[banner.placement]
   const ref = useViewTracking(banner.id)
   const style = { '--banner-ar': info.desktopAspect, '--banner-ar-m': info.mobileAspect } as React.CSSProperties
@@ -54,7 +65,8 @@ export function BannerCreative({ banner, className, eager }: { banner: PromoBann
       onClick={() => trackBanner(banner.id, 'click')}
       style={style}
       className={cn(
-        'group relative block overflow-hidden rounded-2xl bg-secondary [aspect-ratio:var(--banner-ar-m)] md:[aspect-ratio:var(--banner-ar)]',
+        'group relative block overflow-hidden rounded-2xl bg-secondary',
+        natural ? 'shadow-lg shadow-mv-deep-navy/10' : '[aspect-ratio:var(--banner-ar-m)] md:[aspect-ratio:var(--banner-ar)]',
         className,
       )}
     >
@@ -65,12 +77,29 @@ export function BannerCreative({ banner, className, eager }: { banner: PromoBann
           alt={banner.alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
-          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+          className={cn(
+            'transition-transform duration-500 group-hover:scale-[1.02]',
+            natural ? 'block h-auto w-full' : 'size-full object-cover',
+          )}
         />
       </picture>
+
       {banner.isSponsored && (
         <span className="absolute left-2 top-2 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white backdrop-blur-sm">
           Tài trợ{banner.sponsorName ? ` · ${banner.sponsorName}` : ''}
+        </span>
+      )}
+      {!banner.isSponsored && banner.badgeLabel && (
+        <span
+          className={cn(
+            'text-[10px] font-medium uppercase tracking-wide',
+            // Tall banners: a caption under the image, so the label never covers the artwork.
+            natural
+              ? 'block bg-mv-deep-navy px-2 py-1 text-center text-white/90'
+              : 'absolute bottom-2 left-2 rounded-md bg-black/55 px-1.5 py-0.5 text-white backdrop-blur-sm',
+          )}
+        >
+          {banner.badgeLabel}
         </span>
       )}
     </a>
@@ -78,7 +107,15 @@ export function BannerCreative({ banner, className, eager }: { banner: PromoBann
 }
 
 /** One banner, or several rotating every few seconds (pauses on hover and for reduced motion). */
-export function PromoBannerRotator({ banners, className }: { banners: PromoBanner[]; className?: string }) {
+export function PromoBannerRotator({
+  banners,
+  className,
+  natural,
+}: {
+  banners: PromoBanner[]
+  className?: string
+  natural?: boolean
+}) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const count = banners.length
@@ -91,7 +128,7 @@ export function PromoBannerRotator({ banners, className }: { banners: PromoBanne
   }, [count, paused])
 
   if (count === 0) return null
-  if (count === 1) return <BannerCreative banner={banners[0]} className={className} />
+  if (count === 1) return <BannerCreative banner={banners[0]} className={className} natural={natural} />
 
   const go = (delta: number) => setIndex((i) => (i + delta + count) % count)
   return (
@@ -105,7 +142,7 @@ export function PromoBannerRotator({ banners, className }: { banners: PromoBanne
       aria-label="Banner quảng cáo"
     >
       {/* Only the visible slide is mounted, so hidden slides never count a view. */}
-      <BannerCreative key={banners[index].id} banner={banners[index]} className="animate-in fade-in duration-700" />
+      <BannerCreative key={banners[index].id} banner={banners[index]} natural={natural} className="animate-in fade-in duration-700" />
       <button type="button" onClick={() => go(-1)} aria-label="Banner trước" className="absolute left-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/80 p-1.5 text-foreground shadow hover:bg-white md:block">
         <ChevronLeft className="size-4" />
       </button>

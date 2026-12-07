@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -707,7 +708,7 @@ export async function CarRentalPage() {
           <section className="section-py-lg bg-white">
             <div className="container-mv max-w-3xl">
               <Heading eyebrow={c.faq.eyebrow} title={c.faq.title} />
-              <div className="mt-10 flex flex-col gap-3">
+              <FaqSideRails path="/car-rental" className="mt-10 flex flex-col gap-3">
                 {c.faq.items.map((item, index) => (
                   <details key={item.question} open={index === 0} className="group rounded-2xl bg-white px-5 py-4 shadow-soft ring-1 ring-mv-border-soft open:ring-amber-300">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-mv-deep-navy [&::-webkit-details-marker]:hidden">
@@ -717,7 +718,7 @@ export async function CarRentalPage() {
                     <p className="mt-3 text-sm leading-relaxed text-mv-slate">{item.answer}</p>
                   </details>
                 ))}
-              </div>
+              </FaqSideRails>
             </div>
           </section>
         )}

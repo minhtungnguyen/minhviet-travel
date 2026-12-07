@@ -11,6 +11,7 @@ import {
   type PromoBannerRow,
   type PromoPlacement,
 } from '@/lib/promo/promo-banners'
+import { PREVIEW_SAMPLE_BANNERS, shouldUsePreviewSamples } from '@/lib/promo/preview-samples'
 
 export const PROMO_BANNERS_CACHE_TAG = 'promo-banners'
 
@@ -40,6 +41,7 @@ const loadLiveBanners = unstable_cache(
 
 /** Never throws: a failure (or the table not existing yet) means no banners, never a broken page. */
 export const getLiveBanners = cache(async (): Promise<PromoBanner[]> => {
+  if (shouldUsePreviewSamples()) return PREVIEW_SAMPLE_BANNERS
   try {
     return await loadLiveBanners()
   } catch (error) {

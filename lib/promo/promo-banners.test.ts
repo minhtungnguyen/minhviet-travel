@@ -22,6 +22,7 @@ const base: PromoBanner = {
   openInNewTab: false,
   isSponsored: false,
   sponsorName: null,
+  badgeLabel: null,
   utmSource: 'minhviettravel',
   utmMedium: 'banner',
   utmCampaign: 'he-2027',
@@ -94,5 +95,16 @@ describe('promo banners', () => {
     expect(bannerStatus({ isActive: true, startsAt: '2027-07-01T00:00:00Z', endsAt: null }, now).key).toBe('scheduled')
     expect(clickRate(0, 0)).toBe('–')
     expect(clickRate(200, 3)).toBe('1,5%')
+  })
+})
+
+describe('FAQ side placements', () => {
+  it('are listed with tall-banner info so the admin form shows them', async () => {
+    const { PROMO_PLACEMENTS, PLACEMENT_INFO } = await import('@/lib/promo/promo-banners')
+    for (const p of ['FAQ_SIDE_LEFT', 'FAQ_SIDE_RIGHT'] as const) {
+      expect(PROMO_PLACEMENTS).toContain(p)
+      expect(PLACEMENT_INFO[p].vertical).toBe(true)
+      expect(PLACEMENT_INFO[p].pageTargeting).toBe(true)
+    }
   })
 })

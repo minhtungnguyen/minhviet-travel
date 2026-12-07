@@ -22,6 +22,7 @@ const base: PromoBanner = {
   openInNewTab: false,
   isSponsored: false,
   sponsorName: null,
+  badgeLabel: null,
   utmSource: 'minhviettravel',
   utmMedium: 'banner',
   utmCampaign: 'he-2027',

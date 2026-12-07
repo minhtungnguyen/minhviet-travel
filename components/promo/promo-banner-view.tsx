@@ -83,14 +83,23 @@ export function BannerCreative({
           )}
         />
       </picture>
-      {banner.previewNote && (
-        <span className="block bg-yellow-400 px-2 py-1 text-center text-[11px] font-bold uppercase tracking-wide text-yellow-950">
-          {banner.previewNote}
-        </span>
-      )}
+
       {banner.isSponsored && (
         <span className="absolute left-2 top-2 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white backdrop-blur-sm">
           Tài trợ{banner.sponsorName ? ` · ${banner.sponsorName}` : ''}
+        </span>
+      )}
+      {!banner.isSponsored && banner.badgeLabel && (
+        <span
+          className={cn(
+            'text-[10px] font-medium uppercase tracking-wide',
+            // Tall banners: a caption under the image, so the label never covers the artwork.
+            natural
+              ? 'block bg-mv-deep-navy px-2 py-1 text-center text-white/90'
+              : 'absolute bottom-2 left-2 rounded-md bg-black/55 px-1.5 py-0.5 text-white backdrop-blur-sm',
+          )}
+        >
+          {banner.badgeLabel}
         </span>
       )}
     </a>

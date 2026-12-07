@@ -51,6 +51,7 @@ export async function saveBannerAction(id: string | null, input: unknown): Promi
       open_in_new_tab: v.openInNewTab,
       is_sponsored: v.isSponsored,
       sponsor_name: v.isSponsored ? v.sponsorName : null,
+      badge_label: v.isSponsored ? null : v.badgeLabel,
       utm_source: v.utmSource,
       utm_medium: v.utmMedium,
       utm_campaign: v.utmCampaign,

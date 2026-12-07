@@ -176,6 +176,8 @@ export type PromoBanner = {
   openInNewTab: boolean
   isSponsored: boolean
   sponsorName: string | null
+  /** Neutral corner label for unpaid placements, e.g. "Thông tin hữu ích". Ignored when sponsored. */
+  badgeLabel: string | null
   utmSource: string | null
   utmMedium: string | null
   utmCampaign: string | null
@@ -183,8 +185,6 @@ export type PromoBanner = {
   startsAt: string | null
   endsAt: string | null
   position: number
-  /** Preview builds only: small yellow note such as "Bản thử". Never set from the database. */
-  previewNote?: string
 }
 
 export type PromoBannerRow = {
@@ -197,6 +197,7 @@ export type PromoBannerRow = {
   open_in_new_tab: boolean
   is_sponsored: boolean
   sponsor_name: string | null
+  badge_label: string | null
   utm_source: string | null
   utm_medium: string | null
   utm_campaign: string | null
@@ -207,7 +208,7 @@ export type PromoBannerRow = {
 }
 
 export const PUBLIC_BANNER_COLUMNS =
-  'id, placement, image_desktop, image_mobile, alt, link_url, open_in_new_tab, is_sponsored, sponsor_name, utm_source, utm_medium, utm_campaign, target_paths, starts_at, ends_at, position'
+  'id, placement, image_desktop, image_mobile, alt, link_url, open_in_new_tab, is_sponsored, sponsor_name, badge_label, utm_source, utm_medium, utm_campaign, target_paths, starts_at, ends_at, position'
 
 export function rowToBanner(row: PromoBannerRow): PromoBanner {
   return {
@@ -220,6 +221,7 @@ export function rowToBanner(row: PromoBannerRow): PromoBanner {
     openInNewTab: row.open_in_new_tab,
     isSponsored: row.is_sponsored,
     sponsorName: row.sponsor_name || null,
+    badgeLabel: row.badge_label || null,
     utmSource: row.utm_source || null,
     utmMedium: row.utm_medium || null,
     utmCampaign: row.utm_campaign || null,
@@ -336,6 +338,12 @@ export const promoBannerInputSchema = z
     openInNewTab: z.boolean().default(false),
     isSponsored: z.boolean().default(false),
     sponsorName: optionalText,
+    badgeLabel: z
+      .string()
+      .trim()
+      .max(40, 'Nhãn tối đa 40 ký tự.')
+      .optional()
+      .transform((v) => (v ? v : null)),
     utmSource: optionalText,
     utmMedium: optionalText,
     utmCampaign: optionalText,

@@ -42,6 +42,7 @@ type FormState = {
   openInNewTab: boolean
   isSponsored: boolean
   sponsorName: string
+  badgeLabel: string
   utmSource: string
   utmMedium: string
   utmCampaign: string
@@ -62,6 +63,7 @@ function initialState(b: AdminBanner | null, placement: PromoPlacement): FormSta
     openInNewTab: b?.openInNewTab ?? false,
     isSponsored: b?.isSponsored ?? false,
     sponsorName: b?.sponsorName ?? '',
+    badgeLabel: b?.badgeLabel ?? '',
     utmSource: b?.utmSource ?? 'minhviettravel',
     utmMedium: b?.utmMedium ?? 'banner',
     utmCampaign: b?.utmCampaign ?? '',
@@ -108,6 +110,7 @@ export function BannerForm({ initial, defaultPlacement, canManage }: { initial: 
             openInNewTab: false,
             isSponsored: form.isSponsored,
             sponsorName: form.sponsorName || null,
+            badgeLabel: form.badgeLabel || null,
             utmSource: null,
             utmMedium: null,
             utmCampaign: null,
@@ -133,6 +136,7 @@ export function BannerForm({ initial, defaultPlacement, canManage }: { initial: 
         openInNewTab: form.openInNewTab,
         isSponsored: form.isSponsored,
         sponsorName: form.sponsorName,
+        badgeLabel: form.badgeLabel,
         utmSource: form.utmSource,
         utmMedium: form.utmMedium,
         utmCampaign: form.utmCampaign,
@@ -281,6 +285,11 @@ export function BannerForm({ initial, defaultPlacement, canManage }: { initial: 
         {form.isSponsored && (
           <Field label="Tên đối tác (hiện cạnh nhãn Tài trợ, không bắt buộc)">
             <input className={INPUT} value={form.sponsorName} disabled={readOnly} onChange={(e) => set('sponsorName', e.target.value)} />
+          </Field>
+        )}
+        {!form.isSponsored && (
+          <Field label="Nhãn góc banner (không bắt buộc, vd. “Thông tin hữu ích”, để trống thì không hiện nhãn)" error={errors.get('badgeLabel')}>
+            <input className={INPUT} value={form.badgeLabel} disabled={readOnly} maxLength={40} onChange={(e) => set('badgeLabel', e.target.value)} />
           </Field>
         )}
       </section>

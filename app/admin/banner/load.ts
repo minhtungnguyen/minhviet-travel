@@ -15,6 +15,7 @@ export type AdminBanner = {
   openInNewTab: boolean
   isSponsored: boolean
   sponsorName: string | null
+  badgeLabel: string | null
   utmSource: string | null
   utmMedium: string | null
   utmCampaign: string | null
@@ -41,6 +42,7 @@ const toAdminBanner = (r: Row): AdminBanner => ({
   openInNewTab: Boolean(r.open_in_new_tab),
   isSponsored: Boolean(r.is_sponsored),
   sponsorName: (r.sponsor_name as string | null) || null,
+  badgeLabel: (r.badge_label as string | null) || null,
   utmSource: (r.utm_source as string | null) || null,
   utmMedium: (r.utm_medium as string | null) || null,
   utmCampaign: (r.utm_campaign as string | null) || null,

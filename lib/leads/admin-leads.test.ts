@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countLeads, csvCell, filterLeads, leadMatches, leadsToCsv, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
+import { assigneeLabel, countLeads, csvCell, filterLeads, leadMatches, leadsToCsv, parseAssigneeFilter, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'a1',
@@ -76,7 +76,7 @@ describe('filtering and counts', () => {
   })
 
   it('counts per tab', () => {
-    expect(countLeads(leads)).toEqual({ new: 1, contacted: 1, won: 0, lost: 0, all: 2, spam: 1, unread: 1 })
+    expect(countLeads(leads)).toEqual({ new: 1, contacted: 1, won: 0, lost: 0, all: 2, spam: 1, unread: 1, unassigned: 2 })
   })
 
   it('defaults to the "new" tab', () => {
@@ -106,5 +106,52 @@ describe('zaloPhone', () => {
     expect(zaloPhone('0912 345 678')).toBe('84912345678')
     expect(zaloPhone('84912345678')).toBe('84912345678')
     expect(zaloPhone('123')).toBeNull()
+  })
+})
+
+describe('người phụ trách (assignee)', () => {
+  const ME = '11111111-1111-4111-8111-111111111111'
+  const OTHER = '22222222-2222-4222-8222-222222222222'
+  const leads = [
+    rowToAdminLead(row({ id: 'mine', assigned_to: ME, assigned_at: '2026-12-06T01:00:00Z' })),
+    rowToAdminLead(row({ id: 'other', assigned_to: OTHER })),
+    rowToAdminLead(row({ id: 'open', assigned_to: null })),
+  ]
+
+  it('maps assigned_to, empty when unassigned', () => {
+    expect(leads[0].assignedTo).toBe(ME)
+    expect(leads[0].assignedAt).toBe('2026-12-06T01:00:00Z')
+    expect(leads[2].assignedTo).toBe('')
+  })
+
+  it('parses the filter, anything unknown means everyone', () => {
+    expect(parseAssigneeFilter('me')).toBe('me')
+    expect(parseAssigneeFilter('none')).toBe('none')
+    expect(parseAssigneeFilter(OTHER)).toBe(OTHER)
+    expect(parseAssigneeFilter('x; drop')).toBe('all')
+    expect(parseAssigneeFilter(undefined)).toBe('all')
+  })
+
+  it('filters by me / none / one person', () => {
+    const ids = (a: string) => filterLeads(leads, 'all', { assignee: a, me: ME }).map((l) => l.id)
+    expect(ids('all')).toEqual(['mine', 'other', 'open'])
+    expect(ids('me')).toEqual(['mine'])
+    expect(ids('none')).toEqual(['open'])
+    expect(ids(OTHER)).toEqual(['other'])
+    expect(filterLeads(leads, 'all', { assignee: 'me', me: '' })).toEqual([])
+  })
+
+  it('counts unassigned and labels names', () => {
+    expect(countLeads(leads).unassigned).toBe(1)
+    expect(assigneeLabel('', {})).toBe('Chưa giao')
+    expect(assigneeLabel(ME, { [ME]: 'Lan' })).toBe('Lan')
+    expect(assigneeLabel(OTHER, {})).toBe('Nhân viên khác')
+  })
+
+  it('CSV has the assignee column', () => {
+    const csv = leadsToCsv(leads, { [ME]: 'Lan' })
+    expect(csv.split('\r\n')[0]).toContain('"Người phụ trách"')
+    expect(csv).toContain('"Lan"')
+    expect(csv).toContain('"Chưa giao"')
   })
 })

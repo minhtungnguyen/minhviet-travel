@@ -14,6 +14,7 @@ const NAMESPACE_LABEL: Record<string, string> = {
   brand: 'Thương hiệu',
   website: 'Website',
   stats: 'Số liệu nổi bật',
+  leads: 'Yêu cầu tư vấn',
   seo: 'SEO',
   analytics: 'Analytics',
   google: 'Google',
@@ -33,7 +34,7 @@ const NAMESPACE_LABEL: Record<string, string> = {
 
 /** Fixed display order — matches the grouping requested for the Settings screen, not alphabetical. */
 const NAMESPACE_ORDER = [
-  'company', 'stats', 'brand', 'website', 'seo', 'analytics', 'google', 'facebook', 'tiktok', 'zalo',
+  'company', 'stats', 'leads', 'brand', 'website', 'seo', 'analytics', 'google', 'facebook', 'tiktok', 'zalo',
   'smtp', 'webhook', 'ai', 'maps', 'storage', 'cloudflare', 'booking_policy', 'cancellation_policy', 'feature_flag',
 ]
 

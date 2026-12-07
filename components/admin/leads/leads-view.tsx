@@ -1,13 +1,15 @@
 import Link from 'next/link'
-import { Download, ExternalLink, Mail, MessageCircle, Phone, Search } from 'lucide-react'
+import { Download, ExternalLink, Mail, MessageCircle, Phone, Search, UserRound } from 'lucide-react'
 import { LeadActions } from '@/components/admin/leads/lead-actions'
-import { countLeads, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type LeadTab } from '@/lib/leads/admin-leads'
+import { assigneeLabel, countLeads, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type LeadTab } from '@/lib/leads/admin-leads'
+import type { LeadAssignee } from '@/app/admin/leads/load'
 import { cn } from '@/lib/utils'
 
-function query(tab: LeadTab, unreadOnly: boolean, q: string) {
+function query(tab: LeadTab, unreadOnly: boolean, q: string, assignee: AssigneeFilter) {
   const p = new URLSearchParams({ giai_doan: tab })
   if (unreadOnly) p.set('chua_doc', '1')
   if (q) p.set('q', q)
+  if (assignee !== 'all') p.set('phu_trach', assignee)
   return p.toString()
 }
 
@@ -18,12 +20,24 @@ const STAGE_TONE: Record<AdminLead['stage'], string> = {
   lost: 'bg-slate-100 text-slate-600',
 }
 
-type Props = { leads: AdminLead[]; truncated: boolean; tab: LeadTab; unreadOnly: boolean; q: string }
+type Props = {
+  leads: AdminLead[]
+  truncated: boolean
+  tab: LeadTab
+  unreadOnly: boolean
+  q: string
+  assignee: AssigneeFilter
+  me: string
+  assignees: LeadAssignee[]
+  names: AssigneeNames
+  canAssign: boolean
+}
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q }: Props) {
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign }: Props) {
   const counts = countLeads(leads)
-  const shown = filterLeads(leads, tab, { unreadOnly, query: q })
+  const shown = filterLeads(leads, tab, { unreadOnly, query: q, assignee, me })
+  const filtered = Boolean(q || unreadOnly || assignee !== 'all')
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -31,11 +45,11 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q }: Props) {
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">Yêu cầu tư vấn</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Mọi form trên website (trang chủ, liên hệ, MICE, tour ghép, combo, thuê xe, visa, bảo hiểm, du thuyền, tài khoản doanh nghiệp…) đều lưu vào đây, đồng thời gửi email và Telegram như trước. Đổi giai đoạn để cả nhóm biết khách đã được xử lý tới đâu. Không có nút xóa: khách rác thì chuyển vào Spam.
+            Mọi form trên website (trang chủ, liên hệ, MICE, tour ghép, combo, thuê xe, visa, bảo hiểm, du thuyền, tài khoản doanh nghiệp…) đều lưu vào đây, đồng thời gửi email và Telegram như trước. Mỗi khách có một người phụ trách; nhân viên kinh doanh chỉ thấy khách mình phụ trách. Không có nút xóa: khách rác thì chuyển vào Spam.
           </p>
         </div>
         <a
-          href={`/admin/leads/xuat-csv?${query(tab, unreadOnly, q)}`}
+          href={`/admin/leads/xuat-csv?${query(tab, unreadOnly, q, assignee)}`}
           className="inline-flex items-center gap-2 rounded-lg bg-mv-journey-blue px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90"
         >
           <Download className="size-4" /> Xuất Excel (CSV)
@@ -46,7 +60,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q }: Props) {
         {LEAD_TABS.map((t) => (
           <Link
             key={t}
-            href={`/admin/leads?${query(t, unreadOnly, q)}`}
+            href={`/admin/leads?${query(t, unreadOnly, q, assignee)}`}
             className={cn('rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1', t === tab ? 'bg-mv-journey-blue text-white ring-mv-journey-blue' : 'bg-card text-foreground ring-border hover:bg-secondary')}
           >
             {LEAD_TAB_LABEL[t]} <span className="opacity-75">({counts[t]})</span>
@@ -65,13 +79,28 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q }: Props) {
             className="w-80 max-w-full rounded-lg border border-border bg-white py-2 pr-3 pl-9 text-sm"
           />
         </label>
+        <label className="inline-flex items-center gap-2 text-sm font-semibold">
+          <UserRound className="size-4 text-muted-foreground" aria-hidden />
+          <span className="sr-only">Người phụ trách</span>
+          <select name="phu_trach" defaultValue={assignee} className="rounded-lg border border-border bg-white px-2.5 py-2 text-sm">
+            <option value="all">Mọi người phụ trách</option>
+            <option value="me">Khách của tôi</option>
+            {(canAssign || counts.unassigned > 0) && <option value="none">Chưa giao ({counts.unassigned})</option>}
+            {canAssign &&
+              assignees.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+          </select>
+        </label>
         <label className="inline-flex items-center gap-2 text-sm">
           <input type="checkbox" name="chua_doc" value="1" defaultChecked={unreadOnly} className="size-4" /> Chỉ chưa đọc ({counts.unread})
         </label>
         <button type="submit" className="rounded-lg bg-secondary px-3.5 py-2 text-sm font-semibold text-foreground ring-1 ring-border hover:bg-secondary/70">
           Lọc
         </button>
-        {(q || unreadOnly) && (
+        {filtered && (
           <Link href={`/admin/leads?giai_doan=${tab}`} className="text-sm text-mv-journey-blue hover:underline">
             Bỏ lọc
           </Link>
@@ -91,6 +120,9 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q }: Props) {
                 {!l.isRead && !l.isSpam && <span className="rounded-full bg-mv-journey-blue px-2 py-0.5 font-semibold text-white">Chưa đọc</span>}
                 <span className={cn('rounded-full px-2 py-0.5 font-semibold', l.isSpam ? 'bg-red-50 text-red-700' : STAGE_TONE[l.stage])}>{l.isSpam ? 'Spam' : SALES_STAGE_LABEL[l.stage]}</span>
                 <span>{formatLeadTime(l.submittedAt)}</span>
+                <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold', l.assignedTo ? 'bg-violet-50 text-violet-800' : 'bg-amber-100 text-amber-900')}>
+                  <UserRound className="size-3" aria-hidden /> {l.assignedTo ? `Phụ trách: ${l.assignedTo === me ? 'Tôi' : assigneeLabel(l.assignedTo, names)}` : 'Chưa giao'}
+                </span>
                 {l.service && <span className="font-semibold text-foreground">{l.service}</span>}
                 {l.channel && <span>Nguồn: {l.channel}</span>}
                 {l.sourceUrl && /^https?:\/\//.test(l.sourceUrl) && (
@@ -133,7 +165,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q }: Props) {
                   ))}
                 </dl>
               </details>
-              <LeadActions id={l.id} stage={l.stage} isRead={l.isRead} isSpam={l.isSpam} />
+              <LeadActions id={l.id} stage={l.stage} isRead={l.isRead} isSpam={l.isSpam} assignedTo={l.assignedTo} canAssign={canAssign} assignees={assignees} />
             </li>
           )
         })}

@@ -2,14 +2,15 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, ShieldAlert, Undo2 } from 'lucide-react'
-import { setLeadReadAction, setLeadSpamAction, setLeadStageAction, type LeadActionResult } from '@/app/admin/leads/actions'
+import { Eye, EyeOff, Hand, ShieldAlert, Undo2 } from 'lucide-react'
+import { assignLeadAction, claimLeadAction, setLeadReadAction, setLeadSpamAction, setLeadStageAction, type LeadActionResult } from '@/app/admin/leads/actions'
+import type { LeadAssignee } from '@/app/admin/leads/load'
 import { SALES_STAGES, SALES_STAGE_LABEL, type SalesStage } from '@/lib/leads/admin-leads'
 import { cn } from '@/lib/utils'
 
-type Props = { id: string; stage: SalesStage; isRead: boolean; isSpam: boolean }
+type Props = { id: string; stage: SalesStage; isRead: boolean; isSpam: boolean; assignedTo: string; canAssign: boolean; assignees: LeadAssignee[] }
 
-export function LeadActions({ id, stage, isRead, isSpam }: Props) {
+export function LeadActions({ id, stage, isRead, isSpam, assignedTo, canAssign, assignees }: Props) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [message, setMessage] = useState('')
@@ -24,6 +25,30 @@ export function LeadActions({ id, stage, isRead, isSpam }: Props) {
   const btn = 'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 disabled:opacity-50'
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
+      {!isSpam && canAssign && assignees.length > 0 && (
+        <label className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
+          Giao cho
+          <select
+            value={assignedTo}
+            disabled={pending}
+            onChange={(e) => run(() => assignLeadAction(id, e.target.value || null))}
+            className="rounded-lg border border-border bg-white px-2 py-1.5 text-xs font-semibold"
+          >
+            <option value="">Chưa giao</option>
+            {assignedTo && !assignees.some((a) => a.id === assignedTo) && <option value={assignedTo}>Nhân viên khác</option>}
+            {assignees.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!isSpam && !canAssign && !assignedTo && (
+        <button type="button" disabled={pending} onClick={() => run(() => claimLeadAction(id))} className={cn(btn, 'bg-mv-journey-blue text-white ring-mv-journey-blue')}>
+          <Hand className="size-3.5" /> Nhận khách
+        </button>
+      )}
       {!isSpam && (
         <label className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
           Giai đoạn

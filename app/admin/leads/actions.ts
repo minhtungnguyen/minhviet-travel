@@ -13,15 +13,25 @@ export type LeadActionResult = { ok: boolean; message: string }
 const NO_PERMISSION: LeadActionResult = { ok: false, message: 'Bạn không có quyền xử lý yêu cầu tư vấn.' }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-async function update(id: string, patch: Record<string, unknown>, action: string, message: string): Promise<LeadActionResult> {
+type Actor = Awaited<ReturnType<typeof resolveActor>>
+
+async function update(
+  id: string,
+  patch: Record<string, unknown> | ((actor: Actor) => Record<string, unknown>),
+  action: string,
+  message: string,
+  opts: { permission?: string; reason?: string } = {},
+): Promise<LeadActionResult> {
   try {
     if (!UUID.test(id)) return { ok: false, message: 'Mã yêu cầu không hợp lệ.' }
     const actor = await resolveActor()
     if (!hasPermission(actor, 'forms.submission.read')) return NO_PERMISSION
+    if (opts.permission && !hasPermission(actor, opts.permission)) return { ok: false, message: 'Bạn không có quyền giao khách cho người khác.' }
+    const fields = typeof patch === 'function' ? patch(actor) : patch
     const client = await leadClient()
     const { data, error } = await client
       .from('form_submissions')
-      .update({ ...patch, updated_at: new Date().toISOString() })
+      .update({ ...fields, updated_at: new Date().toISOString() })
       .eq('id', id)
       .eq('website_id', cmsWebsiteId())
       .select('id')
@@ -36,11 +46,14 @@ async function update(id: string, patch: Record<string, unknown>, action: string
       entityId: id,
       requestId: newRequestId(),
       source: 'admin-ui',
+      reason: opts.reason,
     })
     revalidatePath('/admin/leads')
     return { ok: true, message }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : 'Có lỗi xảy ra.' }
+    const text = error instanceof Error ? error.message : ''
+    if (/giao khách/.test(text)) return { ok: false, message: 'Bạn không có quyền giao khách cho người khác.' }
+    return { ok: false, message: text || 'Có lỗi xảy ra.' }
   }
 }
 
@@ -62,4 +75,18 @@ export async function setLeadSpamAction(id: string, spam: boolean): Promise<Lead
     spam ? 'lead.spam' : 'lead.unspam',
     spam ? 'Đã chuyển vào Spam.' : 'Đã đưa ra khỏi Spam.',
   )
+}
+
+/** Giao khách (needs forms.submission.assign). `assignee` null = trả về "Chưa giao". The DB stamps who/when (migration 0035). */
+export async function assignLeadAction(id: string, assignee: string | null): Promise<LeadActionResult> {
+  if (assignee !== null && !UUID.test(assignee)) return { ok: false, message: 'Người phụ trách không hợp lệ.' }
+  return update(id, { assigned_to: assignee }, assignee ? 'lead.assign' : 'lead.unassign', assignee ? 'Đã giao khách.' : 'Đã bỏ giao, khách về mục Chưa giao.', {
+    permission: 'forms.submission.assign',
+    reason: assignee ? `giao cho ${assignee}` : undefined,
+  })
+}
+
+/** Nhận khách: take an unassigned lead for oneself (allowed by policies/0022 only in "claim" mode or with assign permission). */
+export async function claimLeadAction(id: string): Promise<LeadActionResult> {
+  return update(id, (actor) => ({ assigned_to: actor.userId, is_read: true }), 'lead.claim', 'Đã nhận khách. Khách này giờ do bạn phụ trách.')
 }

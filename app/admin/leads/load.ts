@@ -2,7 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
-import { rowToAdminLead, type AdminLead, type AssigneeNames } from '@/lib/leads/admin-leads'
+import { isInteractionKind, rowToAdminLead, type AdminLead, type AssigneeNames, type LeadInteraction } from '@/lib/leads/admin-leads'
 
 /** Session client: RLS (forms.submission.read on form_submissions) is the gate. */
 export async function leadClient(): Promise<SupabaseClient> {
@@ -13,7 +13,7 @@ export async function leadClient(): Promise<SupabaseClient> {
 export const LEAD_LIST_LIMIT = 2000
 
 const COLUMNS =
-  'id, submitted_at, created_at, submission_type, full_name, phone, email, source_url, page_title, utm_campaign, last_channel, status, sales_stage, is_read, payload, assigned_to, assigned_at'
+  'id, submitted_at, created_at, submission_type, full_name, phone, email, source_url, page_title, utm_campaign, last_channel, status, sales_stage, is_read, payload, assigned_to, assigned_at, next_action, next_action_due_at, last_contacted_at'
 
 export async function listAdminLeads(): Promise<{ leads: AdminLead[]; truncated: boolean }> {
   const client = await leadClient()
@@ -41,4 +41,37 @@ export async function listLeadAssignees(): Promise<{ assignees: LeadAssignee[]; 
   if (error || !Array.isArray(data)) return { assignees: [], names: {} }
   const assignees = (data as { id: string; display_name: string }[]).map((r) => ({ id: r.id, name: r.display_name }))
   return { assignees, names: Object.fromEntries(assignees.map((a) => [a.id, a.name])) }
+}
+
+/**
+ * Timeline entries for the given leads, newest first, grouped by lead.
+ * RLS (policies/0023) only returns entries of leads this person may see.
+ * Before migration 0036 the table does not exist: return no entries.
+ */
+export async function listLeadInteractions(leadIds: string[]): Promise<Record<string, LeadInteraction[]>> {
+  const out: Record<string, LeadInteraction[]> = {}
+  if (leadIds.length === 0) return out
+  const client = await leadClient()
+  for (let i = 0; i < leadIds.length; i += 200) {
+    const { data, error } = await client
+      .from('lead_interactions')
+      .select('id, submission_id, kind, body, created_by, created_at')
+      .in('submission_id', leadIds.slice(i, i + 200))
+      .order('created_at', { ascending: false })
+      .limit(5000)
+    if (error || !Array.isArray(data)) return out
+    for (const r of data as Record<string, unknown>[]) {
+      if (!isInteractionKind(r.kind)) continue
+      const item: LeadInteraction = {
+        id: String(r.id),
+        submissionId: String(r.submission_id),
+        kind: r.kind,
+        body: String(r.body ?? ''),
+        createdBy: String(r.created_by ?? ''),
+        createdAt: String(r.created_at ?? ''),
+      }
+      ;(out[item.submissionId] ??= []).push(item)
+    }
+  }
+  return out
 }

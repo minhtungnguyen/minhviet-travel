@@ -1,13 +1,15 @@
 import Link from 'next/link'
 import { Download, ExternalLink, Mail, MessageCircle, Phone, Search, UserRound } from 'lucide-react'
 import { LeadActions } from '@/components/admin/leads/lead-actions'
-import { assigneeLabel, countLeads, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type LeadTab } from '@/lib/leads/admin-leads'
+import { LeadFollowUp } from '@/components/admin/leads/lead-follow-up'
+import { assigneeLabel, countLeads, dueState, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type LeadInteraction, type LeadTab } from '@/lib/leads/admin-leads'
 import type { LeadAssignee } from '@/app/admin/leads/load'
 import { cn } from '@/lib/utils'
 
-function query(tab: LeadTab, unreadOnly: boolean, q: string, assignee: AssigneeFilter) {
+function query(tab: LeadTab, unreadOnly: boolean, q: string, assignee: AssigneeFilter, overdueOnly = false) {
   const p = new URLSearchParams({ giai_doan: tab })
   if (unreadOnly) p.set('chua_doc', '1')
+  if (overdueOnly) p.set('qua_han', '1')
   if (q) p.set('q', q)
   if (assignee !== 'all') p.set('phu_trach', assignee)
   return p.toString()
@@ -31,13 +33,16 @@ type Props = {
   assignees: LeadAssignee[]
   names: AssigneeNames
   canAssign: boolean
+  overdueOnly: boolean
+  interactions: Record<string, LeadInteraction[]>
 }
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign }: Props) {
-  const counts = countLeads(leads)
-  const shown = filterLeads(leads, tab, { unreadOnly, query: q, assignee, me })
-  const filtered = Boolean(q || unreadOnly || assignee !== 'all')
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, interactions }: Props) {
+  const now = new Date()
+  const counts = countLeads(leads, now)
+  const shown = filterLeads(leads, tab, { unreadOnly, query: q, assignee, me, overdueOnly, now })
+  const filtered = Boolean(q || unreadOnly || overdueOnly || assignee !== 'all')
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -49,7 +54,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
           </p>
         </div>
         <a
-          href={`/admin/leads/xuat-csv?${query(tab, unreadOnly, q, assignee)}`}
+          href={`/admin/leads/xuat-csv?${query(tab, unreadOnly, q, assignee, overdueOnly)}`}
           className="inline-flex items-center gap-2 rounded-lg bg-mv-journey-blue px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90"
         >
           <Download className="size-4" /> Xuất Excel (CSV)
@@ -60,7 +65,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
         {LEAD_TABS.map((t) => (
           <Link
             key={t}
-            href={`/admin/leads?${query(t, unreadOnly, q, assignee)}`}
+            href={`/admin/leads?${query(t, unreadOnly, q, assignee, overdueOnly)}`}
             className={cn('rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1', t === tab ? 'bg-mv-journey-blue text-white ring-mv-journey-blue' : 'bg-card text-foreground ring-border hover:bg-secondary')}
           >
             {LEAD_TAB_LABEL[t]} <span className="opacity-75">({counts[t]})</span>
@@ -97,6 +102,9 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
         <label className="inline-flex items-center gap-2 text-sm">
           <input type="checkbox" name="chua_doc" value="1" defaultChecked={unreadOnly} className="size-4" /> Chỉ chưa đọc ({counts.unread})
         </label>
+        <label className={cn('inline-flex items-center gap-2 text-sm', counts.overdue > 0 && 'font-semibold text-red-700')}>
+          <input type="checkbox" name="qua_han" value="1" defaultChecked={overdueOnly} className="size-4" /> Quá hạn ({counts.overdue})
+        </label>
         <button type="submit" className="rounded-lg bg-secondary px-3.5 py-2 text-sm font-semibold text-foreground ring-1 ring-border hover:bg-secondary/70">
           Lọc
         </button>
@@ -115,7 +123,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
         {shown.map((l) => {
           const zalo = zaloPhone(l.phone)
           return (
-            <li key={l.id} className={cn('rounded-xl border bg-card p-4', l.isRead || l.isSpam ? 'border-border' : 'border-mv-journey-blue/40 ring-1 ring-mv-journey-blue/20')}>
+            <li key={l.id} className={cn('rounded-xl border bg-card p-4', dueState(l, now) === 'overdue' ? 'border-red-300 ring-1 ring-red-200' : l.isRead || l.isSpam ? 'border-border' : 'border-mv-journey-blue/40 ring-1 ring-mv-journey-blue/20')}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {!l.isRead && !l.isSpam && <span className="rounded-full bg-mv-journey-blue px-2 py-0.5 font-semibold text-white">Chưa đọc</span>}
                 <span className={cn('rounded-full px-2 py-0.5 font-semibold', l.isSpam ? 'bg-red-50 text-red-700' : STAGE_TONE[l.stage])}>{l.isSpam ? 'Spam' : SALES_STAGE_LABEL[l.stage]}</span>
@@ -165,6 +173,15 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
                   ))}
                 </dl>
               </details>
+              <LeadFollowUp
+                id={l.id}
+                nextAction={l.nextAction}
+                nextActionDueAt={l.nextActionDueAt}
+                due={dueState(l, now)}
+                interactions={interactions[l.id] ?? []}
+                names={names}
+                me={me}
+              />
               <LeadActions id={l.id} stage={l.stage} isRead={l.isRead} isSpam={l.isSpam} assignedTo={l.assignedTo} canAssign={canAssign} assignees={assignees} />
             </li>
           )

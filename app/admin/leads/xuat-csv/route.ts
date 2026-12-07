@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   // Rows are already limited by RLS to the leads this person may see (policies/0022).
   const [{ leads }, { names }] = await Promise.all([listAdminLeads(), listLeadAssignees()])
   const assignee = parseAssigneeFilter(sp.get('phu_trach'))
-  const rows = filterLeads(leads, tab, { unreadOnly: sp.get('chua_doc') === '1', query: (sp.get('q') ?? '').slice(0, 100), assignee, me: actor.userId })
+  const rows = filterLeads(leads, tab, { unreadOnly: sp.get('chua_doc') === '1', query: (sp.get('q') ?? '').slice(0, 100), assignee, me: actor.userId, overdueOnly: sp.get('qua_han') === '1' })
 
   await recordAuditLog({
     actorUserId: actor.userId,

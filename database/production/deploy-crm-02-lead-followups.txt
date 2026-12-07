@@ -1,0 +1,15 @@
+# CRM tháng 1 — PR 2: bước tiếp theo, hạn xử lý, lịch sử chăm sóc.
+# Production steps, ONLY on the owner's "deploy". Needs PR 1 (0035 + policies 0022) first.
+#
+# 1. migration (name it 0036_lead_followups):
+database/migrations/0036_lead_followups.sql
+# 2. policy (name it policies_0023_lead_interactions_policies):
+database/policies/0023_lead_interactions_policies.sql
+#
+# Check afterwards:
+#   select count(*) from lead_interactions;                               -> 0
+#   select relrowsecurity from pg_class where relname = 'lead_interactions'; -> true
+#   Admin → Yêu cầu tư vấn: "Bước tiếp theo" and "Lịch sử chăm sóc" show on each lead.
+#
+# Rollback: policies/0023 header, then migrations/0036 header. Only the new
+# columns/table are dropped; leads stay.

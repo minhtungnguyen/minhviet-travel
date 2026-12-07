@@ -54,6 +54,16 @@ describe('site menu seed', () => {
     ])
   })
 
+  it('shows Tin tức as its own main item, between Ưu đãi and Về chúng tôi, not inside a drop-down', () => {
+    const labels = siteMenuSeed.main.items.map((i) => i.label)
+    const news = siteMenuSeed.main.items.find((i) => i.label === 'Tin tức')
+    expect(news).toMatchObject({ href: '/tin-tuc', columns: [] })
+    expect(labels.indexOf('Tin tức')).toBe(labels.indexOf('Ưu đãi') + 1)
+    expect(labels.indexOf('Về chúng tôi')).toBe(labels.indexOf('Tin tức') + 1)
+    const inDropDowns = siteMenuSeed.main.items.flatMap((i) => i.columns.flatMap((c) => c.links.map((l) => l.href)))
+    expect(inDropDowns).not.toContain('/tin-tuc')
+  })
+
   it('rejects an empty label', () => {
     const bad = structuredClone(siteMenuSeed)
     bad.main.items[0].label = '  '

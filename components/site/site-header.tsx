@@ -219,7 +219,7 @@ export function SiteHeader() {
                     ? 'text-mv-journey-blue'
                     : 'text-foreground/80 hover:text-mv-journey-blue'
                 const base = cn(
-                  'relative flex items-center gap-1 rounded-sm px-3 py-2.5 text-[12.5px] font-semibold uppercase tracking-wide transition-colors outline-none focus-visible:ring-2 focus-visible:ring-mv-journey-blue/60 xl:px-3.5',
+                  'relative flex items-center gap-1 whitespace-nowrap rounded-sm px-2 py-2.5 text-[12px] font-semibold uppercase tracking-normal transition-colors outline-none focus-visible:ring-2 focus-visible:ring-mv-journey-blue/60 xl:px-3.5 xl:text-[12.5px] xl:tracking-wide',
                   tone,
                 )
                 return (

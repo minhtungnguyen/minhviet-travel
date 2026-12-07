@@ -38,8 +38,16 @@ apply() { echo "  apply ${1#$DB_DIR/}"; "${PSQL[@]}" -f "$1" >/dev/null; }
 
 echo "Building schema"
 apply "$DB_DIR/tests/supabase_shim.sql"
-for f in "$DB_DIR"/migrations/*.sql; do apply "$f"; done
+# Policies 0001-0003 (helper functions + base RLS) must exist before
+# migration 0014 (database/apply-order.txt): 0014/0015 alter them and later
+# migrations (e.g. 0027) call auth_has_permission(). Every other policy file
+# runs after all migrations.
+for f in "$DB_DIR"/migrations/*.sql; do
+  case "$f" in *0014_*) for p in "$DB_DIR"/policies/000[123]_*.sql; do apply "$p"; done;; esac
+  apply "$f"
+done
 for f in "$DB_DIR"/policies/*.sql; do
+  case "$f" in */000[123]_*) continue;; esac
   if [ -n "${SKIP_FIX:-}" ] && [[ "$f" == *0007_rbac_privilege_escalation_hardening.sql ]]; then
     echo "  SKIP ${f#$DB_DIR/}"; continue
   fi
@@ -57,8 +65,13 @@ if [ -z "${SKIP_FIX:-}" ] && [ -z "${FRESH_ONLY:-}" ]; then apply "$DB_DIR/polic
 
 echo "Running tests"
 status=0
+# Each test file gets its own copy of the built database, so test fixtures
+# (several files reuse the same user ids) cannot collide.
+i=0
 for t in "$DB_DIR"/tests/*.test.sql; do
   echo "== ${t#$DB_DIR/}"
-  "${PSQL[@]}" -f "$t" || status=1
+  i=$((i + 1))
+  "${PSQL[@]}" -c "create database t_$i template postgres" >/dev/null
+  psql -X -q -v ON_ERROR_STOP=1 -h "$WORK" -p "$PORT" -U postgres -d "t_$i" -f "$t" || status=1
 done
 exit $status

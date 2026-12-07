@@ -4,6 +4,7 @@ import { leadFormSchema } from '@/lib/cms/schema'
 import { deliverToChannels } from '@/lib/leads/deliver'
 import { getLeadChannels, type LeadPayload } from '@/lib/leads/lead-channels'
 import { parseAttribution } from '@/lib/attribution/attribution'
+import { leadLogSummary } from '@/lib/leads/redact'
 
 export type LeadActionState =
   | { status: 'idle' }
@@ -112,14 +113,14 @@ export async function submitLeadAction(
     return { status: 'success', message: SUCCESS_MESSAGE }
   }
 
-  // Not delivered anywhere. Log the full payload at error level so it can
-  // still be recovered from the server logs, and tell the visitor the
-  // truth instead of a success message nobody will act on.
+  // Not delivered anywhere. Log a masked summary (never the visitor's name,
+  // full phone/email or message: lib/leads/redact.ts) and tell the visitor
+  // the truth, with the hotline, instead of a success nobody will act on.
   console.error(
     result.status === 'not_configured'
       ? '[submitLeadAction] LEAD NOT DELIVERED: no lead channel configured (set SUPABASE_SERVICE_ROLE_KEY + DEFAULT_WEBSITE_ID, RESEND_API_KEY + LEADS_NOTIFY_EMAIL, and/or LEADS_WEBHOOK_URL)'
       : '[submitLeadAction] LEAD NOT DELIVERED: every lead channel failed',
-    { ...(result.status === 'failed' && { failed: result.failed }), payload },
+    { ...(result.status === 'failed' && { failed: result.failed }), lead: leadLogSummary(payload) },
   )
   return { status: 'error', message: FAILURE_MESSAGE }
 }

@@ -1,0 +1,44 @@
+# CI (audit nền tảng 2030, backlog B-09): every pull request and push to
+# main runs lint, typecheck, unit tests and the database RLS/RBAC tests.
+# `next build` is not run here: prerendering /sitemap.xml needs the live
+# Supabase project, and Vercel already builds every push with real env.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      # Throw-away local Postgres built from database/migrations, policies
+      # and seeds (never a real database). ubuntu-latest ships PostgreSQL.
+      - run: bash database/tests/run.sh

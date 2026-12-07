@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest'
+import { countLeads, csvCell, filterLeads, leadMatches, leadsToCsv, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
+
+const row = (over: Record<string, unknown> = {}) => ({
+  id: 'a1',
+  submitted_at: '2026-12-05T08:14:15Z',
+  submission_type: 'corporate',
+  full_name: 'Nguyễn Văn Đạt',
+  phone: '0912345678',
+  email: 'dat@example.com',
+  source_url: 'https://minhviettravel.vn/mice',
+  page_title: 'MICE',
+  utm_campaign: 'tet2027',
+  last_channel: 'google_search',
+  status: 'NEW',
+  sales_stage: 'new',
+  is_read: false,
+  payload: {
+    organization: 'Công ty ABC',
+    serviceInterest: 'mice',
+    serviceInterestLabel: 'Sự kiện & MICE',
+    groupSize: '120',
+    message: 'Cần báo giá',
+    formSource: 'mice-form',
+    sessionId: 'secret-session',
+    attribution: { first: { channel: 'facebook' }, last: { channel: 'google_search' } },
+  },
+  ...over,
+})
+
+describe('rowToAdminLead', () => {
+  it('maps columns and payload, prefers the service label', () => {
+    const lead = rowToAdminLead(row())
+    expect(lead.fullName).toBe('Nguyễn Văn Đạt')
+    expect(lead.organization).toBe('Công ty ABC')
+    expect(lead.service).toBe('Sự kiện & MICE')
+    expect(lead.intent).toBe('Doanh nghiệp & đoàn thể')
+    expect(lead.channel).toBe('Google Search')
+    expect(lead.stage).toBe('new')
+    expect(lead.isSpam).toBe(false)
+  })
+
+  it('lists every sent field once and never the session id', () => {
+    const labels = rowToAdminLead(row()).details.map((d) => d.label)
+    expect(labels).toContain('Số khách')
+    expect(labels).toContain('Nguồn khách')
+    expect(labels.filter((l) => l === 'Nhu cầu quan tâm')).toHaveLength(1)
+    expect(JSON.stringify(rowToAdminLead(row()).details)).not.toContain('secret-session')
+  })
+
+  it('falls back to "new" for an unknown stage and survives an empty payload', () => {
+    const lead = rowToAdminLead(row({ sales_stage: 'weird', payload: null }))
+    expect(lead.stage).toBe('new')
+    expect(lead.service).toBe('')
+  })
+})
+
+describe('filtering and counts', () => {
+  const leads = [
+    rowToAdminLead(row()),
+    rowToAdminLead(row({ id: 'b', sales_stage: 'contacted', is_read: true, full_name: 'Trần Thị B', phone: '0987000111' })),
+    rowToAdminLead(row({ id: 'c', status: 'SPAM' })),
+  ]
+
+  it('keeps spam out of normal tabs', () => {
+    expect(filterLeads(leads, 'all').map((l) => l.id)).toEqual(['a1', 'b'])
+    expect(filterLeads(leads, 'spam').map((l) => l.id)).toEqual(['c'])
+    expect(filterLeads(leads, 'new').map((l) => l.id)).toEqual(['a1'])
+  })
+
+  it('filters unread and searches without accents or by phone digits', () => {
+    expect(filterLeads(leads, 'all', { unreadOnly: true }).map((l) => l.id)).toEqual(['a1'])
+    expect(leadMatches(leads[0], 'dat')).toBe(true)
+    expect(leadMatches(leads[1], '0987 000')).toBe(true)
+    expect(leadMatches(leads[1], 'abc xyz')).toBe(false)
+  })
+
+  it('counts per tab', () => {
+    expect(countLeads(leads)).toEqual({ new: 1, contacted: 1, won: 0, lost: 0, all: 2, spam: 1, unread: 1 })
+  })
+
+  it('defaults to the "new" tab', () => {
+    expect(parseLeadTab('won')).toBe('won')
+    expect(parseLeadTab('nope')).toBe('new')
+    expect(parseLeadTab(undefined)).toBe('new')
+  })
+})
+
+describe('CSV', () => {
+  it('escapes quotes and neutralises formulas', () => {
+    expect(csvCell('a "b"')).toBe('"a ""b"""')
+    expect(csvCell('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`)
+    expect(csvCell('+84912')).toBe(`"'+84912"`)
+  })
+
+  it('starts with a BOM and a Vietnamese header row', () => {
+    const csv = leadsToCsv([rowToAdminLead(row())])
+    expect(csv.startsWith('﻿"Thời điểm gửi"')).toBe(true)
+    expect(csv.split('\r\n')).toHaveLength(3)
+    expect(csv).toContain('"Công ty ABC"')
+  })
+})
+
+describe('zaloPhone', () => {
+  it('turns a VN mobile into 84…', () => {
+    expect(zaloPhone('0912 345 678')).toBe('84912345678')
+    expect(zaloPhone('84912345678')).toBe('84912345678')
+    expect(zaloPhone('123')).toBeNull()
+  })
+})

@@ -1,0 +1,192 @@
+import { channelLabel, ATTRIBUTION_CHANNELS, type AttributionChannel } from '@/lib/attribution/attribution'
+import { formatLeadValue, LEAD_FIELD_LABELS } from '@/lib/leads/lead-email'
+
+/**
+ * Admin → Yêu cầu tư vấn: pure helpers (no I/O) shared by the list page,
+ * the server actions and the CSV export. Rows come from `form_submissions`
+ * (written by lib/leads/lead-channels.ts). Pipeline columns `sales_stage`
+ * and `is_read` exist since migration 0027; `status` stays the
+ * processing/spam flag (SPAM rows are hidden from the normal tabs).
+ */
+
+export const SALES_STAGES = ['new', 'contacted', 'won', 'lost'] as const
+export type SalesStage = (typeof SALES_STAGES)[number]
+
+export const SALES_STAGE_LABEL: Record<SalesStage, string> = {
+  new: 'Mới',
+  contacted: 'Đang tư vấn',
+  won: 'Đã chốt',
+  lost: 'Không chốt',
+}
+
+export const isSalesStage = (v: unknown): v is SalesStage => typeof v === 'string' && (SALES_STAGES as readonly string[]).includes(v)
+
+/** Tabs on the list page: the four stages, everything, or spam. */
+export const LEAD_TABS = ['new', 'contacted', 'won', 'lost', 'all', 'spam'] as const
+export type LeadTab = (typeof LEAD_TABS)[number]
+export const LEAD_TAB_LABEL: Record<LeadTab, string> = { ...SALES_STAGE_LABEL, all: 'Tất cả', spam: 'Spam' }
+export const parseLeadTab = (v: unknown): LeadTab => ((LEAD_TABS as readonly string[]).includes(String(v)) ? (v as LeadTab) : 'new')
+
+export type AdminLead = {
+  id: string
+  submittedAt: string
+  fullName: string
+  phone: string
+  email: string
+  organization: string
+  service: string
+  intent: string
+  message: string
+  pageTitle: string
+  sourceUrl: string
+  channel: string
+  campaign: string
+  stage: SalesStage
+  isRead: boolean
+  isSpam: boolean
+  /** Every field the visitor sent, labelled, in a stable order (for the detail view and CSV). */
+  details: { label: string; value: string }[]
+}
+
+const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v))
+
+/** Payload keys never shown: internal, duplicated in columns, or noisy. */
+const HIDDEN_KEYS = new Set(['sessionId', 'serviceInterestLabel', 'formSource', 'attribution', 'pageTitle', 'pageUrl', 'submittedAt'])
+
+export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
+  const payload = (row.payload && typeof row.payload === 'object' ? row.payload : {}) as Record<string, unknown>
+  const service = str(payload.serviceInterestLabel) || str(payload.serviceInterest)
+  const lastChannel = str(row.last_channel)
+  const channel = (ATTRIBUTION_CHANNELS as readonly string[]).includes(lastChannel) ? channelLabel(lastChannel as AttributionChannel) : ''
+
+  const details: { label: string; value: string }[] = []
+  const push = (key: string, value: unknown) => {
+    if (value === undefined || value === null || value === '') return
+    details.push({ label: LEAD_FIELD_LABELS[key] ?? key, value: formatLeadValue(key, value) })
+  }
+  push('intent', row.submission_type)
+  push('fullName', row.full_name)
+  push('organization', payload.organization)
+  push('phone', row.phone)
+  push('email', row.email)
+  push('serviceInterest', service)
+  for (const [key, value] of Object.entries(payload)) {
+    if (HIDDEN_KEYS.has(key) || ['organization', 'serviceInterest', 'intent', 'fullName', 'phone', 'email'].includes(key)) continue
+    push(key, value)
+  }
+  push('pageTitle', row.page_title)
+  push('pageUrl', row.source_url)
+  push('source', payload.formSource)
+  if (payload.attribution && typeof payload.attribution === 'object') push('attribution', payload.attribution)
+
+  return {
+    id: str(row.id),
+    submittedAt: str(row.submitted_at || row.created_at),
+    fullName: str(row.full_name),
+    phone: str(row.phone),
+    email: str(row.email),
+    organization: str(payload.organization),
+    service,
+    intent: formatLeadValue('intent', str(row.submission_type)),
+    message: str(payload.message),
+    pageTitle: str(row.page_title),
+    sourceUrl: str(row.source_url),
+    channel,
+    campaign: str(row.utm_campaign),
+    stage: isSalesStage(row.sales_stage) ? row.sales_stage : 'new',
+    isRead: Boolean(row.is_read),
+    isSpam: row.status === 'SPAM',
+    details,
+  }
+}
+
+/** Free-text search over the fields staff look people up by. Vietnamese accents ignored. */
+export function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+}
+
+export function leadMatches(lead: AdminLead, query: string): boolean {
+  const q = fold(query.trim())
+  if (!q) return true
+  const digits = q.replace(/\D/g, '')
+  const hay = fold([lead.fullName, lead.organization, lead.email, lead.service, lead.message, lead.pageTitle].join(' '))
+  return hay.includes(q) || (digits.length >= 3 && lead.phone.replace(/\D/g, '').includes(digits))
+}
+
+export function filterLeads(leads: AdminLead[], tab: LeadTab, opts: { unreadOnly?: boolean; query?: string } = {}): AdminLead[] {
+  return leads.filter((l) => {
+    if (tab === 'spam') {
+      if (!l.isSpam) return false
+    } else {
+      if (l.isSpam) return false
+      if (tab !== 'all' && l.stage !== tab) return false
+    }
+    if (opts.unreadOnly && l.isRead) return false
+    return leadMatches(l, opts.query ?? '')
+  })
+}
+
+export function countLeads(leads: AdminLead[]): Record<LeadTab, number> & { unread: number } {
+  const counts = { new: 0, contacted: 0, won: 0, lost: 0, all: 0, spam: 0, unread: 0 }
+  for (const l of leads) {
+    if (l.isSpam) {
+      counts.spam += 1
+      continue
+    }
+    counts.all += 1
+    counts[l.stage] += 1
+    if (!l.isRead) counts.unread += 1
+  }
+  return counts
+}
+
+const dateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
+export const formatLeadTime = (iso: string) => (iso ? dateTime.format(new Date(iso)) : '')
+
+/**
+ * One CSV cell. Quotes always; doubles inner quotes; prefixes a `'` when the
+ * text starts like a spreadsheet formula so opening the file in Excel can
+ * never run what a visitor typed.
+ */
+export function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
+const CSV_COLUMNS: [string, (l: AdminLead) => string][] = [
+  ['Thời điểm gửi', (l) => formatLeadTime(l.submittedAt)],
+  ['Giai đoạn', (l) => (l.isSpam ? 'Spam' : SALES_STAGE_LABEL[l.stage])],
+  ['Đã đọc', (l) => (l.isRead ? 'Có' : 'Chưa')],
+  ['Loại khách', (l) => l.intent],
+  ['Họ và tên', (l) => l.fullName],
+  ['Đơn vị', (l) => l.organization],
+  ['Số điện thoại', (l) => l.phone],
+  ['Email', (l) => l.email],
+  ['Dịch vụ quan tâm', (l) => l.service],
+  ['Lời nhắn', (l) => l.message],
+  ['Tại trang', (l) => l.pageTitle],
+  ['Link trang', (l) => l.sourceUrl],
+  ['Nguồn khách', (l) => l.channel],
+  ['Chiến dịch', (l) => l.campaign],
+  ['Chi tiết khác', (l) => l.details.filter((d) => !['Loại khách', 'Họ và tên', 'Đơn vị / Doanh nghiệp', 'Số điện thoại', 'Email', 'Nhu cầu quan tâm', 'Lời nhắn', 'Tại trang', 'Link trang', 'Nguồn khách'].includes(d.label)).map((d) => `${d.label}: ${d.value}`).join(' | ')],
+]
+
+/** UTF-8 BOM so Excel shows Vietnamese correctly; CRLF line ends. */
+export function leadsToCsv(leads: AdminLead[]): string {
+  const lines = [CSV_COLUMNS.map(([h]) => csvCell(h)).join(',')]
+  for (const l of leads) lines.push(CSV_COLUMNS.map(([, get]) => csvCell(get(l))).join(','))
+  return `﻿${lines.join('\r\n')}\r\n`
+}
+
+/** 0912345678 → 84912345678 for a zalo.me link; null when it is not a VN mobile-looking number. */
+export function zaloPhone(phone: string): string | null {
+  const d = phone.replace(/\D/g, '')
+  if (/^0\d{9}$/.test(d)) return `84${d.slice(1)}`
+  if (/^84\d{9}$/.test(d)) return d
+  return null
+}

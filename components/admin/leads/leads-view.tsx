@@ -1,0 +1,143 @@
+import Link from 'next/link'
+import { Download, ExternalLink, Mail, MessageCircle, Phone, Search } from 'lucide-react'
+import { LeadActions } from '@/components/admin/leads/lead-actions'
+import { countLeads, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type LeadTab } from '@/lib/leads/admin-leads'
+import { cn } from '@/lib/utils'
+
+function query(tab: LeadTab, unreadOnly: boolean, q: string) {
+  const p = new URLSearchParams({ giai_doan: tab })
+  if (unreadOnly) p.set('chua_doc', '1')
+  if (q) p.set('q', q)
+  return p.toString()
+}
+
+const STAGE_TONE: Record<AdminLead['stage'], string> = {
+  new: 'bg-sky-50 text-sky-800',
+  contacted: 'bg-amber-50 text-amber-800',
+  won: 'bg-emerald-50 text-emerald-700',
+  lost: 'bg-slate-100 text-slate-600',
+}
+
+type Props = { leads: AdminLead[]; truncated: boolean; tab: LeadTab; unreadOnly: boolean; q: string }
+
+/** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
+export function LeadsView({ leads, truncated, tab, unreadOnly, q }: Props) {
+  const counts = countLeads(leads)
+  const shown = filterLeads(leads, tab, { unreadOnly, query: q })
+
+  return (
+    <div className="max-w-5xl space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-foreground">Yêu cầu tư vấn</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Mọi form trên website (trang chủ, liên hệ, MICE, tour ghép, combo, thuê xe, visa, bảo hiểm, du thuyền, tài khoản doanh nghiệp…) đều lưu vào đây, đồng thời gửi email và Telegram như trước. Đổi giai đoạn để cả nhóm biết khách đã được xử lý tới đâu. Không có nút xóa: khách rác thì chuyển vào Spam.
+          </p>
+        </div>
+        <a
+          href={`/admin/leads/xuat-csv?${query(tab, unreadOnly, q)}`}
+          className="inline-flex items-center gap-2 rounded-lg bg-mv-journey-blue px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90"
+        >
+          <Download className="size-4" /> Xuất Excel (CSV)
+        </a>
+      </div>
+
+      <nav className="flex flex-wrap gap-2">
+        {LEAD_TABS.map((t) => (
+          <Link
+            key={t}
+            href={`/admin/leads?${query(t, unreadOnly, q)}`}
+            className={cn('rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1', t === tab ? 'bg-mv-journey-blue text-white ring-mv-journey-blue' : 'bg-card text-foreground ring-border hover:bg-secondary')}
+          >
+            {LEAD_TAB_LABEL[t]} <span className="opacity-75">({counts[t]})</span>
+          </Link>
+        ))}
+      </nav>
+
+      <form method="get" className="flex flex-wrap items-center gap-3">
+        <input type="hidden" name="giai_doan" value={tab} />
+        <label className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder="Tìm tên, SĐT, email, đơn vị, dịch vụ…"
+            className="w-80 max-w-full rounded-lg border border-border bg-white py-2 pr-3 pl-9 text-sm"
+          />
+        </label>
+        <label className="inline-flex items-center gap-2 text-sm">
+          <input type="checkbox" name="chua_doc" value="1" defaultChecked={unreadOnly} className="size-4" /> Chỉ chưa đọc ({counts.unread})
+        </label>
+        <button type="submit" className="rounded-lg bg-secondary px-3.5 py-2 text-sm font-semibold text-foreground ring-1 ring-border hover:bg-secondary/70">
+          Lọc
+        </button>
+        {(q || unreadOnly) && (
+          <Link href={`/admin/leads?giai_doan=${tab}`} className="text-sm text-mv-journey-blue hover:underline">
+            Bỏ lọc
+          </Link>
+        )}
+      </form>
+
+      {truncated && <p className="rounded-lg bg-amber-50 px-3.5 py-3 text-sm text-amber-900">Đang hiện 2.000 yêu cầu mới nhất. Cần xem cũ hơn, hãy báo đội kỹ thuật bật phân trang.</p>}
+
+      {shown.length === 0 && <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Không có yêu cầu nào ở mục này.</p>}
+
+      <ul className="space-y-3">
+        {shown.map((l) => {
+          const zalo = zaloPhone(l.phone)
+          return (
+            <li key={l.id} className={cn('rounded-xl border bg-card p-4', l.isRead || l.isSpam ? 'border-border' : 'border-mv-journey-blue/40 ring-1 ring-mv-journey-blue/20')}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                {!l.isRead && !l.isSpam && <span className="rounded-full bg-mv-journey-blue px-2 py-0.5 font-semibold text-white">Chưa đọc</span>}
+                <span className={cn('rounded-full px-2 py-0.5 font-semibold', l.isSpam ? 'bg-red-50 text-red-700' : STAGE_TONE[l.stage])}>{l.isSpam ? 'Spam' : SALES_STAGE_LABEL[l.stage]}</span>
+                <span>{formatLeadTime(l.submittedAt)}</span>
+                {l.service && <span className="font-semibold text-foreground">{l.service}</span>}
+                {l.channel && <span>Nguồn: {l.channel}</span>}
+                {l.sourceUrl && /^https?:\/\//.test(l.sourceUrl) && (
+                  <a href={l.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-mv-journey-blue hover:underline">
+                    {l.pageTitle || 'Trang gửi'} <ExternalLink className="size-3" />
+                  </a>
+                )}
+              </div>
+              <p className="mt-2 text-sm">
+                <span className="font-semibold text-foreground">{l.fullName}</span>
+                {l.organization && <span className="text-foreground/80"> · {l.organization}</span>}
+                {l.intent && <span className="text-muted-foreground"> · {l.intent}</span>}
+              </p>
+              <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {l.phone && (
+                  <a href={`tel:${l.phone.replace(/\s/g, '')}`} className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">
+                    <Phone className="size-3.5" aria-hidden /> {l.phone}
+                  </a>
+                )}
+                {zalo && (
+                  <a href={`https://zalo.me/${zalo}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">
+                    <MessageCircle className="size-3.5" aria-hidden /> Zalo
+                  </a>
+                )}
+                {l.email && (
+                  <a href={`mailto:${l.email}`} className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">
+                    <Mail className="size-3.5" aria-hidden /> {l.email}
+                  </a>
+                )}
+              </p>
+              {l.message && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/85">{l.message}</p>}
+              <details className="mt-2 text-sm">
+                <summary className="cursor-pointer text-xs font-semibold text-mv-journey-blue">Xem đầy đủ thông tin khách gửi</summary>
+                <dl className="mt-2 grid gap-x-4 gap-y-1 rounded-lg bg-secondary/40 p-3 sm:grid-cols-[180px_1fr]">
+                  {l.details.map((d, i) => (
+                    <div key={`${d.label}-${i}`} className="contents">
+                      <dt className="text-xs font-semibold text-muted-foreground">{d.label}</dt>
+                      <dd className="break-words whitespace-pre-line text-foreground/90">{d.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+              <LeadActions id={l.id} stage={l.stage} isRead={l.isRead} isSpam={l.isSpam} />
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}

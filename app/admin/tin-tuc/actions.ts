@@ -10,6 +10,7 @@ import { getContentService } from '@/lib/content/get-content-service'
 import { CONTENT_BASE_PATH } from '@/constants/content'
 import { articleCreateSchema, articleUpdateSchema, categoryCreateSchema, categoryUpdateSchema } from '@/modules/content/schemas/content.schema'
 import { buildSeoTitle } from '@/lib/seo/meta-text'
+import { articleZodErrorMessage } from '@/lib/content/article-body-issues'
 
 export type NewsActionResult = { ok: true; id?: string } | { ok: false; message: string }
 
@@ -22,13 +23,21 @@ export type NewsIntent = 'draft' | 'review' | 'publish' | 'return'
 
 const seoInputSchema = z.object({ title: z.string().trim().max(70), description: z.string().trim().max(170) }).strict()
 
-function toMessage(error: unknown): string {
-  if (error instanceof ZodError) {
-    const first = error.issues[0]
-    const field = String(first?.path.join('.') ?? '')
-    const LABELS: Record<string, string> = { title: 'Tiêu đề', slug: 'Đường dẫn', excerpt: 'Tóm tắt', body: 'Nội dung', name: 'Tên chuyên mục', description: 'Mô tả' }
-    return `Dữ liệu chưa hợp lệ ở “${LABELS[field.split('.')[0]] ?? field}”: ${first?.message}`
-  }
+const FIELD_LABELS: Record<string, string> = {
+  title: 'Tiêu đề',
+  slug: 'Đường dẫn',
+  excerpt: 'Tóm tắt',
+  body: 'Nội dung',
+  name: 'Tên chuyên mục',
+  description: 'Mô tả',
+  primaryCategoryId: 'Chuyên mục',
+  coverImagePath: 'Ảnh bìa',
+  publishedAt: 'Ngày đăng',
+}
+
+/** `input` = what was validated, so a body problem can name the exact heading/paragraph. */
+function toMessage(error: unknown, input?: unknown): string {
+  if (error instanceof ZodError) return articleZodErrorMessage(error, input, FIELD_LABELS)
   const message = error instanceof Error ? error.message : 'Có lỗi xảy ra.'
   if (/already used|duplicate key|23505/i.test(message)) return 'Đường dẫn (slug) này đã được dùng. Hãy đổi slug khác.'
   if (/reserved/i.test(message)) return 'Đường dẫn này trùng với một trang có sẵn của website. Hãy chọn slug khác.'
@@ -132,7 +141,7 @@ export async function saveNewsAction(
     revalidateNews(article.slug)
     return { ok: true, id: articleId }
   } catch (error) {
-    return { ok: false, message: toMessage(error) }
+    return { ok: false, message: toMessage(error, input) }
   }
 }
 
@@ -178,7 +187,7 @@ export async function createNewsCategoryAction(input: Record<string, unknown>): 
     revalidateNews()
     return { ok: true, id: category.id }
   } catch (error) {
-    return { ok: false, message: toMessage(error) }
+    return { ok: false, message: toMessage(error, input) }
   }
 }
 
@@ -189,6 +198,6 @@ export async function updateNewsCategoryAction(id: string, input: Record<string,
     revalidateNews()
     return { ok: true }
   } catch (error) {
-    return { ok: false, message: toMessage(error) }
+    return { ok: false, message: toMessage(error, input) }
   }
 }

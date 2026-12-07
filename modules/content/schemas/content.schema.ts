@@ -18,10 +18,30 @@ import { dealSchema, dealLandingSchema } from '@/modules/content/schemas/deal.sc
 /** Site asset path under /public (e.g. /dest-japan.webp). Uploaded images use mediaId. */
 const sitePathSchema = z.string().trim().max(500).regex(/^\/(?!\/)[A-Za-z0-9._/-]+$/, 'Image path must be a site path such as /images/x.webp')
 
+/**
+ * Length limits of the text blocks of an article body. The editor
+ * (lib/content/article-body-issues.ts) checks against the same numbers so
+ * staff see a Vietnamese message naming the exact block before saving.
+ */
+export const ARTICLE_TEXT_LIMITS = {
+  paragraph: 5000,
+  heading: 200,
+  listItem: 1000,
+  listItems: 50,
+  quote: 2000,
+  callout: 2000,
+} as const
+
 export const articleBlockSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('paragraph'), text: text(5000) }).strict(),
-  z.object({ type: z.literal('heading'), level: z.union([z.literal(2), z.literal(3)]), text: text(200) }).strict(),
-  z.object({ type: z.literal('list'), ordered: z.boolean().default(false), items: z.array(text(1000)).min(1).max(50) }).strict(),
+  z.object({ type: z.literal('paragraph'), text: text(ARTICLE_TEXT_LIMITS.paragraph) }).strict(),
+  z.object({ type: z.literal('heading'), level: z.union([z.literal(2), z.literal(3)]), text: text(ARTICLE_TEXT_LIMITS.heading) }).strict(),
+  z
+    .object({
+      type: z.literal('list'),
+      ordered: z.boolean().default(false),
+      items: z.array(text(ARTICLE_TEXT_LIMITS.listItem)).min(1).max(ARTICLE_TEXT_LIMITS.listItems),
+    })
+    .strict(),
   z
     .object({
       type: z.literal('image'),
@@ -47,8 +67,8 @@ export const articleBlockSchema = z.discriminatedUnion('type', [
       caption: z.string().trim().max(300).optional(),
     })
     .strict(),
-  z.object({ type: z.literal('quote'), text: text(2000), cite: z.string().trim().max(200).optional() }).strict(),
-  z.object({ type: z.literal('callout'), tone: z.enum(['info', 'tip', 'warning']).default('info'), text: text(2000) }).strict(),
+  z.object({ type: z.literal('quote'), text: text(ARTICLE_TEXT_LIMITS.quote), cite: z.string().trim().max(200).optional() }).strict(),
+  z.object({ type: z.literal('callout'), tone: z.enum(['info', 'tip', 'warning']).default('info'), text: text(ARTICLE_TEXT_LIMITS.callout) }).strict(),
   z
     .object({
       type: z.literal('faq'),

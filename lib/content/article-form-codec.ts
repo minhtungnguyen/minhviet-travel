@@ -1,4 +1,4 @@
-import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
+import { ARTICLE_TEXT_LIMITS, type ArticleBlock } from '@/modules/content/schemas/content.schema'
 
 /**
  * Plain-text ↔ article blocks for Admin → Tin tức. Staff write a post the
@@ -50,6 +50,47 @@ export type SplitArticleBody = {
   sources: string
 }
 
+/**
+ * Join lines with spaces into pieces of at most `max` characters, breaking
+ * between lines first, then between sentences, then between words. Text
+ * is never cut or dropped.
+ */
+export function chunkLines(lines: string[], max: number): string[] {
+  const pieces: string[] = []
+  for (const line of lines) {
+    if (line.length <= max) {
+      pieces.push(line)
+      continue
+    }
+    for (const sentence of line.split(/(?<=[.!?…])\s+/)) {
+      if (sentence.length <= max) {
+        pieces.push(sentence)
+        continue
+      }
+      let rest = sentence
+      while (rest.length > max) {
+        const cut = rest.lastIndexOf(' ', max)
+        const at = cut > max / 2 ? cut : max
+        pieces.push(rest.slice(0, at).trimEnd())
+        rest = rest.slice(at).trimStart()
+      }
+      if (rest) pieces.push(rest)
+    }
+  }
+  const out: string[] = []
+  let current = ''
+  for (const piece of pieces) {
+    if (!current) current = piece
+    else if (current.length + 1 + piece.length <= max) current += ` ${piece}`
+    else {
+      out.push(current)
+      current = piece
+    }
+  }
+  if (current) out.push(current)
+  return out
+}
+
 export function splitArticleBody(blocks: ArticleBlock[]): SplitArticleBody {
   let content = blocks
   let sources = ''
@@ -99,16 +140,22 @@ export function textToArticleBlocks(text: string, kept: ArticleBlock[] = []): Ar
   let paragraph: string[] = []
   let list: { ordered: boolean; items: string[] } | null = null
   let quote: string[] = []
+  // A long pasted text (Facebook, Word) often has no blank lines: its lines
+  // would join into one paragraph over the limit and block saving. Split it
+  // into several paragraphs instead; no word is dropped.
   const flushParagraph = () => {
-    if (paragraph.length) blocks.push({ type: 'paragraph', text: paragraph.join(' ') })
+    for (const part of chunkLines(paragraph, ARTICLE_TEXT_LIMITS.paragraph)) blocks.push({ type: 'paragraph', text: part })
     paragraph = []
   }
   const flushList = () => {
-    if (list?.items.length) blocks.push({ type: 'list', ordered: list.ordered, items: list.items })
+    const items = list?.items ?? []
+    for (let i = 0; i < items.length; i += ARTICLE_TEXT_LIMITS.listItems) {
+      blocks.push({ type: 'list', ordered: list!.ordered, items: items.slice(i, i + ARTICLE_TEXT_LIMITS.listItems) })
+    }
     list = null
   }
   const flushQuote = () => {
-    if (quote.length) blocks.push({ type: 'quote', text: quote.join(' ') })
+    for (const part of chunkLines(quote, ARTICLE_TEXT_LIMITS.quote)) blocks.push({ type: 'quote', text: part })
     quote = []
   }
   const flushAll = () => {

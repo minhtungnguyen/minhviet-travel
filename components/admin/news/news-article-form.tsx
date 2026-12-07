@@ -14,6 +14,8 @@ import {
   type NewsIntent,
 } from '@/app/admin/tin-tuc/actions'
 import { isoToVnLocal, joinArticleBody, markerFor, splitArticleBody, vnLocalToIso } from '@/lib/content/article-form-codec'
+import { articleBodyIssues } from '@/lib/content/article-body-issues'
+import { ARTICLE_TEXT_LIMITS } from '@/modules/content/schemas/content.schema'
 import { CONTENT_BASE_PATH } from '@/constants/content'
 import { buildTableOfContents } from '@/modules/content/domain/article-content'
 import { NEWS_STATUS_STYLE } from '@/components/admin/news/news-status'
@@ -92,6 +94,7 @@ export function NewsArticleForm({
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [formatNotice, setFormatNotice] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const [picker, setPicker] = useState<null | 'cover' | 'body'>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
@@ -178,6 +181,14 @@ export function NewsArticleForm({
     const lineEnd = nextBreak === -1 ? value.length : nextBreak
     const strip = (line: string) => line.replace(/^(#{1,3}\s+|[-•*]\s+|\d+[.)]\s+|!\s+|>\s+)/, '')
     const lines = value.slice(lineStart, lineEnd).split('\n')
+    setFormatNotice(null)
+    // A long line is a paragraph (the textarea only wraps it on screen): it cannot be a heading.
+    if ((prefix === '## ' || prefix === '### ') && lines.some((line) => !/^#{1,3}\s+/.test(line) && strip(line).trim().length > ARTICLE_TEXT_LIMITS.heading)) {
+      setFormatNotice(
+        `Dòng đang chọn dài hơn ${ARTICLE_TEXT_LIMITS.heading} ký tự nên là một đoạn văn, không làm tiêu đề mục được. Hãy gõ một tiêu đề ngắn trên một dòng riêng rồi bấm lại.`,
+      )
+      return
+    }
     const MATCH: Record<string, RegExp> = { '## ': /^##\s+/, '### ': /^###\s+/, '- ': /^[-•*]\s+/, '1. ': /^\d+[.)]\s+/, '! ': /^!\s+/ }
     // Pressing the same button again removes the marker (toggle).
     const allHave = lines.every((line) => !line.trim() || MATCH[prefix]?.test(line))
@@ -197,7 +208,9 @@ export function NewsArticleForm({
     })
   }
 
-  const toc = useMemo(() => buildTableOfContents(joinArticleBody(f.bodyText, kept, f.sources)), [f.bodyText, kept, f.sources])
+  const bodyBlocks = useMemo(() => joinArticleBody(f.bodyText, kept, f.sources), [f.bodyText, kept, f.sources])
+  const toc = useMemo(() => buildTableOfContents(bodyBlocks), [bodyBlocks])
+  const bodyIssues = useMemo(() => articleBodyIssues(bodyBlocks), [bodyBlocks])
 
   function submit(intent: NewsIntent) {
     setError(null)
@@ -205,6 +218,8 @@ export function NewsArticleForm({
     if (!f.categoryId) return setError('Hãy chọn chuyên mục.')
     const opt = (value: string) => value.trim() || undefined
     const body = joinArticleBody(f.bodyText, kept, f.sources)
+    const issues = articleBodyIssues(body)
+    if (issues.length) return setError(`Nội dung bài chưa lưu được: ${issues[0]}`)
     const cover = f.featuredMediaId
       ? { featuredMediaId: f.featuredMediaId, coverImagePath: article ? null : undefined }
       : { featuredMediaId: article ? null : undefined, coverImagePath: opt(f.coverImagePath) ?? (article ? null : undefined) }
@@ -343,6 +358,23 @@ export function NewsArticleForm({
                 </div>
               )}
               <textarea ref={bodyRef} className={cn(AREA, 'font-mono text-[13px]', !readOnly && 'rounded-t-none')} rows={18} {...text('bodyText')} />
+              {formatNotice && (
+                <p className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" /> {formatNotice}
+                </p>
+              )}
+              {bodyIssues.length > 0 && (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <p className="flex items-center gap-1.5 font-medium">
+                    <AlertCircle className="size-4 shrink-0" /> Cần sửa trước khi lưu ({bodyIssues.length})
+                  </p>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-[13px]">
+                    {bodyIssues.slice(0, 5).map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Mỗi đoạn cách nhau một dòng trống. <code>## </code> tiêu đề mục, <code>### </code> mục nhỏ, <code>- </code> gạch đầu dòng, <code>1. </code> danh sách đánh số,{' '}
                 <code>! </code> ô lưu ý, <code>&gt; </code> trích dẫn. Dòng <code>[[#1 Ảnh: …]]</code> là ảnh hoặc khối đặc biệt: kéo dòng đó lên xuống để đổi vị trí, xoá dòng để bỏ.

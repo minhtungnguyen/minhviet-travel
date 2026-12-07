@@ -3,7 +3,7 @@ import { channelLabel, type Attribution } from '@/lib/attribution/attribution'
 
 type LeadForEmail = LeadFormInput & { source: string; submittedAt: string; [extra: string]: unknown }
 
-const LABELS: Record<string, string> = {
+export const LEAD_FIELD_LABELS: Record<string, string> = {
   intent: 'Loại khách',
   fullName: 'Họ và tên',
   organization: 'Đơn vị / Doanh nghiệp',
@@ -40,7 +40,7 @@ export function serviceInterestText(lead: { serviceInterest: string; serviceInte
   return typeof lead.serviceInterestLabel === 'string' && lead.serviceInterestLabel ? lead.serviceInterestLabel : lead.serviceInterest
 }
 
-function formatValue(key: string, value: unknown): string {
+export function formatLeadValue(key: string, value: unknown): string {
   if (key === 'intent' && typeof value === 'string') return INTENT_LABELS[value] ?? value
   if (key === 'attribution' && value && typeof value === 'object') {
     const { first, last } = value as Attribution
@@ -62,8 +62,8 @@ export function buildLeadEmail(lead: LeadForEmail): { subject: string; html: str
         key !== 'sessionId' && key !== 'serviceInterestLabel' && value !== undefined && value !== null && value !== '',
     )
     .map(([key, value]) => {
-      const label = escapeHtml(LABELS[key] ?? key)
-      const text = escapeHtml(formatValue(key, value)).replace(/\n/g, '<br>')
+      const label = escapeHtml(LEAD_FIELD_LABELS[key] ?? key)
+      const text = escapeHtml(formatLeadValue(key, value)).replace(/\n/g, '<br>')
       return `<tr><td style="padding:6px 12px 6px 0;color:#555;vertical-align:top;white-space:nowrap"><strong>${label}</strong></td><td style="padding:6px 0">${text}</td></tr>`
     })
     .join('')

@@ -14,6 +14,8 @@
 -- function changes (existing RLS on promo_banners covers both). Run this
 -- BEFORE deploying the code that selects badge_label, and before seed 0030
 -- (a new enum value cannot be used in the transaction that adds it).
+-- Then run policies/0020_promo_banner_badge_label_anon_read.sql (anon has
+-- column-level grants only).
 
 alter type promo_banner_placement add value if not exists 'FAQ_SIDE_LEFT';
 alter type promo_banner_placement add value if not exists 'FAQ_SIDE_RIGHT';

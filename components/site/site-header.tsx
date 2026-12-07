@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Phone, ChevronDown, ChevronRight, Search, Menu, X, User, ArrowRight } from 'lucide-react'
+import { Phone, ChevronDown, ChevronRight, Search, Menu, X, Building2, ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Logo } from '@/components/mv/logo'
 import { MVButton } from '@/components/mv/mv-button'
@@ -11,6 +11,7 @@ import { LanguageSwitcher } from '@/components/site/language-switcher'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import { useSiteMenu } from '@/components/site/site-menu-provider'
 import type { SiteMenuItem } from '@/lib/site-menu/site-menu'
+import { BUSINESS_ACCOUNT_PATH } from '@/lib/business-account/paths'
 
 /**
  * Header menu content (labels, links, columns, highlight) comes from
@@ -45,6 +46,7 @@ function itemMatches(item: SiteMenuItem, pathname: string, ctaPath: string): boo
 export function SiteHeader() {
   const { hotline, supportHours, zaloChatUrl } = useSiteInfo()
   const menu = useSiteMenu()
+  const accountLabel = menu.utility.accountLinkLabel || 'Tài khoản doanh nghiệp'
   const pathname = usePathname() ?? '/'
   const ctaPath = pathOf(menu.cta.href)
   const items = menu.main.items
@@ -173,11 +175,9 @@ export function SiteHeader() {
             {menu.utility.showAccountLinks && (
               <>
                 <span className="h-3.5 w-px bg-border" />
-                <Link href="/login" className="transition-colors hover:text-mv-sky-cyan">
-                  Đăng nhập
-                </Link>
-                <Link href="/register" className="font-semibold text-mv-journey-blue transition-colors hover:text-mv-sky-cyan">
-                  Đăng ký
+                <Link href={BUSINESS_ACCOUNT_PATH} className="inline-flex items-center gap-1.5 font-semibold text-mv-journey-blue transition-colors hover:text-mv-sky-cyan">
+                  <Building2 className="size-3.5" aria-hidden />
+                  {accountLabel}
                 </Link>
               </>
             )}
@@ -494,13 +494,10 @@ export function SiteHeader() {
                 <LanguageSwitcher />
               </div>
               {menu.utility.showAccountLinks && (
-                <div className="grid grid-cols-2 gap-3 border-t border-border px-4 py-3">
-                  <MVButton href="/login" variant="outline" size="md">
-                    <User className="size-4" />
-                    Đăng nhập
-                  </MVButton>
-                  <MVButton href="/register" variant="secondary" size="md">
-                    Đăng ký
+                <div className="border-t border-border px-4 py-3">
+                  <MVButton href={BUSINESS_ACCOUNT_PATH} variant="outline" size="md" className="w-full">
+                    <Building2 className="size-4" />
+                    {accountLabel}
                   </MVButton>
                 </div>
               )}

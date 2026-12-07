@@ -21,6 +21,9 @@ const nextConfig = {
       // Vé máy bay: one page, /ve-may-bay. /flights was the old placeholder
       // linked from the header; booking itself happens on minhvietbooking.com.
       { source: '/flights', destination: '/ve-may-bay', permanent: true },
+      // Brief mục 18: /register was a form that created nothing. Business
+      // accounts are requested (and confirmed by a person) on this page.
+      { source: '/register', destination: '/tai-khoan-doanh-nghiep', permanent: true },
       // Mock search/booking flow (sample fares only) replaced by the booking
       // site. Temporary, in case an in-house engine returns later.
       { source: '/ve-may-bay/tim-kiem', destination: 'https://minhvietbooking.com', permanent: false },

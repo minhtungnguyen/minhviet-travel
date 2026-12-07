@@ -51,7 +51,13 @@ export const siteMenuSchema = z.object({
   utility: z.object({
     /** Short service keywords centered in the thin top bar (desktop only). */
     taglines: z.array(z.string().trim().min(1).max(40)).max(4),
+    /**
+     * Brief mục 18: one "Tài khoản doanh nghiệp" link to the account
+     * request page. (Name kept from when it showed Đăng nhập / Đăng ký, so
+     * a saved menu still loads.) Staff sign in at /login, not linked here.
+     */
     showAccountLinks: z.boolean(),
+    accountLinkLabel: z.string().trim().min(1).max(40).optional(),
   }),
   main: z.object({
     items: z.array(siteMenuItemSchema).min(1).max(8),
@@ -70,6 +76,7 @@ export const siteMenuSeed: SiteMenu = {
   utility: {
     taglines: ['Tour thiết kế trọn gói', 'MICE', 'Tour ghép quốc tế'],
     showAccountLinks: true,
+    accountLinkLabel: 'Tài khoản doanh nghiệp',
   },
   main: {
     items: [

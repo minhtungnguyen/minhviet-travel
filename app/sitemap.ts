@@ -44,6 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/ho-so-nang-luc`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/kham-pha-hai-phong`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/contact`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/tai-khoan-doanh-nghiep`, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${SITE_URL}/hoi-dap`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/tour-thiet-ke`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/tour-doanh-nghiep`, changeFrequency: 'monthly', priority: 0.7 },

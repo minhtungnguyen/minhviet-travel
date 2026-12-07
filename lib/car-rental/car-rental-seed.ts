@@ -40,6 +40,14 @@ function bao(id: string, from: string, to: string, vehicles: string, price: [num
   }
 }
 
+/**
+ * Bao xe route whose price is not certain yet (owner 07/12/2026: anything
+ * unsure shows "Liên hệ báo giá"). No price is stored, so nothing is guessed.
+ */
+function baoContact(id: string, from: string, to: string, vehicles: string, bothWays = true): Route {
+  return { ...bao(id, from, to, vehicles, [0], bothWays), priceMin: undefined, priceMax: undefined, priceConfirmed: false }
+}
+
 const k = (thousands: number) => thousands * 1000
 
 export const carRentalSeed: CarRentalContent = {
@@ -140,18 +148,21 @@ export const carRentalSeed: CarRentalContent = {
       ghep('ghep-thai-binh-quang-ninh', 'Thái Bình', 'Quảng Ninh', [k(450)], [k(750)]),
       ghep('ghep-hai-phong-quang-ninh', 'Hải Phòng', 'Quảng Ninh', [k(300)], [k(400)]),
 
-      bao('bao-hai-phong-ha-long', 'Hải Phòng', 'Hạ Long', 'Xe 5 – 16 chỗ', [k(450), k(550)]),
+      // Two different prices in the source tables: not certain.
+      baoContact('bao-hai-phong-ha-long', 'Hải Phòng', 'Hạ Long', 'Xe 5 – 16 chỗ'),
       bao('bao-ha-noi-hai-phong', 'Hà Nội', 'Hải Phòng', 'Xe 5 – 9 chỗ', [k(950), k(1050)]),
       bao('bao-ha-noi-ha-long', 'Hà Nội', 'Hạ Long', 'Xe 5 – 9 chỗ', [k(1150), k(1250)]),
       bao('bao-ha-noi-cam-pha', 'Hà Nội', 'Cẩm Phả', 'Xe 5 – 9 chỗ', [k(1350), k(1450)]),
       bao('bao-ha-noi-van-don', 'Hà Nội', 'Vân Đồn', 'Xe 5 – 9 chỗ', [k(1550), k(1650)]),
-      bao('bao-ha-noi-hai-ha-mong-cai', 'Hà Nội', 'Hải Hà – Móng Cái', 'Xe 5 – 9 chỗ', [k(2050), k(2350)]),
-      bao('bao-ha-noi-dong-trieu-uong-bi', 'Hà Nội', 'Đông Triều – Uông Bí', 'Xe 5 – 9 chỗ', [k(850), k(1050)]),
+      // Three price levels, car size per level unknown: not certain.
+      baoContact('bao-ha-noi-hai-ha-mong-cai', 'Hà Nội', 'Hải Hà – Móng Cái', 'Xe 5 – 9 chỗ'),
+      baoContact('bao-ha-noi-dong-trieu-uong-bi', 'Hà Nội', 'Đông Triều – Uông Bí', 'Xe 5 – 9 chỗ'),
       bao('bao-hai-phong-mong-cai', 'Hải Phòng', 'Móng Cái', 'Xe 5 – 9 chỗ', [k(1450), k(1550)]),
-      bao('bao-ha-long-mong-cai', 'Hạ Long', 'Móng Cái', 'Xe 5 – 9 chỗ', [k(950), k(1150)], false),
-      bao('bao-nam-dinh-ha-noi', 'Nam Định', 'Hà Nội', 'Xe 5 – 16 chỗ', [k(950), k(1350)]),
+      // Direction not confirmed in the source: not certain.
+      baoContact('bao-ha-long-mong-cai', 'Hạ Long', 'Móng Cái', 'Xe 5 – 9 chỗ', false),
+      baoContact('bao-nam-dinh-ha-noi', 'Nam Định', 'Hà Nội', 'Xe 5 – 16 chỗ'),
       bao('bao-thai-binh-ha-noi', 'Thái Bình', 'Hà Nội', 'Xe 5 – 16 chỗ', [k(950), k(1050)]),
-      bao('bao-ha-long-thai-binh', 'Hạ Long', 'Thái Bình', 'Xe 5 – 16 chỗ', [k(850), k(1150)], false),
+      baoContact('bao-ha-long-thai-binh', 'Hạ Long', 'Thái Bình', 'Xe 5 – 16 chỗ', false),
       bao('bao-ha-long-nam-dinh', 'Hạ Long', 'Nam Định', 'Xe 5 – 16 chỗ', [k(1150), k(1350)]),
       bao('bao-hai-phong-thai-binh', 'Hải Phòng', 'Thái Bình', 'Xe 5 – 16 chỗ', [k(550), k(750)]),
       bao('bao-hai-phong-nam-dinh', 'Hải Phòng', 'Nam Định', 'Xe 5 – 16 chỗ', [k(850), k(1050)]),
@@ -310,8 +321,8 @@ export const carRentalSeed: CarRentalContent = {
     ],
     specs: [
       { label: 'Quãng đường mỗi lần sạc', value: 'Khoảng 210 km' },
-      { label: 'Miễn phí', value: '50 km đầu tiên' },
-      { label: 'Từ km thứ 51', value: '800đ/km' },
+      // Free km / extra-km basis not confirmed (per day or per rental): not certain.
+      { label: 'Km miễn phí, phí vượt km', value: 'Liên hệ báo giá' },
     ],
     delivery: [
       { label: 'Giao nhận xe trong phạm vi 5 km (2 chiều)', value: '100.000đ' },

@@ -33,12 +33,11 @@ describe('Thuê xe content (brief mục 23)', () => {
   it('shows the selling prices agreed with the owner', () => {
     expect(routePrice(byId('ghep-hai-phong-ha-long'))).toEqual({ main: '300.000đ', twoSeats: '400.000đ' })
     expect(routePrice(byId('ghep-ha-noi-hai-phong'))).toEqual({ main: '450.000 – 500.000đ', twoSeats: '750.000đ' })
-    expect(routePrice(byId('bao-ha-noi-hai-ha-mong-cai'))?.main).toBe('2.050.000 – 2.350.000đ')
+    expect(routePrice(byId('bao-ha-noi-hai-phong'))?.main).toBe('950.000 – 1.050.000đ')
     expect(carRentalSeed.airport.items.map((a) => a.price)).toEqual([1_250_000, 1_550_000, 2_050_000])
     expect(carRentalSeed.selfDrive.dailyRates.map((r) => r.price)).toEqual([450_000, 550_000, 650_000])
     expect(carRentalSeed.selfDrive.longRates.map((r) => r.price)).toEqual([2_850_000, 5_050_000, 7_050_000, 9_050_000])
-    // Per-km and delivery fees are not marked up.
-    expect(JSON.stringify(carRentalSeed.selfDrive.specs)).toContain('800đ/km')
+    // Delivery fees are not marked up.
     expect(carRentalSeed.selfDrive.delivery.map((d) => d.value)).toEqual(['100.000đ', '200.000đ'])
   })
 
@@ -46,6 +45,21 @@ describe('Thuê xe content (brief mục 23)', () => {
     for (const seats of [29, 35, 45]) {
       expect(carRentalSeed.vehicles.items.find((v) => v.seats === seats)?.priceBasis).toBe('Liên hệ báo giá')
     }
+  })
+
+  it('anything not certain says Liên hệ báo giá and stores no price (owner 07/12/2026)', () => {
+    for (const id of [
+      'bao-hai-phong-ha-long',
+      'bao-ha-noi-hai-ha-mong-cai',
+      'bao-ha-noi-dong-trieu-uong-bi',
+      'bao-nam-dinh-ha-noi',
+      'bao-ha-long-mong-cai',
+      'bao-ha-long-thai-binh',
+    ]) {
+      expect(routePrice(byId(id)), id).toBeNull()
+      expect(byId(id).priceMin, id).toBeUndefined()
+    }
+    expect(JSON.stringify(carRentalSeed.selfDrive.specs)).not.toMatch(/800đ|50 km/)
   })
 
   it('an unconfirmed price is never shown', () => {

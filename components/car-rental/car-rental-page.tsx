@@ -526,7 +526,7 @@ export async function CarRentalPage() {
                       </div>
                     </div>
                   )}
-                  <ul className="grid divide-y divide-mv-border-soft sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  <ul className={cn('grid divide-y divide-mv-border-soft sm:divide-x sm:divide-y-0', c.selfDrive.specs.length >= 3 ? 'sm:grid-cols-3' : c.selfDrive.specs.length === 2 ? 'sm:grid-cols-2' : '')}>
                     {c.selfDrive.specs.map((s, i) => {
                       const SpecIcon = [BatteryCharging, Gauge, Route][i % 3]
                       return (

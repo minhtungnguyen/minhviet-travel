@@ -202,7 +202,7 @@ export function RouteBoard({
                     {r.from}
                   </p>
                   <div className="ml-[4px] flex h-6 items-center border-l-2 border-dashed border-amber-400 pl-4 text-xs font-bold text-amber-600">
-                    <span aria-label={r.bothWays ? 'hai chiều' : 'một chiều'}>{r.bothWays ? '⇅ hai chiều' : '↓ một chiều'}</span>
+                    <span aria-label={r.bothWays ? 'hai chiều' : 'chiều đi'}>{r.bothWays ? '⇅ hai chiều' : '↓'}</span>
                   </div>
                   <p className="flex items-center gap-2 font-display text-lg font-extrabold leading-snug text-mv-deep-navy">
                     <span className="size-2.5 shrink-0 rounded-full bg-mv-journey-blue ring-4 ring-sky-100" />

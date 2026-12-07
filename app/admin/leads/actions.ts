@@ -7,6 +7,7 @@ import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { manualChannel, manualSourceLabel, normalizePhone, INTERACTION_LABEL, isInteractionKind, isSalesStage, SALES_STAGE_LABEL, type InteractionKind, type ManualChannel, type SalesStage } from '@/lib/leads/admin-leads'
 import { findLeadDuplicates, leadClient, type DuplicateHit } from '@/app/admin/leads/load'
+import { notifyLeadAssigned } from '@/lib/leads/lead-assignment-notify'
 
 export type LeadActionResult = { ok: boolean; message: string }
 
@@ -80,10 +81,15 @@ export async function setLeadSpamAction(id: string, spam: boolean): Promise<Lead
 /** Giao khách (needs forms.submission.assign). `assignee` null = trả về "Chưa giao". The DB stamps who/when (migration 0035). */
 export async function assignLeadAction(id: string, assignee: string | null): Promise<LeadActionResult> {
   if (assignee !== null && !UUID.test(assignee)) return { ok: false, message: 'Người phụ trách không hợp lệ.' }
-  return update(id, { assigned_to: assignee }, assignee ? 'lead.assign' : 'lead.unassign', assignee ? 'Đã giao khách.' : 'Đã bỏ giao, khách về mục Chưa giao.', {
+  const result = await update(id, { assigned_to: assignee }, assignee ? 'lead.assign' : 'lead.unassign', assignee ? 'Đã giao khách.' : 'Đã bỏ giao, khách về mục Chưa giao.', {
     permission: 'forms.submission.assign',
     reason: assignee ? `giao cho ${assignee}` : undefined,
   })
+  if (result.ok && assignee) {
+    const actor = await resolveActor()
+    await notifyLeadAssigned(id, assignee, actor.userId)
+  }
+  return result
 }
 
 /** Nhận khách: take an unassigned lead for oneself (allowed by policies/0022 only in "claim" mode or with assign permission). */

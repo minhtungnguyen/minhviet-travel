@@ -5,6 +5,8 @@
 #
 # Dev-only, deliberately excluded:
 #   0005_cms_navigation_forms_seo.sql   example CMS page/nav/form placeholders
+#                                       (its cms_block_definitions part IS
+#                                       needed: production/0002 below)
 #   0007_attraction_ticket_demo.sql     demo venues/products; also hardcodes
 #                                       dev-specific destination UUIDs, so it
 #                                       fails on any fresh database
@@ -22,5 +24,6 @@ database/seeds/0003_rbac.sql
 database/seeds/0004_settings.sql
 database/seeds/0006_attraction_ticket.sql
 database/seeds/production/0001_attraction_ticket_category_permission.sql
+database/seeds/production/0002_cms_block_definitions.sql
 database/seeds/0010_settings_smtp_ai_analytics_webhook.sql
 database/seeds/0011_settings_namespace_expansion.sql

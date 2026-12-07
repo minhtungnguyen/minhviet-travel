@@ -1,0 +1,20 @@
+# Phase 1A (audit nền tảng 2030) — production steps, ONLY on the owner's "deploy".
+#
+# Already on mv-travel-os-prod since 2026-11-30 (applied from branch
+# claude/project-thread-8ge0wm, now committed to main). Do NOT re-run:
+#   database/migrations/0030_media_storage_buckets.sql      (prod name 0030_media_storage_buckets)
+#   database/policies/0017_media_storage_policies.sql       (prod name policies_0017_media_storage_policies)
+#
+# To apply (name it policies_0019_phase1a_access_hardening):
+database/policies/0019_phase1a_access_hardening.sql
+#
+# Check afterwards:
+#   - Supabase security advisor: no anon_security_definer finding except track_promo_banner.
+#   - select r.key from role_permissions rp join roles r on r.id = rp.role_id
+#       join permissions p on p.id = rp.permission_id where p.key = 'forms.submission.read';
+#     -> ADMIN, MANAGER, SALES, SUPER_ADMIN
+#   - Public pages and Admin still load; banner click tracking still records.
+#
+# Owner-side settings (Supabase Dashboard, not SQL):
+#   - Authentication -> enable leaked password protection.
+#   - Enrol MFA on the SUPER_ADMIN account (enforcement in code comes in a later PR).

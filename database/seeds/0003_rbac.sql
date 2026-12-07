@@ -78,12 +78,12 @@ on conflict do nothing;
 
 insert into role_permissions (role_id, permission_id)
 select r.id, p.id from roles r cross join permissions p
-where r.key = 'BOOKING' and p.key = any(array['cms.page.read', 'forms.submission.read'])
+where r.key = 'BOOKING' and p.key = any(array['cms.page.read'])
 on conflict do nothing;
 
 insert into role_permissions (role_id, permission_id)
 select r.id, p.id from roles r cross join permissions p
-where r.key = 'OPERATION' and p.key = any(array['cms.page.read', 'forms.submission.read', 'master_data.manage'])
+where r.key = 'OPERATION' and p.key = any(array['cms.page.read', 'master_data.manage'])
 on conflict do nothing;
 
 insert into role_permissions (role_id, permission_id)
@@ -93,11 +93,11 @@ where r.key = 'MARKETING' and p.key = any(array[
   'cms.navigation.update', 'cms.faq.update', 'cms.announcement.update',
   'media.asset.upload', 'media.asset.read',
   'seo.metadata.update', 'seo.redirect.update',
-  'forms.definition.manage', 'forms.submission.read'
+  'forms.definition.manage'
 ])
 on conflict do nothing;
 
 insert into role_permissions (role_id, permission_id)
 select r.id, p.id from roles r cross join permissions p
-where r.key = 'VIEWER' and p.key = any(array['cms.page.read', 'forms.submission.read', 'settings.website.read'])
+where r.key = 'VIEWER' and p.key = any(array['cms.page.read', 'settings.website.read'])
 on conflict do nothing;

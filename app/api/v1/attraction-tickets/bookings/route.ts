@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { withRoute } from '@/shared/http/handle-route'
+import { assertAttractionOnlineBookingEnabled } from '@/lib/attraction-ticket/online-booking-flag'
 import { ok } from '@/shared/http/response'
 import { AppError } from '@/shared/errors/app-error'
 import { attractionCheckoutCreateSchema } from '@/modules/attraction-ticket/schemas/attraction-ticket.schema'
@@ -14,6 +15,7 @@ import { getGuestBookingService } from '@/lib/attraction-ticket/get-attraction-t
  * Idempotent via `AttractionBookingService#createGuestBooking`.
  */
 export const POST = withRoute(async (req: NextRequest, requestId) => {
+  assertAttractionOnlineBookingEnabled()
   const body = await req.json()
   const parsed = attractionCheckoutCreateSchema.safeParse(body)
   if (!parsed.success) throw AppError.validation('Invalid booking payload', { issues: parsed.error.issues })

@@ -3,6 +3,7 @@
 import { newsletterSchema } from '@/lib/cms/schema'
 import { deliverToChannels } from '@/lib/leads/deliver'
 import { getNewsletterChannels } from '@/lib/leads/newsletter-channels'
+import { subscriptionLogSummary } from '@/lib/leads/redact'
 
 export type NewsletterActionState =
   | { status: 'idle' }
@@ -35,7 +36,7 @@ export async function subscribeNewsletterAction(
     result.status === 'not_configured'
       ? '[subscribeNewsletterAction] SUBSCRIPTION NOT DELIVERED: no channel configured (RESEND_API_KEY + LEADS_NOTIFY_EMAIL, TELEGRAM_*, or NEWSLETTER_WEBHOOK_URL)'
       : '[subscribeNewsletterAction] SUBSCRIPTION NOT DELIVERED: every channel failed',
-    { ...(result.status === 'failed' && { failed: result.failed }), subscription },
+    { ...(result.status === 'failed' && { failed: result.failed }), subscription: subscriptionLogSummary(subscription) },
   )
   return { status: 'error', message: 'Không thể đăng ký lúc này, vui lòng thử lại sau.' }
 }

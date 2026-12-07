@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { withRoute } from '@/shared/http/handle-route'
+import { assertAttractionOnlineBookingEnabled } from '@/lib/attraction-ticket/online-booking-flag'
 import { ok } from '@/shared/http/response'
 import { AppError } from '@/shared/errors/app-error'
 import { getAttractionTicketProvider } from '@/integrations/attraction-ticket/providers/get-provider'
@@ -18,6 +19,7 @@ const availabilityQuerySchema = z.object({
 })
 
 export const POST = withRoute(async (req: NextRequest, requestId) => {
+  assertAttractionOnlineBookingEnabled()
   const body = await req.json()
   const parsed = availabilityQuerySchema.safeParse(body)
   if (!parsed.success) throw AppError.validation('Invalid availability request', { issues: parsed.error.issues })

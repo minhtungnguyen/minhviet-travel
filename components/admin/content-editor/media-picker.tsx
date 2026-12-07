@@ -13,6 +13,12 @@ import { cn } from '@/lib/utils'
  * to be reused by any other Admin form that needs an image.
  */
 
+/** Admin labels for extra keys stored next to src/alt. */
+const EXTRA_KEY_LABELS: Record<string, string> = {
+  label: 'Nhãn trên ảnh',
+  credit: 'Nguồn ảnh (tác giả · giấy phép), hiện nhỏ trên ảnh; để trống nếu ảnh của Minh Việt',
+}
+
 export type ImageValue = { src: string; alt: string; width?: number; height?: number } & Record<string, unknown>
 
 type UploadRow = { key: string; name: string; state: 'waiting' | 'uploading' | 'done' | 'error'; message?: string }
@@ -274,7 +280,7 @@ export function ImageField({
           </label>
           {extraKeys.map((k) => (
             <label key={k} className="block text-xs">
-              <span className="mb-0.5 block text-muted-foreground">{k === 'label' ? 'Nhãn trên ảnh' : k}</span>
+              <span className="mb-0.5 block text-muted-foreground">{EXTRA_KEY_LABELS[k] ?? k}</span>
               <input className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm" value={String(current[k] ?? '')} disabled={readOnly} onChange={(e) => onChange({ ...current, [k]: e.target.value })} />
             </label>
           ))}

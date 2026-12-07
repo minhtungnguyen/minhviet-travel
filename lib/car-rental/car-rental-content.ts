@@ -21,7 +21,11 @@ import { z } from 'zod'
 
 const text = (max = 400) => z.string().trim().min(1).max(max)
 const optionalText = (max = 200) => z.string().trim().max(max)
-const image = z.object({ src: text(500), alt: text(200) })
+/**
+ * `credit`: author + licence of a free-licence photo (e.g. "Ảnh: Tên tác giả, CC BY-SA 4.0, Wikimedia Commons").
+ * Shown small on the photo; empty for Minh Việt's own photos.
+ */
+const image = z.object({ src: text(500), alt: text(200), credit: optionalText(200).optional() })
 const slug = z.string().regex(/^[a-z0-9-]+$/, 'Chỉ dùng chữ thường không dấu, số và dấu gạch ngang')
 /** A price in VND (whole đồng). Empty = not given. */
 const vnd = z.number().int().min(0).max(1_000_000_000).optional()

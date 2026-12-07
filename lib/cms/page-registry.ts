@@ -27,6 +27,7 @@ import {
   businessAccountContentSeed,
   businessAccountSectionLabels,
 } from '@/lib/business-account/business-account-content'
+import { COMMENT_CMS_KEY, commentContentSchema, commentContentSeed, commentSectionLabels } from '@/lib/comments/comment-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -263,6 +264,16 @@ export const CMS_PAGES = {
     schema: businessAccountContentSchema,
     seed: businessAccountContentSeed,
     sectionLabels: businessAccountSectionLabels,
+  }),
+  // Brief mục 19: chữ khu Hỏi đáp/Bình luận + nút Chia sẻ (trang tour và bài viết).
+  'binh-luan-chia-se': definePage({
+    key: COMMENT_CMS_KEY,
+    label: 'Bình luận & Chia sẻ (trang tour, bài viết)',
+    path: '/tin-tuc',
+    pageType: 'STATIC_PAGE',
+    schema: commentContentSchema,
+    seed: commentContentSeed,
+    sectionLabels: commentSectionLabels,
   }),
   // Footer "Hỗ trợ" (brief mục 12).
   'hoi-dap': definePage({

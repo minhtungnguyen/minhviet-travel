@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Check, Clock3, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, X } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
+import { PageComments } from '@/components/comments/page-comments'
+import { PageShare } from '@/components/comments/page-share'
 import { DepartureCalendar, type CalendarDeparture } from '@/components/group-tours/departure-calendar'
 import { RecurringDeparturePicker } from '@/components/group-tours/recurring-departure-picker'
 import { GroupTourQuoteForm } from '@/components/group-tours/group-tour-quote-form'
@@ -135,7 +137,10 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
             / <span className="text-mv-deep-navy">{tour.name}</span>
           </nav>
           <h1 className="mt-3 font-display text-3xl leading-tight font-extrabold text-mv-deep-navy sm:text-4xl lg:text-5xl">{tour.name}</h1>
-          {tour.route && <p className="mt-2 text-base text-foreground/75 sm:text-lg">{tour.route}</p>}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            {tour.route ? <p className="text-base text-foreground/75 sm:text-lg">{tour.route}</p> : <span />}
+            <PageShare path={path} title={tour.name} text={tour.summary.slice(0, 160)} align="end" />
+          </div>
 
           {/* Gallery */}
           {cover && (
@@ -292,6 +297,8 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
             <ListBlock title="Trẻ em" items={tour.childPolicy} />
             <ListBlock title="Lưu ý" items={tour.notes} />
             <ListBlock title="Điều kiện hủy, đổi" items={tour.cancellationPolicy} />
+
+            <PageComments path={path} title={tour.name} />
           </div>
 
           {/* Sticky price box */}

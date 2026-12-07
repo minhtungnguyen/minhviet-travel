@@ -23,6 +23,8 @@ import {
 } from '@/lib/content/content-public'
 import { CONTENT_BASE_PATH, CONTENT_HUB_NAME, CONTENT_PAGE_SIZE, articlePath, categoryPath } from '@/constants/content'
 import { SITE_URL } from '@/constants/seo'
+import { PageComments } from '@/components/comments/page-comments'
+import { PageShare } from '@/components/comments/page-share'
 import { DEALS_BASE_PATH, DEAL_CATEGORY_SLUG, dealPath } from '@/lib/deals/deal-config'
 
 /**
@@ -171,6 +173,7 @@ export default async function ContentSlugPage({ params, searchParams }: { params
                 </span>
               )}
             </div>
+            <PageShare path={articlePath(article.slug)} title={article.title} text={article.excerpt ?? undefined} className="mt-5" />
           </div>
         </div>
       </section>
@@ -187,6 +190,10 @@ export default async function ContentSlugPage({ params, searchParams }: { params
             <ArticleBody blocks={article.body} toc={article.toc} mediaUrls={article.mediaUrls} />
             <PromoSlot placement="ARTICLE_INLINE" bare className="my-8" />
             <AuthorBox author={article.author} reviewer={article.reviewer} />
+            <PageShare path={articlePath(article.slug)} title={article.title} text={article.excerpt ?? undefined} tone="soft" className="mt-6" />
+            <div className="mt-10">
+              <PageComments path={articlePath(article.slug)} title={article.title} />
+            </div>
             <div className="mt-8 lg:hidden">
               <ConsultCta />
             </div>

@@ -6,6 +6,7 @@ import { useLeadForm } from '@/hooks/use-lead-form'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import type { BusinessAccountContent } from '@/lib/business-account/business-account-content'
 import { cn } from '@/lib/utils'
+import { MarketingConsentField } from '@/components/forms/marketing-consent-field'
 
 const INPUT =
   'h-12 w-full rounded-xl border border-mv-border-soft bg-white px-3.5 text-sm text-mv-deep-navy placeholder:text-mv-slate/60 focus:border-mv-journey-blue focus:outline-none focus:ring-2 focus:ring-mv-sky-cyan/40 aria-invalid:border-destructive'
@@ -123,6 +124,8 @@ export function BusinessAccountForm({ form }: { form: BusinessAccountContent['fo
           <textarea rows={3} className={cn(INPUT, 'h-auto py-2.5')} value={f.note} onChange={set('note')} placeholder="VD: số đoàn mỗi năm, thời gian dự kiến, điểm đến quan tâm…" />
         </label>
       </div>
+
+      <MarketingConsentField className="mt-5" />
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <button

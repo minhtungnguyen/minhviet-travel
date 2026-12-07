@@ -42,6 +42,10 @@ export const publicFormSubmissionSchema = z.object({
   utmTerm: z.string().max(200).optional(),
   consentMarketing: z.boolean().default(false),
   consentPrivacy: z.boolean(),
+  /** Proof of marketing consent (migration 0038): when, form + page, exact sentence shown. */
+  consentMarketingAt: z.string().datetime().nullable().optional(),
+  consentSource: z.string().max(500).nullable().optional(),
+  consentText: z.string().max(500).nullable().optional(),
   anonymousSessionId: z.string().max(200).optional(),
   idempotencyKey: z.string().max(200).optional(),
   /** Where the visitor first came from / came from this time (lib/attribution). */

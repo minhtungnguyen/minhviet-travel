@@ -4,12 +4,15 @@ import { LeadActions } from '@/components/admin/leads/lead-actions'
 import { LeadFollowUp } from '@/components/admin/leads/lead-follow-up'
 import { LeadMerge } from '@/components/admin/leads/lead-merge'
 import { ManualLeadForm } from '@/components/admin/leads/manual-lead-form'
-import { assigneeLabel, countLeads, dueState, localDuplicates, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type LeadInteraction, type LeadTab } from '@/lib/leads/admin-leads'
+import { assigneeLabel, countLeads, dueState, localDuplicates, SOURCE_FILTERS, sourceFilterLabel, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type LeadInteraction, type LeadTab, type SourceFilter } from '@/lib/leads/admin-leads'
 import type { LeadAssignee } from '@/app/admin/leads/load'
 import { cn } from '@/lib/utils'
 
-function query(tab: LeadTab, unreadOnly: boolean, q: string, assignee: AssigneeFilter, overdueOnly = false) {
+type Extra = { overdueOnly?: boolean; source?: SourceFilter; consentOnly?: boolean }
+function query(tab: LeadTab, unreadOnly: boolean, q: string, assignee: AssigneeFilter, { overdueOnly, source, consentOnly }: Extra = {}) {
   const p = new URLSearchParams({ giai_doan: tab })
+  if (source && source !== 'all') p.set('nguon', source)
+  if (consentOnly) p.set('dong_y', '1')
   if (unreadOnly) p.set('chua_doc', '1')
   if (overdueOnly) p.set('qua_han', '1')
   if (q) p.set('q', q)
@@ -36,15 +39,18 @@ type Props = {
   names: AssigneeNames
   canAssign: boolean
   overdueOnly: boolean
+  source: SourceFilter
+  consentOnly: boolean
   interactions: Record<string, LeadInteraction[]>
 }
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, interactions }: Props) {
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions }: Props) {
   const now = new Date()
   const counts = countLeads(leads, now)
-  const shown = filterLeads(leads, tab, { unreadOnly, query: q, assignee, me, overdueOnly, now })
-  const filtered = Boolean(q || unreadOnly || overdueOnly || assignee !== 'all')
+  const shown = filterLeads(leads, tab, { unreadOnly, query: q, assignee, me, overdueOnly, now, source, consentOnly })
+  const filtered = Boolean(q || unreadOnly || overdueOnly || consentOnly || source !== 'all' || assignee !== 'all')
+  const extra = { overdueOnly, source, consentOnly }
   const dups = localDuplicates(leads)
   const byId = new Map(leads.map((l) => [l.id, { id: l.id, name: l.fullName, submittedAt: l.submittedAt }]))
 
@@ -58,7 +64,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
           </p>
         </div>
         <a
-          href={`/admin/leads/xuat-csv?${query(tab, unreadOnly, q, assignee, overdueOnly)}`}
+          href={`/admin/leads/xuat-csv?${query(tab, unreadOnly, q, assignee, extra)}`}
           className="inline-flex items-center gap-2 rounded-lg bg-mv-journey-blue px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90"
         >
           <Download className="size-4" /> Xuất Excel (CSV)
@@ -71,7 +77,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
         {LEAD_TABS.map((t) => (
           <Link
             key={t}
-            href={`/admin/leads?${query(t, unreadOnly, q, assignee, overdueOnly)}`}
+            href={`/admin/leads?${query(t, unreadOnly, q, assignee, extra)}`}
             className={cn('rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1', t === tab ? 'bg-mv-journey-blue text-white ring-mv-journey-blue' : 'bg-card text-foreground ring-border hover:bg-secondary')}
           >
             {LEAD_TAB_LABEL[t]} <span className="opacity-75">({counts[t]})</span>
@@ -108,6 +114,20 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
         <label className="inline-flex items-center gap-2 text-sm">
           <input type="checkbox" name="chua_doc" value="1" defaultChecked={unreadOnly} className="size-4" /> Chỉ chưa đọc ({counts.unread})
         </label>
+        <label className="inline-flex items-center gap-2 text-sm font-semibold">
+          <span className="sr-only">Nguồn khách</span>
+          <select name="nguon" defaultValue={source} className="rounded-lg border border-border bg-white px-2.5 py-2 text-sm">
+            <option value="all">Mọi nguồn</option>
+            {SOURCE_FILTERS.map((s) => (
+              <option key={s} value={s}>
+                {sourceFilterLabel(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline-flex items-center gap-2 text-sm">
+          <input type="checkbox" name="dong_y" value="1" defaultChecked={consentOnly} className="size-4" /> Đồng ý nhận tin
+        </label>
         <label className={cn('inline-flex items-center gap-2 text-sm', counts.overdue > 0 && 'font-semibold text-red-700')}>
           <input type="checkbox" name="qua_han" value="1" defaultChecked={overdueOnly} className="size-4" /> Quá hạn ({counts.overdue})
         </label>
@@ -139,6 +159,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
                 </span>
                 {l.service && <span className="font-semibold text-foreground">{l.service}</span>}
                 {l.channel && <span>Nguồn: {l.channel}</span>}
+                {l.consentMarketing && <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700" title={`Đồng ý lúc ${formatLeadTime(l.consentAt)}`}>Đồng ý nhận tin</span>}
                 {l.sourceUrl && /^https?:\/\//.test(l.sourceUrl) && (
                   <a href={l.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-mv-journey-blue hover:underline">
                     {l.pageTitle || 'Trang gửi'} <ExternalLink className="size-3" />

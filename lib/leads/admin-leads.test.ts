@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assigneeLabel, countLeads, csvCell, dueState, filterLeads, isInteractionKind, localDuplicates, manualSourceLabel, normalizePhone, leadMatches, leadsToCsv, parseAssigneeFilter, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
+import { assigneeLabel, countLeads, csvCell, dueState, filterLeads, isInteractionKind, localDuplicates, manualSourceLabel, normalizePhone, parseSourceFilter, sourceFilterLabel, leadMatches, leadsToCsv, parseAssigneeFilter, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'a1',
@@ -235,5 +235,28 @@ describe('nhập tay & chống trùng', () => {
     expect(l.channel).toBe('Zalo cá nhân - Lan')
     expect(manualSourceLabel('zalo', 'Lan')).toBe('Zalo cá nhân - Lan')
     expect(manualSourceLabel('facebook', '  ')).toBe('Facebook cá nhân - nhân viên')
+  })
+})
+
+describe('đồng ý nhận tin & nguồn', () => {
+  it('maps consent and source key', () => {
+    const l = rowToAdminLead(row({ consent_marketing: true, consent_marketing_at: '2026-12-07T01:00:00Z' }))
+    expect(l.consentMarketing).toBe(true)
+    expect(l.channelKey).toBe('google_search')
+    expect(rowToAdminLead(row({ source_label: 'Zalo cá nhân - Lan' })).channelKey).toBe('manual')
+    expect(rowToAdminLead(row({})).consentMarketing).toBe(false)
+  })
+
+  it('filters by source and consent', () => {
+    const leads = [
+      rowToAdminLead(row({ id: 'g', consent_marketing: true })),
+      rowToAdminLead(row({ id: 'z', last_channel: 'zalo' })),
+      rowToAdminLead(row({ id: 'm', source_label: 'Zalo cá nhân - Lan' })),
+    ]
+    expect(filterLeads(leads, 'all', { source: 'zalo' }).map((l) => l.id)).toEqual(['z'])
+    expect(filterLeads(leads, 'all', { source: 'manual' }).map((l) => l.id)).toEqual(['m'])
+    expect(filterLeads(leads, 'all', { consentOnly: true }).map((l) => l.id)).toEqual(['g'])
+    expect(parseSourceFilter('hack')).toBe('all')
+    expect(sourceFilterLabel('manual')).toBe('Nhập tay (chat cá nhân)')
   })
 })

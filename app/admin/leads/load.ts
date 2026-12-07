@@ -12,17 +12,21 @@ export async function leadClient(): Promise<SupabaseClient> {
 /** Newest first. The list page filters in memory; enough while volume is in the hundreds. */
 export const LEAD_LIST_LIMIT = 2000
 
-const COLUMNS =
-  'id, submitted_at, created_at, submission_type, full_name, phone, email, source_url, page_title, utm_campaign, last_channel, status, sales_stage, is_read, payload, assigned_to, assigned_at, next_action, next_action_due_at, last_contacted_at, duplicate_of, source_label, created_by'
+/** Columns the screen had before the CRM migrations (PR #56). */
+const BASE_COLUMNS =
+  'id, submitted_at, created_at, submission_type, full_name, phone, email, source_url, page_title, utm_campaign, last_channel, status, sales_stage, is_read, payload'
+/** CRM tháng 1: migrations 0035 (assign), 0036 (next step), 0037 (manual/dedup), 0038 (consent). */
+const CRM_COLUMNS =
+  'assigned_to, assigned_at, next_action, next_action_due_at, last_contacted_at, duplicate_of, source_label, created_by, consent_marketing, consent_marketing_at'
 
 export async function listAdminLeads(): Promise<{ leads: AdminLead[]; truncated: boolean }> {
   const client = await leadClient()
-  const { data, error } = await client
-    .from('form_submissions')
-    .select(COLUMNS)
-    .eq('website_id', cmsWebsiteId())
-    .order('submitted_at', { ascending: false })
-    .limit(LEAD_LIST_LIMIT)
+  const run = (columns: string) =>
+    client.from('form_submissions').select(columns).eq('website_id', cmsWebsiteId()).order('submitted_at', { ascending: false }).limit(LEAD_LIST_LIMIT)
+  let { data, error } = await run(`${BASE_COLUMNS}, ${CRM_COLUMNS}`)
+  // 42703 = a CRM column does not exist yet (code deployed before its
+  // migration): keep the inbox working with the columns it always had.
+  if (error?.code === '42703') ({ data, error } = await run(BASE_COLUMNS))
   if (error) throw new Error(error.message)
   const rows = (data ?? []) as unknown as Record<string, unknown>[]
   return { leads: rows.map(rowToAdminLead), truncated: rows.length >= LEAD_LIST_LIMIT }

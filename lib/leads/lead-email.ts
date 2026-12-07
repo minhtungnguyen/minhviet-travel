@@ -27,6 +27,7 @@ export const LEAD_FIELD_LABELS: Record<string, string> = {
   eventLocation: 'Địa điểm sự kiện',
   eventBudget: 'Ngân sách sự kiện',
   submittedAt: 'Thời điểm gửi',
+  consentMarketing: 'Đồng ý nhận tin',
 }
 
 const INTENT_LABELS: Record<string, string> = { corporate: 'Doanh nghiệp & đoàn thể', individual: 'Khách lẻ & gia đình' }
@@ -48,6 +49,7 @@ export function formatLeadValue(key: string, value: unknown): string {
     if (last.campaign) bits.push(`Chiến dịch: ${last.campaign}`)
     return bits.join(' · ')
   }
+  if (key === 'consentMarketing' && typeof value === 'boolean') return value ? 'Có' : 'Không'
   if (key === 'submittedAt' && typeof value === 'string') {
     return new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
   }
@@ -59,7 +61,7 @@ export function buildLeadEmail(lead: LeadForEmail): { subject: string; html: str
   const rows = Object.entries({ ...lead, serviceInterest: serviceInterestText(lead) })
     .filter(
       ([key, value]) =>
-        key !== 'sessionId' && key !== 'serviceInterestLabel' && value !== undefined && value !== null && value !== '',
+        key !== 'sessionId' && key !== 'serviceInterestLabel' && key !== 'consentText' && value !== undefined && value !== null && value !== '',
     )
     .map(([key, value]) => {
       const label = escapeHtml(LEAD_FIELD_LABELS[key] ?? key)

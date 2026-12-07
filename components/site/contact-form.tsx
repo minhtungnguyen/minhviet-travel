@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { useLeadForm } from '@/hooks/use-lead-form'
+import { MarketingConsentField } from '@/components/forms/marketing-consent-field'
 
 export type ContactServiceOption = { id: string; label: string }
 
@@ -115,6 +116,8 @@ export function ContactForm({ services }: { services: ContactServiceOption[] }) 
           className="mt-1.5 w-full resize-none rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-primary"
         />
       </label>
+
+      <MarketingConsentField className="mt-5" />
 
       <MVButton type="submit" variant="primary" size="lg" className="mt-6 w-full sm:w-auto" disabled={isPending}>
         {isPending ? 'Đang gửi...' : 'Gửi yêu cầu tư vấn'}

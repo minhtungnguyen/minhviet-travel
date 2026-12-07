@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button'
 import { useLeadForm } from '@/hooks/use-lead-form'
 import type { FormOption } from '@/types/homepage'
+import { MarketingConsentField } from '@/components/forms/marketing-consent-field'
 
 export type GroupProfileFields = {
   groupSizeLabel: string
@@ -253,6 +254,8 @@ export function LeadForm({
         <FieldLabel>{showEventDetails ? 'Nội dung yêu cầu / Mục tiêu chương trình' : 'Nội dung yêu cầu'}</FieldLabel>
         <Textarea name="message" rows={4} />
       </Field>
+
+      <MarketingConsentField />
 
       <Button type="submit" variant="journey" size="lg" className="mt-2 w-full sm:w-auto" disabled={isPending}>
         {isPending ? 'Đang gửi...' : 'Gửi yêu cầu tư vấn'}

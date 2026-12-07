@@ -40,6 +40,11 @@ export type AdminLead = {
   pageTitle: string
   sourceUrl: string
   channel: string
+  /** Raw last_channel (google_search, zalo, …) for the "Nguồn" filter; 'manual' for leads typed in by staff. */
+  channelKey: string
+  /** Ticked "Đồng ý nhận tin" on the form (migration 0038 keeps when + the sentence seen). */
+  consentMarketing: boolean
+  consentAt: string
   campaign: string
   stage: SalesStage
   isRead: boolean
@@ -107,6 +112,9 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
     pageTitle: str(row.page_title),
     sourceUrl: str(row.source_url),
     channel,
+    channelKey: (str(row.source_label) || payload.formSource === 'manual-entry') ? 'manual' : lastChannel,
+    consentMarketing: row.consent_marketing === true,
+    consentAt: str(row.consent_marketing_at),
     campaign: str(row.utm_campaign),
     stage: isSalesStage(row.sales_stage) ? row.sales_stage : 'new',
     isRead: Boolean(row.is_read),
@@ -184,12 +192,20 @@ export const INTERACTION_LABEL: Record<InteractionKind, string> = { call: 'Gọi
 export const isInteractionKind = (v: unknown): v is InteractionKind => typeof v === 'string' && (INTERACTION_KINDS as readonly string[]).includes(v)
 export type LeadInteraction = { id: string; submissionId: string; kind: InteractionKind; body: string; createdBy: string; createdAt: string }
 
+/** "Nguồn" filter: every attribution channel plus leads typed in from personal chats. */
+export const SOURCE_FILTERS = [...ATTRIBUTION_CHANNELS, 'manual'] as const
+export type SourceFilter = (typeof SOURCE_FILTERS)[number] | 'all'
+export const parseSourceFilter = (v: unknown): SourceFilter => ((SOURCE_FILTERS as readonly string[]).includes(String(v)) ? (v as SourceFilter) : 'all')
+export const sourceFilterLabel = (v: Exclude<SourceFilter, 'all'>) => (v === 'manual' ? 'Nhập tay (chat cá nhân)' : channelLabel(v))
+
 export function filterLeads(
   leads: AdminLead[],
   tab: LeadTab,
-  opts: { unreadOnly?: boolean; query?: string; assignee?: AssigneeFilter; me?: string; overdueOnly?: boolean; now?: Date } = {},
+  opts: { unreadOnly?: boolean; query?: string; assignee?: AssigneeFilter; me?: string; overdueOnly?: boolean; now?: Date; source?: SourceFilter; consentOnly?: boolean } = {},
 ): AdminLead[] {
   return leads.filter((l) => {
+    if (opts.source && opts.source !== 'all' && l.channelKey !== opts.source) return false
+    if (opts.consentOnly && !l.consentMarketing) return false
     if (!matchesAssignee(l, opts.assignee ?? 'all', opts.me ?? '')) return false
     if (opts.overdueOnly && dueState(l, opts.now) !== 'overdue') return false
     if (tab === 'spam') {
@@ -258,6 +274,7 @@ const CSV_COLUMNS: [string, (l: AdminLead, names: AssigneeNames) => string][] = 
   ['Link trang', (l) => l.sourceUrl],
   ['Nguồn khách', (l) => l.channel],
   ['Chiến dịch', (l) => l.campaign],
+  ['Đồng ý nhận tin', (l) => (l.consentMarketing ? `Có (${formatLeadTime(l.consentAt)})` : 'Không')],
   ['Chi tiết khác', (l) => l.details.filter((d) => !['Loại khách', 'Họ và tên', 'Đơn vị / Doanh nghiệp', 'Số điện thoại', 'Email', 'Nhu cầu quan tâm', 'Lời nhắn', 'Tại trang', 'Link trang', 'Nguồn khách'].includes(d.label)).map((d) => `${d.label}: ${d.value}`).join(' | ')],
 ]
 

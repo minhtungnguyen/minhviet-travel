@@ -84,6 +84,8 @@ export interface SiteInfo {
   areaServed: string[]
   channels: SiteChannel[]
   stats: SiteStats
+  /** Sentence next to the "Đồng ý nhận tin" box on every public form (Admin → Cài đặt → Yêu cầu tư vấn). */
+  consentMarketingText: string
 }
 
 /** Setting key → where it lands in `SiteInfo`. Keep in sync with database/seeds/0016_site_info_settings.sql. */
@@ -119,6 +121,7 @@ export const SITE_INFO_KEYS = {
   enterpriseClients: 'stats.enterprise_clients',
   travelersThousands: 'stats.travelers_thousands',
   partners: 'stats.partners',
+  consentMarketingText: 'leads.consent_marketing_text',
 } as const
 
 export const SITE_INFO_SETTING_KEYS: string[] = Object.values(SITE_INFO_KEYS)
@@ -249,6 +252,7 @@ export const SITE_INFO_FALLBACK: SiteInfo = {
   areaServed: ['Hải Phòng', 'Duyên hải Bắc Bộ', 'Việt Nam'],
   channels: CONNECT_CHANNELS.map((c) => ({ ...c })),
   stats: { enterpriseClients: 50, travelersThousands: 10, partners: 150 },
+  consentMarketingText: 'Tôi đồng ý nhận thông tin ưu đãi và tour mới từ Minh Việt Travel qua email, Zalo hoặc điện thoại. Tôi có thể hủy bất cứ lúc nào.',
 }
 
 // Unused in the fallback on purpose: ORGANIZATION_SAME_AS still lists the
@@ -371,6 +375,7 @@ export function buildSiteInfo(
       travelersThousands: count(K.travelersThousands, fallback.stats.travelersThousands),
       partners: count(K.partners, fallback.stats.partners),
     },
+    consentMarketingText: text(K.consentMarketingText, fallback.consentMarketingText, (v) => v.length <= 500),
   }
   return { info, ignored }
 }

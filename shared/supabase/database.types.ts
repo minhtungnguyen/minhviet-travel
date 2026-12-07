@@ -1791,6 +1791,9 @@ export type Database = {
           anonymous_session_id: string | null
           consent_marketing: boolean
           consent_privacy: boolean
+          consent_marketing_at: string | null
+          consent_source: string | null
+          consent_text: string | null
           created_at: string
           email: string | null
           form_id: string
@@ -1826,6 +1829,9 @@ export type Database = {
           anonymous_session_id?: string | null
           consent_marketing?: boolean
           consent_privacy?: boolean
+          consent_marketing_at?: string | null
+          consent_source?: string | null
+          consent_text?: string | null
           created_at?: string
           email?: string | null
           form_id: string
@@ -1861,6 +1867,9 @@ export type Database = {
           anonymous_session_id?: string | null
           consent_marketing?: boolean
           consent_privacy?: boolean
+          consent_marketing_at?: string | null
+          consent_source?: string | null
+          consent_text?: string | null
           created_at?: string
           email?: string | null
           form_id?: string

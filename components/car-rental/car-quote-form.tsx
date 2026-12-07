@@ -8,6 +8,7 @@ import { useLeadForm } from '@/hooks/use-lead-form'
 import { useCarTrip } from '@/components/car-rental/car-trip-provider'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import { cn } from '@/lib/utils'
+import { MarketingConsentField } from '@/components/forms/marketing-consent-field'
 
 const INPUT =
   'h-11 w-full rounded-xl border border-mv-border-soft bg-white px-3.5 text-sm text-mv-deep-navy placeholder:text-mv-slate/60 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-300/50 aria-invalid:border-destructive'
@@ -192,6 +193,8 @@ export function CarQuoteForm({
           </label>
         </div>
       </fieldset>
+
+      <MarketingConsentField className="mt-5" />
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <button

@@ -3,7 +3,7 @@ import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { newRequestId } from '@/shared/http/request-id'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
-import { filterLeads, leadsToCsv, parseAssigneeFilter, parseLeadTab } from '@/lib/leads/admin-leads'
+import { filterLeads, leadsToCsv, parseAssigneeFilter, parseLeadTab, parseSourceFilter } from '@/lib/leads/admin-leads'
 import { listAdminLeads, listLeadAssignees } from '@/app/admin/leads/load'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   // Rows are already limited by RLS to the leads this person may see (policies/0022).
   const [{ leads }, { names }] = await Promise.all([listAdminLeads(), listLeadAssignees()])
   const assignee = parseAssigneeFilter(sp.get('phu_trach'))
-  const rows = filterLeads(leads, tab, { unreadOnly: sp.get('chua_doc') === '1', query: (sp.get('q') ?? '').slice(0, 100), assignee, me: actor.userId, overdueOnly: sp.get('qua_han') === '1' })
+  const rows = filterLeads(leads, tab, { unreadOnly: sp.get('chua_doc') === '1', query: (sp.get('q') ?? '').slice(0, 100), assignee, me: actor.userId, overdueOnly: sp.get('qua_han') === '1', source: parseSourceFilter(sp.get('nguon')), consentOnly: sp.get('dong_y') === '1' })
 
   await recordAuditLog({
     actorUserId: actor.userId,

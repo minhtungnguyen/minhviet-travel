@@ -17,7 +17,7 @@ export const homepageContentSeed: HomepageContent = {
     headline: 'Kiến tạo hành trình, nâng tầm trải nghiệm',
     headlineAccent: 'doanh nghiệp',
     subhead:
-      'Du lịch, sự kiện và công tác trọn gói cho doanh nghiệp, tổ chức và khách hàng cao cấp. Mỗi chương trình do chuyên viên Minh Việt trực tiếp thiết kế và theo sát đến ngày đoàn về.',
+      'Du lịch, sự kiện và công tác trọn gói cho doanh nghiệp và tổ chức. Mỗi chương trình do chuyên viên Minh Việt trực tiếp thiết kế và theo sát đến ngày đoàn về.',
     primaryCta: { label: 'Thiết kế chương trình riêng', href: '/tour-thiet-ke' },
     secondaryCta: { label: 'Khám phá tour có sẵn', href: '#tour-ghep-quoc-te' },
     backgroundImage: {
@@ -475,7 +475,7 @@ export const homepageContentSeed: HomepageContent = {
   seo: {
     title: 'Minh Việt Travel | Kiến tạo hành trình, kết nối giá trị',
     description:
-      'Đối tác du lịch của doanh nghiệp, tổ chức và khách hàng cao cấp: tour đoàn, MICE và sự kiện, khách sạn, du thuyền, vé máy bay, visa.',
+      'Đối tác du lịch của doanh nghiệp và tổ chức: tour đoàn, MICE và sự kiện, khách sạn, du thuyền, vé máy bay, visa.',
     canonicalPath: '/',
     organizationName: 'Công ty Cổ phần Thương mại và Dịch vụ Du lịch Minh Việt (Minh Việt Travel)',
     organizationLogo: '/logo-minhviet.png',

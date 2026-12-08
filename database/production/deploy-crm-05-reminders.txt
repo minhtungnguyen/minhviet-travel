@@ -1,0 +1,29 @@
+# CRM tháng 1 — PR 5: thông báo Telegram/email (khách được giao, nhắc việc
+# buổi sáng, sắp đến hạn). Production steps, ONLY on the owner's "deploy".
+# Depends on PR 1 (assigned_to) and PR 2 (next_action_due_at).
+#
+# 1. migration (name it 0039_lead_reminders), BEFORE merging:
+database/migrations/0039_lead_reminders.sql
+#
+# 2. Vercel env (Production):
+#    CRON_SECRET          random string >= 32 chars (Vercel sends it as Bearer
+#                         to the cron; without it the route answers 503)
+#    TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID   group of the 3 staff (main channel)
+#    RESEND_API_KEY, LEADS_EMAIL_FROM       personal emails. With the default
+#                         sender onboarding@resend.dev Resend only delivers to
+#                         the account owner: verify minhviettravel.com first.
+#    APP_URL, SUPABASE_SERVICE_ROLE_KEY     already set.
+#
+# 3. vercel.json adds one daily cron: 00:30 UTC = 07:30 giờ VN, morning digest.
+#    "Sắp đến hạn" (?kieu=sap-han) runs every 15 min from GitHub Actions
+#    (.github/workflows/nhac-viec-sap-han.yml, owner's choice 08/12/2026).
+#    Add GitHub repo secret CRON_SECRET = same value as the Vercel env.
+#    Optional repo variable SITE_URL (default https://www.minhviettravel.com).
+#
+# Check afterwards:
+#   curl -H "Authorization: Bearer $CRON_SECRET" https://<site>/api/cron/nhac-viec-khach
+#   -> JSON {ok:true, overdue:n, today:n, ...}; Telegram group gets the digest
+#   (no message when nothing is due). Messages carry name, service and the
+#   next step, never phone/email.
+#
+# Rollback: header of migrations/0039; remove the crons block from vercel.json.

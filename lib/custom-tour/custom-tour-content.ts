@@ -76,8 +76,10 @@ export const customTourContentSchema = z.object({
     items: z.array(z.object({ question: text(200), answer: text(1000) })).max(15),
   }),
   finalCta: z.object({
+    eyebrow: text(60),
     title: text(160),
     description: text(400),
+    image,
     primaryCta: link,
     /** The second button always calls the hotline from Cài đặt; only its label is edited here. */
     hotlineLabel: text(40),
@@ -231,6 +233,8 @@ export const customTourContentSeed: CustomTourContent = {
     ],
   },
   finalCta: {
+    eyebrow: 'Tour thiết kế riêng',
+    image: { src: '/images/team-building/khoi-dong-bai-bien.webp', alt: 'Cả đoàn giơ tay khởi động trên bãi biển hàng dừa' },
     title: 'Hãy để Minh Việt bắt đầu từ ý tưởng của bạn.',
     description:
       'Chia sẻ nhu cầu, số lượng khách, thời gian và ngân sách dự kiến. Chuyên viên sẽ liên hệ để xây dựng chương trình phù hợp.',

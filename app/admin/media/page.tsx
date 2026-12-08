@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { Search } from 'lucide-react'
+import Link from 'next/link'
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
@@ -12,6 +13,7 @@ import { MediaUploadForm } from '@/components/admin/media-upload-form'
 import { MediaFolderNav } from '@/components/admin/media-folder-nav'
 import { MediaAssetCard } from '@/components/admin/media-asset-card'
 import { paginationQuerySchema } from '@/shared/validation/pagination'
+import { MEDIA_PAGE_SIZE, mediaPageHref, pageList, shownRange, totalPages } from '@/lib/media-library/pagination'
 import type { MediaAsset } from '@/modules/media/domain/types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/shared/supabase/database.types'
@@ -42,7 +44,14 @@ export default async function AdminMediaPage({
   const mediaService = new MediaService(new SupabaseMediaRepository(supabase), supabase, recordAuditLog)
   const settingsService = new SettingsService(new SupabaseSettingsRepository(supabase), recordAuditLog)
 
-  const query = paginationQuerySchema.parse({ page: params.page, search: params.search, pageSize: 24 })
+  // Newest first, so a file uploaded a minute ago is on page 1.
+  const query = paginationQuerySchema.parse({
+    page: params.page,
+    search: params.search?.trim() || undefined,
+    pageSize: MEDIA_PAGE_SIZE,
+    sort: 'created_at',
+    order: 'desc',
+  })
   const [result, folders, maxUploadSetting] = await Promise.all([
     mediaService.listAssets(actor, undefined, query, params.folderId ?? null),
     mediaService.listFolders(actor, undefined),
@@ -51,12 +60,24 @@ export default async function AdminMediaPage({
   const urls = await Promise.all(result.items.map((asset) => resolveAssetUrl(supabase, asset)))
   const canUpload = hasPermission(actor, 'media.asset.upload')
   const maxUploadSizeMb = typeof maxUploadSetting.resolved.value === 'number' ? maxUploadSetting.resolved.value : 20
+  const pages = totalPages(result.total, result.pageSize)
+  const range = shownRange(result.page, result.pageSize, result.total, result.items.length)
+  const searchTerm = query.search
+  const href = (page: number) => mediaPageHref({ page, folderId: params.folderId, search: searchTerm })
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Media Library</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{result.total} tệp.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {searchTerm ? <>Tìm thấy {result.total} tệp khớp “{searchTerm}”</> : <>{result.total} tệp</>}
+          {range && pages > 1 && (
+            <>
+              {' '}· Đang xem {range.from}–{range.to} (trang {result.page}/{pages})
+            </>
+          )}
+          {' '}· Mới tải lên xếp trước.
+        </p>
       </div>
 
       <MediaFolderNav folders={folders.filter((f) => !f.parentFolderId)} currentFolderId={params.folderId} canWrite={canUpload} />
@@ -76,6 +97,14 @@ export default async function AdminMediaPage({
         <button type="submit" className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-secondary/60">
           Tìm
         </button>
+        {searchTerm && (
+          <Link
+            href={mediaPageHref({ folderId: params.folderId })}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm text-muted-foreground hover:bg-secondary/60"
+          >
+            <X className="size-4" /> Xóa tìm
+          </Link>
+        )}
       </form>
 
       {canUpload && <MediaUploadForm folderId={params.folderId} maxUploadSizeMb={maxUploadSizeMb} />}
@@ -85,9 +114,57 @@ export default async function AdminMediaPage({
           <MediaAssetCard key={asset.id} asset={asset} url={urls[i]} canEdit={canUpload} />
         ))}
         {result.items.length === 0 && (
-          <p className="col-span-full py-10 text-center text-sm text-muted-foreground">Chưa có tệp nào.</p>
+          <p className="col-span-full py-10 text-center text-sm text-muted-foreground">
+            {result.total > 0 ? (
+              <>
+                Trang này không có tệp. <Link href={href(1)} className="text-primary underline">Về trang 1</Link>
+              </>
+            ) : searchTerm ? (
+              'Không có tệp nào khớp từ khóa.'
+            ) : (
+              'Chưa có tệp nào.'
+            )}
+          </p>
         )}
       </div>
+
+      {pages > 1 && (
+        <nav aria-label="Phân trang thư viện" className="flex flex-wrap items-center justify-center gap-1.5 pt-2 text-sm">
+          {result.page > 1 ? (
+            <Link href={href(result.page - 1)} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 hover:bg-secondary/60">
+              <ChevronLeft className="size-4" /> Trước
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-muted-foreground/50">
+              <ChevronLeft className="size-4" /> Trước
+            </span>
+          )}
+          {pageList(result.page, pages).map((p, i) =>
+            p === null ? (
+              <span key={`gap-${i}`} className="px-1.5 text-muted-foreground">
+                …
+              </span>
+            ) : p === result.page ? (
+              <span key={p} aria-current="page" className="min-w-9 rounded-lg bg-primary px-3 py-1.5 text-center font-semibold text-primary-foreground">
+                {p}
+              </span>
+            ) : (
+              <Link key={p} href={href(p)} className="min-w-9 rounded-lg border border-border px-3 py-1.5 text-center hover:bg-secondary/60">
+                {p}
+              </Link>
+            ),
+          )}
+          {result.page < pages ? (
+            <Link href={href(result.page + 1)} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 hover:bg-secondary/60">
+              Sau <ChevronRight className="size-4" />
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-muted-foreground/50">
+              Sau <ChevronRight className="size-4" />
+            </span>
+          )}
+        </nav>
+      )}
     </div>
   )
 }

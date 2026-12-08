@@ -187,7 +187,7 @@ export default async function ContentSlugPage({ params, searchParams }: { params
             <div className="mb-8 lg:hidden">
               <TableOfContents entries={article.toc} />
             </div>
-            <ArticleBody blocks={article.body} toc={article.toc} mediaUrls={article.mediaUrls} />
+            <ArticleBody blocks={article.body} toc={article.toc} mediaUrls={article.mediaUrls} mediaSizes={article.mediaSizes} />
             <PromoSlot placement="ARTICLE_INLINE" bare className="my-8" />
             <AuthorBox author={article.author} reviewer={article.reviewer} />
             <PageShare path={articlePath(article.slug)} title={article.title} text={article.excerpt ?? undefined} tone="soft" className="mt-6" />

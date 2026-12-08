@@ -32,6 +32,23 @@ export const ARTICLE_TEXT_LIMITS = {
   callout: 2000,
 } as const
 
+/**
+ * Layouts of a group of images in an article (Admin → Tin tức → "Kiểu trình bày"):
+ * auto = the site pairs portrait photos side by side and shows landscape
+ * photos full width; stack = one photo after another; row = 2 or 3 photos
+ * per row at the same height; masonry = mixed portrait/landscape grid;
+ * slider = swipe through. No layout ever crops a photo.
+ */
+export const ARTICLE_IMAGE_LAYOUTS = ['auto', 'stack', 'row', 'masonry', 'slider'] as const
+export type ArticleImageLayout = (typeof ARTICLE_IMAGE_LAYOUTS)[number]
+export const ARTICLE_GALLERY_MAX_IMAGES = 24
+
+/** Pixel size of the original photo, saved at insert time so the page knows portrait from landscape. */
+const imageSizeShape = {
+  width: z.number().int().positive().max(50000).optional(),
+  height: z.number().int().positive().max(50000).optional(),
+}
+
 export const articleBlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('paragraph'), text: text(ARTICLE_TEXT_LIMITS.paragraph) }).strict(),
   z.object({ type: z.literal('heading'), level: z.union([z.literal(2), z.literal(3)]), text: text(ARTICLE_TEXT_LIMITS.heading) }).strict(),
@@ -49,6 +66,7 @@ export const articleBlockSchema = z.discriminatedUnion('type', [
       src: sitePathSchema.optional(),
       alt: text(300),
       caption: z.string().trim().max(300).optional(),
+      ...imageSizeShape,
     })
     .strict()
     .refine((block) => Boolean(block.mediaId) !== Boolean(block.src), 'Image needs exactly one of mediaId or src'),
@@ -58,13 +76,23 @@ export const articleBlockSchema = z.discriminatedUnion('type', [
       images: z
         .array(
           z
-            .object({ mediaId: uuidSchema.optional(), src: sitePathSchema.optional(), alt: text(300) })
+            .object({
+              mediaId: uuidSchema.optional(),
+              src: sitePathSchema.optional(),
+              alt: text(300),
+              caption: z.string().trim().max(300).optional(),
+              ...imageSizeShape,
+            })
             .strict()
             .refine((image) => Boolean(image.mediaId) !== Boolean(image.src), 'Image needs exactly one of mediaId or src'),
         )
         .min(2)
-        .max(12),
+        .max(ARTICLE_GALLERY_MAX_IMAGES),
       caption: z.string().trim().max(300).optional(),
+      /** How the group is laid out on the web. Missing = 'auto' (posts saved before 12/2026). */
+      layout: z.enum(ARTICLE_IMAGE_LAYOUTS).optional(),
+      /** Images per row for layout 'row'. Missing = chosen from the image count. */
+      perRow: z.union([z.literal(2), z.literal(3)]).optional(),
     })
     .strict(),
   z.object({ type: z.literal('quote'), text: text(ARTICLE_TEXT_LIMITS.quote), cite: z.string().trim().max(200).optional() }).strict(),

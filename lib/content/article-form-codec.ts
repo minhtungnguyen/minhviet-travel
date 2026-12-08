@@ -1,4 +1,5 @@
-import { ARTICLE_TEXT_LIMITS, type ArticleBlock } from '@/modules/content/schemas/content.schema'
+import { ARTICLE_TEXT_LIMITS, type ArticleBlock, type ArticleImageLayout } from '@/modules/content/schemas/content.schema'
+import { LAYOUT_LABELS } from '@/lib/content/article-images'
 
 /**
  * Plain-text ↔ article blocks for Admin → Tin tức. Staff write a post the
@@ -28,7 +29,7 @@ function describe(block: ArticleBlock): string {
     case 'image':
       return `Ảnh: ${block.alt}`
     case 'gallery':
-      return `Bộ ${block.images.length} ảnh${block.caption ? `: ${block.caption}` : ''}`
+      return `Nhóm ${block.images.length} ảnh, ${LAYOUT_LABELS[block.layout ?? 'auto'].label}${block.caption ? `: ${block.caption}` : ''}`
     case 'faq':
       return `Hỏi đáp: ${block.title ?? `${block.items.length} câu`}`
     case 'cta':
@@ -223,3 +224,110 @@ export function joinArticleBody(text: string, kept: ArticleBlock[], sources: str
 }
 
 export { isoToVnLocal, vnLocalToIso } from '@/lib/deals/deal-form-codec'
+
+// ---------------------------------------------------------------------------
+// Photo groups in the editor ("Ảnh trong bài" panel). All functions return a
+// new text + kept list; the marker lines in the text stay the source of order.
+
+export type ImageBlock = Extract<ArticleBlock, { type: 'image' }>
+export type GalleryBlock = Extract<ArticleBlock, { type: 'gallery' }>
+export type ImageEntry =
+  | { kind: 'gallery'; keptIndex: number; block: GalleryBlock }
+  /** One or more single photos next to each other (only blank lines between). */
+  | { kind: 'images'; keptIndexes: number[]; blocks: ImageBlock[] }
+
+export type BodyEdit = { text: string; kept: ArticleBlock[] }
+
+function markerIndex(line: string): number | null {
+  const m = MARKER.exec(line.trim())
+  return m ? Number(m[1]) - 1 : null
+}
+
+/** Photo blocks in the order their marker lines appear in the text. */
+export function imageEntries(text: string, kept: ArticleBlock[]): ImageEntry[] {
+  const entries: ImageEntry[] = []
+  const seen = new Set<number>()
+  let run: { keptIndexes: number[]; blocks: ImageBlock[] } | null = null
+  const flush = () => {
+    if (run) entries.push({ kind: 'images', ...run })
+    run = null
+  }
+  for (const raw of text.replace(/\r\n/g, '\n').split('\n')) {
+    if (!raw.trim()) continue
+    const index = markerIndex(raw)
+    const block = index === null || seen.has(index) ? undefined : kept[index]
+    if (index !== null && block) seen.add(index)
+    if (block?.type === 'image') {
+      if (!run) run = { keptIndexes: [], blocks: [] }
+      run.keptIndexes.push(index as number)
+      run.blocks.push(block)
+      continue
+    }
+    flush()
+    if (block?.type === 'gallery') entries.push({ kind: 'gallery', keptIndex: index as number, block })
+  }
+  flush()
+  return entries
+}
+
+/** Replace the marker line of `keptIndex` with `lines` (none = delete it). */
+function replaceMarker(text: string, keptIndex: number, lines: string[]): string {
+  const all = text.replace(/\r\n/g, '\n').split('\n')
+  const at = all.findIndex((line) => markerIndex(line) === keptIndex)
+  if (at === -1) return text
+  all.splice(at, 1, ...(lines.length ? [lines.join('\n\n')] : []))
+  return all.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/** Change one kept block (layout, caption…) and refresh its marker line's description. */
+export function updateKeptBlock(edit: BodyEdit, keptIndex: number, block: ArticleBlock): BodyEdit {
+  const kept = edit.kept.map((b, i) => (i === keptIndex ? block : b))
+  return { kept, text: replaceMarker(edit.text, keptIndex, [markerFor(keptIndex, block)]) }
+}
+
+function toGalleryImage(block: ImageBlock): GalleryBlock['images'][number] {
+  const image: GalleryBlock['images'][number] = { alt: block.alt }
+  for (const key of ['mediaId', 'src', 'caption', 'width', 'height'] as const) if (block[key] !== undefined) Object.assign(image, { [key]: block[key] })
+  return image
+}
+
+/** Single photos (≥2, in this order) → one group with a layout, at the place of the first photo. */
+export function groupImages(edit: BodyEdit, keptIndexes: number[], layout: ArticleImageLayout, perRow?: 2 | 3): BodyEdit {
+  const blocks = keptIndexes.map((i) => edit.kept[i]).filter((b): b is ImageBlock => b?.type === 'image')
+  if (blocks.length < 2) return edit
+  const gallery: GalleryBlock = { type: 'gallery', images: blocks.map(toGalleryImage), layout, ...(layout === 'row' && perRow ? { perRow } : {}) }
+  const newIndex = edit.kept.length
+  let text = replaceMarker(edit.text, keptIndexes[0], [markerFor(newIndex, gallery)])
+  for (const i of keptIndexes.slice(1)) text = replaceMarker(text, i, [])
+  return { text, kept: [...edit.kept, gallery] }
+}
+
+/** A group → its photos as single photos again, in place. */
+export function ungroupImages(edit: BodyEdit, keptIndex: number): BodyEdit {
+  const gallery = edit.kept[keptIndex]
+  if (gallery?.type !== 'gallery') return edit
+  const singles: ImageBlock[] = gallery.images.map((image) => ({ type: 'image', ...image }))
+  const markers = singles.map((block, i) => markerFor(edit.kept.length + i, block))
+  return { text: replaceMarker(edit.text, keptIndex, markers), kept: [...edit.kept, ...singles] }
+}
+
+/** Remove one photo from a group; a group left with one photo becomes a single photo. */
+export function removeFromGroup(edit: BodyEdit, keptIndex: number, imageIndex: number): BodyEdit {
+  const gallery = edit.kept[keptIndex]
+  if (gallery?.type !== 'gallery') return edit
+  const images = gallery.images.filter((_, i) => i !== imageIndex)
+  if (images.length >= 2) return updateKeptBlock(edit, keptIndex, { ...gallery, images })
+  const single: ImageBlock = { type: 'image', ...images[0] }
+  return { text: replaceMarker(edit.text, keptIndex, [markerFor(edit.kept.length, single)]), kept: [...edit.kept, single] }
+}
+
+/** Move a photo one step left (-1) or right (+1) inside its group. */
+export function moveInGroup(edit: BodyEdit, keptIndex: number, imageIndex: number, delta: -1 | 1): BodyEdit {
+  const gallery = edit.kept[keptIndex]
+  if (gallery?.type !== 'gallery') return edit
+  const to = imageIndex + delta
+  if (to < 0 || to >= gallery.images.length) return edit
+  const images = [...gallery.images]
+  ;[images[imageIndex], images[to]] = [images[to], images[imageIndex]]
+  return updateKeptBlock(edit, keptIndex, { ...gallery, images })
+}

@@ -1,16 +1,28 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Info, Lightbulb, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { TocEntry } from '@/modules/content/domain/article-content'
+import { segmentArticleBody } from '@/lib/content/article-images'
+import { ArticleImageGroup } from '@/components/content/article-image-group'
 
 /**
  * Renders the structured article body. Every block type has a fixed
  * component and all text is rendered as text (React escapes it), so no
  * editor input can become HTML or script.
  */
-export function ArticleBody({ blocks, toc, mediaUrls }: { blocks: ArticleBlock[]; toc: TocEntry[]; mediaUrls: Record<string, string> }) {
+export function ArticleBody({
+  blocks,
+  toc,
+  mediaUrls,
+  mediaSizes = {},
+}: {
+  blocks: ArticleBlock[]
+  toc: TocEntry[]
+  mediaUrls: Record<string, string>
+  /** Pixel size of Media Library photos, so portrait/landscape is known before they load. */
+  mediaSizes?: Record<string, { width: number; height: number }>
+}) {
   // toc is built from the heading blocks in body order: map block index → anchor id.
   const headingIds = new Map<number, string>()
   blocks.reduce((tocIndex, block, blockIndex) => {
@@ -19,9 +31,19 @@ export function ArticleBody({ blocks, toc, mediaUrls }: { blocks: ArticleBlock[]
     if (entry) headingIds.set(blockIndex, entry.id)
     return tocIndex + 1
   }, 0)
+  // Photos: consecutive images become one group so portrait photos sit side by side (lib/content/article-images.ts).
+  const segments = segmentArticleBody(
+    blocks,
+    (ref) => ref.src ?? (ref.mediaId ? mediaUrls[ref.mediaId] : undefined),
+    (ref) => (ref.mediaId ? mediaSizes[ref.mediaId] : undefined),
+  )
   return (
     <div className="flex flex-col gap-5 text-base leading-relaxed text-foreground sm:text-[17px]">
-      {blocks.map((block, index) => {
+      {segments.map((segment) => {
+        if (segment.kind === 'images') {
+          return <ArticleImageGroup key={segment.index} images={segment.images} layout={segment.layout} perRow={segment.perRow} caption={segment.caption} />
+        }
+        const { block, index } = segment
         switch (block.type) {
           case 'paragraph':
             return (
@@ -55,37 +77,9 @@ export function ArticleBody({ blocks, toc, mediaUrls }: { blocks: ArticleBlock[]
               </List>
             )
           }
-          case 'image': {
-            const src = block.src ?? (block.mediaId ? mediaUrls[block.mediaId] : undefined)
-            if (!src) return null
-            return (
-              <figure key={index} className="my-2">
-                <div className="relative aspect-[16/9] overflow-hidden rounded-2xl">
-                  <Image src={src} alt={block.alt} fill sizes="(min-width: 1024px) 720px, 100vw" className="object-cover" />
-                </div>
-                {block.caption && <figcaption className="mt-2 text-center text-sm text-muted-foreground">{block.caption}</figcaption>}
-              </figure>
-            )
-          }
-          case 'gallery': {
-            const images = block.images.flatMap((image) => {
-              const src = image.mediaId ? mediaUrls[image.mediaId] : image.src
-              return src ? [{ src, alt: image.alt }] : []
-            })
-            if (!images.length) return null
-            return (
-              <figure key={index} className="my-2">
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                  {images.map((image, i) => (
-                    <div key={i} className="relative aspect-[3/4] overflow-hidden rounded-xl bg-mv-mist-blue/40">
-                      <Image src={image.src} alt={image.alt} fill sizes="(min-width: 1024px) 360px, 50vw" className="object-cover" />
-                    </div>
-                  ))}
-                </div>
-                {block.caption && <figcaption className="mt-2 text-center text-sm text-muted-foreground">{block.caption}</figcaption>}
-              </figure>
-            )
-          }
+          case 'image':
+          case 'gallery':
+            return null // rendered as image segments above
           case 'quote':
             return (
               <blockquote key={index} className="border-l-4 border-mv-journey-blue bg-mv-mist-blue/40 px-5 py-4 italic">

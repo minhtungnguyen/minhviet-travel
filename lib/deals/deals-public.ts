@@ -1,4 +1,5 @@
 import 'server-only'
+import { loadPublicMediaSizes, type MediaSizes } from '@/lib/content/media-sizes'
 import { cache } from 'react'
 import { isContentHubOffline, readContentHub, type HubContext } from '@/lib/content/content-public'
 import { SEED_DEALS, type SeedDeal } from '@/lib/deals/deal-seed'
@@ -47,6 +48,7 @@ export type PublicDealDetail = PublicDeal & {
   body: ArticleBlock[]
   toc: TocEntry[]
   mediaUrls: Record<string, string>
+  mediaSizes?: MediaSizes
   seo: { title: string; description: string; isIndexed: boolean }
 }
 
@@ -243,13 +245,14 @@ export const getPublicDeal = cache(async (slug: string): Promise<PublicDealDetai
     const imageIds = body.flatMap((block) =>
       block.type === 'image' && block.mediaId ? [block.mediaId] : block.type === 'gallery' ? block.images.flatMap((i) => (i.mediaId ? [i.mediaId] : [])) : [],
     )
-    const mediaUrls = await mediaUrlMap(ctx, imageIds)
+    const [mediaUrls, mediaSizes] = await Promise.all([mediaUrlMap(ctx, imageIds), loadPublicMediaSizes(ctx.db, imageIds)])
     const seo = seoResult.data as { title: string; meta_description: string | null; is_indexed: boolean } | null
     return {
       ...card,
       body,
       toc: buildTableOfContents(body),
       mediaUrls: Object.fromEntries(mediaUrls),
+      mediaSizes,
       seo: {
         title: seo?.title && seo.title !== `${card.title} | Minh Việt Travel` ? seo.title : buildSeoTitle(card.title, ' | Ưu đãi Minh Việt Travel'),
         description: seo?.meta_description || buildMetaDescription(card.excerpt),

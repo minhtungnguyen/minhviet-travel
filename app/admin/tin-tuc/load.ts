@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { getContentService } from '@/lib/content/get-content-service'
+import { bodyImageMediaIds } from '@/lib/content/media-sizes'
 import { DEAL_CATEGORY_SLUG } from '@/lib/deals/deal-config'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
 
@@ -155,11 +156,21 @@ export async function loadAdminNewsArticle(id: string) {
       : Promise.resolve(article.coverImagePath),
   ])
   const seo = seoRow as { title: string | null; meta_description: string | null } | null
+  // URL + pixel size of the photos in the body, for the "Ảnh trong bài" preview.
+  const bodyIds = [...new Set(bodyImageMediaIds(article.body))]
+  const bodyMedia: Record<string, { url: string; width: number | null; height: number | null }> = {}
+  if (bodyIds.length) {
+    const { data } = await ctx.db.from('media_assets').select('id, storage_path, width, height').in('id', bodyIds)
+    for (const m of (data ?? []) as { id: string; storage_path: string; width: number | null; height: number | null }[]) {
+      bodyMedia[m.id] = { url: encodePath(m.storage_path), width: m.width, height: m.height }
+    }
+  }
   return {
     ...ctx,
     article,
     authors,
     coverUrl,
+    bodyMedia,
     seo: { title: seo?.title ?? '', description: seo?.meta_description ?? '' } satisfies NewsSeo,
   }
 }

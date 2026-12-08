@@ -5,6 +5,7 @@ import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
 import { getShowroom, getShowroomItem } from '@/lib/showroom/showroom-repository'
 import { SITE_URL } from '@/constants/seo'
 import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
+import { TrackViewItem } from '@/components/analytics/track-view-item'
 
 const config = SHOWROOM_CONFIG.HOTEL
 
@@ -45,5 +46,10 @@ export default async function HotelDetailPage({ params }: { params: Promise<{ sl
   const { slug } = await params
   const found = await getShowroomItem('HOTEL', slug)
   if (!found) notFound()
-  return <ShowroomDetail config={config} item={found.item} area={found.area} related={found.related} />
+  return (
+    <>
+      <TrackViewItem contentType="hotel" itemId={found.item.slug} itemName={found.item.name} />
+      <ShowroomDetail config={config} item={found.item} area={found.area} related={found.related} />
+    </>
+  )
 }

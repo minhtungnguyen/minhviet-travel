@@ -1,15 +1,21 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { trackEvent } from '@/lib/analytics/events'
 import { subscribeNewsletterAction, type NewsletterActionState } from '@/lib/actions/newsletter-action'
 
 const INITIAL_STATE: NewsletterActionState = { status: 'idle' }
 
 export function NewsletterForm() {
   const [state, formAction, isPending] = useActionState(subscribeNewsletterAction, INITIAL_STATE)
+
+  // GA4 `newsletter_signup` (never the email itself). The form is replaced on success, so this runs once.
+  useEffect(() => {
+    if (state.status === 'success') trackEvent('newsletter_signup', { form_id: 'newsletter' })
+  }, [state])
 
   if (state.status === 'success') {
     return (

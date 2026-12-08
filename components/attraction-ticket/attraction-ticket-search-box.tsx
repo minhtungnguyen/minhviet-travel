@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatVnd } from '@/lib/flight/flight-format'
 import { searchAttractionCatalog, type AttractionSearchCatalog } from '@/lib/attraction-ticket/search-attraction-catalog'
+import { useTrackSearch } from '@/hooks/use-track-search'
 
 export type AttractionSearchFeaturedVenue = { slug: string; name: string; destinationSlug: string }
 
@@ -159,6 +160,7 @@ export function AttractionTicketSearchBox({
   const inputRef = useRef<HTMLInputElement>(null)
 
   const [query, setQuery] = useState('')
+  useTrackSearch(query, 've_vui_choi')
   const [destinationSlug, setDestinationSlug] = useState('')
   const [date, setDate] = useState('')
   const [isOpen, setIsOpen] = useState(false)

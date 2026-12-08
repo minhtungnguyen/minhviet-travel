@@ -1,4 +1,5 @@
 import type { SupabaseClientLike } from '@/shared/supabase/types'
+import { sanitizeMediaSearch } from '@/lib/media-library/pagination'
 import { mapDatabaseError } from '@/shared/errors/db-error-mapper'
 import type { PaginatedResult, PaginationQuery } from '@/shared/validation/pagination'
 import type { MediaAsset, MediaFolder } from '@/modules/media/domain/types'
@@ -90,8 +91,9 @@ export class SupabaseMediaRepository implements MediaRepository {
     let builder = this.client.from('media_assets').select('*', { count: 'exact' }).is('deleted_at', null)
     builder = websiteId ? builder.eq('website_id', websiteId) : builder.is('website_id', null)
     if (folderId !== undefined) builder = folderId === null ? builder.is('folder_id', null) : builder.eq('folder_id', folderId)
-    if (query.search) builder = builder.ilike('original_filename', `%${query.search}%`)
-    builder = builder.order(query.sort ?? 'created_at', { ascending: query.order === 'asc' })
+    const term = sanitizeMediaSearch(query.search)
+    if (term) builder = builder.or(`original_filename.ilike.%${term}%,alt_text.ilike.%${term}%`)
+    builder = builder.order(query.sort ?? 'created_at', { ascending: query.order === 'asc' }).order('id', { ascending: true })
     const { data, error, count } = await builder.range(from, from + query.pageSize - 1)
     if (error) throw mapDatabaseError(error, 'MediaAsset')
     return { items: (data ?? []).map(mapAsset), page: query.page, pageSize: query.pageSize, total: count ?? 0 }

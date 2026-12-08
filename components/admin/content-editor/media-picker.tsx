@@ -41,6 +41,9 @@ export function LibraryDialog({
 }) {
   const multi = Boolean(onPickMany)
   const [items, setItems] = useState<MediaImageOption[] | null>(null)
+  const [total, setTotal] = useState(0)
+  const [query, setQuery] = useState<string | undefined>(undefined)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [selected, setSelected] = useState<MediaImageOption[]>([])
   const [search, setSearch] = useState('')
   const [uploads, setUploads] = useState<UploadRow[]>([])
@@ -51,8 +54,28 @@ export function LibraryDialog({
 
   const load = (term?: string) =>
     startTransition(async () => {
-      setItems(await listMediaImagesAction(term))
+      const page = await listMediaImagesAction(term)
+      setQuery(term)
+      setItems(page.items)
+      setTotal(page.total)
     })
+
+  // Next page of the same search; skips images already in the list (a fresh
+  // upload shifts the offsets by one).
+  async function loadMore() {
+    if (!items) return
+    setLoadingMore(true)
+    try {
+      const page = await listMediaImagesAction(query, items.length)
+      setItems((prev) => {
+        const seen = new Set((prev ?? []).map((p) => p.id))
+        return [...(prev ?? []), ...page.items.filter((p) => !seen.has(p.id))]
+      })
+      setTotal(page.total)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   useEffect(() => {
     load()
@@ -75,6 +98,7 @@ export function LibraryDialog({
         const option = await uploadFileToLibrary(file)
         added.push(option)
         setItems((prev) => [option, ...(prev ?? [])])
+        setTotal((t) => t + 1)
         if (multi) setSelected((prev) => [...prev, option])
         update(key, { state: 'done' })
       } catch (e) {
@@ -192,6 +216,23 @@ export function LibraryDialog({
                 )
               })}
             </ul>
+          )}
+          {items && items.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
+              <span>
+                Đang hiện {Math.min(items.length, Math.max(total, items.length))}/{Math.max(total, items.length)} ảnh{query ? ` khớp “${query}”` : ''}
+              </span>
+              {items.length < total && (
+                <button
+                  type="button"
+                  onClick={() => void loadMore()}
+                  disabled={loadingMore}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-medium text-foreground hover:bg-secondary disabled:opacity-60"
+                >
+                  {loadingMore && <Loader2 className="size-4 animate-spin" />} Tải thêm ảnh
+                </button>
+              )}
+            </div>
           )}
         </div>
         {multi && (

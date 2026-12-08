@@ -1,10 +1,11 @@
 import Link from 'next/link'
-import { Download, ExternalLink, Mail, MessageCircle, Phone, Search, UserRound } from 'lucide-react'
+import { Building2, Download, ExternalLink, Mail, MessageCircle, Phone, Search, UserRound } from 'lucide-react'
 import { LeadActions } from '@/components/admin/leads/lead-actions'
+import { LeadCompanyPicker } from '@/components/admin/customers/customer-forms'
 import { LeadFollowUp } from '@/components/admin/leads/lead-follow-up'
 import { LeadMerge } from '@/components/admin/leads/lead-merge'
 import { ManualLeadForm } from '@/components/admin/leads/manual-lead-form'
-import { assigneeLabel, countLeads, DEFAULT_PIPELINE_CONFIG, dueState, formatVnd, localDuplicates, lostReasonBreakdown, pipelineSummary, SOURCE_FILTERS, sourceFilterLabel, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type DealValues, type LeadInteraction, type LeadTab, type PipelineConfig, type SourceFilter } from '@/lib/leads/admin-leads'
+import { assigneeLabel, countLeads, DEFAULT_PIPELINE_CONFIG, dueState, formatVnd, localDuplicates, lostReasonBreakdown, pipelineSummary, SOURCE_FILTERS, sourceFilterLabel, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type DealValues, type LeadInteraction, type LeadTab, type PipelineConfig, type SourceFilter, visitsByContact } from '@/lib/leads/admin-leads'
 import type { LeadAssignee } from '@/app/admin/leads/load'
 import { cn } from '@/lib/utils'
 
@@ -49,15 +50,21 @@ type Props = {
   /** CEO / sales managers / system admins: estimated values are shown and editable. */
   canSeeValue?: boolean
   values?: DealValues
+  /** Companies this person can see (hồ sơ khách, migration 0042); empty before it. */
+  accountOptions?: { id: string; name: string; taxCode: string }[]
+  /** false until migration 0042 is applied: hides the company controls. */
+  customersReady?: boolean
 }
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {} }: Props) {
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false }: Props) {
   const now = new Date()
   const labels = pipeline.labels
   const tabLabel = (t: LeadTab) => (t === 'all' || t === 'spam' ? LEAD_TAB_LABEL[t] : labels[t])
   const summary = pipelineSummary(leads, canSeeValue ? values : {})
   const reasons = lostReasonBreakdown(leads)
+  const visits = visitsByContact(leads)
+  const accountName = new Map(accountOptions.map((a) => [a.id, a.name]))
   const counts = countLeads(leads, now)
   const shown = filterLeads(leads, tab, { unreadOnly, query: q, assignee, me, overdueOnly, now, source, consentOnly })
   const filtered = Boolean(q || unreadOnly || overdueOnly || consentOnly || source !== 'all' || assignee !== 'all')
@@ -211,6 +218,16 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
                   </a>
                 )}
               </div>
+              {(l.accountId || (visits[l.contactId] ?? 0) > 1) && (
+                <p className="mt-2 flex flex-wrap gap-2 text-xs">
+                  {(visits[l.contactId] ?? 0) > 1 && <span className="rounded-full bg-violet-50 px-2 py-0.5 font-semibold text-violet-800">Khách quay lại · {visits[l.contactId]} lần liên hệ</span>}
+                  {l.accountId && (
+                    <Link href={`/admin/khach-hang?tab=cong-ty&q=${encodeURIComponent(accountName.get(l.accountId) ?? '')}`} className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-800 hover:underline">
+                      <Building2 className="size-3" aria-hidden /> {accountName.get(l.accountId) ?? 'Công ty'}
+                    </Link>
+                  )}
+                </p>
+              )}
               <p className="mt-2 text-sm">
                 <span className="font-semibold text-foreground">{l.fullName}</span>
                 {l.organization && <span className="text-foreground/80"> · {l.organization}</span>}
@@ -259,6 +276,11 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
                 names={names}
                 me={me}
               />
+              {customersReady && !l.isSpam && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <LeadCompanyPicker leadId={l.id} accountId={l.accountId} accounts={accountOptions} />
+                </div>
+              )}
               <LeadActions
                 key={`${l.id}-${l.stage}-${values[l.id] ?? ''}`}
                 id={l.id}

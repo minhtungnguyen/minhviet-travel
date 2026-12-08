@@ -1,0 +1,29 @@
+# CRM tháng 2 — PR 2: hồ sơ khách hàng (người + công ty có MST, nhiều người
+# liên hệ, khách quay lại tự gắn hồ sơ cũ).
+# Production steps, ONLY on the owner's "deploy". Run in this order.
+#
+# Easiest: paste /mnt/project-files/crm-thang-2/deploy/DEPLOY-CRM-T2-02-HO-SO-KHACH.sql
+# in Supabase → SQL Editor (one transaction, records schema_migrations).
+#
+# 1. migration (name it 0042_crm_accounts_contacts):
+database/migrations/0042_crm_accounts_contacts.sql
+#    It back-fills: every existing non-spam request with a phone (>= 9 digits)
+#    or email gets a contact; same phone/email → same contact (oldest first).
+# 2. policy (name it policies_0027_crm_accounts_contacts_policies):
+database/policies/0027_crm_accounts_contacts_policies.sql
+# No seed (no new permission: reach follows forms.submission.read + lead scope).
+#
+# Order vs code: code first is safe (missing columns → old column set;
+# missing tables → "chưa được bật" notice on /admin/khach-hang, no company
+# controls on requests).
+#
+# Check afterwards:
+#   select count(*) filter (where contact_id is not null) linked, count(*) total from form_submissions;
+#   select count(*) from crm_contacts;            -- <= linked (repeat customers share one)
+#   select count(*) from crm_accounts;            -- 0 until staff add companies
+#   select tgname from pg_trigger where tgrelid = 'form_submissions'::regclass and tgname in ('link_lead_to_contact', 'guard_lead_customer_link');  -- 2 rows
+#   Admin → Hồ sơ khách hàng: tab "Khách cá nhân" lists the existing customers.
+#
+# Rollback (reverse order): rollback block in the header of policies/0027,
+# then the one in migrations/0042. Requests are kept; only the links and the
+# customer records are dropped.

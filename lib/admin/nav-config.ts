@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   LayoutDashboard,
+  Building2,
   PencilRuler,
   FileText,
   Image as ImageIcon,
@@ -41,6 +42,7 @@ export const ADMIN_NAV_ICONS = {
   products: Package,
   leads: Users,
   sourceReport: ChartPie,
+  customers: Building2,
   shareKit: Share2,
   bookings: CalendarClock,
   users: UserCog,
@@ -118,6 +120,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Danh mục visa', group: 'catalog', href: '/admin/cms/visa', icon: 'visa', permission: ['cms.page.update', 'cms.page.read'] },
   { label: 'Products', group: 'sales', href: '/admin/products', icon: 'products', permission: null, comingSoon: true },
   { label: 'Yêu cầu tư vấn', group: 'sales', href: '/admin/leads', icon: 'leads', permission: 'forms.submission.read' },
+  { label: 'Hồ sơ khách hàng', group: 'sales', href: '/admin/khach-hang', icon: 'customers', permission: 'forms.submission.read' },
   { label: 'Nguồn khách', group: 'sales', href: '/admin/nguon-khach', icon: 'sourceReport', permission: 'forms.submission.read' },
   { label: 'Bookings', group: 'sales', href: '/admin/bookings', icon: 'bookings', permission: null, comingSoon: true },
   { label: 'Users', group: 'system', href: '/admin/users', icon: 'users', permission: 'user.manage' },

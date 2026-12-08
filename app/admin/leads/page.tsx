@@ -3,6 +3,7 @@ import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { LeadsView } from '@/components/admin/leads/leads-view'
 import { listAdminLeads, listDealValues, listLeadAssignees, listLeadInteractions, loadPipelineConfig } from '@/app/admin/leads/load'
+import { listAccountOptions } from '@/app/admin/khach-hang/load'
 import { parseAssigneeFilter, parseLeadTab, parseSourceFilter } from '@/lib/leads/admin-leads'
 
 export const metadata: Metadata = { title: 'Yêu cầu tư vấn | Minh Việt Travel Admin' }
@@ -19,7 +20,9 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
   // Deal values: CEO, sales managers, system admins only (policies/0026 also enforces it).
   const canSeeValue = hasPermission(actor, 'sales.deal_value.manage')
   const ids = leads.map((l) => l.id)
-  const [interactions, values] = await Promise.all([listLeadInteractions(ids), canSeeValue ? listDealValues(ids) : Promise.resolve({})])
+  const [interactions, values, accountOptions] = await Promise.all([listLeadInteractions(ids), canSeeValue ? listDealValues(ids) : Promise.resolve({}), listAccountOptions()])
+  // Company controls only once migration 0042 is on (the lead rows then carry contact_id).
+  const customersReady = leads.some((l) => l.contactId) || accountOptions.length > 0
   return (
     <LeadsView
       leads={leads}
@@ -39,6 +42,8 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
       pipeline={pipeline}
       canSeeValue={canSeeValue}
       values={values}
+      accountOptions={accountOptions}
+      customersReady={customersReady}
     />
   )
 }

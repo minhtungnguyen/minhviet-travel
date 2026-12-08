@@ -109,7 +109,7 @@ Tour có nhiều mức giá theo lựa chọn của khách (hạng khách sạn,
 ```json
 "priceOptions": [
   { "label": "Khách sạn 3 sao phố", "priceAdult": 1950000, "note": "Happy, Maison hoặc tương đương" },
-  { "label": "Khách sạn, resort khác", "note": "Giá land không phòng cộng giá phòng thực tế" }
+  { "label": "Khách sạn, resort khác", "note": "Giá tour không gồm khách sạn cộng giá phòng thực tế" }
 ]
 ```
 

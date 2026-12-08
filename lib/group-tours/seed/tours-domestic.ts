@@ -592,7 +592,7 @@ export const baiDinhTrangAn: GroupTour = {
   status: 'PUBLISHED',
 }
 
-// Phú Quốc (land tour ghép) --------------------------------------------------------
+// Phú Quốc (tour ghép tại điểm đến; "land tour" là từ nội bộ, không hiện cho khách) --------------------------------------------------------
 
 const PQ_HOTEL_NOTE_3 = 'Happy, Maison, Đức Lam Hà hoặc tương đương'
 const PQ_HOTEL_NOTE_3_PLUS = 'Homestead, Praha, Summer Dream'
@@ -618,16 +618,16 @@ const PQ_COMMON = {
   departureCities: ['Phú Quốc'],
   region: 'Miền Nam',
   countries: ['Phú Quốc'],
-  themes: ['Biển đảo', 'Land tour', 'Khởi hành hàng ngày'],
+  themes: ['Biển đảo', 'Khởi hành hàng ngày'],
   transportModes: ['BUS' as const],
   carrier: undefined,
   transportLegs: [],
   transportNote:
-    'Land tour: đón và tiễn tại sân bay hoặc bến tàu Phú Quốc, xe du lịch đời mới, điều hòa. Chưa gồm vé máy bay, tàu ra đảo (Minh Việt có thể đặt vé máy bay kèm theo yêu cầu).',
+    'Đón và tiễn tại sân bay hoặc bến tàu Phú Quốc, xe du lịch đời mới, điều hòa. Chưa gồm vé máy bay, tàu ra đảo (Minh Việt có thể đặt vé máy bay kèm theo yêu cầu).',
   hotelStarsMin: 3,
   hotelStarsMax: 5,
   hotelNote:
-    'Chọn hạng khách sạn theo bảng giá. Phòng 2 người, lẻ nam/nữ ghép 3. Nhận phòng từ 14:00 (sớm hơn nếu còn phòng). Khách sạn, resort khác: giá land không phòng cộng giá phòng thực tế.',
+    'Chọn hạng khách sạn theo bảng giá. Phòng 2 người, lẻ nam/nữ ghép 3. Nhận phòng từ 14:00 (sớm hơn nếu còn phòng). Khách sạn, resort khác: giá tour không gồm khách sạn cộng giá phòng thực tế.',
   singleSupplementNote: 'Ngủ phòng đơn: phụ thu theo khách sạn đã chọn, tư vấn viên báo khi giữ chỗ.',
   includes: [
     'Xe du lịch đời mới, điều hòa, đưa đón theo chương trình',
@@ -701,7 +701,7 @@ const pqLastDay = (day: number) => ({
 })
 
 const pqOptions = (prices: [number, number, number, number, number, number, number, number]) => [
-  { label: 'Land tour không phòng', priceAdult: prices[0], note: 'Tự đặt khách sạn hoặc ở nhà người thân' },
+  { label: 'Không gồm khách sạn', priceAdult: prices[0], note: 'Tự đặt khách sạn hoặc ở nhà người thân' },
   { label: 'Khách sạn 3 sao phố', priceAdult: prices[1], note: PQ_HOTEL_NOTE_3 },
   { label: 'Khách sạn 3 sao phố, phân khúc cao', priceAdult: prices[2], note: PQ_HOTEL_NOTE_3_PLUS },
   { label: 'Resort 3 sao', priceAdult: prices[3], note: PQ_RESORT_3 },
@@ -709,17 +709,17 @@ const pqOptions = (prices: [number, number, number, number, number, number, numb
   { label: 'Resort 4 sao', priceAdult: prices[5], note: PQ_RESORT_4 },
   { label: 'Resort 4 sao cao cấp', priceAdult: prices[6], note: PQ_RESORT_4_PLUS },
   { label: 'Khách sạn 5 sao', priceAdult: prices[7], note: PQ_HOTEL_5 },
-  { label: 'Khách sạn, resort khác', note: 'Giá land không phòng cộng giá phòng thực tế' },
+  { label: 'Khách sạn, resort khác', note: 'Giá tour không gồm khách sạn cộng giá phòng thực tế' },
 ]
 
 export const phuQuoc3n2d: GroupTour = {
   ...PQ_COMMON,
   id: ID(7),
   slug: 'phu-quoc-land-tour-ghep-3n2d',
-  name: 'Phú Quốc land tour ghép 3N2Đ: Nam Đảo – câu cá, lặn ngắm san hô',
+  name: 'Phú Quốc 3N2Đ: Nam Đảo – câu cá, lặn ngắm san hô',
   route: 'Sân bay Phú Quốc – Dinh Cậu – Grand World – Nam Đảo – Thị trấn Hoàng Hôn',
   summary:
-    'Land tour ghép Phú Quốc 3 ngày, chọn hạng khách sạn từ 3 sao phố đến 5 sao. Tặng chương trình câu cá, lặn ngắm san hô; Dinh Cậu, Grand World, Thị trấn Hoàng Hôn và Cầu Hôn; buffet hải sản.',
+    'Tour Phú Quốc 3 ngày, chọn hạng khách sạn từ 3 sao phố đến 5 sao. Tặng chương trình câu cá, lặn ngắm san hô; Dinh Cậu, Grand World, Thị trấn Hoàng Hôn và Cầu Hôn; buffet hải sản.',
   durationDays: 3,
   durationNights: 2,
   destinations: ['Dinh Cậu', 'Grand World', 'Nam Đảo', 'Thị trấn Hoàng Hôn', 'Chùa Hộ Quốc'],
@@ -743,10 +743,10 @@ export const phuQuoc4n3d: GroupTour = {
   ...PQ_COMMON,
   id: ID(8),
   slug: 'phu-quoc-land-tour-ghep-4n3d',
-  name: 'Phú Quốc land tour ghép 4N3Đ: Nam Đảo – Bắc Đảo – Grand World',
+  name: 'Phú Quốc 4N3Đ: Nam Đảo – Bắc Đảo – Grand World',
   route: 'Sân bay Phú Quốc – Dinh Cậu – Nam Đảo – Thị trấn Hoàng Hôn – Bắc Đảo – Grand World',
   summary:
-    'Land tour ghép Phú Quốc 4 ngày khám phá cả Nam Đảo và Bắc Đảo, chọn hạng khách sạn từ 3 sao phố đến 5 sao. Câu cá, lặn ngắm san hô, Thị trấn Hoàng Hôn, Grand World với Huyền thoại Tre, buffet hải sản.',
+    'Tour Phú Quốc 4 ngày khám phá cả Nam Đảo và Bắc Đảo, chọn hạng khách sạn từ 3 sao phố đến 5 sao. Câu cá, lặn ngắm san hô, Thị trấn Hoàng Hôn, Grand World với Huyền thoại Tre, buffet hải sản.',
   durationDays: 4,
   durationNights: 3,
   destinations: ['Dinh Cậu', 'Grand World', 'Nam Đảo', 'Bắc Đảo', 'Thị trấn Hoàng Hôn', 'Chùa Hộ Quốc'],

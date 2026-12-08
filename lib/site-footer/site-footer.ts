@@ -38,7 +38,7 @@ export const siteFooterSeed: SiteFooter = {
     title: 'Đăng ký nhận bản tin',
     description: 'Nhận ưu đãi & thông tin du lịch mới nhất từ Minh Việt Travel.',
   },
-  brand: { tagline: 'Đối tác tin cậy của doanh nghiệp, tổ chức và khách hàng cao cấp.' },
+  brand: { tagline: 'Đối tác tin cậy của doanh nghiệp và tổ chức.' },
   columns: [
     {
       // Mục 17: Đội ngũ and Tuyển dụng hide themselves while switched off.

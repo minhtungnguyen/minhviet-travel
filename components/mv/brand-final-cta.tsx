@@ -57,6 +57,10 @@ export function BrandFinalCta({
                   alt={image.alt}
                   fill
                   sizes="(min-width: 1024px) 50vw, 100vw"
+                  // Served as-is (no /_next/image): on production the optimised
+                  // copy of this photo failed to load and only the alt text showed.
+                  // The files are already web-sized webp, so nothing is lost.
+                  unoptimized
                   className="object-cover"
                 />
                 {/* brand stripe under the photo on phones (the desktop stripe sits above the title) */}

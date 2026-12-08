@@ -157,6 +157,8 @@ export interface MiceLandingContent {
   capabilityPoints: { id: string; title: string; description: string }[]
   faqs: MiceFAQ[]
   finalCta: {
+    eyebrow?: string
+    image?: { src: string; alt: string }
     headline: string
     description: string
     primaryCta: { label: string; href: string }

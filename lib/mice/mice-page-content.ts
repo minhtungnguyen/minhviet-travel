@@ -119,7 +119,14 @@ export const micePageContentSchema = z.object({
     title: text(160),
     items: z.array(z.object({ question: text(200), answer: text(1000) })).max(15),
   }),
-  finalCta: z.object({ headline: text(160), description: text(400), primaryCta: link, secondaryCta: link }),
+  finalCta: z.object({
+    eyebrow: text(60),
+    headline: text(160),
+    description: text(400),
+    image,
+    primaryCta: link,
+    secondaryCta: link,
+  }),
   form: z.object({ eyebrow: text(60), title: text(160) }),
 })
 
@@ -246,7 +253,14 @@ export const micePageContentSeed: MicePageContent = {
     title: 'Những điều doanh nghiệp hay hỏi về MICE',
     items: legacy.faqs.map((f) => ({ question: f.question, answer: f.answer })),
   },
-  finalCta: legacy.finalCta,
+  finalCta: {
+    eyebrow: 'Bắt đầu chương trình MICE',
+    ...legacy.finalCta,
+    image: {
+      src: '/images/team-building/doan-cong-hoi-bai-bien.webp',
+      alt: 'Đoàn doanh nghiệp chụp ảnh chung trước cổng hơi team building trên bãi biển hàng dừa',
+    },
+  },
   form: { eyebrow: 'Gửi yêu cầu', title: 'Bắt đầu thiết kế chương trình MICE của bạn' },
 }
 

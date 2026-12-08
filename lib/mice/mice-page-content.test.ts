@@ -30,7 +30,9 @@ describe('MICE CMS content (brief mục 16, đợt 2)', () => {
     expect(pick(out.programIdeas, [...ik])).toEqual(pick(legacy.programIdeas, [...ik]))
     expect(pick(out.mediaItems, ['title', 'coverImage'])).toEqual(pick(legacy.mediaItems, ['title', 'coverImage']))
     expect(pick(out.faqs, ['question', 'answer'])).toEqual(pick(legacy.faqs, ['question', 'answer']))
-    expect(out.finalCta).toEqual(legacy.finalCta)
+    expect(out.finalCta).toMatchObject(legacy.finalCta)
+    expect(out.finalCta.image?.src).toMatch(/^\/images\//)
+    expect(out.finalCta.eyebrow).toBeTruthy()
   })
 
   it('only uses image files that exist', () => {

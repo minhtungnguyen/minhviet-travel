@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowLeft, CheckCircle2, Copy, ExternalLink, Heading2, Heading3, ImageIcon, ImagePlus, List, ListOrdered, ListTree, Lightbulb, Search, Undo2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
+import { BodyImagesPanel, LayoutPicker, type BodyMediaInfo } from '@/components/admin/news/body-images-panel'
 import {
   deleteNewsAction,
   duplicateNewsAction,
@@ -15,7 +16,7 @@ import {
 } from '@/app/admin/tin-tuc/actions'
 import { isoToVnLocal, joinArticleBody, markerFor, splitArticleBody, vnLocalToIso } from '@/lib/content/article-form-codec'
 import { articleBodyIssues } from '@/lib/content/article-body-issues'
-import { ARTICLE_TEXT_LIMITS } from '@/modules/content/schemas/content.schema'
+import { ARTICLE_GALLERY_MAX_IMAGES, ARTICLE_TEXT_LIMITS, type ArticleImageLayout } from '@/modules/content/schemas/content.schema'
 import { CONTENT_BASE_PATH } from '@/constants/content'
 import { buildTableOfContents } from '@/modules/content/domain/article-content'
 import { NEWS_STATUS_STYLE } from '@/components/admin/news/news-status'
@@ -83,7 +84,10 @@ export function NewsArticleForm({
   article,
   seo,
   can,
+  bodyMedia,
 }: {
+  /** URL and pixel size of the Media Library photos already in the body (Admin preview). */
+  bodyMedia?: BodyMediaInfo
   websiteId: string
   categories: { id: string; name: string; status: string }[]
   authors: { id: string; name: string }[]
@@ -104,6 +108,9 @@ export function NewsArticleForm({
   const readOnly = article ? !can.update || (isLive && !can.publish) : !can.create
   const initial = useMemo(() => splitArticleBody(article?.body ?? []), [article?.body])
   const [kept, setKept] = useState<ArticleBlock[]>(initial.kept)
+  const [media, setMedia] = useState<BodyMediaInfo>(bodyMedia ?? {})
+  /** Photos just picked (2 or more), waiting for the editor to choose how they are laid out. */
+  const [pendingGroup, setPendingGroup] = useState<MediaImageOption[] | null>(null)
 
   const [f, setF] = useState({
     title: article?.title ?? '',
@@ -155,11 +162,34 @@ export function NewsArticleForm({
     setPicker(null)
   }
 
-  /** Puts one image block per picked photo at the cursor, in the order they were ticked. */
+  /** Picked photos: one goes in as a single photo; several first ask for a layout (see chooseLayout). */
   function insertImages(options: MediaImageOption[]) {
     const valid = options.filter((o) => UUID.test(o.id))
     if (valid.length < options.length) setError('Một số ảnh chưa vào được thư viện Media nên không chèn được. Hãy tải lại các ảnh đó.')
-    const blocks: ArticleBlock[] = valid.map((o) => ({ type: 'image', mediaId: o.id, alt: altFrom(o) }))
+    setMedia((prev) => ({ ...prev, ...Object.fromEntries(valid.map((o) => [o.id, { url: o.url, width: o.width, height: o.height }])) }))
+    setPicker(null)
+    if (valid.length >= 2) setPendingGroup(valid)
+    else if (valid.length === 1) insertBlocks([{ type: 'image', ...imageRef(valid[0]) }])
+  }
+
+  function imageRef(o: MediaImageOption) {
+    return { mediaId: o.id, alt: altFrom(o), ...(o.width && o.height ? { width: o.width, height: o.height } : {}) }
+  }
+
+  /** The photos picked together become one group (24 photos at most per group) with the chosen layout. */
+  function chooseLayout(layout: ArticleImageLayout) {
+    const options = pendingGroup ?? []
+    setPendingGroup(null)
+    const groups: ArticleBlock[] = []
+    for (let i = 0; i < options.length; i += ARTICLE_GALLERY_MAX_IMAGES) {
+      const part = options.slice(i, i + ARTICLE_GALLERY_MAX_IMAGES)
+      groups.push(part.length >= 2 ? { type: 'gallery', layout, images: part.map(imageRef) } : { type: 'image', ...imageRef(part[0]) })
+    }
+    insertBlocks(groups)
+  }
+
+  /** Puts the blocks at the cursor as marker lines. */
+  function insertBlocks(blocks: ArticleBlock[]) {
     const markers = blocks.map((block, i) => markerFor(kept.length + i, block))
     setKept((prev) => [...prev, ...blocks])
     const el = bodyRef.current
@@ -167,7 +197,11 @@ export function NewsArticleForm({
     const before = f.bodyText.slice(0, at).replace(/\s*$/, '')
     const after = f.bodyText.slice(at).replace(/^\s*/, '')
     set('bodyText', [before, ...markers, after].filter(Boolean).join('\n\n'))
-    setPicker(null)
+  }
+
+  function applyEdit(edit: { text: string; kept: ArticleBlock[] }) {
+    setKept(edit.kept)
+    set('bodyText', edit.text)
   }
 
   /** Toolbar: put a marker (## , ### , - …) at the start of the lines the cursor or selection is on. */
@@ -377,8 +411,9 @@ export function NewsArticleForm({
               )}
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Mỗi đoạn cách nhau một dòng trống. <code>## </code> tiêu đề mục, <code>### </code> mục nhỏ, <code>- </code> gạch đầu dòng, <code>1. </code> danh sách đánh số,{' '}
-                <code>! </code> ô lưu ý, <code>&gt; </code> trích dẫn. Dòng <code>[[#1 Ảnh: …]]</code> là ảnh hoặc khối đặc biệt: kéo dòng đó lên xuống để đổi vị trí, xoá dòng để bỏ.
+                <code>! </code> ô lưu ý, <code>&gt; </code> trích dẫn. Dòng <code>[[#1 Ảnh: …]]</code> là ảnh, nhóm ảnh hoặc khối đặc biệt: kéo dòng đó lên xuống để đổi vị trí, xoá dòng để bỏ.
               </p>
+              <BodyImagesPanel edit={{ text: f.bodyText, kept }} media={media} readOnly={readOnly} onChange={applyEdit} />
               <div className={cn('rounded-lg border p-3 text-sm', toc.length >= 2 ? 'border-sky-200 bg-sky-50/60' : 'border-amber-200 bg-amber-50')}>
                 <p className="flex items-center gap-1.5 font-medium">
                   <ListTree className="size-4" /> Mục lục của bài {toc.length >= 2 ? `(${toc.length} mục)` : ''}
@@ -595,6 +630,28 @@ export function NewsArticleForm({
           </Card>
         </div>
       </div>
+      {pendingGroup && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Chọn kiểu trình bày ảnh">
+          <div className="w-full max-w-2xl space-y-4 rounded-xl bg-card p-5 shadow-xl">
+            <div>
+              <h2 className="font-display text-base font-semibold">Trình bày {pendingGroup.length} ảnh này thế nào?</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Ảnh không bị cắt ở kiểu nào. Đổi lại lúc nào cũng được ở mục “Ảnh trong bài” bên dưới ô nội dung.</p>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {pendingGroup.map((o) => (
+                // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail
+                <img key={o.id} src={o.url} alt="" className="h-16 w-auto shrink-0 rounded-md bg-muted object-contain" />
+              ))}
+            </div>
+            <LayoutPicker onChange={chooseLayout} />
+            <div className="flex justify-end">
+              <button type="button" onClick={() => setPendingGroup(null)} className="rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-secondary">
+                Huỷ, không chèn
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {picker && <LibraryDialog onPick={pickImage} onPickMany={picker === 'body' ? insertImages : undefined} onClose={() => setPicker(null)} />}
     </form>
   )

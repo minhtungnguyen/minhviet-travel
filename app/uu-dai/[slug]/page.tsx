@@ -184,7 +184,7 @@ export default async function DealDetailPage({ params }: { params: Params }) {
                 Đây là ưu đãi mẫu để minh hoạ cách trình bày, chưa phải chương trình thật.
               </p>
             )}
-            <ArticleBody blocks={item.body} toc={item.toc} mediaUrls={item.mediaUrls} />
+            <ArticleBody blocks={item.body} toc={item.toc} mediaUrls={item.mediaUrls} mediaSizes={item.mediaSizes} />
           </div>
 
           <aside className="space-y-6">

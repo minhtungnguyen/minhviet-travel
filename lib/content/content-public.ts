@@ -1,4 +1,5 @@
 import 'server-only'
+import { loadPublicMediaSizes, type MediaSizes } from '@/lib/content/media-sizes'
 import { cache } from 'react'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getPublicEnv } from '@/shared/env'
@@ -82,6 +83,7 @@ export type PublicArticleDetail = PublicArticleCard & {
   }
   /** Resolved public URLs for image blocks that reference a media asset. */
   mediaUrls: Record<string, string>
+  mediaSizes?: MediaSizes
 }
 
 export type HubContext = { db: SupabaseClient; repository: SupabaseContentRepository; websiteId: string; storageBaseUrl: string }
@@ -394,7 +396,10 @@ const getDbArticle = async (slug: string): Promise<PublicArticleDetail | null> =
     ])
     const seo = (seoResult.data as SeoRow | null) ?? null
     const imageBlockMediaIds = article.body.flatMap((block) => (block.type === 'image' && block.mediaId ? [block.mediaId] : block.type === 'gallery' ? block.images.flatMap((image) => (image.mediaId ? [image.mediaId] : [])) : []))
-    const mediaUrls = await resolveMediaUrls(ctx, [article.featuredMediaId, seo?.og_image_media_id, ...imageBlockMediaIds])
+    const [mediaUrls, mediaSizes] = await Promise.all([
+      resolveMediaUrls(ctx, [article.featuredMediaId, seo?.og_image_media_id, ...imageBlockMediaIds]),
+      loadPublicMediaSizes(ctx.db, imageBlockMediaIds),
+    ])
     const card = toCard(article, categories, mediaUrls)
     return {
       ...card,
@@ -418,6 +423,7 @@ const getDbArticle = async (slug: string): Promise<PublicArticleDetail | null> =
         canonicalUrl: seo?.canonical_url ?? null,
       },
       mediaUrls: Object.fromEntries(mediaUrls),
+      mediaSizes,
     }
   })
 

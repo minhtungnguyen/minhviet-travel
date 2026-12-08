@@ -22,6 +22,7 @@ import {
   PlaneTakeoff,
   MessagesSquare,
   ChartPie,
+  Share2,
 } from 'lucide-react'
 
 /**
@@ -40,6 +41,7 @@ export const ADMIN_NAV_ICONS = {
   products: Package,
   leads: Users,
   sourceReport: ChartPie,
+  shareKit: Share2,
   bookings: CalendarClock,
   users: UserCog,
   roles: ShieldCheck,
@@ -108,6 +110,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Đối tác', group: 'marketing', href: '/admin/doi-tac', icon: 'partners', permission: 'cms.partner.read' },
   { label: 'Ưu đãi', group: 'marketing', href: '/admin/uu-dai', icon: 'deals', permission: 'content.article.read' },
   { label: 'Popup / Thông báo', group: 'marketing', href: '/admin/cms/announcements', icon: 'announcements', permission: 'cms.announcement.update' },
+  { label: 'Chia sẻ MXH', group: 'marketing', href: '/admin/chia-se', icon: 'shareKit', permission: ['share_kit.create', 'share_kit.approve'] },
   { label: 'Bình luận', group: 'marketing', href: '/admin/binh-luan', icon: 'comments', permission: 'comment.read' },
   { label: 'Hỏi đáp', group: 'marketing', href: '/admin/cms/faqs', icon: 'faqs', permission: 'cms.faq.update' },
   { label: 'Tour ghép', group: 'catalog', href: '/admin/tour-ghep', icon: 'groupTours', permission: 'group_tour.read' },

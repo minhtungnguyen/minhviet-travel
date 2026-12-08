@@ -28,6 +28,7 @@ import {
   businessAccountSectionLabels,
 } from '@/lib/business-account/business-account-content'
 import { COMMENT_CMS_KEY, commentContentSchema, commentContentSeed, commentSectionLabels } from '@/lib/comments/comment-content'
+import { SHARE_KIT_CMS_KEY, shareKitContentSchema, shareKitContentSeed, shareKitSectionLabels } from '@/lib/share-kit/share-kit-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -274,6 +275,16 @@ export const CMS_PAGES = {
     schema: commentContentSchema,
     seed: commentContentSeed,
     sectionLabels: commentSectionLabels,
+  }),
+  // Marketing tháng 1: mẫu caption + hashtag của Admin → Chia sẻ MXH (Share Kit).
+  'chia-se-mxh': definePage({
+    key: SHARE_KIT_CMS_KEY,
+    label: 'Chia sẻ mạng xã hội (mẫu caption, hashtag)',
+    path: '/tin-tuc',
+    pageType: 'STATIC_PAGE',
+    schema: shareKitContentSchema,
+    seed: shareKitContentSeed,
+    sectionLabels: shareKitSectionLabels,
   }),
   // Footer "Hỗ trợ" (brief mục 12).
   'hoi-dap': definePage({

@@ -1,0 +1,22 @@
+# Marketing tháng 1 — PR C: Bộ chia sẻ nội dung (Admin → Chia sẻ MXH).
+# Production steps, ONLY on the owner's "deploy". Nothing here has been run on production.
+# Independent of the CRM files (0035–0039); numbers agreed with that thread.
+#
+# 1. migration (name it 0040_share_kit):
+database/migrations/0040_share_kit.sql
+# 2. policies (name it policies_0025_share_kit_policies):
+database/policies/0025_share_kit_policies.sql
+# 3. seed (permissions share_kit.create / share_kit.approve + role grants):
+database/seeds/0040_share_kit.sql
+#
+# No env vars. No CMS seed needed: Admin → Nội dung trang → "Chia sẻ mạng xã hội"
+# starts from the code defaults (lib/share-kit/share-kit-content.ts).
+# Before step 1 the page shows "chưa bật" instead of failing.
+#
+# Check afterwards (SQL editor):
+#   select count(*) from role_permissions rp join permissions p on p.id = rp.permission_id where p.key like 'share_kit.%';
+#   -- anon must not read: set role anon; select * from share_kit_posts; -> permission denied
+# Then in Admin: Chia sẻ MXH → tạo bài nháp cho 1 tour ghép → Gửi duyệt → (người khác) Duyệt
+# → Sao chép nội dung / Tải ảnh → Đánh dấu đã đăng.
+#
+# Rollback: headers of policies/0025 then migrations/0040; delete the 2 permissions.

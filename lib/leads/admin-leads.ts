@@ -47,6 +47,10 @@ export type AdminLead = {
   /** user_profiles.id of the staff member handling the lead; '' = not assigned yet (migration 0035). */
   assignedTo: string
   assignedAt: string
+  /** "Bước tiếp theo" + its deadline, last logged contact (migration 0036); '' when not set. */
+  nextAction: string
+  nextActionDueAt: string
+  lastContactedAt: string
   /** Every field the visitor sent, labelled, in a stable order (for the detail view and CSV). */
   details: { label: string; value: string }[]
 }
@@ -101,6 +105,9 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
     isSpam: row.status === 'SPAM',
     assignedTo: str(row.assigned_to),
     assignedAt: str(row.assigned_at),
+    nextAction: str(row.next_action),
+    nextActionDueAt: str(row.next_action_due_at),
+    lastContactedAt: str(row.last_contacted_at),
     details,
   }
 }
@@ -139,13 +146,39 @@ export function matchesAssignee(lead: AdminLead, filter: AssigneeFilter, me: str
   return lead.assignedTo === filter
 }
 
+/** Calendar day in Vietnam time, e.g. "2026-12-07". */
+const vnDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(d)
+
+/**
+ * Where a lead's next step stands. Closed leads (won/lost/spam) never count
+ * as overdue: nothing is left to do.
+ */
+export type DueState = 'none' | 'overdue' | 'today' | 'upcoming'
+export function dueState(lead: Pick<AdminLead, 'nextActionDueAt' | 'stage' | 'isSpam'>, now: Date = new Date()): DueState {
+  if (!lead.nextActionDueAt || lead.isSpam || lead.stage === 'won' || lead.stage === 'lost') return 'none'
+  const due = new Date(lead.nextActionDueAt)
+  if (Number.isNaN(due.getTime())) return 'none'
+  if (due.getTime() < now.getTime()) return 'overdue'
+  return vnDay(due) === vnDay(now) ? 'today' : 'upcoming'
+}
+
+export const DUE_LABEL: Record<Exclude<DueState, 'none'>, string> = { overdue: 'Quá hạn', today: 'Đến hạn hôm nay', upcoming: 'Hẹn' }
+
+/** Timeline entry kinds (lead_interactions.kind). */
+export const INTERACTION_KINDS = ['call', 'zalo', 'email', 'meeting', 'note'] as const
+export type InteractionKind = (typeof INTERACTION_KINDS)[number]
+export const INTERACTION_LABEL: Record<InteractionKind, string> = { call: 'Gọi điện', zalo: 'Zalo', email: 'Email', meeting: 'Gặp mặt', note: 'Ghi chú' }
+export const isInteractionKind = (v: unknown): v is InteractionKind => typeof v === 'string' && (INTERACTION_KINDS as readonly string[]).includes(v)
+export type LeadInteraction = { id: string; submissionId: string; kind: InteractionKind; body: string; createdBy: string; createdAt: string }
+
 export function filterLeads(
   leads: AdminLead[],
   tab: LeadTab,
-  opts: { unreadOnly?: boolean; query?: string; assignee?: AssigneeFilter; me?: string } = {},
+  opts: { unreadOnly?: boolean; query?: string; assignee?: AssigneeFilter; me?: string; overdueOnly?: boolean; now?: Date } = {},
 ): AdminLead[] {
   return leads.filter((l) => {
     if (!matchesAssignee(l, opts.assignee ?? 'all', opts.me ?? '')) return false
+    if (opts.overdueOnly && dueState(l, opts.now) !== 'overdue') return false
     if (tab === 'spam') {
       if (!l.isSpam) return false
     } else {
@@ -157,8 +190,8 @@ export function filterLeads(
   })
 }
 
-export function countLeads(leads: AdminLead[]): Record<LeadTab, number> & { unread: number; unassigned: number } {
-  const counts = { new: 0, contacted: 0, won: 0, lost: 0, all: 0, spam: 0, unread: 0, unassigned: 0 }
+export function countLeads(leads: AdminLead[], now: Date = new Date()): Record<LeadTab, number> & { unread: number; unassigned: number; overdue: number } {
+  const counts = { new: 0, contacted: 0, won: 0, lost: 0, all: 0, spam: 0, unread: 0, unassigned: 0, overdue: 0 }
   for (const l of leads) {
     if (l.isSpam) {
       counts.spam += 1
@@ -168,6 +201,7 @@ export function countLeads(leads: AdminLead[]): Record<LeadTab, number> & { unre
     counts[l.stage] += 1
     if (!l.isRead) counts.unread += 1
     if (!l.assignedTo) counts.unassigned += 1
+    if (dueState(l, now) === 'overdue') counts.overdue += 1
   }
   return counts
 }
@@ -194,6 +228,9 @@ const CSV_COLUMNS: [string, (l: AdminLead, names: AssigneeNames) => string][] = 
   ['Thời điểm gửi', (l) => formatLeadTime(l.submittedAt)],
   ['Giai đoạn', (l) => (l.isSpam ? 'Spam' : SALES_STAGE_LABEL[l.stage])],
   ['Người phụ trách', (l, names) => assigneeLabel(l.assignedTo, names)],
+  ['Bước tiếp theo', (l) => l.nextAction],
+  ['Hạn xử lý', (l) => formatLeadTime(l.nextActionDueAt)],
+  ['Liên hệ gần nhất', (l) => formatLeadTime(l.lastContactedAt)],
   ['Đã đọc', (l) => (l.isRead ? 'Có' : 'Chưa')],
   ['Loại khách', (l) => l.intent],
   ['Họ và tên', (l) => l.fullName],

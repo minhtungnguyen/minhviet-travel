@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assigneeLabel, countLeads, csvCell, filterLeads, leadMatches, leadsToCsv, parseAssigneeFilter, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
+import { assigneeLabel, countLeads, csvCell, dueState, filterLeads, isInteractionKind, leadMatches, leadsToCsv, parseAssigneeFilter, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'a1',
@@ -76,7 +76,7 @@ describe('filtering and counts', () => {
   })
 
   it('counts per tab', () => {
-    expect(countLeads(leads)).toEqual({ new: 1, contacted: 1, won: 0, lost: 0, all: 2, spam: 1, unread: 1, unassigned: 2 })
+    expect(countLeads(leads)).toEqual({ new: 1, contacted: 1, won: 0, lost: 0, all: 2, spam: 1, unread: 1, unassigned: 2, overdue: 0 })
   })
 
   it('defaults to the "new" tab', () => {
@@ -153,5 +153,47 @@ describe('người phụ trách (assignee)', () => {
     expect(csv.split('\r\n')[0]).toContain('"Người phụ trách"')
     expect(csv).toContain('"Lan"')
     expect(csv).toContain('"Chưa giao"')
+  })
+})
+
+describe('bước tiếp theo & hạn xử lý', () => {
+  const now = new Date('2026-12-07T03:00:00Z') // 10:00 giờ Việt Nam
+  const lead = (over: Record<string, unknown>) => rowToAdminLead(row(over))
+
+  it('maps the follow-up columns', () => {
+    const l = lead({ next_action: 'Gửi báo giá', next_action_due_at: '2026-12-07T09:00:00Z', last_contacted_at: '2026-12-06T02:00:00Z' })
+    expect(l.nextAction).toBe('Gửi báo giá')
+    expect(l.nextActionDueAt).toBe('2026-12-07T09:00:00Z')
+    expect(l.lastContactedAt).toBe('2026-12-06T02:00:00Z')
+  })
+
+  it('classifies due dates in Vietnam time', () => {
+    expect(dueState(lead({ next_action_due_at: null }), now)).toBe('none')
+    expect(dueState(lead({ next_action_due_at: '2026-12-07T02:59:00Z' }), now)).toBe('overdue')
+    expect(dueState(lead({ next_action_due_at: '2026-12-07T16:59:00Z' }), now)).toBe('today') // 23:59 VN
+    expect(dueState(lead({ next_action_due_at: '2026-12-07T17:00:00Z' }), now)).toBe('upcoming') // 00:00 VN next day
+  })
+
+  it('closed or spam leads are never overdue', () => {
+    expect(dueState(lead({ next_action_due_at: '2026-12-01T00:00:00Z', sales_stage: 'won' }), now)).toBe('none')
+    expect(dueState(lead({ next_action_due_at: '2026-12-01T00:00:00Z', sales_stage: 'lost' }), now)).toBe('none')
+    expect(dueState(lead({ next_action_due_at: '2026-12-01T00:00:00Z', status: 'SPAM' }), now)).toBe('none')
+  })
+
+  it('filters and counts overdue', () => {
+    const leads = [lead({ id: 'late', next_action_due_at: '2026-12-06T00:00:00Z' }), lead({ id: 'ok', next_action_due_at: '2026-12-09T00:00:00Z' })]
+    expect(filterLeads(leads, 'all', { overdueOnly: true, now }).map((l) => l.id)).toEqual(['late'])
+    expect(countLeads(leads, now).overdue).toBe(1)
+  })
+
+  it('interaction kinds are validated', () => {
+    expect(isInteractionKind('zalo')).toBe(true)
+    expect(isInteractionKind('sms')).toBe(false)
+  })
+
+  it('CSV has next step columns', () => {
+    const csv = leadsToCsv([lead({ next_action: 'Gọi lại', next_action_due_at: '2026-12-08T02:00:00Z' })])
+    expect(csv.split('\r\n')[0]).toContain('"Bước tiếp theo"')
+    expect(csv).toContain('"Gọi lại"')
   })
 })

@@ -9,20 +9,72 @@ import { formatLeadValue, LEAD_FIELD_LABELS } from '@/lib/leads/lead-email'
  * processing/spam flag (SPAM rows are hidden from the normal tabs).
  */
 
-export const SALES_STAGES = ['new', 'contacted', 'won', 'lost'] as const
+/**
+ * Sales pipeline (CRM tháng 2, migration 0041): six fixed stage keys. The
+ * wording each team sees is an Admin setting (leads.stage_label_*), so these
+ * labels are only the defaults. The company never says "thua": a lead that
+ * does not buy is "Khách không mua" plus a reason.
+ */
+export const SALES_STAGES = ['new', 'contacted', 'quoted', 'negotiating', 'won', 'lost'] as const
 export type SalesStage = (typeof SALES_STAGES)[number]
+/** Stages still being worked (count towards open pipeline value). */
+export const OPEN_STAGES: readonly SalesStage[] = ['new', 'contacted', 'quoted', 'negotiating']
 
 export const SALES_STAGE_LABEL: Record<SalesStage, string> = {
   new: 'Mới',
-  contacted: 'Đang tư vấn',
+  contacted: 'Đã liên hệ',
+  quoted: 'Đã gửi báo giá',
+  negotiating: 'Đang thương lượng',
   won: 'Đã chốt',
-  lost: 'Không chốt',
+  lost: 'Khách không mua',
 }
+
+export const DEFAULT_LOST_REASONS = ['Giá cao', 'Lịch trình bận nên thay đổi', 'Bên khác giá tốt hơn', 'Không liên lạc được', 'Khách hủy đơn', 'Khác'] as const
+
+export type PipelineConfig = { labels: Record<SalesStage, string>; lostReasons: string[] }
+export const DEFAULT_PIPELINE_CONFIG: PipelineConfig = { labels: SALES_STAGE_LABEL, lostReasons: [...DEFAULT_LOST_REASONS] }
+
+/**
+ * Rows of lead_pipeline_config() (policies/0026): leads.stage_label_<stage>
+ * and leads.lost_reasons ("a; b; c"). Blank or unknown values fall back to
+ * the defaults so a half-filled setting never shows an empty label.
+ */
+export function pipelineConfigFromRows(rows: { key: string; value: unknown }[]): PipelineConfig {
+  const labels = { ...SALES_STAGE_LABEL }
+  let lostReasons: string[] = [...DEFAULT_LOST_REASONS]
+  for (const r of rows) {
+    const value = typeof r.value === 'string' ? r.value.trim() : ''
+    if (!value) continue
+    const m = /^leads\.stage_label_(\w+)$/.exec(r.key)
+    if (m && isSalesStage(m[1])) labels[m[1]] = value.slice(0, 40)
+    if (r.key === 'leads.lost_reasons') {
+      const list = [...new Set(value.split(/[;\n]/).map((x) => x.trim().slice(0, 120)).filter(Boolean))]
+      if (list.length) lostReasons = list
+    }
+  }
+  return { labels, lostReasons }
+}
+
+/** "12.500.000 ₫"; '' for no value. */
+const vnd = new Intl.NumberFormat('vi-VN')
+export const formatVnd = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '' : `${vnd.format(n)} ₫`)
+
+/** "12.500.000", "12,5 triệu", "12500000 đ" → 12500000; null for blank; NaN for junk. */
+export function parseVnd(text: string): number | null {
+  const t = text.trim().toLowerCase()
+  if (!t) return null
+  const million = /^(\d+(?:[.,]\d+)?)\s*(tr|triệu|trieu)\b/.exec(t)
+  if (million) return Math.round(Number(million[1].replace(',', '.')) * 1_000_000)
+  const digits = t.replace(/[\s.,đ₫vnd]/g, '')
+  return /^\d{1,12}$/.test(digits) ? Number(digits) : Number.NaN
+}
+
+export const MAX_DEAL_VALUE = 100_000_000_000
 
 export const isSalesStage = (v: unknown): v is SalesStage => typeof v === 'string' && (SALES_STAGES as readonly string[]).includes(v)
 
-/** Tabs on the list page: the four stages, everything, or spam. */
-export const LEAD_TABS = ['new', 'contacted', 'won', 'lost', 'all', 'spam'] as const
+/** Tabs on the list page: the six stages, everything, or spam. */
+export const LEAD_TABS = [...SALES_STAGES, 'all', 'spam'] as const
 export type LeadTab = (typeof LEAD_TABS)[number]
 export const LEAD_TAB_LABEL: Record<LeadTab, string> = { ...SALES_STAGE_LABEL, all: 'Tất cả', spam: 'Spam' }
 export const parseLeadTab = (v: unknown): LeadTab => ((LEAD_TABS as readonly string[]).includes(String(v)) ? (v as LeadTab) : 'new')
@@ -47,6 +99,11 @@ export type AdminLead = {
   consentAt: string
   campaign: string
   stage: SalesStage
+  /** When the lead last moved stage (migration 0041); '' before it. */
+  stageChangedAt: string
+  /** Only for "Khách không mua": the reason picked + optional note. */
+  lostReason: string
+  lostNote: string
   isRead: boolean
   isSpam: boolean
   /** user_profiles.id of the staff member handling the lead; '' = not assigned yet (migration 0035). */
@@ -117,6 +174,9 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
     consentAt: str(row.consent_marketing_at),
     campaign: str(row.utm_campaign),
     stage: isSalesStage(row.sales_stage) ? row.sales_stage : 'new',
+    stageChangedAt: str(row.stage_changed_at),
+    lostReason: str(row.lost_reason),
+    lostNote: str(row.lost_note),
     isRead: Boolean(row.is_read),
     isSpam: row.status === 'SPAM',
     assignedTo: str(row.assigned_to),
@@ -221,7 +281,7 @@ export function filterLeads(
 }
 
 export function countLeads(leads: AdminLead[], now: Date = new Date()): Record<LeadTab, number> & { unread: number; unassigned: number; overdue: number } {
-  const counts = { new: 0, contacted: 0, won: 0, lost: 0, all: 0, spam: 0, unread: 0, unassigned: 0, overdue: 0 }
+  const counts = { new: 0, contacted: 0, quoted: 0, negotiating: 0, won: 0, lost: 0, all: 0, spam: 0, unread: 0, unassigned: 0, overdue: 0 }
   for (const l of leads) {
     if (l.isSpam) {
       counts.spam += 1
@@ -255,9 +315,11 @@ export type AssigneeNames = Record<string, string>
 
 export const assigneeLabel = (id: string, names: AssigneeNames) => (!id ? 'Chưa giao' : names[id] || 'Nhân viên khác')
 
-const CSV_COLUMNS: [string, (l: AdminLead, names: AssigneeNames) => string][] = [
+type CsvCtx = { names: AssigneeNames; labels: Record<SalesStage, string>; values?: DealValues }
+const CSV_COLUMNS: [string, (l: AdminLead, names: AssigneeNames, ctx: CsvCtx) => string][] = [
   ['Thời điểm gửi', (l) => formatLeadTime(l.submittedAt)],
-  ['Giai đoạn', (l) => (l.isSpam ? 'Spam' : SALES_STAGE_LABEL[l.stage])],
+  ['Giai đoạn', (l, _n, ctx) => (l.isSpam ? 'Spam' : ctx.labels[l.stage])],
+  ['Lý do khách không mua', (l) => (l.stage === 'lost' ? [l.lostReason, l.lostNote].filter(Boolean).join(' - ') : '')],
   ['Người phụ trách', (l, names) => assigneeLabel(l.assignedTo, names)],
   ['Bước tiếp theo', (l) => l.nextAction],
   ['Hạn xử lý', (l) => formatLeadTime(l.nextActionDueAt)],
@@ -278,11 +340,49 @@ const CSV_COLUMNS: [string, (l: AdminLead, names: AssigneeNames) => string][] = 
   ['Chi tiết khác', (l) => l.details.filter((d) => !['Loại khách', 'Họ và tên', 'Đơn vị / Doanh nghiệp', 'Số điện thoại', 'Email', 'Nhu cầu quan tâm', 'Lời nhắn', 'Tại trang', 'Link trang', 'Nguồn khách'].includes(d.label)).map((d) => `${d.label}: ${d.value}`).join(' | ')],
 ]
 
-/** UTF-8 BOM so Excel shows Vietnamese correctly; CRLF line ends. */
-export function leadsToCsv(leads: AdminLead[], names: AssigneeNames = {}): string {
-  const lines = [CSV_COLUMNS.map(([h]) => csvCell(h)).join(',')]
-  for (const l of leads) lines.push(CSV_COLUMNS.map(([, get]) => csvCell(get(l, names))).join(','))
+/**
+ * UTF-8 BOM so Excel shows Vietnamese correctly; CRLF line ends. The
+ * "Giá trị dự kiến" column is only added when `values` is passed, i.e. for
+ * people holding sales.deal_value.manage.
+ */
+export function leadsToCsv(
+  leads: AdminLead[],
+  names: AssigneeNames = {},
+  opts: { labels?: Record<SalesStage, string>; values?: DealValues } = {},
+): string {
+  const ctx: CsvCtx = { names, labels: opts.labels ?? SALES_STAGE_LABEL, values: opts.values }
+  const columns: typeof CSV_COLUMNS = opts.values
+    ? [...CSV_COLUMNS.slice(0, 3), ['Giá trị dự kiến (VND)', (l) => (opts.values?.[l.id] != null ? String(opts.values[l.id]) : '')], ...CSV_COLUMNS.slice(3)]
+    : CSV_COLUMNS
+  const lines = [columns.map(([h]) => csvCell(h)).join(',')]
+  for (const l of leads) lines.push(columns.map(([, get]) => csvCell(get(l, names, ctx))).join(','))
   return `﻿${lines.join('\r\n')}\r\n`
+}
+
+/** Lead id → estimated deal value in VND (lead_deal_values, only readable with sales.deal_value.manage). */
+export type DealValues = Record<string, number>
+
+export type PipelineSummaryRow = { stage: SalesStage; count: number; value: number }
+/**
+ * Count (and, when values are known, summed estimated value) per stage over
+ * the leads this person can see; spam and merged leads left out.
+ */
+export function pipelineSummary(leads: AdminLead[], values: DealValues = {}): { rows: PipelineSummaryRow[]; openValue: number; wonValue: number } {
+  const rows = SALES_STAGES.map((stage) => ({ stage, count: 0, value: 0 }))
+  const at = Object.fromEntries(rows.map((r) => [r.stage, r])) as Record<SalesStage, PipelineSummaryRow>
+  for (const l of leads) {
+    if (l.isSpam || l.duplicateOf) continue
+    at[l.stage].count += 1
+    at[l.stage].value += values[l.id] ?? 0
+  }
+  return { rows, openValue: OPEN_STAGES.reduce((s, st) => s + at[st].value, 0), wonValue: at.won.value }
+}
+
+/** How many "Khách không mua" leads per reason, most frequent first. */
+export function lostReasonBreakdown(leads: AdminLead[]): { reason: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const l of leads) if (!l.isSpam && !l.duplicateOf && l.stage === 'lost') counts.set(l.lostReason || 'Chưa ghi lý do', (counts.get(l.lostReason || 'Chưa ghi lý do') ?? 0) + 1)
+  return [...counts.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count)
 }
 
 /** 0912345678 → 84912345678 for a zalo.me link; null when it is not a VN mobile-looking number. */

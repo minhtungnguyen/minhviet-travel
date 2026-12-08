@@ -5,8 +5,8 @@ import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { newRequestId } from '@/shared/http/request-id'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
-import { manualChannel, manualSourceLabel, normalizePhone, INTERACTION_LABEL, isInteractionKind, isSalesStage, SALES_STAGE_LABEL, type InteractionKind, type ManualChannel, type SalesStage } from '@/lib/leads/admin-leads'
-import { findLeadDuplicates, leadClient, type DuplicateHit } from '@/app/admin/leads/load'
+import { manualChannel, manualSourceLabel, normalizePhone, INTERACTION_LABEL, isInteractionKind, isSalesStage, MAX_DEAL_VALUE, SALES_STAGE_LABEL, type InteractionKind, type ManualChannel, type SalesStage } from '@/lib/leads/admin-leads'
+import { findLeadDuplicates, leadClient, loadPipelineConfig, type DuplicateHit } from '@/app/admin/leads/load'
 import { notifyLeadAssigned } from '@/lib/leads/lead-assignment-notify'
 
 export type LeadActionResult = { ok: boolean; message: string }
@@ -62,10 +62,57 @@ export async function setLeadReadAction(id: string, isRead: boolean): Promise<Le
   return update(id, { is_read: isRead }, isRead ? 'lead.read' : 'lead.unread', isRead ? 'Đã đánh dấu đã đọc.' : 'Đã đánh dấu chưa đọc.')
 }
 
-/** Moving a lead along the pipeline also marks it read: someone has handled it. */
-export async function setLeadStageAction(id: string, stage: SalesStage): Promise<LeadActionResult> {
+/**
+ * Moving a lead along the pipeline also marks it read: someone has handled it.
+ * "Khách không mua" needs one of the reasons set in Admin (the DB also refuses
+ * a lost lead without a reason, policies/0026); leaving that stage clears the
+ * reason (migration 0041 trigger).
+ */
+export async function setLeadStageAction(id: string, stage: SalesStage, reason?: string, note?: string): Promise<LeadActionResult> {
   if (!isSalesStage(stage)) return { ok: false, message: 'Giai đoạn không hợp lệ.' }
-  return update(id, { sales_stage: stage, is_read: true }, `lead.stage.${stage}`, `Đã chuyển sang "${SALES_STAGE_LABEL[stage]}".`)
+  const { labels, lostReasons } = await loadPipelineConfig()
+  const label = labels[stage] ?? SALES_STAGE_LABEL[stage]
+  if (stage !== 'lost') return update(id, { sales_stage: stage, is_read: true }, `lead.stage.${stage}`, `Đã chuyển sang "${label}".`)
+  const lostReason = (reason ?? '').trim()
+  if (!lostReason || !lostReasons.includes(lostReason)) return { ok: false, message: 'Vui lòng chọn lý do khách không mua.' }
+  const lostNote = (note ?? '').trim().slice(0, 500) || null
+  return update(id, { sales_stage: 'lost', lost_reason: lostReason, lost_note: lostNote, is_read: true }, 'lead.stage.lost', `Đã chuyển sang "${label}" (${lostReason}).`, {
+    reason: lostReason,
+  })
+}
+
+/**
+ * Giá trị dự kiến của cơ hội (VND). Only CEO, sales managers and system admins
+ * (sales.deal_value.manage); RLS checks the same and that the lead is visible.
+ * null removes the value. The amount itself is not written to the audit log.
+ */
+export async function setDealValueAction(id: string, value: number | null): Promise<LeadActionResult> {
+  try {
+    if (!UUID.test(id)) return { ok: false, message: 'Mã yêu cầu không hợp lệ.' }
+    if (value !== null && (!Number.isInteger(value) || value < 0 || value > MAX_DEAL_VALUE)) return { ok: false, message: 'Giá trị không hợp lệ (số nguyên VND, tối đa 100 tỷ).' }
+    const actor = await resolveActor()
+    if (!hasPermission(actor, 'sales.deal_value.manage')) return { ok: false, message: 'Bạn không có quyền xem hoặc sửa giá trị cơ hội.' }
+    const client = await leadClient()
+    const { error } =
+      value === null
+        ? await client.from('lead_deal_values').delete().eq('submission_id', id)
+        : await client.from('lead_deal_values').upsert({ submission_id: id, estimated_value: value, currency: 'VND' }, { onConflict: 'submission_id' })
+    if (error) return { ok: false, message: 'Không lưu được giá trị. Có thể bạn không được xem khách này.' }
+    await recordAuditLog({
+      actorUserId: actor.userId,
+      organizationId: actor.organizationId,
+      websiteId: cmsWebsiteId(),
+      action: value === null ? 'lead.deal_value.clear' : 'lead.deal_value.set',
+      entityType: 'form_submission',
+      entityId: id,
+      requestId: newRequestId(),
+      source: 'admin-ui',
+    })
+    revalidatePath('/admin/leads')
+    return { ok: true, message: value === null ? 'Đã xóa giá trị dự kiến.' : 'Đã lưu giá trị dự kiến.' }
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : 'Có lỗi xảy ra.' }
+  }
 }
 
 /** Spam keeps the row (nothing is deleted) and only hides it from the normal tabs. */

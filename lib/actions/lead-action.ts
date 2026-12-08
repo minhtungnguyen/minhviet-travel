@@ -102,6 +102,10 @@ export async function submitLeadAction(
     attribution: parseAttribution(formData.get('attribution')) ?? undefined,
     sessionId: textOrUndefined(formData.get('sessionId'), 100),
     submittedAt: new Date().toISOString(),
+    // "Đồng ý nhận tin" box (components/forms/marketing-consent-field.tsx).
+    // Only an explicit tick counts; the sentence shown is kept as proof.
+    consentMarketing: formData.get('consentMarketing') === 'yes',
+    consentText: formData.get('consentMarketing') === 'yes' ? textOrUndefined(formData.get('consentText'), 500) : undefined,
   }
 
   const result = await deliverToChannels(getLeadChannels(), payload)

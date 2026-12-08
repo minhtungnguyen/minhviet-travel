@@ -26,6 +26,10 @@ export type LeadPayload = LeadFormInput & {
   /** First/last touch from the visitor's browser (30-day window). */
   attribution?: Attribution
   sessionId?: string
+  /** Visitor ticked "Đồng ý nhận tin" (unticked by default). */
+  consentMarketing?: boolean
+  /** The exact consent sentence shown next to the box (Admin → Cài đặt). */
+  consentText?: string
   [extra: string]: unknown
 }
 
@@ -51,7 +55,8 @@ function databaseChannel(websiteId: string): DeliveryChannel<LeadPayload> {
       if (!form || form.status !== 'ACTIVE') throw new Error(`Form "${LEAD_FORM_KEY}" is missing or inactive for website ${websiteId}`)
       const organizationId = await resolveWebsiteOrganizationId(admin, websiteId)
 
-      const { intent, fullName, email, phone, source, pageUrl, pageTitle, attribution, sessionId, ...rest } = lead
+      const { intent, fullName, email, phone, source, pageUrl, pageTitle, attribution, sessionId, consentMarketing, consentText, ...rest } = lead
+      const consented = consentMarketing === true
       const last = attribution?.last
       const service = new FormsService(repository, admin, recordAuditLog)
       await service.submitPublic(
@@ -77,10 +82,13 @@ function databaseChannel(websiteId: string): DeliveryChannel<LeadPayload> {
           firstTouch: attribution?.first,
           lastTouch: last,
           pageTitle,
-          // The current lead forms have no consent checkbox — recorded
-          // as false rather than assumed.
-          consentMarketing: false,
+          // Marketing consent only when the visitor ticked the (unticked by
+          // default) box; proof = time, form + page, and the sentence shown.
+          consentMarketing: consented,
           consentPrivacy: false,
+          consentMarketingAt: consented ? lead.submittedAt : null,
+          consentSource: consented ? `${source} · ${pageUrl ?? ''}`.slice(0, 500) : null,
+          consentText: consented ? (consentText ?? '').slice(0, 500) || null : null,
           idempotencyKey: leadIdempotencyKey(lead),
           // Also kept in payload so nothing is lost before migration 0027 is applied.
           payload: { ...rest, formSource: source, pageTitle, attribution },

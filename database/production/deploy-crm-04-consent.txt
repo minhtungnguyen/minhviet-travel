@@ -1,0 +1,17 @@
+# CRM tháng 1 — PR 4: ô "Đồng ý nhận tin" ở form công khai + lọc theo nguồn.
+# Production steps, ONLY on the owner's "deploy".
+# ORDER: apply the migration BEFORE merging (the site retries without the
+# new columns if not, and Admin falls back to its old columns, so nothing
+# breaks, but consent proof would not be saved).
+#
+# 1. migration (name it 0038_lead_consent):
+database/migrations/0038_lead_consent.sql
+#
+# Check afterwards:
+#   select key, visibility from setting_definitions where key = 'leads.consent_marketing_text'; -> PUBLIC
+#   Send one test form from the site with the box ticked (fake name/phone),
+#   then: select consent_marketing, consent_marketing_at, consent_source, consent_text
+#         from form_submissions order by submitted_at desc limit 1;
+#   Mark that test lead as Spam in Admin.
+#
+# Rollback: header of migrations/0038. Existing consent_marketing values stay.

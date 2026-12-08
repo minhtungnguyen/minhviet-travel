@@ -166,6 +166,9 @@ export class FormsService {
       firstTouch: input.firstTouch ?? null,
       lastTouch: input.lastTouch ?? null,
       pageTitle: input.pageTitle ? stripTags(input.pageTitle) : null,
+      consentMarketingAt: input.consentMarketing ? (input.consentMarketingAt ?? null) : null,
+      consentSource: input.consentMarketing ? (input.consentSource ?? null) : null,
+      consentText: input.consentMarketing && input.consentText ? stripTags(input.consentText) : null,
       payload: input.payload,
     })
 

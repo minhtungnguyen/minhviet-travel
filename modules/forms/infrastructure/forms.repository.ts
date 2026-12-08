@@ -29,6 +29,10 @@ export type NewFormSubmission = {
   firstTouch?: Record<string, unknown> | null
   lastTouch?: Record<string, unknown> | null
   pageTitle?: string | null
+  /** Columns from migration 0038 (consent proof): when, where, and the exact text shown. */
+  consentMarketingAt?: string | null
+  consentSource?: string | null
+  consentText?: string | null
   payload: Record<string, unknown>
 }
 
@@ -188,16 +192,25 @@ export class SupabaseFormsRepository implements FormsRepository {
   }
 
   async createSubmission(input: NewFormSubmission): Promise<FormSubmission> {
-    const first = await this.insertSubmission(input, true)
-    // PGRST204 = column not in the schema cache: the attribution migration
-    // (0027) is not applied yet. Save the lead without those columns
-    // rather than lose it; the same data is still inside `payload`.
-    const { data, error } = first.error?.code === 'PGRST204' ? await this.insertSubmission(input, false) : first
+    // PGRST204 = column not in the schema cache: a newer migration (0038
+    // consent proof, 0027 attribution) is not applied yet. Retry without
+    // those columns rather than lose the lead; the same data is in `payload`.
+    let result = await this.insertSubmission(input, true, true)
+    if (result.error?.code === 'PGRST204') result = await this.insertSubmission(input, true, false)
+    if (result.error?.code === 'PGRST204') result = await this.insertSubmission(input, false, false)
+    const { data, error } = result
     if (error) throw mapDatabaseError(error, 'FormSubmission')
     return mapSubmission(data as SubmissionRow)
   }
 
-  private insertSubmission(input: NewFormSubmission, withAttributionColumns: boolean) {
+  private insertSubmission(input: NewFormSubmission, withAttributionColumns: boolean, withConsentColumns: boolean) {
+    const consentColumns = withConsentColumns
+      ? {
+          ...(input.consentMarketingAt ? { consent_marketing_at: input.consentMarketingAt } : {}),
+          ...(input.consentSource ? { consent_source: input.consentSource } : {}),
+          ...(input.consentText ? { consent_text: input.consentText } : {}),
+        }
+      : {}
     const attributionColumns = withAttributionColumns
       ? {
           ...(input.firstChannel ? { first_channel: input.firstChannel } : {}),
@@ -231,6 +244,8 @@ export class SupabaseFormsRepository implements FormsRepository {
         idempotency_key: input.idempotencyKey,
         // Columns from database/migrations/0027_lead_attribution.sql.
         ...attributionColumns,
+        // Columns from database/migrations/0038_lead_consent.sql.
+        ...consentColumns,
         payload: input.payload as never,
       })
       .select('*')

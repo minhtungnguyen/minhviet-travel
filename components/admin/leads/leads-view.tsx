@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { Download, ExternalLink, Mail, MessageCircle, Phone, Search, UserRound } from 'lucide-react'
 import { LeadActions } from '@/components/admin/leads/lead-actions'
 import { LeadFollowUp } from '@/components/admin/leads/lead-follow-up'
-import { assigneeLabel, countLeads, dueState, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type LeadInteraction, type LeadTab } from '@/lib/leads/admin-leads'
+import { LeadMerge } from '@/components/admin/leads/lead-merge'
+import { ManualLeadForm } from '@/components/admin/leads/manual-lead-form'
+import { assigneeLabel, countLeads, dueState, localDuplicates, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type LeadInteraction, type LeadTab } from '@/lib/leads/admin-leads'
 import type { LeadAssignee } from '@/app/admin/leads/load'
 import { cn } from '@/lib/utils'
 
@@ -43,6 +45,8 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
   const counts = countLeads(leads, now)
   const shown = filterLeads(leads, tab, { unreadOnly, query: q, assignee, me, overdueOnly, now })
   const filtered = Boolean(q || unreadOnly || overdueOnly || assignee !== 'all')
+  const dups = localDuplicates(leads)
+  const byId = new Map(leads.map((l) => [l.id, { id: l.id, name: l.fullName, submittedAt: l.submittedAt }]))
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -60,6 +64,8 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
           <Download className="size-4" /> Xuất Excel (CSV)
         </a>
       </div>
+
+      <ManualLeadForm canAssign={canAssign} assignees={assignees} me={me} />
 
       <nav className="flex flex-wrap gap-2">
         {LEAD_TABS.map((t) => (
@@ -173,6 +179,11 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
                   ))}
                 </dl>
               </details>
+              {(() => {
+                const others = (dups[l.id] ?? []).map((id) => byId.get(id)).filter((o): o is NonNullable<typeof o> => Boolean(o))
+                const older = others.find((o) => o.submittedAt < l.submittedAt)
+                return <LeadMerge id={l.id} duplicateOf={l.duplicateOf} mergedInto={byId.get(l.duplicateOf)} others={others} olderTarget={older} />
+              })()}
               <LeadFollowUp
                 id={l.id}
                 nextAction={l.nextAction}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assigneeLabel, countLeads, csvCell, dueState, filterLeads, isInteractionKind, leadMatches, leadsToCsv, parseAssigneeFilter, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
+import { assigneeLabel, countLeads, csvCell, dueState, filterLeads, isInteractionKind, localDuplicates, manualSourceLabel, normalizePhone, leadMatches, leadsToCsv, parseAssigneeFilter, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'a1',
@@ -195,5 +195,45 @@ describe('bước tiếp theo & hạn xử lý', () => {
     const csv = leadsToCsv([lead({ next_action: 'Gọi lại', next_action_due_at: '2026-12-08T02:00:00Z' })])
     expect(csv.split('\r\n')[0]).toContain('"Bước tiếp theo"')
     expect(csv).toContain('"Gọi lại"')
+  })
+})
+
+describe('nhập tay & chống trùng', () => {
+  it('normalizes phones like the database', () => {
+    expect(normalizePhone('+84 912 345 678')).toBe('0912345678')
+    expect(normalizePhone('0912.345.678')).toBe('0912345678')
+    expect(normalizePhone('84912345678')).toBe('0912345678')
+  })
+
+  it('finds duplicates by phone or email, ignores spam/merged/short phones', () => {
+    const leads = [
+      rowToAdminLead(row({ id: 'old', submitted_at: '2026-12-01T00:00:00Z', phone: '+84 912 345 678', email: 'a@x.test' })),
+      rowToAdminLead(row({ id: 'new', submitted_at: '2026-12-05T00:00:00Z', phone: '0912345678', email: '' })),
+      rowToAdminLead(row({ id: 'mail', submitted_at: '2026-12-06T00:00:00Z', phone: '0900000999', email: ' A@X.test ' })),
+      rowToAdminLead(row({ id: 'spam', phone: '0912345678', status: 'SPAM' })),
+      rowToAdminLead(row({ id: 'merged', phone: '0912345678', duplicate_of: 'old' })),
+      rowToAdminLead(row({ id: 'short1', phone: '123', email: '' })),
+      rowToAdminLead(row({ id: 'short2', phone: '123', email: '' })),
+    ]
+    const d = localDuplicates(leads)
+    expect(d.new).toEqual(['old'])
+    expect(d.old).toEqual(['new', 'mail'])
+    expect(d.mail).toEqual(['old'])
+    expect(d.spam).toBeUndefined()
+    expect(d.short1).toBeUndefined()
+  })
+
+  it('merged leads leave the working tabs but stay in Tất cả', () => {
+    const leads = [rowToAdminLead(row({ id: 'm', duplicate_of: 'x' }))]
+    expect(filterLeads(leads, 'new')).toEqual([])
+    expect(filterLeads(leads, 'all')).toHaveLength(1)
+    expect(countLeads(leads).all).toBe(0)
+  })
+
+  it('manual leads show their source label as the channel', () => {
+    const l = rowToAdminLead(row({ source_label: 'Zalo cá nhân - Lan', created_by: 'u1' }))
+    expect(l.channel).toBe('Zalo cá nhân - Lan')
+    expect(manualSourceLabel('zalo', 'Lan')).toBe('Zalo cá nhân - Lan')
+    expect(manualSourceLabel('facebook', '  ')).toBe('Facebook cá nhân - nhân viên')
   })
 })

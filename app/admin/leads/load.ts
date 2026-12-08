@@ -13,7 +13,7 @@ export async function leadClient(): Promise<SupabaseClient> {
 export const LEAD_LIST_LIMIT = 2000
 
 const COLUMNS =
-  'id, submitted_at, created_at, submission_type, full_name, phone, email, source_url, page_title, utm_campaign, last_channel, status, sales_stage, is_read, payload, assigned_to, assigned_at, next_action, next_action_due_at, last_contacted_at'
+  'id, submitted_at, created_at, submission_type, full_name, phone, email, source_url, page_title, utm_campaign, last_channel, status, sales_stage, is_read, payload, assigned_to, assigned_at, next_action, next_action_due_at, last_contacted_at, duplicate_of, source_label, created_by'
 
 export async function listAdminLeads(): Promise<{ leads: AdminLead[]; truncated: boolean }> {
   const client = await leadClient()
@@ -74,4 +74,21 @@ export async function listLeadInteractions(leadIds: string[]): Promise<Record<st
     }
   }
   return out
+}
+
+export type DuplicateHit = { id: string; submittedAt: string; stage: string; assigneeName: string; canOpen: boolean; match: 'phone' | 'email' }
+
+/** policies/0024 find_lead_duplicates: no customer data, only who handles it. Empty before 0024 is applied. */
+export async function findLeadDuplicates(phone: string, email: string, exclude?: string): Promise<DuplicateHit[]> {
+  const client = await leadClient()
+  const { data, error } = await client.rpc('find_lead_duplicates', { p_phone: phone || null, p_email: email || null, p_exclude: exclude ?? null })
+  if (error || !Array.isArray(data)) return []
+  return (data as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id),
+    submittedAt: String(r.submitted_at ?? ''),
+    stage: String(r.sales_stage ?? ''),
+    assigneeName: String(r.assignee_name ?? ''),
+    canOpen: Boolean(r.can_open),
+    match: r.match === 'email' ? 'email' : 'phone',
+  }))
 }

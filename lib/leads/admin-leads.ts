@@ -48,6 +48,14 @@ export type AdminLead = {
   assignedTo: string
   assignedAt: string
   /** "Bước tiếp theo" + its deadline, last logged contact (migration 0036); '' when not set. */
+  /** Merged into this older lead (migration 0037); '' = not merged. Merged leads leave the working tabs. */
+  duplicateOf: string
+  /** "Zalo cá nhân - Lan" for leads typed in by staff; '' for web forms. */
+  sourceLabel: string
+  createdBy: string
+  /** 0912345678 form of the phone, for duplicate hints. */
+  phoneKey: string
+  emailKey: string
   nextAction: string
   nextActionDueAt: string
   lastContactedAt: string
@@ -64,7 +72,7 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
   const payload = (row.payload && typeof row.payload === 'object' ? row.payload : {}) as Record<string, unknown>
   const service = str(payload.serviceInterestLabel) || str(payload.serviceInterest)
   const lastChannel = str(row.last_channel)
-  const channel = (ATTRIBUTION_CHANNELS as readonly string[]).includes(lastChannel) ? channelLabel(lastChannel as AttributionChannel) : ''
+  const channel = str(row.source_label) || ((ATTRIBUTION_CHANNELS as readonly string[]).includes(lastChannel) ? channelLabel(lastChannel as AttributionChannel) : '')
 
   const details: { label: string; value: string }[] = []
   const push = (key: string, value: unknown) => {
@@ -105,6 +113,11 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
     isSpam: row.status === 'SPAM',
     assignedTo: str(row.assigned_to),
     assignedAt: str(row.assigned_at),
+    duplicateOf: str(row.duplicate_of),
+    sourceLabel: str(row.source_label),
+    createdBy: str(row.created_by),
+    phoneKey: normalizePhone(str(row.phone)),
+    emailKey: str(row.email).trim().toLowerCase(),
     nextAction: str(row.next_action),
     nextActionDueAt: str(row.next_action_due_at),
     lastContactedAt: str(row.last_contacted_at),
@@ -183,6 +196,7 @@ export function filterLeads(
       if (!l.isSpam) return false
     } else {
       if (l.isSpam) return false
+      if (l.duplicateOf && tab !== 'all') return false
       if (tab !== 'all' && l.stage !== tab) return false
     }
     if (opts.unreadOnly && l.isRead) return false
@@ -197,6 +211,7 @@ export function countLeads(leads: AdminLead[], now: Date = new Date()): Record<L
       counts.spam += 1
       continue
     }
+    if (l.duplicateOf) continue
     counts.all += 1
     counts[l.stage] += 1
     if (!l.isRead) counts.unread += 1
@@ -260,3 +275,43 @@ export function zaloPhone(phone: string): string | null {
   if (/^84\d{9}$/.test(d)) return d
   return null
 }
+
+/** Same rule as form_submissions.phone_normalized (migration 0037): digits only, 84xxxxxxxxx → 0xxxxxxxxx. */
+export function normalizePhone(phone: string): string {
+  const d = phone.replace(/\D/g, '')
+  return /^84\d{9}$/.test(d) ? `0${d.slice(2)}` : d
+}
+
+/**
+ * Leads (among those this person can see) that share a phone (>= 9 digits) or
+ * email with another, not-merged lead. id → the other ids, oldest first.
+ */
+export function localDuplicates(leads: AdminLead[]): Record<string, string[]> {
+  const live = leads.filter((l) => !l.isSpam && !l.duplicateOf)
+  const byKey = new Map<string, AdminLead[]>()
+  for (const l of live) {
+    const keys = [l.phoneKey.length >= 9 ? `p:${l.phoneKey}` : '', l.emailKey ? `e:${l.emailKey}` : ''].filter(Boolean)
+    for (const k of keys) byKey.set(k, [...(byKey.get(k) ?? []), l])
+  }
+  const out: Record<string, Set<string>> = {}
+  for (const group of byKey.values()) {
+    if (group.length < 2) continue
+    for (const l of group) for (const o of group) if (o.id !== l.id) (out[l.id] ??= new Set()).add(o.id)
+  }
+  const when = new Map(leads.map((l) => [l.id, l.submittedAt]))
+  return Object.fromEntries(Object.entries(out).map(([id, set]) => [id, [...set].sort((a, b) => (when.get(a) ?? '').localeCompare(when.get(b) ?? ''))]))
+}
+
+/** Channels for "Tạo khách từ chat cá nhân"; `attribution` fills last_channel so reports by source keep working. */
+export const MANUAL_CHANNELS = [
+  { key: 'zalo', label: 'Zalo cá nhân', attribution: 'zalo' },
+  { key: 'facebook', label: 'Facebook cá nhân', attribution: 'facebook' },
+  { key: 'phone', label: 'Điện thoại', attribution: 'direct' },
+  { key: 'walk_in', label: 'Gặp trực tiếp', attribution: 'direct' },
+  { key: 'referral', label: 'Người quen giới thiệu', attribution: 'other' },
+] as const
+export type ManualChannel = (typeof MANUAL_CHANNELS)[number]['key']
+export const manualChannel = (key: unknown) => MANUAL_CHANNELS.find((c) => c.key === key)
+
+/** "Zalo cá nhân - Lan" (max 120 chars, column check in migration 0037). */
+export const manualSourceLabel = (channel: ManualChannel, staffName: string) => `${manualChannel(channel)?.label ?? 'Khác'} - ${staffName.trim() || 'nhân viên'}`.slice(0, 120)

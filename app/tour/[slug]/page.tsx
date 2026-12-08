@@ -21,6 +21,7 @@ import { TourDetailJsonLd } from '@/components/seo/json-ld'
 import { SITE_URL } from '@/constants/seo'
 import { PageComments } from '@/components/comments/page-comments'
 import { PageShare } from '@/components/comments/page-share'
+import { TrackViewItem } from '@/components/analytics/track-view-item'
 
 export function generateStaticParams() {
   return tours.map((t) => ({ slug: t.id }))
@@ -84,6 +85,7 @@ export default async function TourDetailPage({
 
   return (
     <SiteChrome>
+      <TrackViewItem contentType="tour" itemId={tour.id} itemName={tour.title} itemCategory={tour.category} />
       <TourDetailJsonLd
         tour={tour}
         images={detail.gallery.map((image) => image.src)}

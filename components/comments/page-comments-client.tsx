@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useId, useRef, useState } from 'react'
 import { BadgeCheck, Lock, MessageCircleQuestion, MessagesSquare, Send, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { contentRefFromUrl, trackEvent } from '@/lib/analytics/events'
 import { submitCommentAction, type CommentActionState } from '@/lib/actions/comment-action'
 import { checkComment, normalizeText, type CommentField, type CommentKind, type CommentVariant, type PublicComment } from '@/lib/comments/comments'
 import type { CommentContent } from '@/lib/comments/comment-content'
@@ -72,6 +73,13 @@ function CommentForm({ kind, pagePath, pageTitle, content }: { kind: CommentKind
   useEffect(() => {
     startedAt.current = Date.now()
   }, [])
+  // GA4 `comment_submit` once per accepted post (no name, email, phone or text).
+  const reported = useRef<CommentActionState | null>(null)
+  useEffect(() => {
+    if (state.status !== 'success' || reported.current === state) return
+    reported.current = state
+    trackEvent('comment_submit', { ...contentRefFromUrl(pagePath), comment_kind: kind })
+  }, [state, pagePath, kind])
   const [handled, setHandled] = useState<CommentActionState>(state)
   if (state !== handled) {
     setHandled(state)

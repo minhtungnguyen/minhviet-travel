@@ -98,6 +98,7 @@ export function ContactDock() {
       {/* Phone: slim bottom bar. */}
       <nav
         aria-label="Liên hệ nhanh"
+        data-track-location="contact_dock_mobile"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden"
       >
         <div className="grid h-16 grid-cols-3">
@@ -124,7 +125,7 @@ export function ContactDock() {
       </nav>
 
       {/* Desktop: Zalo button that opens Gọi / Messenger on hover or focus. */}
-      <div className="group fixed right-6 bottom-6 z-40 hidden flex-col items-end gap-3 sm:flex">
+      <div data-track-location="contact_dock_desktop" className="group fixed right-6 bottom-6 z-40 hidden flex-col items-end gap-3 sm:flex">
         <div className="flex translate-y-2 flex-col items-end gap-2 opacity-0 transition-all duration-200 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 pointer-events-none">
           {messenger && (
             <a {...messenger} className="flex items-center gap-2 rounded-full bg-white py-2 pr-4 pl-2 text-sm font-semibold text-mv-deep-navy shadow-soft-lg ring-1 ring-border hover:ring-primary">

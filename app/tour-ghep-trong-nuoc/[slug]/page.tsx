@@ -5,6 +5,7 @@ import { getGroupTour, getGroupTours } from '@/lib/group-tours/repository'
 import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { SITE_URL } from '@/constants/seo'
 import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
+import { TrackViewItem } from '@/components/analytics/track-view-item'
 
 const MARKET = 'DOMESTIC'
 
@@ -46,5 +47,10 @@ export default async function DomesticGroupTourDetailPage({ params }: { params: 
   const { slug } = await params
   const found = await getGroupTour(MARKET, slug)
   if (!found) notFound()
-  return <GroupTourDetail tour={found.tour} all={found.all} />
+  return (
+    <>
+      <TrackViewItem contentType="group_tour_domestic" itemId={found.tour.slug} itemName={found.tour.name} itemCategory={found.tour.region} />
+      <GroupTourDetail tour={found.tour} all={found.all} />
+    </>
+  )
 }

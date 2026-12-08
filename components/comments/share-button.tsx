@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Link2, Mail, Share2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { contentRefFromUrl, trackEvent } from '@/lib/analytics/events'
 
 export type ShareLabels = { buttonLabel: string; menuTitle: string; copyLabel: string; copiedMessage: string }
 
@@ -51,6 +52,11 @@ export function ShareButton({ url, title, text, labels, className, tone = 'solid
     }
   }, [open])
 
+  /** GA4 `share` (method = how; content_type/item_id from the page URL, e.g. tour slug). */
+  function report(method: string) {
+    trackEvent('share', { method, ...contentRefFromUrl(url) })
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(url)
@@ -65,6 +71,7 @@ export function ShareButton({ url, title, text, labels, className, tone = 'solid
     }
     setCopied(true)
     setOpen(false)
+    report('copy_link')
     window.setTimeout(() => setCopied(false), 2500)
   }
 
@@ -73,6 +80,7 @@ export function ShareButton({ url, title, text, labels, className, tone = 'solid
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))) {
       try {
         await navigator.share(data)
+        report('native_share')
         return
       } catch (error) {
         // The visitor closed the sheet: do nothing. Any other failure: show the menu.
@@ -111,13 +119,13 @@ export function ShareButton({ url, title, text, labels, className, tone = 'solid
           <button type="button" role="menuitem" onClick={copy} className={itemClass}>
             <Link2 className="size-4 text-mv-journey-blue" aria-hidden /> {labels.copyLabel}
           </button>
-          <a role="menuitem" href={`https://www.facebook.com/sharer/sharer.php?u=${encoded}`} target="_blank" rel="noopener noreferrer" className={itemClass} onClick={() => setOpen(false)}>
+          <a role="menuitem" href={`https://www.facebook.com/sharer/sharer.php?u=${encoded}`} target="_blank" rel="noopener noreferrer" className={itemClass} onClick={() => { setOpen(false); report('facebook') }}>
             <span className="text-[#1877F2]">
               <FacebookMark />
             </span>
             Facebook
           </a>
-          <a role="menuitem" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${text ? `${text}\n\n` : ''}${url}`)}`} className={itemClass} onClick={() => setOpen(false)}>
+          <a role="menuitem" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${text ? `${text}\n\n` : ''}${url}`)}`} className={itemClass} onClick={() => { setOpen(false); report('email') }}>
             <Mail className="size-4 text-mv-journey-blue" aria-hidden /> Email
           </a>
         </div>

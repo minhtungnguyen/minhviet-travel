@@ -6,6 +6,7 @@ import { CalendarClock, ChevronDown, MapPin, MessageCircle, Search, Stamp, Zap }
 import { cn } from '@/lib/utils'
 import type { VisaCatalogCountry, VisaCatalogRegion } from '@/lib/visa/visa-catalog'
 import type { VisaPageContent } from '@/lib/visa/visa-page-content'
+import { useTrackSearch } from '@/hooks/use-track-search'
 
 /** Bright gradient per region for countries without a photo. */
 const REGION_TINT: Record<VisaCatalogRegion, string> = {
@@ -47,6 +48,7 @@ export function VisaCatalogSection({
 }) {
   const [region, setRegion] = useState<VisaCatalogRegion | 'all'>('all')
   const [query, setQuery] = useState('')
+  useTrackSearch(query, 'visa')
   const [expanded, setExpanded] = useState(false)
 
   const visibleIds = useMemo(() => {

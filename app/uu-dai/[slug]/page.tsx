@@ -14,6 +14,7 @@ import { DEALS_BASE_PATH, DEAL_HOTLINE_DISPLAY, DEAL_HOTLINE_TEL, dealPath } fro
 import { formatDealDate } from '@/lib/deals/deal-status'
 import { SITE_URL } from '@/constants/seo'
 import { cn } from '@/lib/utils'
+import { TrackViewItem } from '@/components/analytics/track-view-item'
 
 type Params = Promise<{ slug: string }>
 
@@ -51,6 +52,7 @@ export default async function DealDetailPage({ params }: { params: Params }) {
 
   return (
     <SiteChrome>
+      <TrackViewItem contentType="deal" itemId={item.slug} itemName={item.title} itemCategory={item.source} />
       <section className="relative overflow-hidden bg-gradient-to-b from-[#fff1e8] to-white pb-10 pt-28 lg:pt-48">
         <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 size-[480px] rounded-full bg-[radial-gradient(circle,rgb(255_190_120/0.5),transparent_65%)]" />
         <div className="container-mv relative">

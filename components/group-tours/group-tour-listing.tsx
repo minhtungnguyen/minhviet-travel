@@ -14,6 +14,7 @@ import {
   type TourFilters,
 } from '@/lib/group-tours/derive'
 import { cn } from '@/lib/utils'
+import { useTrackSearch } from '@/hooks/use-track-search'
 
 type FilterKey = Exclude<(typeof FILTER_KEYS)[number], 'q' | 'sort'>
 
@@ -127,6 +128,7 @@ export function GroupTourListing({
 
   const options = useMemo(() => buildFilterOptions(tours), [tours])
   const results = useMemo(() => applyFilters(tours, filters), [tours, filters])
+  useTrackSearch(filters.q ?? '', 'tour_ghep')
   const active = GROUPS.filter((g) => filters[g.key])
   const visibleGroups = GROUPS.filter((g) => (options[g.option] as FilterOption[]).length > 1 || filters[g.key])
 

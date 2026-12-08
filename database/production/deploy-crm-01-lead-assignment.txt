@@ -1,0 +1,28 @@
+# CRM tháng 1 — PR 1: người phụ trách + phạm vi xem lead (R2).
+# Production steps, ONLY on the owner's "deploy". Run in this order.
+#
+# 0. Prerequisite: policies/0019_phase1a_access_hardening.sql should be on
+#    prod first (database/production/deploy-phase1a.txt). Without it VIEWER,
+#    MARKETING, BOOKING and OPERATION still hold forms.submission.read and,
+#    having no role_scopes row, get scope "all" here too.
+#    Check: select r.key from role_permissions rp join roles r on r.id = rp.role_id
+#             join permissions p on p.id = rp.permission_id where p.key = 'forms.submission.read';
+#
+# 1. migration (name it 0035_lead_assignment):
+database/migrations/0035_lead_assignment.sql
+# 2. policy (name it policies_0022_lead_scope):
+database/policies/0022_lead_scope.sql
+# 3. seed 0032 is a no-op on prod (0031 already applied, 0022 grants CEO /
+#    SALES_MANAGER itself). Safe to skip or run.
+#
+# Check afterwards:
+#   select key from permissions where key = 'forms.submission.assign';                     -> 1 row
+#   select r.key from role_permissions rp join roles r on r.id = rp.role_id
+#     join permissions p on p.id = rp.permission_id where p.key = 'forms.submission.assign';
+#     -> ADMIN, CEO, MANAGER, SALES_MANAGER, SUPER_ADMIN
+#   select count(*) from form_submissions where assigned_to is not null;                   -> 0 (all existing leads start "Chưa giao")
+#   Admin → Yêu cầu tư vấn as the SUPER_ADMIN account: every lead still visible, "Giao cho" dropdown shows.
+#
+# Rollback (reverse order): run the rollback block in the header of
+# policies/0022, then the one in migrations/0035. No lead row is lost:
+# the columns only hold the assignment.

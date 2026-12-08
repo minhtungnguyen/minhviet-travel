@@ -44,6 +44,9 @@ export type AdminLead = {
   stage: SalesStage
   isRead: boolean
   isSpam: boolean
+  /** user_profiles.id of the staff member handling the lead; '' = not assigned yet (migration 0035). */
+  assignedTo: string
+  assignedAt: string
   /** Every field the visitor sent, labelled, in a stable order (for the detail view and CSV). */
   details: { label: string; value: string }[]
 }
@@ -96,6 +99,8 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
     stage: isSalesStage(row.sales_stage) ? row.sales_stage : 'new',
     isRead: Boolean(row.is_read),
     isSpam: row.status === 'SPAM',
+    assignedTo: str(row.assigned_to),
+    assignedAt: str(row.assigned_at),
     details,
   }
 }
@@ -118,8 +123,29 @@ export function leadMatches(lead: AdminLead, query: string): boolean {
   return hay.includes(q) || (digits.length >= 3 && lead.phone.replace(/\D/g, '').includes(digits))
 }
 
-export function filterLeads(leads: AdminLead[], tab: LeadTab, opts: { unreadOnly?: boolean; query?: string } = {}): AdminLead[] {
+/**
+ * "Người phụ trách" filter: everyone, me, not assigned yet, or one staff id.
+ * Anything else (typo, old link) falls back to everyone.
+ */
+export type AssigneeFilter = 'all' | 'me' | 'none' | string
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v)
+export const parseAssigneeFilter = (v: unknown): AssigneeFilter => (v === 'me' || v === 'none' || isUuid(v) ? (v as string) : 'all')
+
+export function matchesAssignee(lead: AdminLead, filter: AssigneeFilter, me: string): boolean {
+  if (filter === 'all') return true
+  if (filter === 'none') return !lead.assignedTo
+  if (filter === 'me') return Boolean(me) && lead.assignedTo === me
+  return lead.assignedTo === filter
+}
+
+export function filterLeads(
+  leads: AdminLead[],
+  tab: LeadTab,
+  opts: { unreadOnly?: boolean; query?: string; assignee?: AssigneeFilter; me?: string } = {},
+): AdminLead[] {
   return leads.filter((l) => {
+    if (!matchesAssignee(l, opts.assignee ?? 'all', opts.me ?? '')) return false
     if (tab === 'spam') {
       if (!l.isSpam) return false
     } else {
@@ -131,8 +157,8 @@ export function filterLeads(leads: AdminLead[], tab: LeadTab, opts: { unreadOnly
   })
 }
 
-export function countLeads(leads: AdminLead[]): Record<LeadTab, number> & { unread: number } {
-  const counts = { new: 0, contacted: 0, won: 0, lost: 0, all: 0, spam: 0, unread: 0 }
+export function countLeads(leads: AdminLead[]): Record<LeadTab, number> & { unread: number; unassigned: number } {
+  const counts = { new: 0, contacted: 0, won: 0, lost: 0, all: 0, spam: 0, unread: 0, unassigned: 0 }
   for (const l of leads) {
     if (l.isSpam) {
       counts.spam += 1
@@ -141,6 +167,7 @@ export function countLeads(leads: AdminLead[]): Record<LeadTab, number> & { unre
     counts.all += 1
     counts[l.stage] += 1
     if (!l.isRead) counts.unread += 1
+    if (!l.assignedTo) counts.unassigned += 1
   }
   return counts
 }
@@ -158,9 +185,15 @@ export function csvCell(value: string): string {
   return `"${safe.replace(/"/g, '""')}"`
 }
 
-const CSV_COLUMNS: [string, (l: AdminLead) => string][] = [
+/** Staff id → display name (from list_lead_assignees). */
+export type AssigneeNames = Record<string, string>
+
+export const assigneeLabel = (id: string, names: AssigneeNames) => (!id ? 'Chưa giao' : names[id] || 'Nhân viên khác')
+
+const CSV_COLUMNS: [string, (l: AdminLead, names: AssigneeNames) => string][] = [
   ['Thời điểm gửi', (l) => formatLeadTime(l.submittedAt)],
   ['Giai đoạn', (l) => (l.isSpam ? 'Spam' : SALES_STAGE_LABEL[l.stage])],
+  ['Người phụ trách', (l, names) => assigneeLabel(l.assignedTo, names)],
   ['Đã đọc', (l) => (l.isRead ? 'Có' : 'Chưa')],
   ['Loại khách', (l) => l.intent],
   ['Họ và tên', (l) => l.fullName],
@@ -177,9 +210,9 @@ const CSV_COLUMNS: [string, (l: AdminLead) => string][] = [
 ]
 
 /** UTF-8 BOM so Excel shows Vietnamese correctly; CRLF line ends. */
-export function leadsToCsv(leads: AdminLead[]): string {
+export function leadsToCsv(leads: AdminLead[], names: AssigneeNames = {}): string {
   const lines = [CSV_COLUMNS.map(([h]) => csvCell(h)).join(',')]
-  for (const l of leads) lines.push(CSV_COLUMNS.map(([, get]) => csvCell(get(l))).join(','))
+  for (const l of leads) lines.push(CSV_COLUMNS.map(([, get]) => csvCell(get(l, names))).join(','))
   return `﻿${lines.join('\r\n')}\r\n`
 }
 

@@ -104,6 +104,9 @@ export type AdminLead = {
   /** Only for "Khách không mua": the reason picked + optional note. */
   lostReason: string
   lostNote: string
+  /** Hồ sơ khách (migration 0042): the person and, for businesses, the company; '' when not linked. */
+  contactId: string
+  accountId: string
   isRead: boolean
   isSpam: boolean
   /** user_profiles.id of the staff member handling the lead; '' = not assigned yet (migration 0035). */
@@ -177,6 +180,8 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
     stageChangedAt: str(row.stage_changed_at),
     lostReason: str(row.lost_reason),
     lostNote: str(row.lost_note),
+    contactId: str(row.contact_id),
+    accountId: str(row.account_id),
     isRead: Boolean(row.is_read),
     isSpam: row.status === 'SPAM',
     assignedTo: str(row.assigned_to),
@@ -432,3 +437,10 @@ export const manualChannel = (key: unknown) => MANUAL_CHANNELS.find((c) => c.key
 
 /** "Zalo cá nhân - Lan" (max 120 chars, column check in migration 0037). */
 export const manualSourceLabel = (channel: ManualChannel, staffName: string) => `${manualChannel(channel)?.label ?? 'Khác'} - ${staffName.trim() || 'nhân viên'}`.slice(0, 120)
+
+/** contact id → how many live (not spam, not merged) requests that person has sent. */
+export function visitsByContact(leads: AdminLead[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const l of leads) if (l.contactId && !l.isSpam && !l.duplicateOf) out[l.contactId] = (out[l.contactId] ?? 0) + 1
+  return out
+}

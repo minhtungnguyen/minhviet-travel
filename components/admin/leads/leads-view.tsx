@@ -4,7 +4,7 @@ import { LeadActions } from '@/components/admin/leads/lead-actions'
 import { LeadFollowUp } from '@/components/admin/leads/lead-follow-up'
 import { LeadMerge } from '@/components/admin/leads/lead-merge'
 import { ManualLeadForm } from '@/components/admin/leads/manual-lead-form'
-import { assigneeLabel, countLeads, dueState, localDuplicates, SOURCE_FILTERS, sourceFilterLabel, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, SALES_STAGE_LABEL, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type LeadInteraction, type LeadTab, type SourceFilter } from '@/lib/leads/admin-leads'
+import { assigneeLabel, countLeads, DEFAULT_PIPELINE_CONFIG, dueState, formatVnd, localDuplicates, lostReasonBreakdown, pipelineSummary, SOURCE_FILTERS, sourceFilterLabel, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type DealValues, type LeadInteraction, type LeadTab, type PipelineConfig, type SourceFilter } from '@/lib/leads/admin-leads'
 import type { LeadAssignee } from '@/app/admin/leads/load'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +23,8 @@ function query(tab: LeadTab, unreadOnly: boolean, q: string, assignee: AssigneeF
 const STAGE_TONE: Record<AdminLead['stage'], string> = {
   new: 'bg-sky-50 text-sky-800',
   contacted: 'bg-amber-50 text-amber-800',
+  quoted: 'bg-violet-50 text-violet-800',
+  negotiating: 'bg-orange-50 text-orange-800',
   won: 'bg-emerald-50 text-emerald-700',
   lost: 'bg-slate-100 text-slate-600',
 }
@@ -42,11 +44,20 @@ type Props = {
   source: SourceFilter
   consentOnly: boolean
   interactions: Record<string, LeadInteraction[]>
+  /** Stage names + reasons from Admin settings (lead_pipeline_config). */
+  pipeline?: PipelineConfig
+  /** CEO / sales managers / system admins: estimated values are shown and editable. */
+  canSeeValue?: boolean
+  values?: DealValues
 }
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions }: Props) {
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {} }: Props) {
   const now = new Date()
+  const labels = pipeline.labels
+  const tabLabel = (t: LeadTab) => (t === 'all' || t === 'spam' ? LEAD_TAB_LABEL[t] : labels[t])
+  const summary = pipelineSummary(leads, canSeeValue ? values : {})
+  const reasons = lostReasonBreakdown(leads)
   const counts = countLeads(leads, now)
   const shown = filterLeads(leads, tab, { unreadOnly, query: q, assignee, me, overdueOnly, now, source, consentOnly })
   const filtered = Boolean(q || unreadOnly || overdueOnly || consentOnly || source !== 'all' || assignee !== 'all')
@@ -73,6 +84,33 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
 
       <ManualLeadForm canAssign={canAssign} assignees={assignees} me={me} />
 
+      <section aria-label="Phễu bán hàng" className="rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-bold text-foreground">Phễu bán hàng</h2>
+          {canSeeValue && (
+            <p className="text-xs text-muted-foreground">
+              Đang theo đuổi: <span className="font-semibold text-foreground">{formatVnd(summary.openValue) || '0 ₫'}</span> · Đã chốt: <span className="font-semibold text-emerald-700">{formatVnd(summary.wonValue) || '0 ₫'}</span>
+            </p>
+          )}
+        </div>
+        <ol className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {summary.rows.map((r) => (
+            <li key={r.stage}>
+              <Link href={`/admin/leads?${query(r.stage, unreadOnly, q, assignee, extra)}`} className={cn('block rounded-lg px-3 py-2 ring-1 ring-transparent hover:ring-border', STAGE_TONE[r.stage], r.stage === tab && 'ring-2 ring-mv-journey-blue')}>
+                <span className="block text-xs font-semibold">{labels[r.stage]}</span>
+                <span className="block text-lg font-bold">{r.count}</span>
+                {canSeeValue && <span className="block text-xs opacity-80">{formatVnd(r.value) || '—'}</span>}
+              </Link>
+            </li>
+          ))}
+        </ol>
+        {reasons.length > 0 && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Lý do khách không mua: {reasons.map((r) => `${r.reason} (${r.count})`).join(' · ')}
+          </p>
+        )}
+      </section>
+
       <nav className="flex flex-wrap gap-2">
         {LEAD_TABS.map((t) => (
           <Link
@@ -80,7 +118,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
             href={`/admin/leads?${query(t, unreadOnly, q, assignee, extra)}`}
             className={cn('rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1', t === tab ? 'bg-mv-journey-blue text-white ring-mv-journey-blue' : 'bg-card text-foreground ring-border hover:bg-secondary')}
           >
-            {LEAD_TAB_LABEL[t]} <span className="opacity-75">({counts[t]})</span>
+            {tabLabel(t)} <span className="opacity-75">({counts[t]})</span>
           </Link>
         ))}
       </nav>
@@ -152,7 +190,14 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
             <li key={l.id} className={cn('rounded-xl border bg-card p-4', dueState(l, now) === 'overdue' ? 'border-red-300 ring-1 ring-red-200' : l.isRead || l.isSpam ? 'border-border' : 'border-mv-journey-blue/40 ring-1 ring-mv-journey-blue/20')}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {!l.isRead && !l.isSpam && <span className="rounded-full bg-mv-journey-blue px-2 py-0.5 font-semibold text-white">Chưa đọc</span>}
-                <span className={cn('rounded-full px-2 py-0.5 font-semibold', l.isSpam ? 'bg-red-50 text-red-700' : STAGE_TONE[l.stage])}>{l.isSpam ? 'Spam' : SALES_STAGE_LABEL[l.stage]}</span>
+                <span className={cn('rounded-full px-2 py-0.5 font-semibold', l.isSpam ? 'bg-red-50 text-red-700' : STAGE_TONE[l.stage])}>{l.isSpam ? 'Spam' : labels[l.stage]}</span>
+                {!l.isSpam && l.stage === 'lost' && l.lostReason && (
+                  <span className="rounded-full bg-slate-50 px-2 py-0.5 font-medium text-slate-700" title={l.lostNote || undefined}>
+                    Lý do: {l.lostReason}
+                    {l.lostNote ? ` · ${l.lostNote}` : ''}
+                  </span>
+                )}
+                {canSeeValue && values[l.id] != null && <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800">Giá trị dự kiến: {formatVnd(values[l.id])}</span>}
                 <span>{formatLeadTime(l.submittedAt)}</span>
                 <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold', l.assignedTo ? 'bg-violet-50 text-violet-800' : 'bg-amber-100 text-amber-900')}>
                   <UserRound className="size-3" aria-hidden /> {l.assignedTo ? `Phụ trách: ${l.assignedTo === me ? 'Tôi' : assigneeLabel(l.assignedTo, names)}` : 'Chưa giao'}
@@ -214,7 +259,20 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
                 names={names}
                 me={me}
               />
-              <LeadActions id={l.id} stage={l.stage} isRead={l.isRead} isSpam={l.isSpam} assignedTo={l.assignedTo} canAssign={canAssign} assignees={assignees} />
+              <LeadActions
+                key={`${l.id}-${l.stage}-${values[l.id] ?? ''}`}
+                id={l.id}
+                stage={l.stage}
+                isRead={l.isRead}
+                isSpam={l.isSpam}
+                assignedTo={l.assignedTo}
+                canAssign={canAssign}
+                assignees={assignees}
+                labels={labels}
+                lostReasons={pipeline.lostReasons}
+                canSeeValue={canSeeValue}
+                value={values[l.id] ?? null}
+              />
             </li>
           )
         })}

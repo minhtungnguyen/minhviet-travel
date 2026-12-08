@@ -1,0 +1,37 @@
+# CRM tháng 2 — PR 1: phễu bán hàng chi tiết (6 bước, lý do khách không mua,
+# giá trị dự kiến chỉ CEO / quản lý kinh doanh / quản trị hệ thống thấy).
+# Production steps, ONLY on the owner's "deploy". Run in this order.
+#
+# Easiest: paste the single file /mnt/project-files/crm-thang-2/deploy/DEPLOY-CRM-T2-01-PHEU.sql
+# in Supabase → SQL Editor (it wraps the two files below in one transaction
+# and records them in supabase_migrations.schema_migrations). The migration
+# replaces a CHECK constraint (drop + add), so the Supabase MCP asks for an
+# in-app confirmation; the paste avoids that.
+#
+# 1. migration (name it 0041_lead_pipeline):
+database/migrations/0041_lead_pipeline.sql
+# 2. policy (name it policies_0026_lead_pipeline_policies):
+database/policies/0026_lead_pipeline_policies.sql
+# 3. seed 0042 is a no-op on prod (policy 0026 creates the permission and
+#    grants it). Safe to skip or run.
+#
+# Order vs code: the code is safe before the SQL (missing columns → it reads
+# the old column set; missing function/table → default labels, no values).
+# Before the SQL, choosing a new stage (Đã gửi báo giá / Đang thương lượng)
+# fails with the old CHECK, so run the SQL right after the Vercel deploy.
+#
+# Check afterwards:
+#   select pg_get_constraintdef(oid) from pg_constraint where conname = 'form_submissions_sales_stage_check';
+#     -> includes quoted, negotiating
+#   select r.key from role_permissions rp join roles r on r.id = rp.role_id
+#     join permissions p on p.id = rp.permission_id where p.key = 'sales.deal_value.manage' order by 1;
+#     -> ADMIN, CEO, SALES_MANAGER, SUPER_ADMIN
+#   select key, default_value from setting_definitions where key like 'leads.stage_label_%' or key = 'leads.lost_reasons';
+#     -> 7 rows
+#   select sales_stage, count(*) from form_submissions group by 1;   -> unchanged from before
+#   Admin → Yêu cầu tư vấn: "Phễu bán hàng" box shows 6 steps with values (SUPER_ADMIN).
+#
+# Rollback (reverse order): rollback block in the header of
+# policies/0026, then the one in migrations/0041 (move any quoted /
+# negotiating leads back to contacted first). Deal values are dropped with
+# the table; stages and leads are kept.

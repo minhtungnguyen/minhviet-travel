@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assigneeLabel, countLeads, csvCell, dueState, filterLeads, isInteractionKind, localDuplicates, manualSourceLabel, normalizePhone, parseSourceFilter, sourceFilterLabel, leadMatches, leadsToCsv, parseAssigneeFilter, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
+import { assigneeLabel, countLeads, DEFAULT_LOST_REASONS, formatVnd, lostReasonBreakdown, parseVnd, pipelineConfigFromRows, pipelineSummary, SALES_STAGES, csvCell, dueState, filterLeads, isInteractionKind, localDuplicates, manualSourceLabel, normalizePhone, parseSourceFilter, sourceFilterLabel, leadMatches, leadsToCsv, parseAssigneeFilter, parseLeadTab, rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'a1',
@@ -76,7 +76,7 @@ describe('filtering and counts', () => {
   })
 
   it('counts per tab', () => {
-    expect(countLeads(leads)).toEqual({ new: 1, contacted: 1, won: 0, lost: 0, all: 2, spam: 1, unread: 1, unassigned: 2, overdue: 0 })
+    expect(countLeads(leads)).toEqual({ new: 1, contacted: 1, quoted: 0, negotiating: 0, won: 0, lost: 0, all: 2, spam: 1, unread: 1, unassigned: 2, overdue: 0 })
   })
 
   it('defaults to the "new" tab', () => {
@@ -258,5 +258,72 @@ describe('đồng ý nhận tin & nguồn', () => {
     expect(filterLeads(leads, 'all', { consentOnly: true }).map((l) => l.id)).toEqual(['g'])
     expect(parseSourceFilter('hack')).toBe('all')
     expect(sourceFilterLabel('manual')).toBe('Nhập tay (chat cá nhân)')
+  })
+})
+
+describe('pipeline (CRM tháng 2)', () => {
+  const lead = (over: Record<string, unknown>) => rowToAdminLead(row(over))
+
+  it('has six stages, never says "thua"', () => {
+    expect(SALES_STAGES).toEqual(['new', 'contacted', 'quoted', 'negotiating', 'won', 'lost'])
+    const cfg = pipelineConfigFromRows([])
+    expect(Object.values(cfg.labels).join(' ').toLowerCase()).not.toContain('thua')
+    expect(cfg.labels.lost).toBe('Khách không mua')
+    expect(cfg.lostReasons).toEqual([...DEFAULT_LOST_REASONS])
+  })
+
+  it('reads labels and reasons from settings, ignoring blanks and unknown keys', () => {
+    const cfg = pipelineConfigFromRows([
+      { key: 'leads.stage_label_quoted', value: 'Đã báo giá' },
+      { key: 'leads.stage_label_won', value: '   ' },
+      { key: 'leads.stage_label_bogus', value: 'X' },
+      { key: 'leads.lost_reasons', value: 'Giá cao; Không liên lạc được ;Giá cao;' },
+    ])
+    expect(cfg.labels.quoted).toBe('Đã báo giá')
+    expect(cfg.labels.won).toBe('Đã chốt')
+    expect(cfg.lostReasons).toEqual(['Giá cao', 'Không liên lạc được'])
+  })
+
+  it('maps new columns and counts the new stages', () => {
+    const l = lead({ sales_stage: 'lost', lost_reason: 'Giá cao', lost_note: 'hẹn quý sau', stage_changed_at: '2026-12-08T01:00:00Z' })
+    expect([l.stage, l.lostReason, l.lostNote, l.stageChangedAt]).toEqual(['lost', 'Giá cao', 'hẹn quý sau', '2026-12-08T01:00:00Z'])
+    expect(lead({ sales_stage: 'negotiating' }).stage).toBe('negotiating')
+    const counts = countLeads([lead({ id: 'q', sales_stage: 'quoted' }), lead({ id: 'n', sales_stage: 'negotiating' })])
+    expect([counts.quoted, counts.negotiating]).toEqual([1, 1])
+  })
+
+  it('sums value per stage; open = before won/lost', () => {
+    const leads = [
+      lead({ id: 'a', sales_stage: 'quoted' }),
+      lead({ id: 'b', sales_stage: 'negotiating' }),
+      lead({ id: 'c', sales_stage: 'won' }),
+      lead({ id: 'd', sales_stage: 'lost', lost_reason: 'Giá cao' }),
+      lead({ id: 'e', sales_stage: 'quoted', status: 'SPAM' }),
+    ]
+    const s = pipelineSummary(leads, { a: 10_000_000, b: 5_000_000, c: 40_000_000, d: 7_000_000, e: 99 })
+    expect(s.openValue).toBe(15_000_000)
+    expect(s.wonValue).toBe(40_000_000)
+    expect(s.rows.find((r) => r.stage === 'quoted')).toEqual({ stage: 'quoted', count: 1, value: 10_000_000 })
+    expect(lostReasonBreakdown(leads)).toEqual([{ reason: 'Giá cao', count: 1 }])
+  })
+
+  it('parses and formats VND', () => {
+    expect(parseVnd('45.000.000')).toBe(45_000_000)
+    expect(parseVnd('12,5 triệu')).toBe(12_500_000)
+    expect(parseVnd('3tr')).toBe(3_000_000)
+    expect(parseVnd('')).toBeNull()
+    expect(Number.isNaN(parseVnd('abc'))).toBe(true)
+    expect(formatVnd(45_000_000)).toMatch(/^45.000.000 ₫$/)
+  })
+
+  it('CSV: reason column always, value column only when values are passed', () => {
+    const l = lead({ sales_stage: 'lost', lost_reason: 'Bên khác giá tốt hơn' })
+    const without = leadsToCsv([l])
+    expect(without).toContain('Khách không mua')
+    expect(without).toContain('Bên khác giá tốt hơn')
+    expect(without).not.toContain('Giá trị dự kiến')
+    const withValue = leadsToCsv([l], {}, { values: { a1: 30_000_000 } })
+    expect(withValue).toContain('Giá trị dự kiến (VND)')
+    expect(withValue).toContain('"30000000"')
   })
 })

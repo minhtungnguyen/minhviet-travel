@@ -2,7 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
-import { isInteractionKind, rowToAdminLead, type AdminLead, type AssigneeNames, type LeadInteraction } from '@/lib/leads/admin-leads'
+import { DEFAULT_PIPELINE_CONFIG, isInteractionKind, pipelineConfigFromRows, rowToAdminLead, type AdminLead, type AssigneeNames, type DealValues, type LeadInteraction, type PipelineConfig } from '@/lib/leads/admin-leads'
 
 /** Session client: RLS (forms.submission.read on form_submissions) is the gate. */
 export async function leadClient(): Promise<SupabaseClient> {
@@ -18,14 +18,17 @@ const BASE_COLUMNS =
 /** CRM tháng 1: migrations 0035 (assign), 0036 (next step), 0037 (manual/dedup), 0038 (consent). */
 const CRM_COLUMNS =
   'assigned_to, assigned_at, next_action, next_action_due_at, last_contacted_at, duplicate_of, source_label, created_by, consent_marketing, consent_marketing_at'
+/** CRM tháng 2: migration 0041 (pipeline). */
+const PIPELINE_COLUMNS = 'stage_changed_at, lost_reason, lost_note'
 
 export async function listAdminLeads(): Promise<{ leads: AdminLead[]; truncated: boolean }> {
   const client = await leadClient()
   const run = (columns: string) =>
     client.from('form_submissions').select(columns).eq('website_id', cmsWebsiteId()).order('submitted_at', { ascending: false }).limit(LEAD_LIST_LIMIT)
-  let { data, error } = await run(`${BASE_COLUMNS}, ${CRM_COLUMNS}`)
-  // 42703 = a CRM column does not exist yet (code deployed before its
-  // migration): keep the inbox working with the columns it always had.
+  let { data, error } = await run(`${BASE_COLUMNS}, ${CRM_COLUMNS}, ${PIPELINE_COLUMNS}`)
+  // 42703 = a column does not exist yet (code deployed before its
+  // migration): step back to the columns of the previous release.
+  if (error?.code === '42703') ({ data, error } = await run(`${BASE_COLUMNS}, ${CRM_COLUMNS}`))
   if (error?.code === '42703') ({ data, error } = await run(BASE_COLUMNS))
   if (error) throw new Error(error.message)
   const rows = (data ?? []) as unknown as Record<string, unknown>[]
@@ -95,4 +98,34 @@ export async function findLeadDuplicates(phone: string, email: string, exclude?:
     canOpen: Boolean(r.can_open),
     match: r.match === 'email' ? 'email' : 'phone',
   }))
+}
+
+/**
+ * Stage names and "Khách không mua" reasons as set in Admin → Cài đặt
+ * (policies/0026 lead_pipeline_config). Defaults before 0026 is applied.
+ */
+export async function loadPipelineConfig(): Promise<PipelineConfig> {
+  const client = await leadClient()
+  const { data, error } = await client.rpc('lead_pipeline_config')
+  if (error || !Array.isArray(data)) return DEFAULT_PIPELINE_CONFIG
+  return pipelineConfigFromRows(data as { key: string; value: unknown }[])
+}
+
+/**
+ * Estimated deal values. RLS (policies/0026) returns rows only to holders of
+ * sales.deal_value.manage, and only for leads they can see; the page also
+ * skips the call for everyone else. Empty before migration 0041.
+ */
+export async function listDealValues(leadIds: string[]): Promise<DealValues> {
+  const out: DealValues = {}
+  if (leadIds.length === 0) return out
+  const client = await leadClient()
+  for (let i = 0; i < leadIds.length; i += 200) {
+    const { data, error } = await client.from('lead_deal_values').select('submission_id, estimated_value').in('submission_id', leadIds.slice(i, i + 200))
+    if (error || !Array.isArray(data)) return out
+    for (const r of data as { submission_id: string; estimated_value: number | string | null }[]) {
+      if (r.estimated_value != null) out[r.submission_id] = Number(r.estimated_value)
+    }
+  }
+  return out
 }

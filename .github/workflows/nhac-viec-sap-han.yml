@@ -1,0 +1,44 @@
+# Nhắc việc "sắp đến hạn" (CRM tháng 1, PR 5). Owner chose GitHub Actions
+# (08/12/2026) because the Vercel Hobby plan only allows daily crons.
+# Every 15 minutes it calls the site's reminder route; the route alerts at
+# most once per deadline (next_action_reminded_for), so repeats are safe.
+#
+# Needs repository secret CRON_SECRET (same value as the Vercel env
+# CRON_SECRET). Optional repository variable SITE_URL (default below).
+# Without the secret the job only prints a notice and succeeds.
+# GitHub may delay scheduled runs by a few minutes at busy times.
+name: Nhắc việc sắp đến hạn
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nhac-viec-sap-han
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Gọi /api/cron/nhac-viec-khach?kieu=sap-han
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://www.minhviettravel.com' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::Chưa đặt secret CRON_SECRET, bỏ qua."
+            exit 0
+          fi
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$SITE_URL/api/cron/nhac-viec-khach?kieu=sap-han")
+          cat /tmp/out.json; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Trang nhắc việc trả mã $code"
+            exit 1
+          fi

@@ -15,10 +15,10 @@ database/migrations/0039_lead_reminders.sql
 #    APP_URL, SUPABASE_SERVICE_ROLE_KEY     already set.
 #
 # 3. vercel.json adds one daily cron: 00:30 UTC = 07:30 giờ VN, morning digest.
-#    "Sắp đến hạn" (?kieu=sap-han) needs a run every 15-30 min: Vercel Pro
-#    cron, a GitHub Actions schedule or Supabase pg_cron calling
-#    GET /api/cron/nhac-viec-khach?kieu=sap-han with header
-#    Authorization: Bearer <CRON_SECRET>. Owner chooses.
+#    "Sắp đến hạn" (?kieu=sap-han) runs every 15 min from GitHub Actions
+#    (.github/workflows/nhac-viec-sap-han.yml, owner's choice 08/12/2026).
+#    Add GitHub repo secret CRON_SECRET = same value as the Vercel env.
+#    Optional repo variable SITE_URL (default https://www.minhviettravel.com).
 #
 # Check afterwards:
 #   curl -H "Authorization: Bearer $CRON_SECRET" https://<site>/api/cron/nhac-viec-khach

@@ -97,11 +97,16 @@ export async function GET(req: NextRequest) {
     for (const l of soon) {
       const lead = leads.find((x) => x.id === l.id)
       if (!lead || (lead.remindedFor && new Date(lead.remindedFor).getTime() === new Date(lead.dueAt).getTime())) continue
-      if (telegram) await sendTelegramMessage(telegram, buildSoonTelegram(l, names[l.assignedTo] ?? '', appUrl())).catch(() => undefined)
+      if (telegram) {
+        await sendTelegramMessage(telegram, buildSoonTelegram(l, names[l.assignedTo] ?? '', appUrl())).then(
+          () => (sent.telegram += 1),
+          (e) => console.error('[nhac-viec-khach] telegram failed', { message: e instanceof Error ? e.message : 'unknown' }),
+        )
+      }
       await admin.from('form_submissions').update({ next_action_reminded_for: l.dueAt }).eq('id', l.id)
       sent.soon += 1
     }
-    return NextResponse.json({ ok: true, mode: 'sap-han', ...sent })
+    return NextResponse.json({ ok: true, mode: 'sap-han', telegramConfigured: Boolean(telegram), ...sent })
   }
 
   const digest = buildDigestTelegram(overdue, today, names, appUrl())
@@ -133,5 +138,13 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, mode: 'sang', overdue: overdue.length, today: today.length, ...sent })
+  return NextResponse.json({
+    ok: true,
+    mode: 'sang',
+    telegramConfigured: Boolean(telegram),
+    emailConfigured: Boolean(process.env.RESEND_API_KEY),
+    overdue: overdue.length,
+    today: today.length,
+    ...sent,
+  })
 }

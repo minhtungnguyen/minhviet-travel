@@ -569,3 +569,18 @@
   scrollbar-width: thin;
   scrollbar-color: rgb(255 255 255 / 0.25) transparent;
 }
+
+/* Mascot Phượng (components/mascot). CSS-only motion per HUONG-DAN.md:
+   fade-in on a new image, two gentle waves on arrival, nothing looping. */
+@keyframes mv-hien { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes mv-lac { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(3deg); } 75% { transform: rotate(-3deg); } }
+.mv-hien { animation: mv-hien 180ms ease-out both; }
+.mv-lac { transform-origin: 50% 85%; animation: mv-hien 180ms ease-out both, mv-lac 1.2s ease-in-out 180ms 2; }
+@media (prefers-reduced-motion: reduce) {
+  .mv-hien, .mv-lac { animation: none; }
+}
+/* A page with its own sticky booking bar on phones/tablets (flight,
+   attraction tickets): the mascot steps aside so it never covers it. */
+@media (max-width: 1023.98px) {
+  body:has([data-mobile-sticky-cta]) .mv-mascot-dock { display: none; }
+}

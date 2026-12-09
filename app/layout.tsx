@@ -17,6 +17,8 @@ import { PromoPopup, SitewidePromosProvider } from '@/components/promo/sitewide-
 import { SiteJsonLd } from '@/components/seo/json-ld'
 import { AttributionCapture } from '@/components/analytics/attribution-capture'
 import { GoogleTagManager } from '@/components/analytics/google-tag-manager'
+import { getMascotContent } from '@/lib/mascot/get-mascot'
+import { MascotProvider } from '@/components/mascot/mascot-provider'
 import './globals.css'
 
 const inter = Inter({
@@ -59,13 +61,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [siteInfo, sitewideBanners, siteMenu, siteFooter, announcement, tracking] = await Promise.all([
+  const [siteInfo, sitewideBanners, siteMenu, siteFooter, announcement, tracking, mascot] = await Promise.all([
     getSiteInfo(),
     getSitewideBanners(),
     getSiteMenu(),
     getSiteFooter(),
     getLiveAnnouncement(),
     getTrackingConfig(),
+    getMascotContent(),
   ])
   return (
     <html
@@ -78,12 +81,14 @@ export default async function RootLayout({
         <SiteInfoProvider value={siteInfo}>
           <SiteMenuProvider value={siteMenu}>
             <SiteFooterProvider value={siteFooter}>
-              <SitewidePromosProvider banners={sitewideBanners}>
-                <SkipLink />
-                {children}
-                <AnnouncementModal announcement={announcement} />
-                <PromoPopup />
-              </SitewidePromosProvider>
+              <MascotProvider value={mascot}>
+                <SitewidePromosProvider banners={sitewideBanners}>
+                  <SkipLink />
+                  {children}
+                  <AnnouncementModal announcement={announcement} />
+                  <PromoPopup />
+                </SitewidePromosProvider>
+              </MascotProvider>
             </SiteFooterProvider>
           </SiteMenuProvider>
         </SiteInfoProvider>

@@ -29,7 +29,7 @@ export function FlightBookingActions({
   if (!sticky) return content
 
   return (
-    <div className="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-card/95 p-3 backdrop-blur-lg sm:bottom-0 lg:hidden">
+    <div data-mobile-sticky-cta className="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-card/95 p-3 backdrop-blur-lg sm:bottom-0 lg:hidden">
       <div className="mx-auto flex max-w-[1280px] items-center gap-3 px-1">
         <Link href={backHref} aria-label="Quay lại" className="grid size-11 shrink-0 place-items-center rounded-full border border-border text-foreground">
           <ArrowLeft className="size-4" />

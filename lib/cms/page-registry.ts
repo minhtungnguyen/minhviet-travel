@@ -28,6 +28,7 @@ import {
   businessAccountSectionLabels,
 } from '@/lib/business-account/business-account-content'
 import { COMMENT_CMS_KEY, commentContentSchema, commentContentSeed, commentSectionLabels } from '@/lib/comments/comment-content'
+import { MASCOT_CMS_KEY, mascotContentSchema, mascotContentSeed, mascotSectionLabels } from '@/lib/mascot/mascot-content'
 import { SHARE_KIT_CMS_KEY, shareKitContentSchema, shareKitContentSeed, shareKitSectionLabels } from '@/lib/share-kit/share-kit-content'
 
 /**
@@ -285,6 +286,16 @@ export const CMS_PAGES = {
     schema: shareKitContentSchema,
     seed: shareKitContentSeed,
     sectionLabels: shareKitSectionLabels,
+  }),
+  // Mascot Phượng: nút trợ lý góc phải, bảng chào, 404, danh sách trống, sau khi gửi form.
+  'tro-ly-phuong': definePage({
+    key: MASCOT_CMS_KEY,
+    label: 'Trợ lý Phượng (mọi trang)',
+    path: '/',
+    pageType: 'STATIC_PAGE',
+    schema: mascotContentSchema,
+    seed: mascotContentSeed,
+    sectionLabels: mascotSectionLabels,
   }),
   // Footer "Hỗ trợ" (brief mục 12).
   'hoi-dap': definePage({

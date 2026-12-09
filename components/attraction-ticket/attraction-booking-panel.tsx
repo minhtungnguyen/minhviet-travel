@@ -313,7 +313,7 @@ export function AttractionBookingPanel({
 /** Mobile-only sticky bar — same `bottom-16/sm:bottom-0/lg:hidden` positioning as `components/flight/flight-booking-cta.tsx`, scrolls to the full panel instead of navigating (this is a single-page flow, not a separate booking route). */
 export function AttractionBookingMobileBar({ priceFrom }: { priceFrom: number | null }) {
   return (
-    <div className="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-card/95 p-3 backdrop-blur-lg sm:bottom-0 lg:hidden">
+    <div data-mobile-sticky-cta className="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-card/95 p-3 backdrop-blur-lg sm:bottom-0 lg:hidden">
       <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-1">
         <div>
           <p className="text-[11px] text-muted-foreground">Giá từ</p>

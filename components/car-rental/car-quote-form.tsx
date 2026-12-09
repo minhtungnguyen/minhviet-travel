@@ -10,6 +10,7 @@ import { useCarTrip } from '@/components/car-rental/car-trip-provider'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import { cn } from '@/lib/utils'
 import { MarketingConsentField } from '@/components/forms/marketing-consent-field'
+import { MascotArt } from '@/components/mascot/mascot-art'
 
 const INPUT =
   'h-11 w-full rounded-xl border border-mv-border-soft bg-white px-3.5 text-sm text-mv-deep-navy placeholder:text-mv-slate/60 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-300/50 aria-invalid:border-destructive'
@@ -48,9 +49,14 @@ export function CarQuoteForm({
   if (state.status === 'success') {
     return (
       <div className="flex flex-col items-center gap-3 rounded-3xl bg-white p-8 text-center shadow-soft-lg">
-        <span className="grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-600">
-          <CheckCircle2 className="size-7" />
-        </span>
+        <MascotArt
+          variant="formSuccess"
+          fallback={
+            <span className="grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-600">
+              <CheckCircle2 className="size-7" />
+            </span>
+          }
+        />
         <p className="font-display text-xl font-extrabold text-mv-deep-navy">Đã nhận yêu cầu báo giá</p>
         <p className="max-w-md text-sm text-mv-slate">{state.message}</p>
         <p className="max-w-md text-pretty text-sm font-medium text-mv-deep-navy">{nextSteps}</p>

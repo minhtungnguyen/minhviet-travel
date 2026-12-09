@@ -11,6 +11,7 @@ import { useLeadForm } from '@/hooks/use-lead-form'
 import { LeadTrapField } from '@/components/forms/lead-trap-field'
 import type { FormOption } from '@/types/homepage'
 import { MarketingConsentField } from '@/components/forms/marketing-consent-field'
+import { MascotArt } from '@/components/mascot/mascot-art'
 
 export type GroupProfileFields = {
   groupSizeLabel: string
@@ -91,9 +92,14 @@ export function LeadForm({
   if (state.status === 'success') {
     return (
       <div className="flex flex-col items-center gap-3 rounded-2xl bg-card p-8 text-center shadow-soft-lg">
-        <span className="grid size-12 place-items-center rounded-full bg-success/10 text-success">
-          <CheckCircle2 className="size-6" />
-        </span>
+        <MascotArt
+          variant="formSuccess"
+          fallback={
+            <span className="grid size-12 place-items-center rounded-full bg-success/10 text-success">
+              <CheckCircle2 className="size-6" />
+            </span>
+          }
+        />
         <p className="font-display text-lg font-bold text-mv-deep-navy">Đã ghi nhận yêu cầu</p>
         <p className="max-w-sm text-sm text-muted-foreground">{state.message}</p>
         {nextSteps && <p className="max-w-sm text-pretty text-sm text-mv-deep-navy">{nextSteps}</p>}

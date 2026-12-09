@@ -88,7 +88,7 @@ export function ContactDock() {
         role="status"
         aria-live="polite"
         className={cn(
-          'pointer-events-none fixed inset-x-4 bottom-20 z-50 mx-auto max-w-sm rounded-xl bg-mv-deep-navy px-4 py-3 text-center text-sm font-medium text-white shadow-soft-lg transition-opacity duration-300 sm:inset-x-auto sm:right-24 sm:bottom-8',
+          'pointer-events-none fixed inset-x-4 bottom-20 z-50 mx-auto max-w-sm rounded-xl bg-mv-deep-navy px-4 py-3 text-center text-sm font-medium text-white shadow-soft-lg transition-opacity duration-300 sm:inset-x-auto sm:right-24 sm:bottom-28',
           note ? 'opacity-100' : 'opacity-0',
         )}
       >

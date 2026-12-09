@@ -8,6 +8,7 @@ import { useSiteInfo } from '@/components/site/site-info-provider'
 import type { BusinessAccountContent } from '@/lib/business-account/business-account-content'
 import { cn } from '@/lib/utils'
 import { MarketingConsentField } from '@/components/forms/marketing-consent-field'
+import { MascotArt } from '@/components/mascot/mascot-art'
 
 const INPUT =
   'h-12 w-full rounded-xl border border-mv-border-soft bg-white px-3.5 text-sm text-mv-deep-navy placeholder:text-mv-slate/60 focus:border-mv-journey-blue focus:outline-none focus:ring-2 focus:ring-mv-sky-cyan/40 aria-invalid:border-destructive'
@@ -36,9 +37,14 @@ export function BusinessAccountForm({ form }: { form: BusinessAccountContent['fo
   if (state.status === 'success') {
     return (
       <div className="flex flex-col items-center gap-3 rounded-3xl bg-white p-8 text-center shadow-soft-lg ring-1 ring-mv-border-soft" role="status">
-        <span className="grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-600">
-          <CheckCircle2 className="size-7" />
-        </span>
+        <MascotArt
+          variant="formSuccess"
+          fallback={
+            <span className="grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-600">
+              <CheckCircle2 className="size-7" />
+            </span>
+          }
+        />
         <p className="font-display text-xl font-extrabold text-mv-deep-navy">{form.successTitle}</p>
         <p className="max-w-md text-pretty text-sm leading-relaxed text-mv-slate">{form.nextSteps}</p>
         <a href={`tel:${site.hotline.tel}`} data-contact="phone" className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-mv-journey-blue">

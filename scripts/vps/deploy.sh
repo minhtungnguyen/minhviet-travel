@@ -37,6 +37,12 @@ cd "$release"
 pnpm install --frozen-lockfile --prefer-offline
 NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=2048}" pnpm build
 
+# Keep resized images (next/image cache) across releases, so each deploy does
+# not make the VPS re-convert every photo on the next visits.
+mkdir -p "$HOME_DIR/shared/image-cache" "$release/.next/cache"
+rm -rf "$release/.next/cache/images"
+ln -sfn "$HOME_DIR/shared/image-cache" "$release/.next/cache/images"
+
 previous=$(readlink -f "$CURRENT" 2>/dev/null || true)
 ln -sfn "$release" "$CURRENT"
 sudo systemctl restart "$SERVICE"

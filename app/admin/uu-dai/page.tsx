@@ -6,6 +6,7 @@ import { DealLandingForm } from '@/components/admin/deals/deal-landing-form'
 import { CreateDealCategoryButton } from '@/components/admin/deals/create-deal-category-button'
 import { listAdminDeals, loadDealAdmin } from '@/app/admin/uu-dai/load'
 import { DEALS_BASE_PATH, DEFAULT_DEAL_LANDING, dealGroup, partnerSegment } from '@/lib/deals/deal-config'
+import { partnerKind } from '@/lib/deals/partner-kind'
 import { dealState, formatDealDate } from '@/lib/deals/deal-status'
 import { cn } from '@/lib/utils'
 
@@ -117,7 +118,11 @@ export default async function AdminDealsPage() {
                       <td className="px-4 py-3 text-muted-foreground">
                         {d.deal?.partner ? (
                           <>
-                            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700">Đối tác: {d.deal.partner.name}</span>
+                            {partnerKind(d.deal.partner) === 'nha-cung-cap' ? (
+                              <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-700">Nhà cung cấp: {d.deal.partner.name}</span>
+                            ) : (
+                              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700">Đối tác: {d.deal.partner.name}</span>
+                            )}
                             <span className="mt-0.5 block text-xs">{partnerSegment(d.deal.partner.segment).label}</span>
                           </>
                         ) : d.deal ? (

@@ -35,6 +35,7 @@ export const SEED_PARTNER_DEALS: SeedDeal[] = [
       ctaLabel: 'Nhận ưu đãi',
       isSample: true,
       partner: {
+        kind: 'doi-tac',
         name: 'Học viện HPM',
         segment: 'doanh-nghiep-doan-the',
         audience: '[Doanh nghiệp, đoàn thể đáp ứng điều kiện của Học viện HPM]',
@@ -60,6 +61,7 @@ export const SEED_PARTNER_DEALS: SeedDeal[] = [
       ctaLabel: 'Nhận ưu đãi',
       isSample: true,
       partner: {
+        kind: 'doi-tac',
         name: 'Dr Green',
         segment: 'khach-le-gia-dinh',
         audience: '[Khách đặt dịch vụ của Minh Việt Travel, theo xác nhận của Dr Green]',
@@ -89,6 +91,7 @@ export const SEED_PARTNER_DEALS: SeedDeal[] = [
       ctaLabel: 'Nhận voucher',
       isSample: true,
       partner: {
+        kind: 'doi-tac',
         name: 'FDI Work',
         logo: '/images/uu-dai-doi-tac/mau-logo-fdi-work.jpg',
         website: 'https://fdiwork.com',

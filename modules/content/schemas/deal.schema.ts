@@ -38,12 +38,27 @@ export const partnerSegmentSchema = z.enum(PARTNER_SEGMENT_KEYS)
 export type PartnerSegment = z.infer<typeof partnerSegmentSchema>
 
 /**
+ * Who stands behind an offer that is not a Minh Việt tour:
+ * - `nha-cung-cap`: a supplier whose service Minh Việt sells (hãng bay,
+ *   khách sạn, khu vui chơi, bảo hiểm, du thuyền…);
+ * - `doi-tac`: a business from another trade that offers its own voucher
+ *   to Minh Việt's customers (Dr Green, FDI Work…).
+ * Optional so offers saved before this field stay valid; when it is absent
+ * the kind is guessed from the name (lib/deals/partner-kind.ts).
+ */
+export const PARTNER_KIND_KEYS = ['nha-cung-cap', 'doi-tac'] as const
+export const partnerKindSchema = z.enum(PARTNER_KIND_KEYS)
+export type PartnerKind = z.infer<typeof partnerKindSchema>
+
+/**
  * Present only on an offer that a PARTNER gives (Yến sào, học viện, bia…),
  * so visitors see clearly who provides it. A deal without this block is a
  * Minh Việt Travel tour offer. Brief item 14.
  */
 export const dealPartnerSchema = z
   .object({
+    /** Nhà cung cấp or đối tác. Absent on offers saved before 09/12/2026. */
+    kind: partnerKindSchema.optional(),
     /** Partner's name exactly as they want it shown. */
     name: line(120),
     /** Partner's official logo (only when Minh Việt has permission to use it). */
@@ -125,6 +140,17 @@ export const dealLandingSchema = z
     partnerTitle: optionalLine(80),
     partnerIntro: optionalLine(300),
     partnerNote: optionalLine(300),
+    /** Small line above the partner block heading, and the label on each partner card. */
+    partnerEyebrow: optionalLine(80),
+    partnerCardLabel: optionalLine(40),
+    /** Same texts for the "Ưu đãi từ nhà cung cấp" block (airlines, hotels, parks, insurance…). */
+    supplierTitle: optionalLine(80),
+    supplierIntro: optionalLine(300),
+    supplierNote: optionalLine(300),
+    supplierEyebrow: optionalLine(80),
+    supplierCardLabel: optionalLine(40),
+    /** First filter tab under the hero ("Tất cả"). */
+    tabAllLabel: optionalLine(40),
   })
   .strict()
 

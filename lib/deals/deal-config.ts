@@ -87,4 +87,12 @@ export const DEFAULT_DEAL_LANDING: DealLanding = {
   partnerTitle: 'Ưu đãi từ đối tác',
   partnerIntro: 'Quyền lợi do đối tác của Minh Việt Travel cung cấp. Mỗi thẻ ghi rõ đối tác, đối tượng áp dụng, thời hạn, điều kiện và cách nhận.',
   partnerNote: 'Ưu đãi đối tác áp dụng theo điều kiện của từng đối tác. Minh Việt Travel hỗ trợ kết nối và hướng dẫn nhận ưu đãi.',
+  partnerEyebrow: 'Doanh nghiệp đối tác',
+  partnerCardLabel: 'Ưu đãi từ đối tác',
+  supplierTitle: 'Ưu đãi từ nhà cung cấp',
+  supplierIntro: 'Chương trình của hãng bay, khách sạn, khu vui chơi, bảo hiểm… mà Minh Việt Travel đang bán. Mỗi thẻ ghi rõ nhà cung cấp, thời hạn, điều kiện và cách đặt.',
+  supplierNote: 'Ưu đãi áp dụng theo điều kiện của từng nhà cung cấp. Minh Việt Travel kiểm tra chỗ, báo giá và đặt dịch vụ giúp bạn.',
+  supplierEyebrow: 'Nhà cung cấp dịch vụ',
+  supplierCardLabel: 'Ưu đãi từ nhà cung cấp',
+  tabAllLabel: 'Tất cả ưu đãi',
 }

@@ -198,6 +198,11 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {!l.isRead && !l.isSpam && <span className="rounded-full bg-mv-journey-blue px-2 py-0.5 font-semibold text-white">Chưa đọc</span>}
                 <span className={cn('rounded-full px-2 py-0.5 font-semibold', l.isSpam ? 'bg-red-50 text-red-700' : STAGE_TONE[l.stage])}>{l.isSpam ? 'Spam' : labels[l.stage]}</span>
+                {l.autoSpamReasons.length > 0 && (
+                  <span className="rounded-full bg-red-50 px-2 py-0.5 font-medium text-red-700" title="Web tự chuyển vào Spam, không báo Telegram/email. Nếu là khách thật, bấm “Không phải spam”.">
+                    Web tự chặn: {l.autoSpamReasons.join(' · ')}
+                  </span>
+                )}
                 {!l.isSpam && l.stage === 'lost' && l.lostReason && (
                   <span className="rounded-full bg-slate-50 px-2 py-0.5 font-medium text-slate-700" title={l.lostNote || undefined}>
                     Lý do: {l.lostReason}

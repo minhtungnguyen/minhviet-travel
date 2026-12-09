@@ -9,6 +9,11 @@ import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { publicFormSubmissionSchema } from '@/modules/forms/schemas/forms.schema'
 import { FormsService } from '@/modules/forms/application/forms.service'
 import { SupabaseFormsRepository } from '@/modules/forms/infrastructure/forms.repository'
+import { createRateLimiter } from '@/lib/leads/spam-guard'
+import { getClientIp } from '@/lib/security/client-ip'
+
+/** Same per-IP limit as the website forms (lib/leads/spam-guard.ts), so this open endpoint cannot be flooded. */
+const ipLimiter = createRateLimiter()
 
 /**
  * The one route in this sprint that legitimately uses the service-role
@@ -21,6 +26,8 @@ import { SupabaseFormsRepository } from '@/modules/forms/infrastructure/forms.re
  */
 export const POST = withParamsRoute<{ websiteKey: string; formKey: string }>(
   async (req: NextRequest, { websiteKey, formKey }, requestId) => {
+    const ip = getClientIp(req.headers)
+    if (ip && !ipLimiter.allow(ip)) throw new AppError('RATE_LIMITED', 'Too many submissions, try again later')
     const body = await req.json()
     const parsed = publicFormSubmissionSchema.safeParse(body)
     if (!parsed.success) throw AppError.validation('Invalid form submission payload', { issues: parsed.error.issues })

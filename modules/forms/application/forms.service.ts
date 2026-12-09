@@ -119,6 +119,8 @@ export class FormsService {
     formId: string,
     input: PublicFormSubmissionInput,
     requestId: string,
+    /** Server-side spam verdict (lib/leads/spam-guard.ts): store as SPAM, never NEW. Not settable by the public API body. */
+    options: { markSpam?: boolean } = {},
   ) {
     if (input.honeypot) {
       // A filled honeypot field means a bot — report success without
@@ -145,6 +147,7 @@ export class FormsService {
       organizationId,
       websiteId,
       formId,
+      ...(options.markSpam ? { status: 'SPAM' as const } : {}),
       submissionType: input.submissionType,
       fullName: stripTags(input.fullName),
       phone: stripTags(input.phone),
@@ -176,7 +179,7 @@ export class FormsService {
       actorUserId: null,
       organizationId,
       websiteId,
-      action: 'form_submission.created',
+      action: options.markSpam ? 'form_submission.auto_spam' : 'form_submission.created',
       entityType: 'form_submission',
       entityId: submission.id,
       requestId,

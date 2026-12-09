@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { CheckCircle2, MessageCircle, Phone, Send, TriangleAlert } from 'lucide-react'
 import { useLeadForm } from '@/hooks/use-lead-form'
+import { LeadTrapField } from '@/components/forms/lead-trap-field'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import type { BusinessAccountContent } from '@/lib/business-account/business-account-content'
 import { cn } from '@/lib/utils'
@@ -65,6 +66,7 @@ export function BusinessAccountForm({ form }: { form: BusinessAccountContent['fo
   return (
     <form action={submit} className="rounded-3xl bg-white p-5 shadow-soft-lg ring-1 ring-mv-border-soft sm:p-8" aria-label={form.title}>
       <input type="hidden" name="intent" value="corporate" />
+      <LeadTrapField />
       <input type="hidden" name="serviceInterest" value="business-account" />
       <input type="hidden" name="source" value="BUSINESS_ACCOUNT" />
       <input type="hidden" name="landingIntent" value="BUSINESS_ACCOUNT_REQUEST" />

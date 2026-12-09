@@ -2,7 +2,10 @@
 
 import { leadFormSchema } from '@/lib/cms/schema'
 import { deliverToChannels } from '@/lib/leads/deliver'
-import { getLeadChannels, type LeadPayload } from '@/lib/leads/lead-channels'
+import { headers } from 'next/headers'
+import { countRecentLeadsByEmail, getLeadChannels, type LeadPayload } from '@/lib/leads/lead-channels'
+import { assessLead, createRateLimiter, EMAIL_BURST_WINDOW_MS, isAcceptablePhone, PHONE_ERROR, TOO_MANY_MESSAGE } from '@/lib/leads/spam-guard'
+import { getClientIp, hashIp } from '@/lib/security/client-ip'
 import { parseAttribution } from '@/lib/attribution/attribution'
 import { leadLogSummary } from '@/lib/leads/redact'
 
@@ -29,6 +32,10 @@ export type LeadActionState =
 const SUCCESS_MESSAGE = 'Cảm ơn bạn. Chuyên viên tư vấn Minh Việt sẽ phản hồi trong thời gian sớm nhất.'
 const FAILURE_MESSAGE =
   'Hệ thống đang gặp sự cố khi gửi yêu cầu. Vui lòng gọi hotline 0934 368 132 hoặc thử lại sau ít phút.'
+
+/** Per-IP send limit for this Node process (lib/leads/spam-guard.ts). */
+const ipLimiter = createRateLimiter()
+const VISITOR_TEXT_KEYS = ['fullName', 'organization', 'message', 'groupSize', 'guestType', 'eventGuestCount', 'eventDate', 'eventLocation', 'eventBudget'] as const
 
 function textOrUndefined(value: FormDataEntryValue | null, max: number): string | undefined {
   if (typeof value !== 'string') return undefined
@@ -71,6 +78,18 @@ export async function submitLeadAction(
     }
   }
 
+  // A bare 10-digit number (6977707939) is not a phone anyone can call back.
+  if (!isAcceptablePhone(parsed.data.phone)) {
+    return { status: 'error', message: 'Vui lòng kiểm tra lại thông tin đã nhập.', fieldErrors: { phone: [PHONE_ERROR] } }
+  }
+
+  // Too many sends from one IP: ask to wait, store nothing.
+  const ip = getClientIp(await headers())
+  if (ip && !ipLimiter.allow(ip)) {
+    console.warn('[submitLeadAction] rate limited', { ipHash: hashIp(ip).slice(0, 12) })
+    return { status: 'error', message: TOO_MANY_MESSAGE }
+  }
+
   const payload: LeadPayload = {
     ...parsed.data,
     source: (formData.get('source') as string) || 'homepage',
@@ -108,7 +127,27 @@ export async function submitLeadAction(
     consentText: formData.get('consentMarketing') === 'yes' ? textOrUndefined(formData.get('consentText'), 500) : undefined,
   }
 
-  const result = await deliverToChannels(getLeadChannels(), payload)
+  // Spam checks (honeypot, fill time, same email burst, keyboard-mash text,
+  // 1970 dates). Spam is stored as SPAM with no Telegram/email, and the
+  // visitor sees the normal thank-you so a bot learns nothing.
+  const fillMsRaw = Number(formData.get('fillMs'))
+  const verdict = assessLead({
+    honeypot: typeof formData.get('website') === 'string' ? (formData.get('website') as string) : '',
+    fillMs: formData.get('fillMs') !== null && Number.isFinite(fillMsRaw) ? fillMsRaw : null,
+    // Only what the visitor typed (not our own codes like CUSTOM_DESIGN).
+    texts: VISITOR_TEXT_KEYS.map((key) => payload[key]).filter((v): v is string => typeof v === 'string'),
+    recentSameEmail: await countRecentLeadsByEmail(payload.email, EMAIL_BURST_WINDOW_MS),
+    now: new Date(),
+  })
+  const ipHash = ip ? hashIp(ip) : null
+
+  if (verdict.spam) {
+    const spamResult = await deliverToChannels(getLeadChannels({ spamReasons: verdict.reasons, ipHash }), payload)
+    console.warn('[submitLeadAction] auto-marked as spam', { reasons: verdict.reasons, stored: spamResult.status === 'delivered' })
+    return { status: 'success', message: SUCCESS_MESSAGE }
+  }
+
+  const result = await deliverToChannels(getLeadChannels({ ipHash }), payload)
 
   if (result.status === 'delivered') {
     if (result.failed.length > 0) {

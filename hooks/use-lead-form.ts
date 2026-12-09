@@ -21,6 +21,11 @@ export function useLeadForm() {
   /** What the last submit was about, for the GA4 event (no name, email or phone). */
   const lastSubmit = useRef<{ formId: string; intent: string; service: string } | null>(null)
   const reported = useRef<LeadActionState | null>(null)
+  /** When the form appeared (monotonic clock): bots press Gửi about 1 second later. */
+  const shownAt = useRef<number | null>(null)
+  useEffect(() => {
+    shownAt.current = performance.now()
+  }, [])
 
   // GA4 `generate_lead`: once per successful submission (each submit returns a new state object).
   useEffect(() => {
@@ -52,6 +57,7 @@ export function useLeadForm() {
     formData.set('pageTitle', getPageTitle())
     const sessionId = getSessionId()
     if (sessionId) formData.set('sessionId', sessionId)
+    if (shownAt.current !== null) formData.set('fillMs', String(Math.round(performance.now() - shownAt.current)))
     dispatch(formData)
   }
 

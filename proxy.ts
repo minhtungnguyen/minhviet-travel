@@ -37,6 +37,6 @@ export const config = {
      * Skip static assets and image optimization files — matches the
      * standard @supabase/ssr Next.js middleware matcher recommendation.
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }

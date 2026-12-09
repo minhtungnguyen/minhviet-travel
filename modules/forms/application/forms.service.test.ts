@@ -86,6 +86,17 @@ describe('FormsService.submitPublic — honeypot', () => {
   })
 })
 
+describe('FormsService.submitPublic — server spam verdict', () => {
+  it('stores the row as SPAM only when the server says so', async () => {
+    const createSubmission = vi.fn(async (input: NewFormSubmission) => makeSubmission({ status: input.status ?? 'NEW' }))
+    const service = new FormsService(makeFakeRepository({ createSubmission }), fakeClient, noopAuditLogger)
+    await service.submitPublic('org-1', 'site-1', 'form-1', BASE_SUBMISSION_INPUT, 'req-1', { markSpam: true })
+    expect(createSubmission).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'SPAM' }))
+    await service.submitPublic('org-1', 'site-1', 'form-1', BASE_SUBMISSION_INPUT, 'req-2')
+    expect(createSubmission.mock.calls[1][0]).not.toHaveProperty('status')
+  })
+})
+
 describe('FormsService.submitPublic — idempotency', () => {
   it('a repeated idempotency key returns the existing submission instead of creating a duplicate', async () => {
     const existing = makeSubmission({ id: 'existing-sub' })

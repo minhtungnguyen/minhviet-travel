@@ -1,6 +1,5 @@
 'use server'
 
-import { createHash } from 'node:crypto'
 import { headers } from 'next/headers'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
@@ -16,6 +15,7 @@ import {
   normalizeVietnamPhone,
   type CommentField,
 } from '@/lib/comments/comments'
+import { getClientIp, hashIp } from '@/lib/security/client-ip'
 import { escapeTelegramHtml, getTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
 
 export type CommentActionState =
@@ -31,12 +31,9 @@ function field(formData: FormData, name: string, max: number): string {
 }
 
 async function clientIpHash(): Promise<string | null> {
-  const h = await headers()
-  const ip = (h.get('x-forwarded-for')?.split(',')[0] ?? h.get('x-real-ip') ?? '').trim()
-  if (!ip) return null
-  // Salted so the stored value cannot be turned back into an IP.
-  const salt = process.env.COMMENT_IP_SALT || process.env.SUPABASE_SERVICE_ROLE_KEY || 'mv'
-  return createHash('sha256').update(`${salt}|${ip}`).digest('hex')
+  // Last proxy-added address, not the visitor-controlled first one (lib/security/client-ip.ts).
+  const ip = getClientIp(await headers())
+  return ip ? hashIp(ip) : null
 }
 
 async function recentCount(db: SupabaseClient, ipHash: string, sinceMs: number): Promise<number> {

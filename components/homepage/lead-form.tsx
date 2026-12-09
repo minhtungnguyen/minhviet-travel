@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { useLeadForm } from '@/hooks/use-lead-form'
+import { LeadTrapField } from '@/components/forms/lead-trap-field'
 import type { FormOption } from '@/types/homepage'
 import { MarketingConsentField } from '@/components/forms/marketing-consent-field'
 
@@ -111,6 +112,7 @@ export function LeadForm({
         if (missing) event.preventDefault()
       }} className="flex flex-col gap-4 rounded-2xl bg-card p-6 shadow-soft-lg sm:p-8">
       <input type="hidden" name="intent" value={intent} />
+      <LeadTrapField />
       {aiContext && <input type="hidden" name="aiContext" value={aiContext} />}
       {source && <input type="hidden" name="source" value={source} />}
       {landingIntent && <input type="hidden" name="landingIntent" value={landingIntent} />}

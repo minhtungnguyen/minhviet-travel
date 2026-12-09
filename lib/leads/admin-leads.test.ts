@@ -29,6 +29,16 @@ const row = (over: Record<string, unknown> = {}) => ({
 })
 
 describe('rowToAdminLead', () => {
+  it('shows why the website filed a lead under Spam, and hides the spam/IP fields from details', () => {
+    const payload = { message: 'x', spamCheck: { auto: true, reasons: ['Gửi quá nhanh (1.0 giây sau khi mở trang)'] }, ipHash: 'abc' }
+    const lead = rowToAdminLead(row({ status: 'SPAM', payload }))
+    expect(lead.autoSpamReasons).toEqual(['Gửi quá nhanh (1.0 giây sau khi mở trang)'])
+    expect(lead.details.map((d) => d.label)).not.toContain('spamCheck')
+    expect(lead.details.map((d) => d.label)).not.toContain('ipHash')
+    // Staff pressed "Không phải spam": no more red badge.
+    expect(rowToAdminLead(row({ status: 'NEW', payload })).autoSpamReasons).toEqual([])
+  })
+
   it('maps columns and payload, prefers the service label', () => {
     const lead = rowToAdminLead(row())
     expect(lead.fullName).toBe('Nguyễn Văn Đạt')

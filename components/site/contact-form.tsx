@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { useLeadForm } from '@/hooks/use-lead-form'
+import { LeadTrapField } from '@/components/forms/lead-trap-field'
 import { MarketingConsentField } from '@/components/forms/marketing-consent-field'
 
 export type ContactServiceOption = { id: string; label: string }
@@ -42,6 +43,7 @@ export function ContactForm({ services }: { services: ContactServiceOption[] }) 
   return (
     <form action={formAction} className="rounded-3xl bg-card p-7 shadow-soft-lg sm:p-9">
       <input type="hidden" name="intent" value="individual" />
+      <LeadTrapField />
       <input type="hidden" name="source" value="contact-page" />
 
       {state.status === 'error' && (

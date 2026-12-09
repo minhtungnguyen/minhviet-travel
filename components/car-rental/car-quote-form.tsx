@@ -5,6 +5,7 @@ import { CheckCircle2, MessageCircle, Phone, Send, TriangleAlert, X } from 'luci
 import type { CarMode } from '@/lib/car-rental/car-rental-content'
 import { tripSummary } from '@/lib/car-rental/car-rental-utils'
 import { useLeadForm } from '@/hooks/use-lead-form'
+import { LeadTrapField } from '@/components/forms/lead-trap-field'
 import { useCarTrip } from '@/components/car-rental/car-trip-provider'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import { cn } from '@/lib/utils'
@@ -75,6 +76,7 @@ export function CarQuoteForm({
   return (
     <form action={submit} className="rounded-3xl bg-white p-5 shadow-soft-lg sm:p-8" aria-label="Yêu cầu báo giá xe">
       <input type="hidden" name="serviceInterest" value="car-rental" />
+      <LeadTrapField />
       <input type="hidden" name="source" value="CAR_RENTAL" />
       <input type="hidden" name="serviceType" value="CAR_RENTAL" />
 
@@ -121,7 +123,7 @@ export function CarQuoteForm({
           )}
           <label className="block">
             <span className={LABEL}>{selfDrive ? 'Ngày nhận xe' : 'Ngày đi'}</span>
-            <input type="date" className={INPUT} value={trip.date} onChange={(e) => update({ date: e.target.value })} />
+            <input type="date" min={todayInVietnam()} className={INPUT} value={trip.date} onChange={(e) => update({ date: e.target.value })} />
           </label>
           <label className="block">
             <span className={LABEL}>Giờ</span>
@@ -227,4 +229,9 @@ export function CarQuoteForm({
       <p className="mt-3 text-xs leading-relaxed text-mv-slate">{nextSteps}</p>
     </form>
   )
+}
+
+/** yyyy-mm-dd of today in Việt Nam (same on server and browser), so the date picker starts at today. */
+function todayInVietnam(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
 }

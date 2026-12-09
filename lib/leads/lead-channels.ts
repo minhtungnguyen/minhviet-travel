@@ -45,7 +45,16 @@ export function leadIdempotencyKey(lead: LeadPayload, now = Date.now()): string 
   return `lead:${createHash('sha256').update(raw).digest('hex')}`
 }
 
-function databaseChannel(websiteId: string): DeliveryChannel<LeadPayload> {
+/** Server-only facts stored with the lead in the database (never in email/Telegram). */
+export type LeadServerContext = {
+  /** Spam checks caught it (lib/leads/spam-guard.ts): store as SPAM, skip every notification. */
+  spamReasons?: string[]
+  /** Salted hash of the visitor's IP, to see floods from one source. */
+  ipHash?: string | null
+}
+
+function databaseChannel(websiteId: string, context: LeadServerContext = {}): DeliveryChannel<LeadPayload> {
+  const spam = (context.spamReasons?.length ?? 0) > 0
   return {
     name: 'database',
     async deliver(lead) {
@@ -91,9 +100,17 @@ function databaseChannel(websiteId: string): DeliveryChannel<LeadPayload> {
           consentText: consented ? (consentText ?? '').slice(0, 500) || null : null,
           idempotencyKey: leadIdempotencyKey(lead),
           // Also kept in payload so nothing is lost before migration 0027 is applied.
-          payload: { ...rest, formSource: source, pageTitle, attribution },
+          payload: {
+            ...rest,
+            formSource: source,
+            pageTitle,
+            attribution,
+            ...(context.ipHash ? { ipHash: context.ipHash } : {}),
+            ...(spam ? { spamCheck: { auto: true, reasons: context.spamReasons, at: lead.submittedAt } } : {}),
+          },
         },
         `lead-${crypto.randomUUID()}`,
+        { markSpam: spam },
       )
     },
   }
@@ -128,10 +145,12 @@ function telegramChannel(config: TelegramConfig): DeliveryChannel<LeadPayload> {
  * email (Resend) notifies the sales inbox, e.g. minhvietbooking@gmail.com;
  * the webhook is an optional push to a CRM.
  */
-export function getLeadChannels(): DeliveryChannel<LeadPayload>[] {
+export function getLeadChannels(context: LeadServerContext = {}): DeliveryChannel<LeadPayload>[] {
   const channels: DeliveryChannel<LeadPayload>[] = []
   const db = getLeadDatabaseEnv()
-  if (db) channels.push(databaseChannel(db.websiteId))
+  if (db) channels.push(databaseChannel(db.websiteId, context))
+  // Spam is only filed (Admin → tab Spam) — nobody gets pinged for it.
+  if ((context.spamReasons?.length ?? 0) > 0) return channels
   const resendKey = process.env.RESEND_API_KEY
   const notifyTo = process.env.LEADS_NOTIFY_EMAIL
   if (resendKey && notifyTo) {
@@ -145,4 +164,28 @@ export function getLeadChannels(): DeliveryChannel<LeadPayload>[] {
   const webhookUrl = process.env.LEADS_WEBHOOK_URL
   if (webhookUrl) channels.push(webhookChannel<LeadPayload>('webhook', webhookUrl))
   return channels
+}
+
+/**
+ * Requests with this email in the last `windowMs` (spam included), for the
+ * spam check. null when the database is not configured or the count fails:
+ * the check is then skipped rather than blocking a real customer.
+ */
+export async function countRecentLeadsByEmail(email: string, windowMs: number): Promise<number | null> {
+  const db = getLeadDatabaseEnv()
+  const normalized = email.trim().toLowerCase()
+  if (!db || !normalized) return null
+  try {
+    const { count, error } = await getAdminSupabaseClient()
+      .from('form_submissions')
+      .select('id', { count: 'exact', head: true })
+      .eq('website_id', db.websiteId)
+      .ilike('email', normalized.replace(/[\\%_]/g, (c) => `\\${c}`))
+      .gte('submitted_at', new Date(Date.now() - windowMs).toISOString())
+    if (error) throw new Error(error.message)
+    return count ?? 0
+  } catch (error) {
+    console.error('[spam-guard] could not count recent requests by email', error instanceof Error ? error.message : error)
+    return null
+  }
 }

@@ -109,6 +109,8 @@ export type AdminLead = {
   accountId: string
   isRead: boolean
   isSpam: boolean
+  /** Why the website's spam checks filed it under Spam on arrival (lib/leads/spam-guard.ts); [] when staff marked it or it is not spam. */
+  autoSpamReasons: string[]
   /** user_profiles.id of the staff member handling the lead; '' = not assigned yet (migration 0035). */
   assignedTo: string
   assignedAt: string
@@ -131,7 +133,14 @@ export type AdminLead = {
 const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v))
 
 /** Payload keys never shown: internal, duplicated in columns, or noisy. */
-const HIDDEN_KEYS = new Set(['sessionId', 'serviceInterestLabel', 'formSource', 'attribution', 'pageTitle', 'pageUrl', 'submittedAt'])
+const HIDDEN_KEYS = new Set(['sessionId', 'serviceInterestLabel', 'formSource', 'attribution', 'pageTitle', 'pageUrl', 'submittedAt', 'spamCheck', 'ipHash'])
+
+function autoSpamReasons(payload: Record<string, unknown>): string[] {
+  const check = payload.spamCheck
+  if (!check || typeof check !== 'object') return []
+  const reasons = (check as { reasons?: unknown }).reasons
+  return Array.isArray(reasons) ? reasons.filter((r): r is string => typeof r === 'string') : []
+}
 
 export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
   const payload = (row.payload && typeof row.payload === 'object' ? row.payload : {}) as Record<string, unknown>
@@ -184,6 +193,7 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
     accountId: str(row.account_id),
     isRead: Boolean(row.is_read),
     isSpam: row.status === 'SPAM',
+    autoSpamReasons: row.status === 'SPAM' ? autoSpamReasons(payload) : [],
     assignedTo: str(row.assigned_to),
     assignedAt: str(row.assigned_at),
     duplicateOf: str(row.duplicate_of),

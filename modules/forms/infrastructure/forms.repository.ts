@@ -8,6 +8,8 @@ export type NewFormSubmission = {
   organizationId: string
   websiteId: string
   formId: string
+  /** Omitted = database default NEW. 'SPAM' when the server's spam checks caught it. */
+  status?: 'SPAM'
   submissionType: string
   fullName: string
   phone: string
@@ -226,6 +228,7 @@ export class SupabaseFormsRepository implements FormsRepository {
         organization_id: input.organizationId,
         website_id: input.websiteId,
         form_id: input.formId,
+        ...(input.status ? { status: input.status } : {}),
         submission_type: input.submissionType,
         full_name: input.fullName,
         phone: input.phone,

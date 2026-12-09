@@ -15,6 +15,7 @@ import { formatDealDate } from '@/lib/deals/deal-status'
 import { SITE_URL } from '@/constants/seo'
 import { cn } from '@/lib/utils'
 import { TrackViewItem } from '@/components/analytics/track-view-item'
+import { PageShare, getShareLabels } from '@/components/comments/page-share'
 
 type Params = Promise<{ slug: string }>
 
@@ -45,7 +46,9 @@ export default async function DealDetailPage({ params }: { params: Params }) {
   const serverNow = new Date().toISOString()
   const ended = item.state === 'ended'
   const upcoming = item.state === 'upcoming'
-  const board = await getDealBoard()
+  const [board, share] = await Promise.all([getDealBoard(), getShareLabels()])
+  const path = dealPath(item.slug)
+  const shareText = item.excerpt || undefined
   const partner = deal.partner
   // "More" stays within the same source: partner offers next to partner offers.
   const more = board.deals.filter((d) => d.key !== item.key && d.state !== 'ended' && d.source === item.source).slice(0, 3)
@@ -170,6 +173,8 @@ export default async function DealDetailPage({ params }: { params: Params }) {
                   </a>
                 </div>
               )}
+              {/* Chia sẻ ngay cạnh nút đăng ký: đọc xong gửi bạn bè trong một chạm. */}
+              <PageShare path={path} title={item.title} text={shareText} />
             </div>
           </div>
         </div>
@@ -185,6 +190,7 @@ export default async function DealDetailPage({ params }: { params: Params }) {
               </p>
             )}
             <ArticleBody blocks={item.body} toc={item.toc} mediaUrls={item.mediaUrls} mediaSizes={item.mediaSizes} />
+            <PageShare path={path} title={item.title} text={shareText} tone="soft" className="mt-8" />
           </div>
 
           <aside className="space-y-6">
@@ -253,7 +259,7 @@ export default async function DealDetailPage({ params }: { params: Params }) {
           <div className="container-mv">
             <h2 className="font-display text-2xl font-extrabold text-mv-deep-navy sm:text-3xl">{partner ? 'Ưu đãi đối tác khác' : 'Ưu đãi khác đang chạy'}</h2>
             <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {more.map((d) => (d.source === 'partner' ? <PartnerDealCard key={d.key} item={d} /> : <DealCard key={d.key} item={d} serverNow={serverNow} />))}
+              {more.map((d) => (d.source === 'partner' ? <PartnerDealCard key={d.key} item={d} /> : <DealCard key={d.key} item={d} serverNow={serverNow} share={share} />))}
             </div>
           </div>
         </section>

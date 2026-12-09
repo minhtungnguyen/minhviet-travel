@@ -6,26 +6,29 @@ const IMAGE_OPTIMIZATION_ON = process.env.IMAGE_OPTIMIZATION === 'on'
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    // Vercel Hobby includes 5,000 image transformations a month; past that,
-    // new sizes fail (HTTP 402) and the page shows only the alt text. Every
-    // (image, width, quality, format) combination is one transformation, and
-    // a cached one is transformed again once it is older than minimumCacheTTL.
-    //
-    // IMAGE_OPTIMIZATION=on turns Vercel's optimizer on with the lean settings
-    // below. Anything else (the default) serves each file as it is, so images
-    // always show, at the cost of heavier pages for big uploads.
+    // Since 09/12/2026 the site runs on the BKNS VPS (scripts/vps/), where
+    // Next's own optimizer (sharp) has no monthly quota. IMAGE_OPTIMIZATION=on
+    // (set there) resizes and converts to WebP; anything else serves each
+    // file as uploaded (the Vercel Hobby fallback: 5,000 transformations a
+    // month, past that new sizes fail with HTTP 402).
     unoptimized: !IMAGE_OPTIMIZATION_ON,
-    // WebP only: AVIF as a second format doubles transformations.
+    // WebP only: AVIF is much slower to encode on a 3-vCPU VPS.
     formats: ['image/webp'],
-    // Phones at 2x/3x get 828/1200, desktops 1920. Dropped 750, 1080, 2048,
-    // 3840 (Next defaults), which mostly added near-duplicate transformations.
-    deviceSizes: [640, 828, 1200, 1920],
-    // Fixed-size thumbnails, avatars and the logo (64-384px incl. 2x).
-    imageSizes: [64, 128, 256, 384],
-    qualities: [75],
-    // 31 days. Next 16 defaults to 4 hours: on a low-traffic site almost every
-    // visit after that re-transforms the image and counts against the quota.
-    // Changed images get new file names (uploads are uuid-prefixed).
+    // Up to 3840 so full-width photos stay sharp on 2x/3x and large screens
+    // (owner saw softer photos at 1920 max on 09/12/2026).
+    deviceSizes: [640, 828, 1200, 1920, 2560, 3840],
+    // Small fixed-size thumbnails, avatars and the logo. No 384: many cards
+    // crop landscape photos into portrait boxes (object-cover), which needs
+    // more pixels than `sizes` says; without 384 a mid-size card gets 640 and
+    // stays sharp instead of being upscaled (owner report 09/12/2026).
+    imageSizes: [64, 128, 256],
+    // No <Image> sets quality, so Next asks for its default 75 and the
+    // optimizer uses the closest allowed value: 85 everywhere. WebP at 85 is
+    // visually close to the original while still far lighter than the
+    // multi-MB uploads.
+    qualities: [85],
+    // 31 days. Next 16 defaults to 4 hours. Changed images get new file names
+    // (uploads are uuid-prefixed).
     minimumCacheTTL: 2678400,
     // Public Media Library files (bucket media-public) used by Content Hub articles,
     // supplier media kits used in the cruise/hotel showroom (the person

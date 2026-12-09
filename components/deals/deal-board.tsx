@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { DealCard } from '@/components/deals/deal-card'
+import type { ShareLabels } from '@/components/comments/share-button'
 import { DEAL_GROUPS } from '@/lib/deals/deal-config'
 import type { PublicDeal } from '@/lib/deals/deals-public'
 import type { DealGroup } from '@/modules/content/schemas/deal.schema'
@@ -12,7 +13,7 @@ import { cn } from '@/lib/utils'
  * that currently have a deal, so a visitor never lands on an empty filter.
  * The card renders server-side; filtering just hides cards.
  */
-export function DealBoard({ deals, serverNow }: { deals: PublicDeal[]; serverNow: string }) {
+export function DealBoard({ deals, serverNow, share }: { deals: PublicDeal[]; serverNow: string; share?: ShareLabels | null }) {
   const [active, setActive] = useState<DealGroup | 'all'>('all')
   const groups = useMemo(() => DEAL_GROUPS.filter((g) => deals.some((d) => d.deal.group === g.key)), [deals])
   const shown = active === 'all' ? deals : deals.filter((d) => d.deal.group === active)
@@ -34,7 +35,7 @@ export function DealBoard({ deals, serverNow }: { deals: PublicDeal[]; serverNow
 
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((item) => (
-          <DealCard key={item.key} item={item} serverNow={serverNow} />
+          <DealCard key={item.key} item={item} serverNow={serverNow} share={share} />
         ))}
       </div>
     </div>

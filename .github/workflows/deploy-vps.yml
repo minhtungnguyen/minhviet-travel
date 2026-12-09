@@ -1,0 +1,55 @@
+# Deploy to the BKNS VPS on every push to main (owner's choice 09/12/2026:
+# "Tự động khi merge"). Replaces Vercel while the Vercel project is paused.
+# The build runs on the VPS (scripts/vps/deploy.sh) into a new release folder,
+# so the live site keeps serving until the new build is ready, and a failed
+# health check switches back to the previous release.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   VPS_SSH_KEY      private key whose public half is in ~minhviet/.ssh/authorized_keys
+#   VPS_KNOWN_HOSTS  output of `ssh-keyscan -p 26266 103.121.89.105` (pins the server)
+# Repository variables (optional): VPS_HOST (default 103.121.89.105),
+# VPS_PORT (26266), VPS_USER (minhviet).
+# Without VPS_SSH_KEY the job prints a notice and succeeds.
+name: Deploy VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Đưa bản mới lên VPS
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          HOST: ${{ vars.VPS_HOST || '103.121.89.105' }}
+          PORT: ${{ vars.VPS_PORT || '26266' }}
+          USER_NAME: ${{ vars.VPS_USER || 'minhviet' }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "::notice::Chưa đặt secret VPS_SSH_KEY / VPS_KNOWN_HOSTS, bỏ qua deploy."
+            exit 0
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_deploy -p "$PORT" -o BatchMode=yes "$USER_NAME@$HOST" \
+            "set -e; cd ~/app && git fetch --quiet origin main && git reset --hard $SHA && bash scripts/vps/deploy.sh"
+      - name: Kiểm tra web công khai
+        run: |
+          sleep 5
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://www.minhviettravel.com/ || true)
+          echo "https://www.minhviettravel.com trả mã $code"
+          [ "$code" = "200" ] || { echo "::error::Web không trả 200"; exit 1; }

@@ -1,22 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { MessageCircle, Phone, X } from 'lucide-react'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import { useMascot } from '@/components/mascot/mascot-provider'
+import { hideMascotOnThisDevice, useMascotReplacesDesktopZalo, useMascotVisibility } from '@/components/mascot/mascot-visibility'
 import { fillHotline, telDigits } from '@/lib/mascot/mascot-content'
 import { cn } from '@/lib/utils'
 
-/** Visitor chose "Ẩn Phượng": remembered on this device. */
-export const MASCOT_HIDDEN_KEY = 'mv-phuong-an'
 /** Phượng already waved during this visit. */
 const WAVED_KEY = 'mv-phuong-da-chao'
 
 const ZALO_BLUE = '#0068FF'
-const CHANGE_EVENT = 'mv-phuong-change'
-/** Set when storage is blocked, so "Ẩn" still works for this page view. */
-let hiddenInMemory = false
-
 function readSession(key: string): string | null {
   try {
     return window.sessionStorage.getItem(key)
@@ -25,41 +20,16 @@ function readSession(key: string): string | null {
   }
 }
 
-function readVisibility(): 'shown' | 'hidden' {
-  if (hiddenInMemory) return 'hidden'
-  try {
-    return window.localStorage.getItem(MASCOT_HIDDEN_KEY) === '1' ? 'hidden' : 'shown'
-  } catch {
-    return 'shown'
-  }
-}
-
-function subscribeHidden(onChange: () => void) {
-  window.addEventListener('storage', onChange)
-  window.addEventListener(CHANGE_EVENT, onChange)
-  return () => {
-    window.removeEventListener('storage', onChange)
-    window.removeEventListener(CHANGE_EVENT, onChange)
-  }
-}
-
-function hideForThisDevice() {
-  try {
-    window.localStorage.setItem(MASCOT_HIDDEN_KEY, '1')
-  } catch {
-    hiddenInMemory = true
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT))
-}
-
 /**
  * Round mascot button at the bottom right (rendered by SiteChrome, next to
  * ContactDock). Like a receptionist at the door: says hello once, and when
  * asked, points to Zalo, Messenger or the phone. No chat, nothing loads
  * from Zalo/Facebook until the visitor taps a link.
  *
- * - Computer: 64 px disc, 24 px from the bottom, left of the Zalo button.
- * - Phone: 56 px disc, 16 px from the right edge, above the contact bar
+ * - Computer: 96 px disc (owner's choice 09/12), 24 px from the bottom right. It replaces the
+ *   floating Zalo button (its panel has Zalo, Messenger, Gọi) unless Admin
+ *   turns that off; then it sits left of the Zalo button.
+ * - Phone: 80 px disc, 16 px from the right edge, above the contact bar
  *   (+ safe area). Hidden while a page shows its own sticky booking bar
  *   (`data-mobile-sticky-cta`, see globals.css) so it never covers it.
  * - "Ẩn Phượng" hides it on this device (localStorage).
@@ -69,7 +39,8 @@ function hideForThisDevice() {
 export function MascotDock() {
   const { settings, button, panel } = useMascot()
   const site = useSiteInfo()
-  const visibility = useSyncExternalStore(subscribeHidden, readVisibility, () => 'ssr' as const)
+  const visibility = useMascotVisibility()
+  const replacesZalo = useMascotReplacesDesktopZalo()
   // Read once on the client (nothing is rendered on the server, so no mismatch).
   const [wave] = useState(() => settings.waveOnArrival && readSession(WAVED_KEY) !== '1')
   const [open, setOpen] = useState(false)
@@ -111,7 +82,7 @@ export function MascotDock() {
 
   const hide = () => {
     setOpen(false)
-    hideForThisDevice()
+    hideMascotOnThisDevice()
   }
 
   // Server render and first client render: nothing (localStorage unknown).
@@ -127,7 +98,8 @@ export function MascotDock() {
       ref={rootRef}
       data-track-location="mascot_dock"
       className={cn(
-        'mv-mascot-dock fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end sm:right-24 sm:bottom-6',
+        'mv-mascot-dock fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end sm:bottom-6',
+        replacesZalo ? 'sm:right-6' : 'sm:right-24',
         !settings.showOnPhone && 'max-sm:hidden',
       )}
     >
@@ -217,16 +189,16 @@ export function MascotDock() {
           aria-controls={open ? panelId : undefined}
           aria-label={button.label}
           title={button.label}
-          className="grid size-14 place-items-center overflow-hidden rounded-full border-2 border-[#195daa] bg-white shadow-soft-lg transition-transform duration-200 hover:scale-105 focus-visible:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#195daa] sm:size-16"
+          className="grid size-20 place-items-center overflow-hidden rounded-full border-2 border-[#195daa] bg-white shadow-soft-lg transition-transform duration-200 hover:scale-105 focus-visible:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#195daa] sm:size-24"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- 128 px WebP, no optimizer (VPS hosting) */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- 512 px WebP so the 96 px disc stays sharp, no optimizer (VPS hosting) */}
           <img
             src={button.image.src}
             alt=""
-            width={56}
-            height={56}
+            width={84}
+            height={84}
             decoding="async"
-            className={cn('size-12 object-contain sm:size-14', wave ? 'mv-lac' : 'mv-hien')}
+            className={cn('size-[4.5rem] object-contain sm:size-[5.25rem]', wave ? 'mv-lac' : 'mv-hien')}
           />
         </button>
         {!open && (

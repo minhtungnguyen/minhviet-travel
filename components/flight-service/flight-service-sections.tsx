@@ -32,6 +32,7 @@ import {
 } from '@/lib/flight/flight-service-content'
 import { cn } from '@/lib/utils'
 import type { PublicFaqGroup } from '@/lib/faq/public-faq'
+import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 /* Shared CTA styles. Orange matches the "Tìm chuyến bay" button on
    minhvietbooking.com so the hand-off feels like one journey. */
@@ -385,7 +386,9 @@ export function FlightServiceHowItWorks() {
     <section className="section-py-lg bg-white">
       <div className="container-mv grid gap-12 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <SectionTitle eyebrow="Quy trình" title="Đặt vé online trong 4 bước" />
+          <MascotHeading spot="spotBooking">
+            <SectionTitle eyebrow="Quy trình" title="Đặt vé online trong 4 bước" />
+          </MascotHeading>
           <ol className="mt-8 space-y-4">
             {steps.map((step, index) => (
               <li key={step.title} className="flex gap-4 rounded-2xl border border-mv-border-soft p-5">

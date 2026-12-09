@@ -5,6 +5,7 @@ import { SectionHeading } from '@/components/homepage/section-heading'
 import { SERVICE_COLORS, SERVICE_ICONS } from '@/components/homepage/icon-map'
 import { Reveal } from '@/components/homepage/reveal'
 import { cn } from '@/lib/utils'
+import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 /**
  * Brief mục 13: the full service catalog as a bright icon grid. Left, the
@@ -20,7 +21,9 @@ export async function CoreServicesSection() {
   return (
     <section id="dich-vu" className="section-py-md scroll-mt-24 border-t border-border bg-background">
       <div className="container-mv">
-        <SectionHeading title={coreServices.title} className="mb-6 max-w-2xl" />
+        <MascotHeading spot="spotCommitment" className="mb-6">
+          <SectionHeading title={coreServices.title} className="max-w-2xl" />
+        </MascotHeading>
 
         <Reveal className="grid gap-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-8">
           {bespoke && (

@@ -14,6 +14,7 @@ import { SectionHeader } from '@/components/mv/section'
 import { Reveal } from '@/components/mv/reveal'
 import { VerifiedStat } from '@/components/homepage/verified-stat'
 import type { MiceLandingContent } from '@/types/mice'
+import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 const ICONS: LucideIcon[] = [UserCheck, ClipboardList, Network, Wallet, CalendarClock, Repeat, LifeBuoy, ClipboardCheck, HeartHandshake]
 
@@ -29,7 +30,9 @@ export function MiceCapabilitySection({
   return (
     <section className="section-py-md border-t border-mv-border-soft bg-mv-deep-navy">
       <div className="container-mv">
-        <SectionHeader eyebrow={heading.eyebrow} title={heading.title} onDark className="max-w-2xl" />
+        <MascotHeading spot="spotCommitment" onDark>
+          <SectionHeader eyebrow={heading.eyebrow} title={heading.title} onDark className="max-w-2xl" />
+        </MascotHeading>
 
         {stats.length > 0 && (
           <div className="mt-8 grid grid-cols-2 gap-x-8 gap-y-6 border-b border-white/10 pb-8 sm:grid-cols-3">

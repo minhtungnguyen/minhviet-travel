@@ -32,3 +32,11 @@ describe('mascot Phượng content', () => {
     expect(telDigits('abc')).toBeNull()
   })
 })
+
+describe('mascot spots', () => {
+  it('every spot image exists in public/', () => {
+    for (const [key, place] of Object.entries(mascotContentSeed.spots)) {
+      expect(existsSync(join(process.cwd(), 'public', place.image.src)), key).toBe(true)
+    }
+  })
+})

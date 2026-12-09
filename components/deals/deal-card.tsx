@@ -45,9 +45,9 @@ export function GroupChip({ deal, className }: { deal: PublicDeal['deal']; class
 }
 
 /** Round "Chia sẻ" icon button of a deal (labels null = switched off in Admin → Nội dung trang → "Bình luận & Chia sẻ"). */
-export function DealShareIcon({ item, labels, side = 'bottom', className }: { item: PublicDeal; labels?: ShareLabels | null; side?: 'top' | 'bottom'; className?: string }) {
+export function DealShareIcon({ item, labels, className }: { item: PublicDeal; labels?: ShareLabels | null; className?: string }) {
   if (!labels) return null
-  return <ShareButton url={`${SITE_URL}${item.href}`} title={item.title} text={item.excerpt || undefined} labels={labels} compact side={side} align="end" className={className} />
+  return <ShareButton url={`${SITE_URL}${item.href}`} title={item.title} text={item.excerpt || undefined} labels={labels} compact className={className} />
 }
 
 /**

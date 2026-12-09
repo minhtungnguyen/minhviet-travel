@@ -76,6 +76,13 @@ export const commentContentSchema = z.object({
     menuTitle: text(60),
     copyLabel: text(40),
     copiedMessage: text(80),
+    /** Hiện sau khi bấm Zalo/Messenger: liên kết đã được sao chép sẵn. */
+    pasteHint: text(160),
+    /** Ô mở bảng chia sẻ của điện thoại (khi trình duyệt có). */
+    moreAppsLabel: text(30),
+    qrLabel: text(30),
+    qrHint: text(160),
+    closeLabel: text(20),
   }),
 })
 
@@ -139,5 +146,10 @@ export const commentContentSeed: CommentContent = {
     menuTitle: 'Chia sẻ trang này',
     copyLabel: 'Sao chép liên kết',
     copiedMessage: 'Đã sao chép liên kết',
+    pasteHint: 'Đã sao chép liên kết. Nếu ô chat còn trống, bạn dán (Ctrl+V hoặc giữ ngón tay > Dán) để gửi.',
+    moreAppsLabel: 'Ứng dụng khác',
+    qrLabel: 'Mã QR',
+    qrHint: 'Quét bằng camera điện thoại hoặc Zalo để mở trang này.',
+    closeLabel: 'Đóng',
   },
 }

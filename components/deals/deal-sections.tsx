@@ -193,7 +193,7 @@ export function DealSpotlight({ item, serverNow, share }: { item: PublicDeal; se
               <Link href={item.href} className="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 font-semibold text-white ring-1 ring-white/60 transition hover:bg-white/10">
                 Xem điều kiện
               </Link>
-              <DealShareIcon item={item} labels={share} side="top" className="self-center sm:self-auto" />
+              <DealShareIcon item={item} labels={share} className="self-center sm:self-auto" />
             </div>
           </div>
         </div>

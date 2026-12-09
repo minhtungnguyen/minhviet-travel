@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SEED_PARTNER_DEALS } from '@/lib/deals/deal-partner-seed'
 import { SEED_DEALS } from '@/lib/deals/deal-seed'
 import { splitBySource } from '@/lib/deals/deal-source'
+import { inferPartnerKind, partnerKind, partnerKindTexts } from '@/lib/deals/partner-kind'
 import { dealState } from '@/lib/deals/deal-status'
 import { DEFAULT_DEAL_LANDING, PARTNER_SEGMENTS } from '@/lib/deals/deal-config'
 import { dealLandingSchema, dealSchema, PARTNER_SEGMENT_KEYS } from '@/modules/content/schemas/deal.schema'
@@ -56,11 +57,41 @@ describe('partner offers (brief item 14)', () => {
     const split = splitBySource([own, live, ended])
     expect(split.own).toEqual([own])
     expect(split.partner).toEqual([live])
+    expect(split.supplier).toEqual([])
+  })
+
+  it('puts suppliers (hãng bay, khách sạn…) and partners in separate blocks', () => {
+    const now = new Date('2026-12-01T00:00:00Z')
+    const mk = (p: typeof partner & { kind?: 'nha-cung-cap' | 'doi-tac' }) => {
+      const deal = dealSchema.parse({ ...base, partner: p })
+      return { deal, state: dealState(deal, now) }
+    }
+    const airline = mk({ ...partner, name: 'Shenzhen Airlines (ZH)' })
+    const voucher = mk({ ...partner, name: 'Dr Green' })
+    const chosen = mk({ ...partner, name: 'Dr Green', kind: 'nha-cung-cap' })
+    const split = splitBySource([airline, voucher, chosen])
+    expect(split.supplier).toEqual([airline, chosen])
+    expect(split.partner).toEqual([voucher])
+  })
+
+  it('guesses the kind of offers saved before the choice existed', () => {
+    for (const name of ['Shenzhen Airlines (ZH)', 'Vietnam Airlines', 'Khách sạn Mường Thanh', 'VinWonders Nha Trang', 'Sun World Bà Nà', 'Bảo hiểm DBV', 'Du thuyền Lan Hạ'])
+      expect(inferPartnerKind(name), name).toBe('nha-cung-cap')
+    for (const name of ['Dr Green', 'FDI Work', 'Học viện HPM', 'Hair Salon An']) expect(inferPartnerKind(name), name).toBe('doi-tac')
+    expect(partnerKind({ name: 'Vietnam Airlines', kind: 'doi-tac' })).toBe('doi-tac')
+    expect(dealSchema.safeParse({ ...base, partner: { ...partner, kind: 'khac' } }).success).toBe(false)
+  })
+
+  it('every sample partner card is a đối tác voucher', () => {
+    for (const seed of SEED_PARTNER_DEALS) expect(seed.deal.partner?.kind, seed.slug).toBe('doi-tac')
   })
 
   it('default page texts name both blocks and stay valid', () => {
     expect(DEFAULT_DEAL_LANDING.ownTitle).toBe('Ưu đãi tour Minh Việt')
     expect(DEFAULT_DEAL_LANDING.partnerTitle).toBe('Ưu đãi từ đối tác')
+    expect(DEFAULT_DEAL_LANDING.supplierTitle).toBe('Ưu đãi từ nhà cung cấp')
+    expect(partnerKindTexts({ heroTitle: 'x', heroImages: [] }, 'nha-cung-cap').cardLabel).toBe('Ưu đãi từ nhà cung cấp')
+    expect(partnerKindTexts({ heroTitle: 'x', heroImages: [], partnerCardLabel: 'Quà từ đối tác' }, 'doi-tac').cardLabel).toBe('Quà từ đối tác')
     expect(dealLandingSchema.safeParse(DEFAULT_DEAL_LANDING).success).toBe(true)
   })
 })

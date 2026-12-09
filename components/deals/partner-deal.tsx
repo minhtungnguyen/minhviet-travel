@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { ArrowRight, CalendarClock, CheckCircle2, ChevronDown, Gift, Handshake, ListChecks, Users } from 'lucide-react'
 import { DealBadge, SampleRibbon } from '@/components/deals/deal-card'
-import { PARTNER_SEGMENTS, partnerSegment } from '@/lib/deals/deal-config'
+import { DEFAULT_DEAL_LANDING, PARTNER_SEGMENTS, partnerSegment } from '@/lib/deals/deal-config'
+import { partnerKind, partnerKindTexts } from '@/lib/deals/partner-kind'
 import { formatDealDate, remainingLabel } from '@/lib/deals/deal-status'
 import type { PublicDeal } from '@/lib/deals/deals-public'
 import type { DealPartner, PartnerSegment } from '@/modules/content/schemas/deal.schema'
@@ -55,10 +56,11 @@ function external(href: string) {
  * concrete benefit, who it is for, validity, conditions and how to claim.
  * Cooler colours than the Minh Việt tour cards so the two never blur.
  */
-export function PartnerDealCard({ item }: { item: PublicDeal }) {
+export function PartnerDealCard({ item, label }: { item: PublicDeal; label?: string }) {
   const { deal } = item
   const partner = deal.partner
   if (!partner) return null
+  const kindLabel = label || partnerKindTexts(DEFAULT_DEAL_LANDING, partnerKind(partner)).cardLabel
   const segment = partnerSegment(partner.segment)
   const upcoming = item.state === 'upcoming'
 
@@ -97,7 +99,7 @@ export function PartnerDealCard({ item }: { item: PublicDeal }) {
         <div className="flex items-center gap-3">
           <PartnerLogo partner={partner} className="size-12 rounded-xl shadow-sm" />
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mv-brand-blue">Ưu đãi từ đối tác</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mv-brand-blue">{kindLabel}</p>
             <p className="truncate font-display text-base font-bold text-mv-deep-navy">{partner.name}</p>
           </div>
         </div>
@@ -213,7 +215,7 @@ export function PartnerDealCard({ item }: { item: PublicDeal }) {
 }
 
 /** Partner offers with filter chips by audience (only segments that have an offer). */
-export function PartnerDealBoard({ deals }: { deals: PublicDeal[] }) {
+export function PartnerDealBoard({ deals, label }: { deals: PublicDeal[]; label?: string }) {
   const [active, setActive] = useState<PartnerSegment | 'all'>('all')
   const segments = useMemo(() => PARTNER_SEGMENTS.filter((s) => deals.some((d) => d.deal.partner?.segment === s.key)), [deals])
   const shown = active === 'all' ? deals : deals.filter((d) => d.deal.partner?.segment === active)
@@ -221,7 +223,7 @@ export function PartnerDealBoard({ deals }: { deals: PublicDeal[] }) {
   return (
     <div>
       {segments.length > 1 && (
-        <div className="-mx-4 mb-7 flex gap-2.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Lọc ưu đãi đối tác theo đối tượng">
+        <div className="-mx-4 mb-7 flex gap-2.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Lọc ưu đãi theo đối tượng">
           <SegmentChip selected={active === 'all'} onClick={() => setActive('all')} count={deals.length}>
             Tất cả
           </SegmentChip>
@@ -234,7 +236,7 @@ export function PartnerDealBoard({ deals }: { deals: PublicDeal[] }) {
       )}
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((item) => (
-          <PartnerDealCard key={item.key} item={item} />
+          <PartnerDealCard key={item.key} item={item} label={label} />
         ))}
       </div>
     </div>

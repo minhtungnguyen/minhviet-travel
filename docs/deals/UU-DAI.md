@@ -25,6 +25,17 @@ Bảng tin khuyến mãi của Minh Việt Travel. Mỗi ưu đãi là **một b
 - Tiêu đề, lời giới thiệu hai khối và ghi chú cuối khối đối tác: Admin → Ưu đãi → Cài đặt trang Ưu đãi.
 - Không cần migration: `deal` là jsonb. 3 thẻ đối tác mẫu (`lib/deals/deal-partner-seed.ts`) chỉ hiện khi không có database (Preview), không ghi vào database.
 
+## Tách "nhà cung cấp" và "đối tác" (09/12/2026)
+
+- Ưu đãi không phải tour Minh Việt chia hai loại, lưu ở `deal.partner.kind`:
+  - `nha-cung-cap`: hãng bay, khách sạn, khu vui chơi, bảo hiểm, du thuyền… nơi Minh Việt bán dịch vụ (ví dụ Shenzhen Airlines).
+  - `doi-tac`: doanh nghiệp ngành khác tặng voucher cho khách Minh Việt (Dr Green, FDI Work…).
+- Admin → Ưu đãi → form ưu đãi → **Loại ưu đãi: ai cung cấp** có 3 lựa chọn: Minh Việt / Nhà cung cấp / Đối tác. Bấm Lưu là `kind` được ghi.
+- Ưu đãi lưu trước ngày này chưa có `kind`: website tự đoán theo tên (`lib/deals/partner-kind.ts`, có chữ như Airlines, khách sạn, VinWonders, bảo hiểm… → nhà cung cấp; còn lại → đối tác). Chọn trong Admin luôn thắng.
+- Trang /uu-dai có tab lọc dưới ảnh bìa: Tất cả / Minh Việt / Nhà cung cấp / Đối tác (tab chỉ hiện khi loại đó có ưu đãi còn hạn). Link chia sẻ được: `/uu-dai#nha-cung-cap`, `/uu-dai#doi-tac`, `/uu-dai#minh-viet`.
+- Chữ sửa trong Admin → Ưu đãi → Cài đặt trang: tên tab đầu, tiêu đề (= tên tab), dòng nhỏ trên tiêu đề, nhãn trên từng thẻ, giới thiệu, ghi chú cuối của khối nhà cung cấp và khối đối tác. Để trống = chữ mặc định trong `DEFAULT_DEAL_LANDING`.
+- Không migration, không seed.
+
 ## Database (chưa chạy lên production)
 
 Thứ tự, sau 0020/0021/policies 0008/seeds 0012 (đã có trên prod):

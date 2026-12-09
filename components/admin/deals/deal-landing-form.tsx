@@ -7,6 +7,7 @@ import { MVButton } from '@/components/mv/mv-button'
 import { saveDealLandingAction } from '@/app/admin/uu-dai/actions'
 import { parseLines } from '@/lib/deals/deal-form-codec'
 import type { DealLanding } from '@/modules/content/schemas/deal.schema'
+import { DEFAULT_DEAL_LANDING as D } from '@/lib/deals/deal-config'
 
 const INPUT = 'h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none focus:border-primary disabled:opacity-60'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-primary disabled:opacity-60'
@@ -26,11 +27,20 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
     zaloGroupName: landing.zaloGroupName ?? '',
     zaloGroupPitch: landing.zaloGroupPitch ?? '',
     hotline: landing.hotline ?? '',
-    ownTitle: landing.ownTitle ?? '',
-    ownIntro: landing.ownIntro ?? '',
-    partnerTitle: landing.partnerTitle ?? '',
-    partnerIntro: landing.partnerIntro ?? '',
-    partnerNote: landing.partnerNote ?? '',
+    // Block texts: empty in the database = the default text, shown here so staff edit what visitors see.
+    tabAllLabel: landing.tabAllLabel ?? D.tabAllLabel ?? '',
+    ownTitle: landing.ownTitle ?? D.ownTitle ?? '',
+    ownIntro: landing.ownIntro ?? D.ownIntro ?? '',
+    supplierTitle: landing.supplierTitle ?? D.supplierTitle ?? '',
+    supplierEyebrow: landing.supplierEyebrow ?? D.supplierEyebrow ?? '',
+    supplierCardLabel: landing.supplierCardLabel ?? D.supplierCardLabel ?? '',
+    supplierIntro: landing.supplierIntro ?? D.supplierIntro ?? '',
+    supplierNote: landing.supplierNote ?? D.supplierNote ?? '',
+    partnerTitle: landing.partnerTitle ?? D.partnerTitle ?? '',
+    partnerEyebrow: landing.partnerEyebrow ?? D.partnerEyebrow ?? '',
+    partnerCardLabel: landing.partnerCardLabel ?? D.partnerCardLabel ?? '',
+    partnerIntro: landing.partnerIntro ?? D.partnerIntro ?? '',
+    partnerNote: landing.partnerNote ?? D.partnerNote ?? '',
   })
   const bind = (key: keyof typeof f) => ({
     value: f[key],
@@ -55,9 +65,17 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
         zaloGroupName: opt(f.zaloGroupName),
         zaloGroupPitch: opt(f.zaloGroupPitch),
         hotline: opt(f.hotline),
+        tabAllLabel: opt(f.tabAllLabel),
         ownTitle: opt(f.ownTitle),
         ownIntro: opt(f.ownIntro),
+        supplierTitle: opt(f.supplierTitle),
+        supplierEyebrow: opt(f.supplierEyebrow),
+        supplierCardLabel: opt(f.supplierCardLabel),
+        supplierIntro: opt(f.supplierIntro),
+        supplierNote: opt(f.supplierNote),
         partnerTitle: opt(f.partnerTitle),
+        partnerEyebrow: opt(f.partnerEyebrow),
+        partnerCardLabel: opt(f.partnerCardLabel),
         partnerIntro: opt(f.partnerIntro),
         partnerNote: opt(f.partnerNote),
       })
@@ -110,30 +128,58 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
         <input className={INPUT} maxLength={20} {...bind('hotline')} />
       </label>
       <fieldset className="space-y-4 rounded-lg border border-border p-4">
-        <legend className="px-1 text-sm font-semibold">Hai khối ưu đãi</legend>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <legend className="px-1 text-sm font-semibold">Ba khối ưu đãi và tab lọc</legend>
+        <p className="text-xs text-muted-foreground">
+          Trang Ưu đãi có tab lọc: Tất cả / Minh Việt / Nhà cung cấp / Đối tác. Tên tab = tiêu đề khối. Khối nhà cung cấp hoặc đối tác chỉ hiện (kèm tab) khi có ít nhất một ưu đãi loại đó
+          đang hiển thị và còn hạn.
+        </p>
+        <label className="block max-w-sm space-y-1.5">
+          <span className="text-sm font-medium">Tên tab đầu tiên</span>
+          <input className={INPUT} maxLength={40} placeholder={D.tabAllLabel} {...bind('tabAllLabel')} />
+        </label>
+        <div className="space-y-3 rounded-lg bg-orange-50/50 p-3">
+          <p className="text-sm font-semibold text-orange-800">Khối ưu đãi tour Minh Việt</p>
           <label className="block space-y-1.5">
-            <span className="text-sm font-medium">Tiêu đề khối Minh Việt</span>
-            <input className={INPUT} maxLength={80} placeholder="Ưu đãi tour Minh Việt" {...bind('ownTitle')} />
+            <span className="text-sm font-medium">Tiêu đề (cũng là tên tab)</span>
+            <input className={INPUT} maxLength={80} placeholder={D.ownTitle} {...bind('ownTitle')} />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-sm font-medium">Tiêu đề khối đối tác</span>
-            <input className={INPUT} maxLength={80} placeholder="Ưu đãi từ đối tác" {...bind('partnerTitle')} />
-          </label>
-          <label className="block space-y-1.5">
-            <span className="text-sm font-medium">Giới thiệu khối Minh Việt</span>
-            <textarea className={AREA} rows={3} maxLength={300} {...bind('ownIntro')} />
-          </label>
-          <label className="block space-y-1.5">
-            <span className="text-sm font-medium">Giới thiệu khối đối tác</span>
-            <textarea className={AREA} rows={3} maxLength={300} {...bind('partnerIntro')} />
+            <span className="text-sm font-medium">Giới thiệu</span>
+            <textarea className={AREA} rows={2} maxLength={300} {...bind('ownIntro')} />
           </label>
         </div>
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium">Ghi chú cuối khối đối tác</span>
-          <textarea className={AREA} rows={2} maxLength={300} {...bind('partnerNote')} />
-          <span className="block text-xs text-muted-foreground">Khối đối tác chỉ hiện khi có ít nhất một ưu đãi đối tác đang hiển thị và còn hạn.</span>
-        </label>
+        {(
+          [
+            { prefix: 'supplier', heading: 'Khối ưu đãi từ nhà cung cấp (hãng bay, khách sạn, khu vui chơi, bảo hiểm…)', box: 'bg-teal-50/60', text: 'text-teal-800' },
+            { prefix: 'partner', heading: 'Khối ưu đãi từ đối tác (doanh nghiệp ngành khác, voucher)', box: 'bg-sky-50/60', text: 'text-sky-800' },
+          ] as const
+        ).map(({ prefix, heading, box, text }) => (
+          <div key={prefix} className={`space-y-3 rounded-lg p-3 ${box}`}>
+            <p className={`text-sm font-semibold ${text}`}>{heading}</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Tiêu đề (cũng là tên tab)</span>
+                <input className={INPUT} maxLength={80} placeholder={D[`${prefix}Title`]} {...bind(`${prefix}Title`)} />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Dòng nhỏ trên tiêu đề</span>
+                <input className={INPUT} maxLength={80} placeholder={D[`${prefix}Eyebrow`]} {...bind(`${prefix}Eyebrow`)} />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Nhãn trên từng thẻ</span>
+                <input className={INPUT} maxLength={40} placeholder={D[`${prefix}CardLabel`]} {...bind(`${prefix}CardLabel`)} />
+              </label>
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Giới thiệu</span>
+              <textarea className={AREA} rows={2} maxLength={300} {...bind(`${prefix}Intro`)} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Ghi chú cuối khối</span>
+              <textarea className={AREA} rows={2} maxLength={300} {...bind(`${prefix}Note`)} />
+            </label>
+          </div>
+        ))}
       </fieldset>
       {error && (
         <p className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">

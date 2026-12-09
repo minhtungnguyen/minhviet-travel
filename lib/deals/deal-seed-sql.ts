@@ -1,3 +1,4 @@
+import { buildSearchText, estimateReadingMinutes } from '@/modules/content/domain/article-content'
 import { SEED_DEALS, type SeedDeal } from '@/lib/deals/deal-seed'
 import { DEFAULT_DEAL_LANDING } from '@/lib/deals/deal-config'
 
@@ -6,9 +7,8 @@ import { DEFAULT_DEAL_LANDING } from '@/lib/deals/deal-config'
  * they were. The block texts added for brief item 14 (ownTitle…partnerNote)
  * come from DEFAULT_DEAL_LANDING at read time, no seed needed.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { ownTitle, ownIntro, partnerTitle, partnerIntro, partnerNote, ...SEED_0015_LANDING } = DEFAULT_DEAL_LANDING
-import { buildSearchText, estimateReadingMinutes } from '@/modules/content/domain/article-content'
+const SEED_0015_KEYS = ['heroTitle', 'heroHighlight', 'heroSubtitle', 'heroImages', 'zaloGroupUrl', 'zaloGroupName', 'zaloGroupPitch', 'hotline'] as const
+const SEED_0015_LANDING = Object.fromEntries(SEED_0015_KEYS.map((k) => [k, DEFAULT_DEAL_LANDING[k]]))
 
 /**
  * Renders lib/deals/deal-seed.ts as database/seeds/0015_content_deals.sql.

@@ -12,6 +12,7 @@ import { external } from '@/components/deals/deal-sections'
 import { getDealBoard, getPublicDeal } from '@/lib/deals/deals-public'
 import { DEALS_BASE_PATH, DEAL_HOTLINE_DISPLAY, DEAL_HOTLINE_TEL, dealPath } from '@/lib/deals/deal-config'
 import { formatDealDate } from '@/lib/deals/deal-status'
+import { partnerKind, partnerKindTexts } from '@/lib/deals/partner-kind'
 import { SITE_URL } from '@/constants/seo'
 import { cn } from '@/lib/utils'
 import { TrackViewItem } from '@/components/analytics/track-view-item'
@@ -50,8 +51,12 @@ export default async function DealDetailPage({ params }: { params: Params }) {
   const path = dealPath(item.slug)
   const shareText = item.excerpt || undefined
   const partner = deal.partner
-  // "More" stays within the same source: partner offers next to partner offers.
-  const more = board.deals.filter((d) => d.key !== item.key && d.state !== 'ended' && d.source === item.source).slice(0, 3)
+  const kind = partner ? partnerKind(partner) : null
+  const kindTexts = kind ? partnerKindTexts(board.landing, kind) : null
+  // "More" stays within the same source: supplier offers next to supplier offers, partner next to partner.
+  const more = board.deals
+    .filter((d) => d.key !== item.key && d.state !== 'ended' && d.source === item.source && (!kind || (d.deal.partner && partnerKind(d.deal.partner) === kind)))
+    .slice(0, 3)
 
   return (
     <SiteChrome>
@@ -91,7 +96,7 @@ export default async function DealDetailPage({ params }: { params: Params }) {
                 <div className="flex items-center gap-3 rounded-2xl bg-white/80 p-3 ring-1 ring-[#dbe7f5]">
                   <PartnerLogo partner={partner} className="size-14" />
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mv-brand-blue">Ưu đãi từ đối tác</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mv-brand-blue">{kindTexts?.cardLabel}</p>
                     <p className="font-display text-lg font-bold text-mv-deep-navy">{partner.name}</p>
                   </div>
                   <PartnerSegmentChip segment={partner.segment} className="ml-auto hidden sm:inline-flex" />
@@ -257,9 +262,9 @@ export default async function DealDetailPage({ params }: { params: Params }) {
       {more.length > 0 && (
         <section className="bg-gradient-to-b from-white to-[#fff8f1] py-14">
           <div className="container-mv">
-            <h2 className="font-display text-2xl font-extrabold text-mv-deep-navy sm:text-3xl">{partner ? 'Ưu đãi đối tác khác' : 'Ưu đãi khác đang chạy'}</h2>
+            <h2 className="font-display text-2xl font-extrabold text-mv-deep-navy sm:text-3xl">{kindTexts ? `Xem thêm: ${kindTexts.title}` : 'Ưu đãi khác đang chạy'}</h2>
             <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {more.map((d) => (d.source === 'partner' ? <PartnerDealCard key={d.key} item={d} /> : <DealCard key={d.key} item={d} serverNow={serverNow} share={share} />))}
+              {more.map((d) => (d.source === 'partner' ? <PartnerDealCard key={d.key} item={d} label={kindTexts?.cardLabel} /> : <DealCard key={d.key} item={d} serverNow={serverNow} share={share} />))}
             </div>
           </div>
         </section>

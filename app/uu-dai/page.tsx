@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { DealBoard } from '@/components/deals/deal-board'
 import { DealCard } from '@/components/deals/deal-card'
-import { DealEmpty, DealHero, DealHowTo, DealSourceNav, DealSpotlight, DealZaloBand, PartnerDealsSection, SectionTitle } from '@/components/deals/deal-sections'
+import { DealEmpty, DealHero, DealHowTo, DealSpotlight, DealZaloBand, ExternalDealsSection, SectionTitle } from '@/components/deals/deal-sections'
+import { DealSourceTabs, type DealSourceTab } from '@/components/deals/deal-source-tabs'
+import { partnerKindTexts } from '@/lib/deals/partner-kind'
 import { splitBySource } from '@/lib/deals/deal-source'
 import { getDealBoard } from '@/lib/deals/deals-public'
 import { DEALS_BASE_PATH } from '@/lib/deals/deal-config'
@@ -12,7 +14,7 @@ import { getShareLabels } from '@/components/comments/page-share'
 
 const TITLE = 'Ưu đãi du lịch, combo và khuyến mãi | Minh Việt Travel'
 const DESCRIPTION =
-  'Ưu đãi tour Minh Việt Travel (combo hè và Tết, du thuyền, tour đặt sớm, giờ chót, doanh nghiệp) và ưu đãi từ đối tác. Hạn chót, quyền lợi và điều kiện ghi rõ trên từng chương trình.'
+  'Ưu đãi tour Minh Việt Travel (combo hè và Tết, du thuyền, tour đặt sớm, giờ chót, doanh nghiệp), ưu đãi từ nhà cung cấp và từ đối tác. Hạn chót, quyền lợi và điều kiện ghi rõ trên từng chương trình.'
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -37,35 +39,51 @@ export const revalidate = 300
 export default async function DealsPage() {
   const [board, share] = await Promise.all([getDealBoard(), getShareLabels()])
   const serverNow = new Date().toISOString()
-  // Brief item 14: Minh Việt tour offers and partner offers are two separate blocks.
-  const { own, partner } = splitBySource(board.deals)
+  // Three sources: Minh Việt tours, suppliers (hãng bay, khách sạn…), partners of other trades.
+  const { own, supplier, partner } = splitBySource(board.deals)
   const live = own.filter((d) => d.state !== 'ended')
   const running = live.filter((d) => d.state === 'active')
   const ended = own.filter((d) => d.state === 'ended').slice(0, 6)
   const spotlight = running.find((d) => d.isFeatured) ?? null
   const rest = spotlight ? live.filter((d) => d.key !== spotlight.key) : live
+  const landing = board.landing
 
-  return (
-    <SiteChrome>
-      <DealHero landing={board.landing} zaloHref={board.zaloGroupHref} activeCount={running.length} nearestEnd={running.map((d) => d.deal.endsAt).sort()[0] ?? null} />
-      <PromoSlot placement="SERVICE_TOP" path="/uu-dai" />
-
-      {partner.length > 0 && <DealSourceNav landing={board.landing} ownCount={live.length} partnerCount={partner.length} />}
-
+  const ownBlock = (
+    <>
       {spotlight && <DealSpotlight item={spotlight} serverNow={serverNow} share={share} />}
-
       <section id="uu-dai-dang-chay" className="scroll-mt-32 bg-gradient-to-b from-white via-[#fffaf6] to-white py-14 lg:py-20">
         <div className="container-mv">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <SectionTitle eyebrow="Minh Việt Travel tổ chức" title={board.landing.ownTitle || 'Ưu đãi tour Minh Việt'} description={board.landing.ownIntro} />
+            <SectionTitle eyebrow="Minh Việt Travel tổ chức" title={landing.ownTitle || 'Ưu đãi tour Minh Việt'} description={landing.ownIntro} />
           </div>
           {rest.length ? <DealBoard deals={rest} serverNow={serverNow} share={share} /> : !spotlight && <DealEmpty zaloHref={board.zaloGroupHref} />}
         </div>
       </section>
+    </>
+  )
+  const supplierBlock = supplier.length > 0 ? <ExternalDealsSection kind="nha-cung-cap" landing={landing} deals={supplier} /> : null
+  const partnerBlock = partner.length > 0 ? <ExternalDealsSection kind="doi-tac" landing={landing} deals={partner} /> : null
 
-      {partner.length > 0 && <PartnerDealsSection landing={board.landing} deals={partner} />}
+  // Tabs only when there is something besides the Minh Việt offers; a source with no offer gets no tab.
+  const tabs: DealSourceTab[] = [
+    { key: 'all', label: landing.tabAllLabel || 'Tất cả ưu đãi', count: live.length + supplier.length + partner.length },
+    { key: 'own', label: landing.ownTitle || 'Ưu đãi tour Minh Việt', count: live.length },
+    ...(supplier.length ? [{ key: 'supplier' as const, label: partnerKindTexts(landing, 'nha-cung-cap').title, count: supplier.length }] : []),
+    ...(partner.length ? [{ key: 'partner' as const, label: partnerKindTexts(landing, 'doi-tac').title, count: partner.length }] : []),
+  ]
 
-      <DealZaloBand landing={board.landing} zaloHref={board.zaloGroupHref} />
+  return (
+    <SiteChrome>
+      <DealHero landing={landing} zaloHref={board.zaloGroupHref} activeCount={running.length} nearestEnd={running.map((d) => d.deal.endsAt).sort()[0] ?? null} />
+      <PromoSlot placement="SERVICE_TOP" path="/uu-dai" />
+
+      {supplierBlock || partnerBlock ? (
+        <DealSourceTabs tabs={tabs} sections={{ own: ownBlock, supplier: supplierBlock, partner: partnerBlock }} />
+      ) : (
+        ownBlock
+      )}
+
+      <DealZaloBand landing={landing} zaloHref={board.zaloGroupHref} />
 
       <DealHowTo />
 

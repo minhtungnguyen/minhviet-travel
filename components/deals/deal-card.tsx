@@ -2,6 +2,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, CalendarClock, Gift, MessageCircle, Sparkles, Tag, Users } from 'lucide-react'
 import { DealCountdown } from '@/components/deals/deal-countdown'
+import { ShareButton, type ShareLabels } from '@/components/comments/share-button'
+import { SITE_URL } from '@/constants/seo'
 import { DEAL_TONE_CLASSES, dealGroup } from '@/lib/deals/deal-config'
 import { formatDealDate } from '@/lib/deals/deal-status'
 import type { PublicDeal } from '@/lib/deals/deals-public'
@@ -42,8 +44,18 @@ export function GroupChip({ deal, className }: { deal: PublicDeal['deal']; class
   )
 }
 
-/** One promotion on the board: photo, badge, deadline clock, what you get, two CTAs. */
-export function DealCard({ item, serverNow }: { item: PublicDeal; serverNow: string }) {
+/** Round "Chia sẻ" icon button of a deal (labels null = switched off in Admin → Nội dung trang → "Bình luận & Chia sẻ"). */
+export function DealShareIcon({ item, labels, className }: { item: PublicDeal; labels?: ShareLabels | null; className?: string }) {
+  if (!labels) return null
+  return <ShareButton url={`${SITE_URL}${item.href}`} title={item.title} text={item.excerpt || undefined} labels={labels} compact className={className} />
+}
+
+/**
+ * One promotion on the board: photo, badge, deadline clock, what you get,
+ * two CTAs, and a share icon on the photo so a visitor can send the deal
+ * on without opening it.
+ */
+export function DealCard({ item, serverNow, share }: { item: PublicDeal; serverNow: string; share?: ShareLabels | null }) {
   const { deal } = item
   const ended = item.state === 'ended'
   const upcoming = item.state === 'upcoming'
@@ -55,30 +67,34 @@ export function DealCard({ item, serverNow }: { item: PublicDeal; serverNow: str
         ended ? 'opacity-80 grayscale-[0.65]' : 'hover:-translate-y-1 hover:shadow-[0_28px_50px_-24px_rgb(217_45_32/0.35)]',
       )}
     >
-      <Link href={item.href} className="relative block aspect-[4/3] overflow-hidden" aria-label={item.title}>
-        <Image
-          src={item.image.src}
-          alt={item.image.alt}
-          fill
-          sizes="(min-width: 1280px) 380px, (min-width: 768px) 45vw, 100vw"
-          className="object-cover transition duration-700 group-hover:scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" aria-hidden />
-        <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-          <DealBadge deal={deal} />
-        </div>
-        <div className="absolute right-4 top-4 flex flex-col items-end gap-2">
-          {deal.isSample && <SampleRibbon />}
-          {ended && <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-bold uppercase text-slate-700">Đã kết thúc</span>}
-          {upcoming && <span className="rounded-full bg-[#1677d2] px-3 py-1 text-xs font-bold uppercase text-white">Sắp mở</span>}
-        </div>
-        {deal.slotsNote && !ended && (
-          <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-[#fff7e6] px-3 py-1 text-xs font-bold text-[#b45309] shadow">
-            <Users className="size-3.5" aria-hidden />
-            {deal.slotsNote}
-          </span>
-        )}
-      </Link>
+      <div className="relative">
+        <Link href={item.href} className="relative block aspect-[4/3] overflow-hidden" aria-label={item.title}>
+          <Image
+            src={item.image.src}
+            alt={item.image.alt}
+            fill
+            sizes="(min-width: 1280px) 380px, (min-width: 768px) 45vw, 100vw"
+            className="object-cover transition duration-700 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" aria-hidden />
+          <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+            <DealBadge deal={deal} />
+          </div>
+          <div className="absolute right-4 top-4 flex flex-col items-end gap-2">
+            {deal.isSample && <SampleRibbon />}
+            {ended && <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-bold uppercase text-slate-700">Đã kết thúc</span>}
+            {upcoming && <span className="rounded-full bg-[#1677d2] px-3 py-1 text-xs font-bold uppercase text-white">Sắp mở</span>}
+          </div>
+          {deal.slotsNote && !ended && (
+            <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-[#fff7e6] px-3 py-1 text-xs font-bold text-[#b45309] shadow">
+              <Users className="size-3.5" aria-hidden />
+              {deal.slotsNote}
+            </span>
+          )}
+        </Link>
+        {/* Outside the photo link (a button may not sit inside a link), on the photo's bottom-right corner. */}
+        <DealShareIcon item={item} labels={share} className="absolute bottom-3 right-3 z-10" />
+      </div>
 
       <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">

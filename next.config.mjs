@@ -17,8 +17,11 @@ const nextConfig = {
     // Up to 3840 so full-width photos stay sharp on 2x/3x and large screens
     // (owner saw softer photos at 1920 max on 09/12/2026).
     deviceSizes: [640, 828, 1200, 1920, 2560, 3840],
-    // Fixed-size thumbnails, avatars and the logo (64-384px incl. 2x).
-    imageSizes: [64, 128, 256, 384],
+    // Small fixed-size thumbnails, avatars and the logo. No 384: many cards
+    // crop landscape photos into portrait boxes (object-cover), which needs
+    // more pixels than `sizes` says; without 384 a mid-size card gets 640 and
+    // stays sharp instead of being upscaled (owner report 09/12/2026).
+    imageSizes: [64, 128, 256],
     // No <Image> sets quality, so Next asks for its default 75 and the
     // optimizer uses the closest allowed value: 85 everywhere. WebP at 85 is
     // visually close to the original while still far lighter than the

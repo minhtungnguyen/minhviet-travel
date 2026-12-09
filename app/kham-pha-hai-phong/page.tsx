@@ -9,6 +9,7 @@ import { getCmsPageContent } from '@/lib/cms/page-content'
 import { getHomepageContent } from '@/lib/cms/client'
 import { SITE_URL } from '@/constants/seo'
 import { cn } from '@/lib/utils'
+import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 /**
  * /kham-pha-hai-phong — brief item 07 (with the item 08 block for
@@ -127,7 +128,9 @@ export default async function HaiPhongPage() {
       <section className="section-py-lg bg-white">
         <div className="container-mv grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
           <div>
-            <Heading eyebrow={c.intro.eyebrow} title={c.intro.title} />
+            <MascotHeading spot="spotExplore">
+              <Heading eyebrow={c.intro.eyebrow} title={c.intro.title} />
+            </MascotHeading>
             <div className="mt-5 flex flex-col gap-4 text-pretty text-base leading-relaxed text-mv-slate">
               {c.intro.body.split(/\n\s*\n/).map((paragraph) => (
                 <p key={paragraph.slice(0, 32)}>{paragraph}</p>

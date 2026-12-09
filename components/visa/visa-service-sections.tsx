@@ -30,6 +30,7 @@ import { MV_HOTLINE_DISPLAY, MV_HOTLINE_TEL } from '@/lib/service-page/contact'
 import { cn } from '@/lib/utils'
 import type { VisaSupportService } from '@/lib/visa/visa-catalog'
 import type { VisaPageContent, VisaPostcardTint } from '@/lib/visa/visa-page-content'
+import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 /** Header gradient for a featured country without a photo. */
 const POSTCARD_TINT: Record<VisaPostcardTint, string> = {
@@ -160,7 +161,9 @@ export function VisaProcess({ content }: { content: VisaPageContent['process'] }
     <section className="section-py-lg bg-gradient-to-b from-[#f0f9ff] to-white">
       <div className="container-mv grid gap-12 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <SectionTitle eyebrow={content.eyebrow} title={content.title} />
+          <MascotHeading spot="spotBooking">
+            <SectionTitle eyebrow={content.eyebrow} title={content.title} />
+          </MascotHeading>
           <div className="mt-8">
             <StepList steps={content.steps} />
           </div>

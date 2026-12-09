@@ -17,6 +17,7 @@ import type { ShowroomItem, ShowroomKind } from '@/modules/showroom/schemas/show
 import { SHOWROOM_THEME, type ShowroomTheme } from '@/lib/showroom/showroom-theme'
 import { cn } from '@/lib/utils'
 import { PromoSlot } from '@/components/promo/promo-slot'
+import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 const realPhoto = (item: ShowroomItem) => item.gallery.find((image) => !image.illustrative)
 
@@ -69,10 +70,13 @@ function PhotoStrip({ items, basePath, kind, theme }: { items: ShowroomItem[]; b
   }
   return (
     <section>
-      <p className={cn('text-xs font-semibold tracking-[0.18em] uppercase', theme.eyebrow)}>{kind === 'CRUISE' ? 'Trên tàu có gì' : 'Không gian nghỉ dưỡng'}</p>
-      <h2 className="mt-2 font-display text-2xl font-bold text-mv-deep-navy sm:text-3xl">
-        {kind === 'CRUISE' ? 'Hồ bơi, cabin, nhà hàng: xem tận mắt trước khi chọn' : 'Phòng nghỉ, hồ bơi, nhà hàng'}
-      </h2>
+      {/* Hotels have no "Chọn vịnh" guide, so Phượng (09 thư giãn) stands here; cruises show it beside the guide. */}
+      <MascotHeading spot="spotRelax" enabled={kind === 'HOTEL'}>
+        <p className={cn('text-xs font-semibold tracking-[0.18em] uppercase', theme.eyebrow)}>{kind === 'CRUISE' ? 'Trên tàu có gì' : 'Không gian nghỉ dưỡng'}</p>
+        <h2 className="mt-2 font-display text-2xl font-bold text-mv-deep-navy sm:text-3xl">
+          {kind === 'CRUISE' ? 'Hồ bơi, cabin, nhà hàng: xem tận mắt trước khi chọn' : 'Phòng nghỉ, hồ bơi, nhà hàng'}
+        </h2>
+      </MascotHeading>
       <div className="mt-6 grid auto-rows-[150px] grid-cols-2 gap-3 sm:grid-flow-dense sm:auto-rows-[170px] sm:grid-cols-4">
         {shown.map((photo, index) => (
           <Link

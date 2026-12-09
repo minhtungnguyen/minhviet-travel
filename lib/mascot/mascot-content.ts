@@ -22,6 +22,8 @@ const image = z.object({
 })
 const label = z.string().trim().min(1, 'Cần nhập chữ').max(40)
 const text = z.string().trim().min(1, 'Cần nhập chữ').max(300)
+/** One place in a page: on/off + image. */
+const spot = z.object({ show: z.boolean(), image })
 /** Empty = take the company value from Admin → Cài đặt. */
 const optionalLink = z.string().trim().max(300)
 
@@ -35,6 +37,8 @@ export const mascotContentSchema = z.object({
     waveOnArrival: z.boolean(),
     /** Phượng on the 404 page, empty tour/news lists and after a form is sent. */
     showInPages: z.boolean(),
+    /** Computer: Phượng takes the place of the floating Zalo button (it comes back if a visitor hides Phượng). */
+    replaceDesktopZalo: z.boolean(),
   }),
   button: z.object({
     image,
@@ -67,7 +71,20 @@ export const mascotContentSchema = z.object({
   }),
   emptyList: z.object({ image }),
   formSuccess: z.object({ image }),
+  /** Phượng beside a section heading on service pages (HUONG-DAN bảng 12 trạng thái). */
+  spots: z.object({
+    spotMice: spot,
+    spotCustomTour: spot,
+    spotCommitment: spot,
+    spotCelebration: spot,
+    spotExplore: spot,
+    spotBooking: spot,
+    spotRelax: spot,
+    spotLoading: spot,
+  }),
 })
+
+export type MascotSpot = keyof MascotContent['spots']
 
 export type MascotContent = z.infer<typeof mascotContentSchema>
 
@@ -80,12 +97,13 @@ export const mascotSectionLabels: Record<keyof MascotContent, string> = {
   notFound: 'Trang không tìm thấy (404)',
   emptyList: 'Danh sách tour / bài viết trống',
   formSuccess: 'Sau khi khách gửi biểu mẫu',
+  spots: 'Phượng cạnh tiêu đề khối trong các trang dịch vụ',
 }
 
 export const mascotContentSeed: MascotContent = {
-  settings: { showButton: true, showOnPhone: true, waveOnArrival: true, showInPages: true },
+  settings: { showButton: true, showOnPhone: true, waveOnArrival: true, showInPages: true, replaceDesktopZalo: true },
   button: {
-    image: { src: mascotImagePath('01-chao-don', 128), alt: 'Phượng vẫy tay chào' },
+    image: { src: mascotImagePath('01-chao-don', 512), alt: 'Phượng vẫy tay chào' },
     label: 'Phượng hỗ trợ',
     hideLabel: 'Ẩn Phượng',
   },
@@ -113,6 +131,16 @@ export const mascotContentSeed: MascotContent = {
   },
   formSuccess: {
     image: { src: mascotImagePath('bs-hoan-tat', 512), alt: 'Phượng báo đã ghi nhận yêu cầu' },
+  },
+  spots: {
+    spotMice: { show: true, image: { src: mascotImagePath('04-chuyen-nghiep', 512), alt: 'Phượng mặc vest, phong thái chuyên nghiệp' } },
+    spotCustomTour: { show: true, image: { src: mascotImagePath('04-chuyen-nghiep', 512), alt: 'Phượng mặc vest, phong thái chuyên nghiệp' } },
+    spotCommitment: { show: true, image: { src: mascotImagePath('05-dieu-phoi', 512), alt: 'Phượng cầm cờ dẫn đoàn' } },
+    spotCelebration: { show: true, image: { src: mascotImagePath('06-chuc-mung', 512), alt: 'Phượng nâng cúp chúc mừng' } },
+    spotExplore: { show: true, image: { src: mascotImagePath('07-kham-pha', 512), alt: 'Phượng cầm ống nhòm và bản đồ' } },
+    spotBooking: { show: true, image: { src: mascotImagePath('08-len-duong', 512), alt: 'Phượng kéo vali, cầm vé lên đường' } },
+    spotRelax: { show: true, image: { src: mascotImagePath('09-thu-gian', 512), alt: 'Phượng đeo kính râm thư giãn' } },
+    spotLoading: { show: true, image: { src: mascotImagePath('10-dang-tai', 512), alt: 'Phượng đang tải dữ liệu' } },
   },
 }
 

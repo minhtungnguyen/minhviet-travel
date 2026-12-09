@@ -1,5 +1,6 @@
 import { SiteChrome } from '@/components/site/site-chrome'
 import { cn } from '@/lib/utils'
+import { MascotSpotImage } from '@/components/mascot/mascot-heading'
 
 function SkeletonBlock({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-2xl bg-secondary', className)} />
@@ -10,6 +11,10 @@ export default function FlightHomeLoading() {
     <SiteChrome>
       <div className="bg-mv-deep-navy pt-32 pb-14 sm:pt-40 lg:pt-48 lg:pb-20">
         <div className="container-mv">
+          <div className="mb-6 flex items-center gap-4" role="status" aria-live="polite">
+            <MascotSpotImage spot="spotLoading" onDark eager className="mv-chay" />
+            <span className="sr-only">Đang tải</span>
+          </div>
           <SkeletonBlock className="h-4 w-40 bg-white/10" />
           <SkeletonBlock className="mt-6 h-14 w-full max-w-xl bg-white/10 sm:h-16" />
           <SkeletonBlock className="mt-4 h-16 w-full max-w-lg bg-white/10" />

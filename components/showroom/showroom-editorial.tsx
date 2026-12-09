@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, ChevronDown, Check } from 'lucide-react'
 import type { ShowroomEditorial } from '@/lib/showroom/showroom-content'
 import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
+import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 const EYEBROW = 'text-xs font-semibold tracking-[0.18em] text-[#a57a2c] uppercase'
 const H2 = 'mt-2 font-display text-2xl font-bold text-mv-deep-navy sm:text-3xl'
@@ -18,9 +19,11 @@ export function ShowroomGuide({
   if (!editorial.guideTitle || editorial.guides.length === 0) return null
   return (
     <section>
-      <p className={EYEBROW}>{eyebrow}</p>
-      <h2 className={H2}>{editorial.guideTitle}</h2>
-      {editorial.guideIntro && <p className="mt-3 max-w-3xl text-foreground/75">{editorial.guideIntro}</p>}
+      <MascotHeading spot="spotRelax">
+        <p className={EYEBROW}>{eyebrow}</p>
+        <h2 className={H2}>{editorial.guideTitle}</h2>
+        {editorial.guideIntro && <p className="mt-3 max-w-3xl text-foreground/75">{editorial.guideIntro}</p>}
+      </MascotHeading>
       <div className="mt-8 grid gap-5 md:grid-cols-2">
         {editorial.guides.map((guide) => (
           <div key={guide.title} className="rounded-2xl border border-mv-border-soft bg-gradient-to-br from-white to-mv-ice-blue p-6">

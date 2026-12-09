@@ -4,18 +4,21 @@ import { SectionHeader } from '@/components/mv/section'
 import { Reveal } from '@/components/mv/reveal'
 import { MVButton } from '@/components/mv/mv-button'
 import type { CustomTourContent } from '@/lib/custom-tour/custom-tour-content'
+import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 
 export function InspirationProgramsSection({ content }: { content: CustomTourContent['inspiration'] }) {
   return (
     <section className="section-py-md border-t border-border bg-background">
       <div className="container-mv">
-        <SectionHeader
-          eyebrow={content.eyebrow}
-          title={content.title}
-          description={content.description || undefined}
-          className="max-w-2xl"
-        />
+        <MascotHeading spot="spotCelebration">
+          <SectionHeader
+            eyebrow={content.eyebrow}
+            title={content.title}
+            description={content.description || undefined}
+            className="max-w-2xl"
+          />
+        </MascotHeading>
 
         <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {content.items.map((s, i) => (

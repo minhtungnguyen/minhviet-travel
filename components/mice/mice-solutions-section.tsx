@@ -4,17 +4,20 @@ import { SectionHeader } from '@/components/mv/section'
 import { Reveal } from '@/components/mv/reveal'
 import { MVButton } from '@/components/mv/mv-button'
 import type { MiceSolution } from '@/types/mice'
+import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 export function MiceSolutionsSection({ solutions, heading }: { solutions: MiceSolution[]; heading: { eyebrow: string; title: string; description?: string } }) {
   return (
     <section id="giai-phap-mice" className="section-py-md scroll-mt-20 border-t border-border bg-background">
       <div className="container-mv">
-        <SectionHeader
-          eyebrow={heading.eyebrow}
-          title={heading.title}
-          description={heading.description || undefined}
-          className="max-w-2xl"
-        />
+        <MascotHeading spot="spotMice">
+          <SectionHeader
+            eyebrow={heading.eyebrow}
+            title={heading.title}
+            description={heading.description || undefined}
+            className="max-w-2xl"
+          />
+        </MascotHeading>
 
         <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {solutions.map((s, i) => (

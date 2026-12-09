@@ -120,7 +120,11 @@ function EventMomentsStrip({ moments }: { moments: HomepageContent['enterpriseMi
                 src={photo.src}
                 alt={photo.alt}
                 fill
-                sizes="(min-width: 1024px) 20vw, (min-width: 640px) 40vw, 72vw"
+                // On lg the card is portrait (4/5) while the photos are
+                // landscape (~3/2), so object-cover needs ~1.9x the card
+                // width to fill its height without upscaling (blurry on the
+                // VPS optimizer, 09/12/2026).
+                sizes="(min-width: 1024px) 38vw, (min-width: 640px) 45vw, 80vw"
                 loading={index < 2 ? 'eager' : 'lazy'}
                 className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
               />

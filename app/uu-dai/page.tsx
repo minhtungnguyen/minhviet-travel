@@ -8,6 +8,7 @@ import { getDealBoard } from '@/lib/deals/deals-public'
 import { DEALS_BASE_PATH } from '@/lib/deals/deal-config'
 import { SITE_URL } from '@/constants/seo'
 import { PromoSlot } from '@/components/promo/promo-slot'
+import { getShareLabels } from '@/components/comments/page-share'
 
 const TITLE = 'Ưu đãi du lịch, combo và khuyến mãi | Minh Việt Travel'
 const DESCRIPTION =
@@ -34,7 +35,7 @@ export const revalidate = 300
  * See docs/deals/UU-DAI.md.
  */
 export default async function DealsPage() {
-  const board = await getDealBoard()
+  const [board, share] = await Promise.all([getDealBoard(), getShareLabels()])
   const serverNow = new Date().toISOString()
   // Brief item 14: Minh Việt tour offers and partner offers are two separate blocks.
   const { own, partner } = splitBySource(board.deals)
@@ -51,14 +52,14 @@ export default async function DealsPage() {
 
       {partner.length > 0 && <DealSourceNav landing={board.landing} ownCount={live.length} partnerCount={partner.length} />}
 
-      {spotlight && <DealSpotlight item={spotlight} serverNow={serverNow} />}
+      {spotlight && <DealSpotlight item={spotlight} serverNow={serverNow} share={share} />}
 
       <section id="uu-dai-dang-chay" className="scroll-mt-32 bg-gradient-to-b from-white via-[#fffaf6] to-white py-14 lg:py-20">
         <div className="container-mv">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <SectionTitle eyebrow="Minh Việt Travel tổ chức" title={board.landing.ownTitle || 'Ưu đãi tour Minh Việt'} description={board.landing.ownIntro} />
           </div>
-          {rest.length ? <DealBoard deals={rest} serverNow={serverNow} /> : !spotlight && <DealEmpty zaloHref={board.zaloGroupHref} />}
+          {rest.length ? <DealBoard deals={rest} serverNow={serverNow} share={share} /> : !spotlight && <DealEmpty zaloHref={board.zaloGroupHref} />}
         </div>
       </section>
 
@@ -74,7 +75,7 @@ export default async function DealsPage() {
             <SectionTitle eyebrow="Đã kết thúc" title="Chương trình đã kết thúc" description="Lưu lại để bạn tham khảo. Vào nhóm Zalo để không bỏ lỡ đợt sau." />
             <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {ended.map((item) => (
-                <DealCard key={item.key} item={item} serverNow={serverNow} />
+                <DealCard key={item.key} item={item} serverNow={serverNow} share={share} />
               ))}
             </div>
           </div>

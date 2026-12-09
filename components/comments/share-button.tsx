@@ -18,6 +18,10 @@ type Props = {
   tone?: 'solid' | 'soft'
   /** Which edge the menu lines up with: `end` when the button sits on the right. */
   align?: 'start' | 'end'
+  /** Open the menu above the button (inside cards that clip their overflow). */
+  side?: 'bottom' | 'top'
+  /** Round icon-only button for cards; the label stays as its accessible name and tooltip. */
+  compact?: boolean
 }
 
 function FacebookMark() {
@@ -34,7 +38,7 @@ function FacebookMark() {
  * phone offers them. Elsewhere it opens a small menu: copy link (with a
  * visible confirmation), Facebook and email. No social SDK is loaded.
  */
-export function ShareButton({ url, title, text, labels, className, tone = 'solid', align = 'start' }: Props) {
+export function ShareButton({ url, title, text, labels, className, tone = 'solid', align = 'start', side = 'bottom', compact = false }: Props) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -100,21 +104,30 @@ export function ShareButton({ url, title, text, labels, className, tone = 'solid
         onClick={onClick}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label={compact ? labels.buttonLabel : undefined}
+        title={compact ? labels.buttonLabel : undefined}
         className={cn(
-          'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition',
+          'inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold transition',
+          compact ? 'size-11 shrink-0' : 'px-4 py-2',
           tone === 'solid'
             ? 'bg-white text-mv-journey-blue shadow-sm ring-1 ring-mv-journey-blue/25 hover:bg-mv-journey-blue hover:text-white'
             : 'bg-mv-journey-blue text-white hover:bg-mv-royal',
         )}
       >
         {copied ? <Check className="size-4" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
-        {copied ? labels.copiedMessage : labels.buttonLabel}
+        {!compact && (copied ? labels.copiedMessage : labels.buttonLabel)}
       </button>
+      {compact && copied && (
+        // Icon-only button: show the confirmation as a small bubble above it.
+        <span aria-hidden className={cn('pointer-events-none absolute bottom-full z-30 mb-2 whitespace-nowrap rounded-full bg-mv-deep-navy px-3 py-1.5 text-xs font-semibold text-white shadow-lg', align === 'end' ? 'right-0' : 'left-0')}>
+          {labels.copiedMessage}
+        </span>
+      )}
       <span role="status" aria-live="polite" className="sr-only">
         {copied ? labels.copiedMessage : ''}
       </span>
       {open && (
-        <div role="menu" aria-label={labels.menuTitle} className={cn('absolute top-full z-30', align === 'end' ? 'right-0' : 'left-0', 'mt-2 w-60 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-black/10')}>
+        <div role="menu" aria-label={labels.menuTitle} className={cn('absolute z-30', side === 'top' ? 'bottom-full mb-2' : 'top-full mt-2', align === 'end' ? 'right-0' : 'left-0', 'w-60 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-black/10')}>
           <p className="px-3 pb-1 pt-1.5 text-xs font-semibold uppercase text-muted-foreground">{labels.menuTitle}</p>
           <button type="button" role="menuitem" onClick={copy} className={itemClass}>
             <Link2 className="size-4 text-mv-journey-blue" aria-hidden /> {labels.copyLabel}

@@ -2,7 +2,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { BadgePercent, BellRing, CalendarCheck2, CheckCircle2, Clock3, Gift, Handshake, Info, MessageCircle, Phone, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { PartnerDealBoard } from '@/components/deals/partner-deal'
-import { DealBadge, GroupChip, SampleRibbon } from '@/components/deals/deal-card'
+import { DealBadge, DealShareIcon, GroupChip, SampleRibbon } from '@/components/deals/deal-card'
+import type { ShareLabels } from '@/components/comments/share-button'
 import { DealCountdown } from '@/components/deals/deal-countdown'
 import { DEAL_HOTLINE_DISPLAY, DEAL_HOTLINE_TEL } from '@/lib/deals/deal-config'
 import { formatDealDate } from '@/lib/deals/deal-status'
@@ -149,7 +150,7 @@ export function DealHero({ landing, zaloHref, activeCount, nearestEnd }: { landi
 /* Spotlight: the featured (or soonest-ending) running deal            */
 /* ------------------------------------------------------------------ */
 
-export function DealSpotlight({ item, serverNow }: { item: PublicDeal; serverNow: string }) {
+export function DealSpotlight({ item, serverNow, share }: { item: PublicDeal; serverNow: string; share?: ShareLabels | null }) {
   const { deal } = item
   return (
     <section className="bg-white py-14 lg:py-20">
@@ -192,6 +193,7 @@ export function DealSpotlight({ item, serverNow }: { item: PublicDeal; serverNow
               <Link href={item.href} className="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 font-semibold text-white ring-1 ring-white/60 transition hover:bg-white/10">
                 Xem điều kiện
               </Link>
+              <DealShareIcon item={item} labels={share} side="top" className="self-center sm:self-auto" />
             </div>
           </div>
         </div>

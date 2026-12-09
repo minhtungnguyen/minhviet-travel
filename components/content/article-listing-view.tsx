@@ -8,6 +8,7 @@ import { ConsultCta } from '@/components/content/consult-cta'
 import { ContentListingJsonLd } from '@/components/seo/content-json-ld'
 import { SITE_URL } from '@/constants/seo'
 import type { ArticleListing, PublicCategory } from '@/lib/content/content-public'
+import { MascotArt } from '@/components/mascot/mascot-art'
 
 /** Shared layout of /tin-tuc and /tin-tuc/[category]. */
 export function ArticleListingView({
@@ -64,6 +65,7 @@ export function ArticleListingView({
 
           {listing.items.length === 0 ? (
             <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-mv-border-soft p-10 text-center">
+              <MascotArt variant="emptyList" className="mb-4" />
               <p className="font-display text-xl font-bold text-mv-deep-navy">
                 {search ? 'Chưa tìm thấy bài viết phù hợp' : 'Chuyên mục đang được biên tập'}
               </p>

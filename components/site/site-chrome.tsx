@@ -2,6 +2,7 @@ import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { AboveFooterPromo } from '@/components/promo/sitewide-promos'
 import { ContactDock } from '@/components/site/contact-dock'
+import { MascotDock } from '@/components/mascot/mascot-dock'
 import { SiteInfoOverride } from '@/components/site/site-info-override'
 
 export function SiteChrome({
@@ -24,6 +25,7 @@ export function SiteChrome({
           and the newsletter strip (brief mục 10). */}
       <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] bg-mv-royal-deep sm:hidden" />
       <ContactDock />
+      <MascotDock />
     </div>
   )
   if (!contactOverride) return chrome

@@ -15,6 +15,7 @@ import {
 } from '@/lib/group-tours/derive'
 import { cn } from '@/lib/utils'
 import { useTrackSearch } from '@/hooks/use-track-search'
+import { MascotArt } from '@/components/mascot/mascot-art'
 
 type FilterKey = Exclude<(typeof FILTER_KEYS)[number], 'q' | 'sort'>
 
@@ -257,6 +258,7 @@ export function GroupTourListing({
             </div>
           ) : (
             <div className="rounded-3xl border border-dashed border-mv-border-soft bg-white p-10 text-center">
+              <MascotArt variant="emptyList" className="mb-4" />
               <p className="font-display text-xl font-bold text-mv-deep-navy">{emptyTitle}</p>
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{emptyText}</p>
               <a href="#bao-gia" className="mt-5 inline-block rounded-full bg-mv-journey-blue px-5 py-2.5 text-sm font-semibold text-white">

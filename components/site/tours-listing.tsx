@@ -5,6 +5,7 @@ import { tours, tourFilters } from '@/lib/site-data'
 import { MVButton } from '@/components/mv/mv-button'
 import { TourCard } from '@/components/site/tour-card'
 import { cn } from '@/lib/utils'
+import { MascotArt } from '@/components/mascot/mascot-art'
 
 export function ToursListing() {
   const [filter, setFilter] = useState<(typeof tourFilters)[number]>('Tất cả')
@@ -35,6 +36,7 @@ export function ToursListing() {
 
         {filtered.length === 0 ? (
           <div className="mt-12 flex flex-col items-center justify-center border border-dashed border-border py-20 text-center">
+            <MascotArt variant="emptyList" className="mb-4" />
             <p className="font-display text-xl text-foreground">Chưa có tour phù hợp</p>
             <p className="mt-2 text-sm text-muted-foreground">
               Vui lòng chọn khu vực khác hoặc để lại yêu cầu để được tư vấn riêng.

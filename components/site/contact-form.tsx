@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
+import { MascotArt } from '@/components/mascot/mascot-art'
 import { MVButton } from '@/components/mv/mv-button'
 import { useLeadForm } from '@/hooks/use-lead-form'
 import { LeadTrapField } from '@/components/forms/lead-trap-field'
@@ -29,9 +30,14 @@ export function ContactForm({ services }: { services: ContactServiceOption[] }) 
   if (state.status === 'success') {
     return (
       <div className="flex flex-col items-center justify-center rounded-3xl bg-card p-12 text-center shadow-soft-lg">
-        <span className="grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
-          <CheckCircle2 className="size-7" />
-        </span>
+        <MascotArt
+          variant="formSuccess"
+          fallback={
+            <span className="grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
+              <CheckCircle2 className="size-7" />
+            </span>
+          }
+        />
         <h3 className="mt-5 font-display text-xl font-bold text-foreground">Đã ghi nhận yêu cầu</h3>
         <p className="mt-2 max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground">{state.message}</p>
       </div>

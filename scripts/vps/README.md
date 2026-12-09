@@ -1,0 +1,12 @@
+# Chạy web trên VPS BKNS
+
+Từ 09/12/2026 web chạy trên VPS BKNS (Ubuntu 24.04) thay cho Vercel.
+
+- Tự động: mỗi lần merge vào `main`, workflow `.github/workflows/deploy-vps.yml`
+  SSH vào VPS và chạy `scripts/vps/deploy.sh`. Xem kết quả ở tab **Actions → Deploy VPS**.
+- Bằng tay (trên VPS, user `minhviet`):
+  `cd ~/app && git pull && bash scripts/vps/deploy.sh`
+- Quay lại bản trước: `ls -dt ~/releases/*/`, rồi
+  `ln -sfn <thư mục bản cũ> ~/current && sudo systemctl restart minhviet-web`.
+- Khóa bí mật: `~/shared/.env.production.local` (chmod 600), không nằm trong git.
+- Dịch vụ: systemd `minhviet-web` (next start, 127.0.0.1:3000), Nginx + Let's Encrypt (certbot tự gia hạn).

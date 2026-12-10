@@ -1,25 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { messengerShareUrl, shareUrl, toBase64, zaloShareUrl } from './share-targets'
+import { ZALO_WEB_URL, messengerShareUrl, shareUrl, zaloShareMode } from './share-targets'
 
 const page = { url: 'https://minhviettravel.vn/tin-tuc/smart-hai-phong', title: 'Hải Phòng đẹp & rẻ', text: 'Tóm tắt' }
 
 describe('share targets', () => {
-  it('Zalo link carries the page URL as base64 JSON', () => {
-    const link = new URL(zaloShareUrl(page.url))
-    expect(link.origin).toBe('https://button-share.zalo.me')
-    expect(link.pathname).toBe('/share_external')
-    const payload = JSON.parse(Buffer.from(link.searchParams.get('d')!, 'base64').toString('utf8'))
-    expect(payload).toEqual({ url: page.url })
-  })
-
-  it('base64 is UTF-8 safe', () => {
-    expect(Buffer.from(toBase64('Hải Phòng'), 'base64').toString('utf8')).toBe('Hải Phòng')
+  it('Zalo never links to the dead button-share.zalo.me host', () => {
+    expect(zaloShareMode({ phone: true, canNativeShare: true })).toBe('native')
+    expect(zaloShareMode({ phone: true, canNativeShare: false })).toBe('guide')
+    expect(zaloShareMode({ phone: false, canNativeShare: true })).toBe('guide')
+    expect(zaloShareMode({ phone: false, canNativeShare: false })).toBe('guide')
+    expect(new URL(ZALO_WEB_URL).host).toBe('chat.zalo.me')
   })
 
   it('every network gets the encoded page URL', () => {
-    for (const id of ['zalo', 'facebook', 'telegram', 'whatsapp', 'x', 'linkedin', 'email'] as const) {
+    for (const id of ['facebook', 'telegram', 'whatsapp', 'x', 'linkedin', 'email'] as const) {
       const link = shareUrl(id, page)
-      if (id === 'zalo') continue
       expect(decodeURIComponent(link)).toContain(page.url)
       expect(link).not.toContain(' ')
     }

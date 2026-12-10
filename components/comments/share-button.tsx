@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Copy, Mail, MoreHorizontal, Phone, QrCode, Share2, X as CloseIcon } from 'lucide-react'
+import { Check, Copy, ExternalLink, Mail, MoreHorizontal, Phone, QrCode, Share2, X as CloseIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { contentRefFromUrl, trackEvent } from '@/lib/analytics/events'
-import { messengerShareUrl, shareUrl } from '@/lib/share/share-targets'
+import { ZALO_WEB_URL, messengerShareUrl, shareUrl, zaloShareMode } from '@/lib/share/share-targets'
 
 /** Texts of the button and share panel (Admin → Nội dung trang → "Bình luận & Chia sẻ" → Nút Chia sẻ). */
 export type ShareLabels = {
@@ -19,6 +19,13 @@ export type ShareLabels = {
   qrLabel?: string
   qrHint?: string
   closeLabel?: string
+  /** Box shown after the Zalo tile on a computer (or a phone without a share sheet). */
+  zaloGuideTitle?: string
+  zaloGuideDesktop?: string
+  zaloGuidePhone?: string
+  zaloWebLabel?: string
+  /** Shown when the phone's share sheet opens from the Zalo tile. */
+  zaloNativeHint?: string
 }
 
 type Props = {
@@ -164,6 +171,7 @@ function SharePanel({
   onCopied: () => void
 }) {
   const [hint, setHint] = useState('')
+  const [zaloGuide, setZaloGuide] = useState(false)
   const [qr, setQr] = useState<string | null>(null)
   const [showQr, setShowQr] = useState(false)
   // The panel only mounts after a click, so browser APIs are safe to read here.
@@ -227,10 +235,33 @@ function SharePanel({
     }
   }
 
+  /**
+   * Zalo has no web share page any more (see lib/share/share-targets.ts).
+   * Phone: the system share sheet, where the Zalo app is listed. Otherwise:
+   * copy the link and show how to paste it in Zalo.
+   */
+  function shareZalo() {
+    report('zalo')
+    // Start both in the same click: the share sheet and the clipboard both need it.
+    const copying = writeClipboard(url).then(onCopied)
+    if (zaloShareMode({ phone, canNativeShare: canNative }) === 'native') {
+      setZaloGuide(false)
+      setHint(labels.zaloNativeHint || 'Chọn Zalo trong bảng chia sẻ của điện thoại. Liên kết cũng đã được sao chép sẵn.')
+      navigator.share({ title, url }).then(onClose, (error: unknown) => {
+        // Closed the sheet: nothing to do. Sheet failed: fall back to the paste guide.
+        if (!(error instanceof DOMException && error.name === 'AbortError')) setZaloGuide(true)
+      })
+      return
+    }
+    void copying
+    setHint('')
+    setZaloGuide(true)
+  }
+
   const pasteHint = labels.pasteHint || 'Đã sao chép liên kết. Nếu ô chat còn trống, bạn dán (Ctrl+V) để gửi.'
   const input = { url, title, text }
   const tiles: Tile[] = [
-    { id: 'zalo', label: 'Zalo', color: 'bg-[#0068FF]', icon: <span className="text-[13px] font-black tracking-tight">Zalo</span>, href: shareUrl('zalo', input), external: true, copyFirst: true },
+    { id: 'zalo', label: 'Zalo', color: 'bg-[#0068FF]', icon: <span className="text-[13px] font-black tracking-tight">Zalo</span>, onClick: shareZalo },
     { id: 'facebook', label: 'Facebook', color: 'bg-[#1877F2]', icon: ICONS.facebook, href: shareUrl('facebook', input), external: true },
     {
       id: 'messenger',
@@ -300,7 +331,7 @@ function SharePanel({
                     onClick={() => {
                       report(tile.id)
                       if (tile.copyFirst) {
-                        // Zalo/Messenger sometimes open without the link filled in: keep it on the clipboard.
+                        // Messenger sometimes opens without the link filled in: keep it on the clipboard.
                         void writeClipboard(url)
                         onCopied()
                         setHint(pasteHint)
@@ -336,6 +367,32 @@ function SharePanel({
             {copied ? labels.copiedMessage : labels.copyLabel}
           </button>
         </div>
+
+        {zaloGuide && (
+          <div role="status" aria-live="polite" className="mt-4 rounded-2xl bg-[#0068FF]/[0.07] p-4 ring-1 ring-[#0068FF]/25">
+            <p className="flex items-center gap-2 font-semibold text-mv-deep-navy">
+              <Check className="size-4 text-emerald-600" aria-hidden />
+              {labels.zaloGuideTitle || 'Đã sao chép liên kết để gửi qua Zalo'}
+            </p>
+            <p className="mt-1.5 text-sm leading-relaxed text-mv-slate">
+              {phone
+                ? labels.zaloGuidePhone || 'Mở ứng dụng Zalo, chọn người hoặc nhóm muốn gửi, giữ ngón tay vào ô nhập tin nhắn, chọn Dán rồi bấm Gửi.'
+                : labels.zaloGuideDesktop || 'Mở Zalo trên máy tính hoặc Zalo Web, chọn người hoặc nhóm muốn gửi, bấm vào ô nhập tin nhắn, nhấn Ctrl+V (trên Mac là Cmd+V) rồi Enter.'}
+            </p>
+            {!phone && (
+              <a
+                href={ZALO_WEB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => report('zalo_web')}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0068FF] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0054cc]"
+              >
+                {labels.zaloWebLabel || 'Mở Zalo Web'}
+                <ExternalLink className="size-4" aria-hidden />
+              </a>
+            )}
+          </div>
+        )}
 
         <p role="status" aria-live="polite" className={cn('mt-2 min-h-5 text-sm font-medium text-emerald-700', !hint && 'invisible')}>
           {hint}

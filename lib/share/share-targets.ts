@@ -7,28 +7,29 @@
  * Checked 12/2026. If a network changes its URL, fix it here only.
  */
 
-export type ShareTargetId = 'zalo' | 'facebook' | 'messenger' | 'telegram' | 'whatsapp' | 'x' | 'linkedin' | 'email'
+export type ShareTargetId = 'facebook' | 'messenger' | 'telegram' | 'whatsapp' | 'x' | 'linkedin' | 'email'
 
 export type ShareInput = { url: string; title: string; text?: string }
 
-/** UTF-8 safe base64 (Zalo reads its payload as base64 JSON). */
-export function toBase64(value: string): string {
-  const bytes = new TextEncoder().encode(value)
-  let binary = ''
-  for (const b of bytes) binary += String.fromCharCode(b)
-  if (typeof btoa === 'function') return btoa(binary)
-  return Buffer.from(binary, 'binary').toString('base64')
+/**
+ * Zalo has no working "share this link" web address any more: its share
+ * page host button-share.zalo.me stopped resolving in December 2026
+ * (DNS NXDOMAIN, checked 10/12/2026), and Zalo's own share button still
+ * points there. So the Zalo tile never opens a zalo.me page:
+ * - `native`: phone with the system share sheet, which lists the Zalo app
+ *   itself. The link is also copied.
+ * - `guide`: computer, or a phone without the sheet (e.g. inside the
+ *   Zalo/Facebook in-app browser): copy the link and show how to paste it
+ *   in Zalo, with a button that opens Zalo Web on computers.
+ */
+export type ZaloShareMode = 'native' | 'guide'
+
+export function zaloShareMode({ phone, canNativeShare }: { phone: boolean; canNativeShare: boolean }): ZaloShareMode {
+  return phone && canNativeShare ? 'native' : 'guide'
 }
 
-/**
- * Zalo: the same page the official Zalo share button opens
- * (button-share.zalo.me/share_external, payload = base64 of {"url": …}).
- * The visitor picks a chat or posts to Nhật ký; Zalo reads the title and
- * og:image of the page itself.
- */
-export function zaloShareUrl(url: string): string {
-  return `https://button-share.zalo.me/share_external?d=${encodeURIComponent(toBase64(JSON.stringify({ url })))}`
-}
+/** Zalo Web: where a computer visitor pastes the copied link. */
+export const ZALO_WEB_URL = 'https://chat.zalo.me/'
 
 /**
  * Messenger. On a phone the Messenger app has its own share link. On a
@@ -47,8 +48,6 @@ export function shareUrl(id: Exclude<ShareTargetId, 'messenger'>, { url, title, 
   const u = encodeURIComponent(url)
   const t = encodeURIComponent(title)
   switch (id) {
-    case 'zalo':
-      return zaloShareUrl(url)
     case 'facebook':
       return `https://www.facebook.com/sharer/sharer.php?u=${u}`
     case 'telegram':

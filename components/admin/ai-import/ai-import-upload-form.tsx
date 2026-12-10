@@ -1,0 +1,116 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useRef, useState } from 'react'
+import { Sparkles, Upload } from 'lucide-react'
+import { MVButton } from '@/components/mv/mv-button'
+
+const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
+
+/**
+ * One upload = one tour programme (1–5 files: e.g. the Word itinerary +
+ * the price poster). Sent to /api/v1/ai-import/jobs; AI reads it in the background.
+ */
+export function AiImportUploadForm() {
+  const router = useRouter()
+  const formRef = useRef<HTMLFormElement>(null)
+  const [files, setFiles] = useState<File[]>([])
+  const [markupMode, setMarkupMode] = useState('none')
+  const [pending, setPending] = useState(false)
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (files.length === 0) return setMessage({ ok: false, text: 'Chọn ít nhất một file.' })
+    setPending(true)
+    setMessage(null)
+    try {
+      const data = new FormData(event.currentTarget)
+      data.delete('files')
+      for (const file of files) data.append('files', file)
+      const res = await fetch('/api/v1/ai-import/jobs', { method: 'POST', body: data })
+      const body = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(body?.error?.message ?? (res.status === 413 ? 'File quá lớn.' : 'Không gửi được file.'))
+      setMessage({ ok: true, text: 'Đã gửi. AI đang đọc (thường 1–3 phút), danh sách bên dưới tự cập nhật.' })
+      setFiles([])
+      formRef.current?.reset()
+      setMarkupMode('none')
+      router.refresh()
+    } catch (error) {
+      setMessage({ ok: false, text: error instanceof Error ? error.message : 'Có lỗi xảy ra.' })
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <form ref={formRef} onSubmit={submit} className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="flex items-center gap-2">
+        <Sparkles className="size-5 text-mv-journey-blue" />
+        <h2 className="font-display text-lg font-bold text-foreground">Tải chương trình tour mới</h2>
+      </div>
+      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-secondary/30 px-4 py-6 text-center text-sm text-muted-foreground hover:border-primary">
+        <Upload className="size-6" />
+        <span>
+          <b className="text-foreground">Chọn file</b> (tối đa 5 file của CÙNG một tour, mỗi file ≤ 20MB): .docx, .pdf, ảnh poster / bảng giá
+        </span>
+        <input
+          type="file"
+          name="files"
+          multiple
+          accept=".docx,.pdf,.txt,.csv,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          className="sr-only"
+          onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 5))}
+        />
+        {files.length > 0 && (
+          <span className="mt-1 text-foreground">
+            {files.map((f) => f.name).join(' · ')}
+          </span>
+        )}
+      </label>
+      <div className="grid gap-4 md:grid-cols-3">
+        <label className="space-y-1 text-sm">
+          <span className="font-semibold text-foreground">Loại tour</span>
+          <select name="marketHint" className={FIELD} defaultValue="">
+            <option value="">Để AI tự nhận</option>
+            <option value="INTERNATIONAL">Tour ghép quốc tế</option>
+            <option value="DOMESTIC">Tour ghép trong nước</option>
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-semibold text-foreground">Giá trong file</span>
+          <select name="markupMode" className={FIELD} value={markupMode} onChange={(e) => setMarkupMode(e.target.value)}>
+            <option value="none">Là giá bán cho khách (giữ nguyên)</option>
+            <option value="fixed">Là giá đối tác: cộng thêm số tiền cố định</option>
+            <option value="da_nang">Là giá đối tác Đà Nẵng: +150k (1 ngày) … +550k (5 ngày)</option>
+          </select>
+        </label>
+        {markupMode === 'fixed' ? (
+          <label className="space-y-1 text-sm">
+            <span className="font-semibold text-foreground">Cộng thêm mỗi giá (đ)</span>
+            <input name="markupAmount" inputMode="numeric" placeholder="200000" className={FIELD} />
+          </label>
+        ) : (
+          <div />
+        )}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <label className="space-y-1 text-sm">
+          <span className="font-semibold text-foreground">Tên nhà cung cấp cần ẩn</span>
+          <input name="hiddenNames" placeholder="Ví dụ: ABC Travel, Danang Group Tour" className={FIELD} />
+          <span className="block text-xs text-muted-foreground">Cách nhau bằng dấu phẩy. Máy sẽ chặn nếu tên này lọt vào nội dung hiển thị.</span>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-semibold text-foreground">Ghi chú cho AI (không bắt buộc)</span>
+          <input name="staffNote" placeholder="Ví dụ: poster là giá, file Word là lịch trình" className={FIELD} />
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <MVButton type="submit" loading={pending} disabled={pending || files.length === 0}>
+          <Sparkles /> Gửi cho AI đọc
+        </MVButton>
+        {message && <p className={message.ok ? 'text-sm text-emerald-700' : 'text-sm text-destructive'}>{message.text}</p>}
+      </div>
+    </form>
+  )
+}

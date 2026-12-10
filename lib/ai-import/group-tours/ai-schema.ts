@@ -1,0 +1,133 @@
+import { z } from 'zod'
+
+/**
+ * What Claude must return when it reads a supplier file for tour ghép.
+ *
+ * Close to `minhviet.group-tours.v1` (lib/group-tours/import-format.ts) but
+ * NOT the same: every price and date carries the exact sentence it came
+ * from (`*Quote`), prices are the numbers AS WRITTEN in the file (Minh
+ * Việt's markup is added later by code, never by the model), and the model
+ * reports what it is unsure about instead of guessing. Code then turns this
+ * into an import file and checks it (checks.ts).
+ *
+ * Structured outputs need every key present, so "unknown" is `null`, never
+ * a missing key. Numeric limits are not allowed in the API schema; the SDK
+ * strips them and code validates afterwards.
+ */
+
+const nullableText = z.string().nullable()
+const nullableMoney = z.number().int().nullable()
+
+export const aiDepartureSchema = z.object({
+  /** YYYY-MM-DD. */
+  departureDate: z.string(),
+  returnDate: nullableText,
+  /** True when the file gives day/month without a year and the model chose the year. */
+  yearAssumed: z.boolean(),
+  priceAdult: nullableMoney,
+  priceChild: nullableMoney,
+  priceChildNote: nullableText,
+  priceInfant: nullableMoney,
+  priceInfantNote: nullableText,
+  singleSupplement: nullableMoney,
+  seatsTotal: z.number().int().nullable(),
+  status: z.enum(['OPEN', 'LIMITED', 'FULL', 'CANCELLED']),
+  note: nullableText,
+  /** Exact text from the file that shows this date. */
+  dateQuote: z.string(),
+  /** Exact text from the file that shows the adult price of this date (null when there is no price). */
+  priceQuote: nullableText,
+})
+export type AiDeparture = z.infer<typeof aiDepartureSchema>
+
+export const aiRecurrenceSchema = z.object({
+  pattern: z.enum(['DAILY', 'WEEKLY']),
+  weekdays: z.array(z.number().int()),
+  startDate: nullableText,
+  endDate: nullableText,
+  priceAdult: nullableMoney,
+  priceChild: nullableMoney,
+  priceChildNote: nullableText,
+  priceInfant: nullableMoney,
+  priceInfantNote: nullableText,
+  singleSupplement: nullableMoney,
+  note: nullableText,
+  quote: z.string(),
+  priceQuote: nullableText,
+})
+export type AiRecurrence = z.infer<typeof aiRecurrenceSchema>
+
+export const aiPriceOptionSchema = z.object({
+  label: z.string(),
+  priceAdult: nullableMoney,
+  note: nullableText,
+  priceQuote: nullableText,
+})
+
+export const aiTourSchema = z.object({
+  market: z.enum(['INTERNATIONAL', 'DOMESTIC']),
+  code: nullableText,
+  name: z.string(),
+  route: nullableText,
+  summary: z.string(),
+  durationDays: z.number().int(),
+  durationNights: z.number().int(),
+  departureCities: z.array(z.string()),
+  region: z.string(),
+  countries: z.array(z.string()),
+  destinations: z.array(z.string()),
+  themes: z.array(z.string()),
+  transportModes: z.array(z.enum(['FLIGHT', 'TRAIN', 'BUS', 'CRUISE'])),
+  carrier: nullableText,
+  transportLegs: z.array(
+    z.object({
+      code: nullableText,
+      from: nullableText,
+      to: nullableText,
+      departTime: nullableText,
+      arriveTime: nullableText,
+      note: nullableText,
+    }),
+  ),
+  transportNote: nullableText,
+  hotelStarsMin: z.number().int().nullable(),
+  hotelStarsMax: z.number().int().nullable(),
+  hotelNote: nullableText,
+  groupSizeNote: nullableText,
+  singleSupplementNote: nullableText,
+  highlights: z.array(z.string()),
+  itinerary: z.array(
+    z.object({
+      day: z.number().int(),
+      title: z.string(),
+      meals: nullableText,
+      description: z.string(),
+      overnight: nullableText,
+    }),
+  ),
+  includes: z.array(z.string()),
+  excludes: z.array(z.string()),
+  childPolicy: z.array(z.string()),
+  notes: z.array(z.string()),
+  cancellationPolicy: z.array(z.string()),
+  departures: z.array(aiDepartureSchema),
+  recurrence: aiRecurrenceSchema.nullable(),
+  priceOptions: z.array(aiPriceOptionSchema),
+  /**
+   * RETAIL = price for end customers; PARTNER = net/agent/"giá đối tác"
+   * table; UNKNOWN = the file does not say.
+   */
+  priceKind: z.enum(['RETAIL', 'PARTNER', 'UNKNOWN']),
+  /** Supplier / operator names, logos text, phones, websites seen in the file (kept internal, never published). */
+  supplierMentions: z.array(z.string()),
+  /** Anything unclear, contradictory or missing, one short Vietnamese sentence each. */
+  uncertainties: z.array(z.string()),
+})
+export type AiTour = z.infer<typeof aiTourSchema>
+
+export const aiExtractionSchema = z.object({
+  tours: z.array(aiTourSchema),
+  /** Short note when the file holds no usable tour (e.g. a passport sample). */
+  fileNote: nullableText,
+})
+export type AiExtraction = z.infer<typeof aiExtractionSchema>

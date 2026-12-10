@@ -1,0 +1,179 @@
+import 'server-only'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
+import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
+import { cmsWebsiteId } from '@/lib/cms/page-content'
+import { prepareSource, type PreparedSource } from '@/lib/ai-import/extract'
+import { AiImportError, aiImportBudgetUsd, costUsd, extractGroupTours, type Usage } from '@/lib/ai-import/claude'
+import { checkExtraction, type ExistingTourRef } from '@/lib/ai-import/group-tours/checks'
+import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
+import { AI_JOB_COLUMNS, rowToJob, vietnamMonthStart, vietnamToday, type AiImportJob, type JobChecks, type JobOptions } from '@/lib/ai-import/job-model'
+import type { SourceText } from '@/lib/ai-import/group-tours/checks'
+
+/**
+ * Server side of AI Import.
+ *
+ * The service-role client is used ONLY for what no signed-in person can do
+ * through RLS, after the caller's permission was checked in code:
+ *   - storing/reading the original files in the private bucket (uploaders
+ *     do not hold media.asset.upload);
+ *   - the background worker writing the AI result, tokens and cost (no
+ *     user session exists after the upload request has returned);
+ *   - summing this month's cost for the budget stop.
+ * Reading jobs, reviewing, rejecting and importing go through the
+ * session client, so RLS (policies/0029) and the guard trigger (migration
+ * 0046) stay the real gate.
+ */
+
+export const AI_IMPORT_BUCKET = 'media-private'
+/** A job "processing" for longer than this was cut off (deploy/restart) and can be re-run. */
+const STALE_MINUTES = 15
+
+function admin() {
+  return getAdminSupabaseClient() as unknown as SupabaseClient
+}
+
+export async function monthCostUsd(): Promise<number> {
+  const { data, error } = await admin().from('ai_import_jobs').select('cost_usd').gte('created_at', vietnamMonthStart())
+  if (error) return 0
+  return (data ?? []).reduce((sum, r) => sum + Number((r as { cost_usd: number | string }).cost_usd || 0), 0)
+}
+
+export async function budgetState() {
+  const spent = await monthCostUsd()
+  const budget = aiImportBudgetUsd()
+  return { spent, budget, left: Math.max(0, budget - spent), exhausted: spent >= budget }
+}
+
+/** Session client: what this person may see (RLS). `ready: false` = migration 0046 not applied yet. */
+export async function listJobs(client: SupabaseClient): Promise<{ ready: boolean; jobs: AiImportJob[] }> {
+  const { data, error } = await client
+    .from('ai_import_jobs')
+    .select(AI_JOB_COLUMNS)
+    .eq('website_id', cmsWebsiteId())
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205' || /ai_import_jobs/.test(error.message)) return { ready: false, jobs: [] }
+    throw new Error(error.message)
+  }
+  return { ready: true, jobs: ((data ?? []) as Record<string, unknown>[]).map(rowToJob).filter((j): j is AiImportJob => j !== null) }
+}
+
+export async function getJob(client: SupabaseClient, id: string): Promise<AiImportJob | null> {
+  const { data, error } = await client.from('ai_import_jobs').select(AI_JOB_COLUMNS).eq('id', id).maybeSingle()
+  if (error || !data) return null
+  return rowToJob(data as Record<string, unknown>)
+}
+
+/** Marks jobs cut off by a restart as failed so they can be run again. */
+export async function failStaleJobs() {
+  const cutoff = new Date(Date.now() - STALE_MINUTES * 60_000).toISOString()
+  await admin()
+    .from('ai_import_jobs')
+    .update({ status: 'failed', error: 'Máy chủ khởi động lại khi AI đang đọc. Bấm "Chạy lại".', finished_at: new Date().toISOString() })
+    .eq('status', 'processing')
+    .lt('started_at', cutoff)
+}
+
+export async function storeSourceFile(jobId: string, index: number, file: { name: string; mime: string; data: Buffer }, safeName: string) {
+  const path = `ai-import/${jobId}/${String(index + 1).padStart(2, '0')}-${safeName}`
+  const { error } = await admin().storage.from(AI_IMPORT_BUCKET).upload(path, file.data, { contentType: file.mime || 'application/octet-stream', upsert: true })
+  if (error) throw new Error(`Không lưu được file "${file.name}": ${error.message}`)
+  return path
+}
+
+export async function signedSourceUrl(path: string) {
+  const { data, error } = await admin().storage.from(AI_IMPORT_BUCKET).createSignedUrl(path, 10 * 60)
+  if (error || !data) return null
+  return data.signedUrl
+}
+
+export async function existingTourRefs(websiteId: string): Promise<ExistingTourRef[]> {
+  const tours = await new GroupTourRepository(admin() as never).listAll(websiteId)
+  return tours.map((t) => ({ id: t.id, code: t.code, slug: t.slug, market: t.market, name: t.name, status: t.status }))
+}
+
+export function runChecks(extraction: AiExtraction, sources: SourceText[], existing: ExistingTourRef[], options: JobOptions, job: { id: string; fileNames: string[] }): JobChecks {
+  const result = checkExtraction(extraction, sources, existing, {
+    markup: options.markup,
+    hiddenNames: options.hiddenNames,
+    today: vietnamToday(),
+    jobRef: `việc ${job.id.slice(0, 8)}`,
+    fileNames: job.fileNames,
+  })
+  return { flags: result.flags, matches: result.matches, quoteCheck: result.quoteCheck, tours: result.file.tours, rawTours: result.rawTours, checkedAt: new Date().toISOString() }
+}
+
+function usageColumns(usage?: Usage) {
+  return usage
+    ? { input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cache_read_tokens: usage.cacheReadTokens, cache_write_tokens: usage.cacheWriteTokens }
+    : {}
+}
+
+/**
+ * The worker: reads the files, asks Claude, checks the answer, saves the draft.
+ * Runs after the upload response (next/server `after`) or on "Chạy lại".
+ * Claims the job first so two runs never process the same job.
+ */
+export async function processJob(jobId: string): Promise<void> {
+  const db = admin()
+  // Claim: only a 'queued' job moves to 'processing'.
+  const { data: claimed } = await db
+    .from('ai_import_jobs')
+    .update({ status: 'processing', started_at: new Date().toISOString(), error: null })
+    .eq('id', jobId)
+    .eq('status', 'queued')
+    .select(AI_JOB_COLUMNS)
+    .maybeSingle()
+  if (!claimed) return
+  const job = rowToJob(claimed as Record<string, unknown>)
+  if (!job) return
+  await db.from('ai_import_jobs').update({ attempts: job.attempts + 1 }).eq('id', jobId)
+
+  let spentUsage: Usage | undefined
+  try {
+    const budget = await budgetState()
+    if (budget.exhausted) throw new AiImportError(`Đã dùng hết hạn mức AI tháng này (${budget.spent.toFixed(2)}/${budget.budget} USD). Tăng AI_IMPORT_MONTHLY_BUDGET_USD trên máy chủ nếu muốn dùng tiếp.`)
+    const prepared: PreparedSource[] = []
+    for (const ref of job.sourceFiles) {
+      const { data, error } = await db.storage.from(AI_IMPORT_BUCKET).download(ref.path)
+      if (error || !data) throw new AiImportError(`Không đọc được file "${ref.name}" đã lưu.`)
+      prepared.push(await prepareSource({ name: ref.name, mime: ref.mime, data: Buffer.from(await data.arrayBuffer()) }))
+    }
+    const result = await extractGroupTours({ sources: prepared, today: vietnamToday(), marketHint: job.options.marketHint, staffNote: job.options.staffNote })
+    spentUsage = result.usage
+    const sourceTexts: SourceText[] = prepared.map((p) => ({ name: p.name, kind: p.kind, text: p.text }))
+    const existing = await existingTourRefs(cmsWebsiteId())
+    const checks = runChecks(result.extraction, sourceTexts, existing, job.options, { id: job.id, fileNames: job.sourceFiles.map((f) => f.name) })
+    const { error } = await db
+      .from('ai_import_jobs')
+      .update({
+        status: 'ready',
+        extraction: result.extraction,
+        reviewed_extraction: null,
+        source_texts: sourceTexts,
+        checks,
+        model: result.fallbackUsed ? `${result.model} (dự phòng)` : result.model,
+        ...usageColumns(result.usage),
+        cost_usd: Number((job.costUsd + result.costUsd).toFixed(4)),
+        finished_at: new Date().toISOString(),
+        error: null,
+      })
+      .eq('id', jobId)
+    if (error) throw new Error(error.message)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Lỗi không xác định'
+    const usage = error instanceof AiImportError ? (error.usage ?? spentUsage) : spentUsage
+    await db
+      .from('ai_import_jobs')
+      .update({
+        status: 'failed',
+        error: message.slice(0, 2000),
+        finished_at: new Date().toISOString(),
+        ...usageColumns(usage),
+        ...(usage ? { cost_usd: Number((job.costUsd + costUsd(job.model || 'claude-sonnet-5-5', usage)).toFixed(4)) } : {}),
+      })
+      .eq('id', jobId)
+  }
+}

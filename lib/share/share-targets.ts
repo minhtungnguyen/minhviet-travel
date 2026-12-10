@@ -44,6 +44,43 @@ export function messengerShareUrl(url: string, opts: { mobile: boolean; appId?: 
   return 'https://www.messenger.com/'
 }
 
+/** Longest summary put into a share (about two short sentences). */
+export const SHARE_SUMMARY_MAX = 180
+
+/**
+ * 1–2 sentence summary from the page's CMS summary/excerpt: whitespace
+ * collapsed, cut at a sentence end when one fits, else at a word, with "…".
+ * Empty when there is no summary or it only repeats the title.
+ */
+export function shareSummary(text: string | undefined, title = '', max = SHARE_SUMMARY_MAX): string {
+  const clean = (text ?? '').replace(/\s+/g, ' ').trim()
+  if (!clean) return ''
+  const norm = (v: string) => v.toLocaleLowerCase('vi').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  if (title && norm(clean) === norm(title)) return ''
+  if (clean.length <= max) return clean
+  const head = clean.slice(0, max)
+  const sentenceEnd = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '))
+  if (sentenceEnd >= max / 3) return head.slice(0, sentenceEnd + 1)
+  const space = head.lastIndexOf(' ')
+  return `${(space > max * 0.5 ? head.slice(0, space) : head).replace(/[\s,;:.\-–]+$/, '')}…`
+}
+
+/**
+ * The ready-to-post text: title, short summary, link, one per line. Copied
+ * to the clipboard for Zalo/Facebook/Messenger (their apps keep the post box
+ * empty when a site hands them a link) and sent to apps that take text.
+ */
+export function shareMessage({ url, title, text }: ShareInput): string {
+  const summary = shareSummary(text, title)
+  return [title.trim(), summary, url].filter(Boolean).join('\n')
+}
+
+/** Text for the phone's share sheet; the sheet adds the link itself. */
+export function shareSheetText({ title, text }: Omit<ShareInput, 'url'>): string {
+  const summary = shareSummary(text, title)
+  return summary ? `${title.trim()}\n${summary}` : title.trim()
+}
+
 export function shareUrl(id: Exclude<ShareTargetId, 'messenger'>, { url, title, text }: ShareInput): string {
   const u = encodeURIComponent(url)
   const t = encodeURIComponent(title)
@@ -51,14 +88,14 @@ export function shareUrl(id: Exclude<ShareTargetId, 'messenger'>, { url, title, 
     case 'facebook':
       return `https://www.facebook.com/sharer/sharer.php?u=${u}`
     case 'telegram':
-      return `https://t.me/share/url?url=${u}&text=${t}`
+      return `https://t.me/share/url?url=${u}&text=${encodeURIComponent(shareSheetText({ title, text }))}`
     case 'whatsapp':
-      return `https://wa.me/?text=${encodeURIComponent(`${title}\n${url}`)}`
+      return `https://wa.me/?text=${encodeURIComponent(shareMessage({ url, title, text }))}`
     case 'x':
       return `https://x.com/intent/tweet?url=${u}&text=${t}`
     case 'linkedin':
       return `https://www.linkedin.com/sharing/share-offsite/?url=${u}`
     case 'email':
-      return `mailto:?subject=${t}&body=${encodeURIComponent(`${text ? `${text}\n\n` : ''}${url}`)}`
+      return `mailto:?subject=${t}&body=${encodeURIComponent(shareMessage({ url, title, text }))}`
   }
 }

@@ -76,8 +76,8 @@ export const commentContentSchema = z.object({
     menuTitle: text(60),
     copyLabel: text(40),
     copiedMessage: text(80),
-    /** Hiện sau khi bấm Messenger: liên kết đã được sao chép sẵn. */
-    pasteHint: text(160),
+    /** Hiện sau khi bấm Facebook/Messenger: tiêu đề + tóm tắt + liên kết đã được sao chép sẵn. */
+    postCopiedHint: text(200),
     /** Ô hướng dẫn sau khi bấm Zalo (Zalo không còn trang chia sẻ trên web). */
     zaloGuideTitle: text(80),
     /** Máy tính: cách dán liên kết vào Zalo PC / Zalo Web. */
@@ -86,7 +86,7 @@ export const commentContentSchema = z.object({
     zaloGuidePhone: text(300),
     zaloWebLabel: text(30),
     /** Điện thoại: hiện khi bảng chia sẻ của máy mở ra từ nút Zalo. */
-    zaloNativeHint: text(160),
+    zaloSheetHint: text(220),
     /** Ô mở bảng chia sẻ của điện thoại (khi trình duyệt có). */
     moreAppsLabel: text(30),
     qrLabel: text(30),
@@ -155,12 +155,12 @@ export const commentContentSeed: CommentContent = {
     menuTitle: 'Chia sẻ trang này',
     copyLabel: 'Sao chép liên kết',
     copiedMessage: 'Đã sao chép liên kết',
-    pasteHint: 'Đã sao chép liên kết. Nếu ô chat còn trống, bạn dán (Ctrl+V hoặc giữ ngón tay > Dán) để gửi.',
-    zaloGuideTitle: 'Đã sao chép liên kết để gửi qua Zalo',
+    postCopiedHint: 'Đã sao chép tiêu đề, tóm tắt và liên kết. Nếu ô nội dung còn trống, bạn dán vào (Ctrl+V, hoặc giữ ngón tay > Dán) rồi đăng.',
+    zaloGuideTitle: 'Đã sao chép nội dung để gửi qua Zalo',
     zaloGuideDesktop: 'Mở Zalo trên máy tính hoặc Zalo Web, chọn người hoặc nhóm muốn gửi, bấm vào ô nhập tin nhắn, nhấn Ctrl+V (trên Mac là Cmd+V) rồi Enter.',
     zaloGuidePhone: 'Mở ứng dụng Zalo, chọn người hoặc nhóm muốn gửi, giữ ngón tay vào ô nhập tin nhắn, chọn Dán rồi bấm Gửi.',
     zaloWebLabel: 'Mở Zalo Web',
-    zaloNativeHint: 'Chọn Zalo trong bảng chia sẻ của điện thoại. Liên kết cũng đã được sao chép sẵn.',
+    zaloSheetHint: 'Chọn Zalo trong bảng chia sẻ. Nếu ô nội dung trong Zalo còn trống, giữ ngón tay vào ô và chọn Dán: tiêu đề, tóm tắt và liên kết đã được sao chép sẵn.',
     moreAppsLabel: 'Ứng dụng khác',
     qrLabel: 'Mã QR',
     qrHint: 'Quét bằng camera điện thoại hoặc Zalo để mở trang này.',

@@ -139,7 +139,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
           <h1 className="mt-3 font-display text-3xl leading-tight font-extrabold text-mv-deep-navy sm:text-4xl lg:text-5xl">{tour.name}</h1>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             {tour.route ? <p className="text-base text-foreground/75 sm:text-lg">{tour.route}</p> : <span />}
-            <PageShare path={path} title={tour.name} text={tour.summary.slice(0, 160)} align="end" />
+            <PageShare path={path} title={tour.name} text={tour.summary} align="end" />
           </div>
 
           {/* Gallery */}

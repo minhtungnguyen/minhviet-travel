@@ -76,8 +76,17 @@ export const commentContentSchema = z.object({
     menuTitle: text(60),
     copyLabel: text(40),
     copiedMessage: text(80),
-    /** Hiện sau khi bấm Zalo/Messenger: liên kết đã được sao chép sẵn. */
+    /** Hiện sau khi bấm Messenger: liên kết đã được sao chép sẵn. */
     pasteHint: text(160),
+    /** Ô hướng dẫn sau khi bấm Zalo (Zalo không còn trang chia sẻ trên web). */
+    zaloGuideTitle: text(80),
+    /** Máy tính: cách dán liên kết vào Zalo PC / Zalo Web. */
+    zaloGuideDesktop: text(300),
+    /** Điện thoại không có bảng chia sẻ (vd. mở web trong Zalo/Facebook): cách dán vào Zalo. */
+    zaloGuidePhone: text(300),
+    zaloWebLabel: text(30),
+    /** Điện thoại: hiện khi bảng chia sẻ của máy mở ra từ nút Zalo. */
+    zaloNativeHint: text(160),
     /** Ô mở bảng chia sẻ của điện thoại (khi trình duyệt có). */
     moreAppsLabel: text(30),
     qrLabel: text(30),
@@ -147,6 +156,11 @@ export const commentContentSeed: CommentContent = {
     copyLabel: 'Sao chép liên kết',
     copiedMessage: 'Đã sao chép liên kết',
     pasteHint: 'Đã sao chép liên kết. Nếu ô chat còn trống, bạn dán (Ctrl+V hoặc giữ ngón tay > Dán) để gửi.',
+    zaloGuideTitle: 'Đã sao chép liên kết để gửi qua Zalo',
+    zaloGuideDesktop: 'Mở Zalo trên máy tính hoặc Zalo Web, chọn người hoặc nhóm muốn gửi, bấm vào ô nhập tin nhắn, nhấn Ctrl+V (trên Mac là Cmd+V) rồi Enter.',
+    zaloGuidePhone: 'Mở ứng dụng Zalo, chọn người hoặc nhóm muốn gửi, giữ ngón tay vào ô nhập tin nhắn, chọn Dán rồi bấm Gửi.',
+    zaloWebLabel: 'Mở Zalo Web',
+    zaloNativeHint: 'Chọn Zalo trong bảng chia sẻ của điện thoại. Liên kết cũng đã được sao chép sẵn.',
     moreAppsLabel: 'Ứng dụng khác',
     qrLabel: 'Mã QR',
     qrHint: 'Quét bằng camera điện thoại hoặc Zalo để mở trang này.',

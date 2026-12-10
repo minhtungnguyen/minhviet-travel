@@ -1,0 +1,429 @@
+import { GROUP_TOUR_IMPORT_FORMAT, importTourSchema, type ImportTour } from '@/lib/group-tours/import-format'
+import { slugify } from '@/lib/group-tours/slugify'
+import { digitsOnly, foldAccents, normalizeForSearch } from '@/lib/ai-import/text'
+import type { AiExtraction, AiTour } from '@/lib/ai-import/group-tours/ai-schema'
+
+/**
+ * Code checks that run on every AI draft (pure: no I/O, unit-tested).
+ *
+ * The model reads the file; code decides whether the result can be trusted:
+ *  - every price and date must come with a quote that really is in the file
+ *    and really contains that number / day;
+ *  - Minh Việt's markup is added here, by code, never by the model;
+ *  - supplier names, phones, emails, links and internal words are blocked;
+ *  - dates in the past, guessed years, odd prices, child > adult, missing
+ *    prices, day counts that do not match are flagged for the reviewer.
+ *
+ * Red = must be fixed before import. Yellow = the reviewer must look at it
+ * (ticks "Tôi đã đối chiếu"). Info = good to know.
+ */
+
+export type FlagLevel = 'red' | 'yellow' | 'info'
+export type ImportFlag = { level: FlagLevel; tour: number | null; field: string; message: string }
+
+export type MarkupRule =
+  | { mode: 'none' }
+  | { mode: 'fixed'; amount: number }
+  /** Amount by number of days (1 = tour trong ngày). Days above the table use the largest entry. */
+  | { mode: 'by_days'; table: Record<string, number> }
+
+/** Đà Nẵng partner tables (owner 30/11/2026): +150k day tour … +550k 5 ngày. */
+export const DA_NANG_MARKUP: MarkupRule = { mode: 'by_days', table: { '1': 150_000, '2': 250_000, '3': 350_000, '4': 450_000, '5': 550_000 } }
+
+export type CheckOptions = {
+  markup: MarkupRule
+  /** Names staff typed in ("tên nhà cung cấp cần ẩn"): any hit is red. */
+  hiddenNames: string[]
+  /** YYYY-MM-DD, Việt Nam time. */
+  today: string
+  jobRef: string
+  fileNames: string[]
+}
+
+export type SourceText = { name: string; kind: 'docx' | 'pdf' | 'image' | 'text'; text: string }
+
+export type ExistingTourRef = { id: string; code?: string; slug: string; market: 'INTERNATIONAL' | 'DOMESTIC'; name: string; status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' }
+
+export type TourMatch = { index: number; existing: ExistingTourRef | null }
+
+export type CheckResult = {
+  file: { format: typeof GROUP_TOUR_IMPORT_FORMAT; tours: ImportTour[] }
+  /** Tours that failed the import schema are still shown (raw) so the reviewer can fix them. */
+  rawTours: Record<string, unknown>[]
+  flags: ImportFlag[]
+  matches: TourMatch[]
+  quoteCheck: 'text' | 'partial' | 'none'
+}
+
+// ---------------------------------------------------------------------------
+// Markup
+
+export function markupFor(rule: MarkupRule, durationDays: number): number {
+  if (rule.mode === 'none') return 0
+  if (rule.mode === 'fixed') return Math.max(0, Math.round(rule.amount))
+  const entries = Object.entries(rule.table)
+    .map(([days, amount]) => [Number(days), amount] as const)
+    .filter(([days, amount]) => Number.isFinite(days) && Number.isFinite(amount))
+    .sort((a, b) => a[0] - b[0])
+  if (entries.length === 0) return 0
+  const exact = entries.find(([days]) => days === durationDays)
+  if (exact) return exact[1]
+  const below = entries.filter(([days]) => days <= durationDays)
+  return (below.length ? below[below.length - 1] : entries[0])[1]
+}
+
+function omit<T extends object, K extends keyof T>(value: T, keys: K[]): Omit<T, K> {
+  const copy = { ...value }
+  for (const key of keys) delete copy[key]
+  return copy
+}
+
+const add = (value: number | null | undefined, amount: number) => (typeof value === 'number' ? value + amount : value)
+
+// ---------------------------------------------------------------------------
+// Quotes
+
+type Corpus = { exact: string; folded: string; hasText: boolean }
+
+export function buildCorpus(sources: SourceText[]): Corpus {
+  const text = sources.map((s) => s.text).join('\n')
+  return { exact: normalizeForSearch(text), folded: foldAccents(text), hasText: text.trim().length > 0 }
+}
+
+export type QuoteState = 'found' | 'not_found' | 'unverifiable' | 'missing'
+
+export function verifyQuote(quote: string | null | undefined, corpus: Corpus): QuoteState {
+  if (!quote || !quote.trim()) return 'missing'
+  if (!corpus.hasText) return 'unverifiable'
+  const exact = normalizeForSearch(quote)
+  if (corpus.exact.includes(exact)) return 'found'
+  if (corpus.folded.includes(foldAccents(quote))) return 'found'
+  // The model sometimes joins two cells of one row; accept when every piece is there.
+  const pieces = exact.split(/\s+\/\s+|\s+\|\s+|\s*\.\.\.\s*|…/).map((p) => p.trim()).filter((p) => p.length >= 4)
+  if (pieces.length > 1 && pieces.every((p) => corpus.exact.includes(p) || corpus.folded.includes(foldAccents(p)))) return 'found'
+  return 'not_found'
+}
+
+/** Every number written in a quote, as digits: "14.990.000đ / 16,490,000" → ["14990000", "16490000"]. */
+export function numbersInText(text: string): string[] {
+  return (text.match(/\d[\d.,\s]*\d|\d/g) ?? []).flatMap((chunk) => {
+    const whole = digitsOnly(chunk)
+    // "03/11 14.990.000" style chunks never join across spaces when the parts are separate numbers.
+    const parts = chunk.split(/\s+/).map(digitsOnly).filter(Boolean)
+    return [...new Set([whole, ...parts])]
+  })
+}
+
+/** "14,99 triệu" / "14.99tr" → 14990000. */
+function millionsInText(text: string): number[] {
+  return [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:triệu|tr\b)/gi)].map((m) => Math.round(Number(m[1].replace(',', '.')) * 1_000_000))
+}
+
+export function priceInQuote(price: number, quote: string): boolean {
+  if (numbersInText(quote).includes(String(price))) return true
+  return millionsInText(quote).includes(price)
+}
+
+/** Does the quote show this day and month ("03/11", "3/11", "03-11", "ngày 3 tháng 11", "03.11")? */
+export function dateInQuote(isoDate: string, quote: string): boolean {
+  const [, m, d] = isoDate.split('-').map(Number)
+  const q = foldAccents(quote)
+  const day = `0?${d}`
+  const month = `0?${m}`
+  return (
+    new RegExp(`(^|\\D)${day}\\s*[/.-]\\s*${month}(\\D|$)`).test(q) ||
+    new RegExp(`ngay\\s*${day}\\s*(thang\\s*|/)\\s*${month}(\\D|$)`).test(q) ||
+    // "Tháng 3: 18, 25" / "T3: 18, 25"
+    (new RegExp(`(thang|t)\\s*${month}\\b`).test(q) && new RegExp(`(^|\\D)${day}(\\D|$)`).test(q))
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Public text: what must never reach customers
+
+const PHONE = /(?:\+?84|\b0)(?:[\s.-]?\d){8,10}\b/g
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
+const LINK = /\b(?:https?:\/\/|www\.)\S+|\b[\w-]+\.(?:com|vn|net|org|com\.vn)\b/gi
+/** Minh Việt's own contacts may appear. */
+const OWN_CONTACTS = ['0934368132', '0906001359', 'minhviettravel.com', 'minhvietbooking.com', 'vevuichoi.vn']
+
+const BLOCKED_WORDS: { word: string; level: FlagLevel; why: string }[] = [
+  { word: 'land tour', level: 'red', why: 'thuật ngữ nội bộ, không hiển thị cho khách' },
+  { word: 'giá đối tác', level: 'red', why: 'không công bố giá đối tác' },
+  { word: 'giá net', level: 'red', why: 'không công bố giá net' },
+  { word: 'hoa hồng', level: 'red', why: 'thông tin nội bộ' },
+  { word: 'giá đại lý', level: 'red', why: 'không công bố giá đại lý' },
+  { word: 'hàng đầu', level: 'yellow', why: 'quy tắc lời văn: không dùng "hàng đầu"' },
+  { word: 'số 1', level: 'yellow', why: 'quy tắc lời văn: không khẳng định "số 1"' },
+  { word: 'cao cấp', level: 'yellow', why: 'quy tắc lời văn: hạn chế "cao cấp"' },
+  { word: 'vip', level: 'yellow', why: 'quy tắc lời văn: hạn chế "VIP"' },
+]
+
+type PublicText = { field: string; text: string }
+
+export function publicTexts(tour: AiTour): PublicText[] {
+  const out: PublicText[] = []
+  const push = (field: string, value: string | null | undefined) => {
+    if (value && value.trim()) out.push({ field, text: value })
+  }
+  push('name', tour.name)
+  push('route', tour.route)
+  push('summary', tour.summary)
+  push('carrier', tour.carrier)
+  push('transportNote', tour.transportNote)
+  push('hotelNote', tour.hotelNote)
+  push('groupSizeNote', tour.groupSizeNote)
+  push('singleSupplementNote', tour.singleSupplementNote)
+  for (const key of ['highlights', 'includes', 'excludes', 'childPolicy', 'notes', 'cancellationPolicy'] as const) {
+    tour[key].forEach((line, i) => push(`${key}[${i + 1}]`, line))
+  }
+  tour.itinerary.forEach((day) => {
+    push(`Ngày ${day.day}: tiêu đề`, day.title)
+    push(`Ngày ${day.day}: nội dung`, day.description)
+    push(`Ngày ${day.day}: nghỉ đêm`, day.overnight)
+  })
+  tour.departures.forEach((d) => {
+    push(`Ngày đi ${d.departureDate}: ghi chú`, d.note)
+    push(`Ngày đi ${d.departureDate}: trẻ em`, d.priceChildNote)
+    push(`Ngày đi ${d.departureDate}: em bé`, d.priceInfantNote)
+  })
+  if (tour.recurrence) push('Lịch lặp: ghi chú', tour.recurrence.note)
+  tour.priceOptions.forEach((o, i) => {
+    push(`Giá theo hạng ${i + 1}`, o.label)
+    push(`Giá theo hạng ${i + 1}: ghi chú`, o.note)
+  })
+  return out
+}
+
+function scanPublicText(tour: AiTour, index: number, hiddenNames: string[], flags: ImportFlag[]) {
+  const supplierWords = tour.supplierMentions
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 3 && !/^[\d\s+().-]+$/.test(s) && !s.includes('@') && !/^(https?:|www\.)/i.test(s))
+  for (const { field, text } of publicTexts(tour)) {
+    const folded = foldAccents(text)
+    for (const phone of text.match(PHONE) ?? []) {
+      if (!OWN_CONTACTS.includes(digitsOnly(phone))) flags.push({ level: 'red', tour: index, field, message: `Có số điện thoại "${phone.trim()}" (có thể của nhà cung cấp)` })
+    }
+    for (const email of text.match(EMAIL) ?? []) flags.push({ level: 'red', tour: index, field, message: `Có email "${email}"` })
+    for (const link of text.match(LINK) ?? []) {
+      if (!OWN_CONTACTS.some((own) => link.toLowerCase().includes(own))) flags.push({ level: 'red', tour: index, field, message: `Có đường dẫn "${link}"` })
+    }
+    for (const name of hiddenNames) {
+      if (name.trim().length >= 2 && folded.includes(foldAccents(name))) flags.push({ level: 'red', tour: index, field, message: `Có tên cần ẩn "${name.trim()}"` })
+    }
+    for (const name of supplierWords) {
+      if (folded.includes(foldAccents(name))) flags.push({ level: 'yellow', tour: index, field, message: `Có tên "${name}" mà AI nhận là nhà cung cấp: kiểm tra có được hiển thị không` })
+    }
+    for (const rule of BLOCKED_WORDS) {
+      if (new RegExp(`(^|[^\\p{L}\\d])${foldAccents(rule.word)}([^\\p{L}\\d]|$)`, 'u').test(folded)) {
+        flags.push({ level: rule.level, tour: index, field, message: `Có chữ "${rule.word}": ${rule.why}` })
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Dates & prices
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/
+
+function daysBetween(a: string, b: string) {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
+}
+
+function formatMoney(n: number) {
+  return `${n.toLocaleString('vi-VN')}đ`
+}
+
+function checkPrices(tour: AiTour, index: number, corpus: Corpus, flags: ImportFlag[]) {
+  const where = (date: string) => `Ngày đi ${date}`
+  for (const d of tour.departures) {
+    const field = where(d.departureDate)
+    if (!ISO.test(d.departureDate) || Number.isNaN(Date.parse(`${d.departureDate}T00:00:00Z`))) {
+      flags.push({ level: 'red', tour: index, field, message: `Ngày "${d.departureDate}" không đúng dạng YYYY-MM-DD` })
+      continue
+    }
+    const dateQuote = verifyQuote(d.dateQuote, corpus)
+    if (dateQuote === 'missing') flags.push({ level: 'yellow', tour: index, field, message: 'AI không trích câu chứa ngày này' })
+    else if (dateQuote === 'not_found') flags.push({ level: 'red', tour: index, field, message: `Câu trích "${d.dateQuote}" không có trong file: có thể AI đọc sai` })
+    else if (!dateInQuote(d.departureDate, d.dateQuote)) flags.push({ level: 'yellow', tour: index, field, message: `Câu trích "${d.dateQuote}" không thấy ngày ${d.departureDate.slice(8)}/${d.departureDate.slice(5, 7)}` })
+
+    if (d.yearAssumed) flags.push({ level: 'yellow', tour: index, field, message: `File không ghi năm: AI chọn năm ${d.departureDate.slice(0, 4)}` })
+
+    if (typeof d.priceAdult === 'number') {
+      const priceQuote = verifyQuote(d.priceQuote, corpus)
+      if (priceQuote === 'missing') flags.push({ level: 'yellow', tour: index, field, message: 'AI không trích câu chứa giá' })
+      else if (priceQuote === 'not_found') flags.push({ level: 'red', tour: index, field, message: `Câu trích giá "${d.priceQuote}" không có trong file` })
+      else if (!priceInQuote(d.priceAdult, d.priceQuote ?? '')) flags.push({ level: 'red', tour: index, field, message: `Giá ${formatMoney(d.priceAdult)} không thấy trong câu trích "${d.priceQuote}"` })
+      if (d.priceAdult < 100_000 || d.priceAdult > 1_000_000_000) flags.push({ level: 'red', tour: index, field, message: `Giá người lớn ${formatMoney(d.priceAdult)} bất thường` })
+      if (typeof d.priceChild === 'number' && d.priceChild > d.priceAdult) flags.push({ level: 'yellow', tour: index, field, message: 'Giá trẻ em cao hơn giá người lớn' })
+      if (typeof d.priceInfant === 'number' && d.priceInfant > d.priceAdult) flags.push({ level: 'yellow', tour: index, field, message: 'Giá em bé cao hơn giá người lớn' })
+    } else if (!tour.priceOptions.some((o) => typeof o.priceAdult === 'number')) {
+      flags.push({ level: 'yellow', tour: index, field, message: 'Không có giá: web sẽ hiện "Liên hệ báo giá"' })
+    }
+    if (d.returnDate) {
+      if (!ISO.test(d.returnDate)) flags.push({ level: 'red', tour: index, field, message: `Ngày về "${d.returnDate}" không đúng dạng` })
+      else if (daysBetween(d.departureDate, d.returnDate) + 1 !== tour.durationDays) {
+        flags.push({ level: 'yellow', tour: index, field, message: `Ngày về ${d.returnDate} không khớp ${tour.durationDays} ngày` })
+      }
+    }
+  }
+  for (const [i, o] of tour.priceOptions.entries()) {
+    if (typeof o.priceAdult !== 'number') continue
+    const field = `Giá theo hạng ${i + 1} (${o.label})`
+    const state = verifyQuote(o.priceQuote, corpus)
+    if (state === 'missing') flags.push({ level: 'yellow', tour: index, field, message: 'AI không trích câu chứa giá' })
+    else if (state === 'not_found') flags.push({ level: 'red', tour: index, field, message: `Câu trích giá "${o.priceQuote}" không có trong file` })
+    else if (!priceInQuote(o.priceAdult, o.priceQuote ?? '')) flags.push({ level: 'red', tour: index, field, message: `Giá ${formatMoney(o.priceAdult)} không thấy trong câu trích` })
+  }
+  const rec = tour.recurrence
+  if (rec) {
+    const state = verifyQuote(rec.quote, corpus)
+    if (state === 'not_found') flags.push({ level: 'red', tour: index, field: 'Lịch lặp', message: `Câu trích "${rec.quote}" không có trong file` })
+    if (state === 'missing') flags.push({ level: 'yellow', tour: index, field: 'Lịch lặp', message: 'AI không trích câu nói lịch khởi hành' })
+    if (rec.pattern === 'WEEKLY' && rec.weekdays.some((d) => d < 0 || d > 6)) flags.push({ level: 'red', tour: index, field: 'Lịch lặp', message: 'Thứ trong tuần phải từ 0 (CN) đến 6 (T7)' })
+    if (typeof rec.priceAdult === 'number') {
+      const p = verifyQuote(rec.priceQuote, corpus)
+      if (p === 'not_found') flags.push({ level: 'red', tour: index, field: 'Lịch lặp: giá', message: `Câu trích giá "${rec.priceQuote}" không có trong file` })
+      else if (p === 'found' && !priceInQuote(rec.priceAdult, rec.priceQuote ?? '')) flags.push({ level: 'red', tour: index, field: 'Lịch lặp: giá', message: `Giá ${formatMoney(rec.priceAdult)} không thấy trong câu trích` })
+    }
+  }
+}
+
+function checkDates(tour: AiTour, index: number, today: string, flags: ImportFlag[]) {
+  const valid = tour.departures.filter((d) => ISO.test(d.departureDate))
+  const past = valid.filter((d) => d.departureDate < today)
+  if (past.length) flags.push({ level: 'yellow', tour: index, field: 'Lịch khởi hành', message: `${past.length} ngày đã qua (${past.map((d) => d.departureDate).join(', ')}): web tự ẩn, có thể bỏ` })
+  const far = valid.filter((d) => daysBetween(today, d.departureDate) > 550)
+  if (far.length) flags.push({ level: 'yellow', tour: index, field: 'Lịch khởi hành', message: `${far.length} ngày cách hôm nay hơn 18 tháng: kiểm tra năm` })
+  const seen = new Set<string>()
+  for (const d of valid) {
+    if (seen.has(d.departureDate)) flags.push({ level: 'red', tour: index, field: `Ngày đi ${d.departureDate}`, message: 'Ngày bị trùng' })
+    seen.add(d.departureDate)
+  }
+  if (valid.length === 0 && !tour.recurrence) flags.push({ level: 'yellow', tour: index, field: 'Lịch khởi hành', message: 'Không có ngày khởi hành nào và không có lịch lặp' })
+}
+
+function checkShape(tour: AiTour, index: number, flags: ImportFlag[]) {
+  if (tour.itinerary.length && tour.itinerary.length !== tour.durationDays) {
+    flags.push({ level: 'yellow', tour: index, field: 'Lịch trình', message: `Lịch trình có ${tour.itinerary.length} ngày, tiêu đề ghi ${tour.durationDays} ngày` })
+  }
+  if (!tour.itinerary.length) flags.push({ level: 'yellow', tour: index, field: 'Lịch trình', message: 'Chưa có lịch trình từng ngày' })
+  if (tour.priceKind === 'UNKNOWN' && tour.departures.some((d) => typeof d.priceAdult === 'number')) {
+    flags.push({ level: 'yellow', tour: index, field: 'Loại giá', message: 'Không rõ giá trong file là giá khách lẻ hay giá đối tác' })
+  }
+  for (const note of tour.uncertainties) flags.push({ level: 'yellow', tour: index, field: 'AI chưa chắc', message: note })
+}
+
+// ---------------------------------------------------------------------------
+// AI tour → import tour
+
+function stripNulls<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(stripNulls) as T
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null).map(([k, v]) => [k, stripNulls(v)])) as T
+  }
+  return value
+}
+
+function describeMarkup(rule: MarkupRule, amount: number) {
+  if (rule.mode === 'none') return 'không cộng (giá file là giá bán)'
+  return `+${amount.toLocaleString('vi-VN')}đ mỗi giá (${rule.mode === 'fixed' ? 'cố định' : 'theo số ngày'})`
+}
+
+export function toImportTour(tour: AiTour, options: CheckOptions): Record<string, unknown> {
+  const amount = markupFor(options.markup, tour.durationDays)
+  const departures = tour.departures.map((d) => ({
+    ...omit(d, ['dateQuote', 'priceQuote', 'yearAssumed']),
+    priceAdult: add(d.priceAdult, amount),
+    priceChild: add(d.priceChild, amount),
+    priceInfant: add(d.priceInfant, amount),
+  }))
+  const rec = tour.recurrence
+  const recurrence = rec
+    ? { ...omit(rec, ['quote', 'priceQuote']), priceAdult: add(rec.priceAdult, amount), priceChild: add(rec.priceChild, amount), priceInfant: add(rec.priceInfant, amount) }
+    : null
+  const priceOptions = tour.priceOptions.map((o) => ({ ...omit(o, ['priceQuote']), priceAdult: add(o.priceAdult, amount) }))
+  const notes = [
+    `Nhập bằng AI (${options.jobRef}) từ: ${options.fileNames.join(', ')}.`,
+    `Loại giá trong file: ${tour.priceKind === 'PARTNER' ? 'giá đối tác' : tour.priceKind === 'RETAIL' ? 'giá khách lẻ' : 'không rõ'}. Cộng lời: ${describeMarkup(options.markup, amount)}.`,
+    tour.supplierMentions.length ? `Nhà cung cấp trong file: ${tour.supplierMentions.join(', ')}.` : '',
+    tour.uncertainties.length ? `AI chưa chắc: ${tour.uncertainties.join(' | ')}` : '',
+  ].filter(Boolean)
+  const rest = omit(tour, ['priceKind', 'supplierMentions', 'uncertainties', 'departures', 'recurrence', 'priceOptions'])
+  return stripNulls({
+    ...rest,
+    code: tour.code?.trim() || null,
+    departures,
+    recurrence,
+    priceOptions,
+    gallery: [],
+    internalNote: notes.join('\n').slice(0, 4000),
+    sourceRef: `AI Import · ${options.fileNames.join(', ')}`.slice(0, 300),
+  })
+}
+
+export function findExisting(tour: { market: string; code?: string | null; name: string; slug?: string }, existing: ExistingTourRef[]): ExistingTourRef | null {
+  const code = tour.code?.trim().toLowerCase()
+  if (code) {
+    const byCode = existing.find((e) => e.code?.toLowerCase() === code)
+    if (byCode) return byCode
+  }
+  const slug = tour.slug ?? slugify(tour.name)
+  return existing.find((e) => e.market === tour.market && e.slug === slug) ?? null
+}
+
+// ---------------------------------------------------------------------------
+
+export function checkExtraction(extraction: AiExtraction, sources: SourceText[], existing: ExistingTourRef[], options: CheckOptions): CheckResult {
+  const flags: ImportFlag[] = []
+  const corpus = buildCorpus(sources)
+  const textKinds = sources.filter((s) => s.text.trim().length > 0).length
+  const quoteCheck: CheckResult['quoteCheck'] = textKinds === 0 ? 'none' : textKinds === sources.length ? 'text' : 'partial'
+  if (quoteCheck === 'none') flags.push({ level: 'yellow', tour: null, field: 'File gốc', message: 'File là ảnh (hoặc PDF scan): máy không tự dò được câu trích, hãy đối chiếu giá và ngày bằng mắt với ảnh gốc' })
+  if (quoteCheck === 'partial') flags.push({ level: 'info', tour: null, field: 'File gốc', message: 'Một số file là ảnh: câu trích từ ảnh cần đối chiếu bằng mắt' })
+  if (extraction.tours.length === 0) flags.push({ level: 'red', tour: null, field: 'Kết quả', message: extraction.fileNote || 'AI không tìm thấy chương trình tour nào trong file' })
+  else if (extraction.fileNote) flags.push({ level: 'info', tour: null, field: 'Ghi chú của AI', message: extraction.fileNote })
+
+  const tours: ImportTour[] = []
+  const rawTours: Record<string, unknown>[] = []
+  const matches: TourMatch[] = []
+  extraction.tours.forEach((tour, index) => {
+    checkPrices(tour, index, corpus, flags)
+    checkDates(tour, index, options.today, flags)
+    checkShape(tour, index, flags)
+    scanPublicText(tour, index, options.hiddenNames, flags)
+    if (tour.priceKind === 'PARTNER' && options.markup.mode === 'none') {
+      flags.push({ level: 'red', tour: index, field: 'Giá', message: 'File là giá đối tác nhưng chưa chọn mức cộng lời: chọn mức cộng rồi bấm "Tính lại"' })
+    }
+    const amount = markupFor(options.markup, tour.durationDays)
+    if (amount > 0) flags.push({ level: 'info', tour: index, field: 'Giá', message: `Đã cộng ${amount.toLocaleString('vi-VN')}đ vào mọi giá người lớn, trẻ em, em bé và giá theo hạng (phụ thu phòng đơn giữ nguyên)` })
+
+    const raw = toImportTour(tour, options)
+    rawTours.push(raw)
+    const parsed = importTourSchema.safeParse(raw)
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues.slice(0, 10)) {
+        flags.push({ level: 'red', tour: index, field: issue.path.join(' › ') || 'tour', message: issue.message })
+      }
+    } else {
+      tours.push(parsed.data)
+    }
+    const match = findExisting(tour, existing)
+    matches.push({ index, existing: match })
+    if (match?.status === 'PUBLISHED') {
+      flags.push({ level: 'info', tour: index, field: 'Tour đã có', message: `Trùng tour đang hiển thị "${match.name}": tour đó KHÔNG bị sửa, sẽ tạo một bản nháp mới để so sánh` })
+    } else if (match) {
+      flags.push({ level: 'info', tour: index, field: 'Tour đã có', message: `Trùng bản nháp "${match.name}": nhập sẽ cập nhật bản nháp đó (ngày khởi hành được gộp)` })
+    }
+  })
+  return { file: { format: GROUP_TOUR_IMPORT_FORMAT, tours }, rawTours, flags, matches, quoteCheck }
+}
+
+export function countFlags(flags: ImportFlag[]) {
+  return {
+    red: flags.filter((f) => f.level === 'red').length,
+    yellow: flags.filter((f) => f.level === 'yellow').length,
+    info: flags.filter((f) => f.level === 'info').length,
+  }
+}

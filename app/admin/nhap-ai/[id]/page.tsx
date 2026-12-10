@@ -1,0 +1,66 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { hasPermission, resolveActor } from '@/shared/auth/session'
+import { getServerSupabaseClient } from '@/shared/supabase/server-client'
+import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
+import { AiImportReview, type ReviewTour } from '@/components/admin/ai-import/ai-import-review'
+import { loadGroupTourAdmin } from '@/app/admin/tour-ghep/load'
+import { failStaleJobs, getJob } from '@/lib/ai-import/jobs'
+import { importTourSchema } from '@/lib/group-tours/import-format'
+import { bestMatch, compareWithExisting } from '@/lib/ai-import/group-tours/compare'
+import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
+
+export const metadata: Metadata = { title: 'Duyệt bản nháp AI | Minh Việt Travel Admin' }
+export const dynamic = 'force-dynamic'
+
+export default async function AiImportJobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  const actor = await resolveActor()
+  const canRun = hasPermission(actor, 'ai_import.run')
+  const canApprove = hasPermission(actor, 'ai_import.approve')
+  if (!canRun && !canApprove) return <AdminUnauthorized />
+  const { id } = await params
+  const query = await searchParams
+  const client = (await getServerSupabaseClient()) as unknown as SupabaseClient
+  let job = await getJob(client, id)
+  if (!job) notFound()
+  if (job.status === 'processing') {
+    await failStaleJobs()
+    job = (await getJob(client, id)) ?? job
+  }
+
+  let existing: GroupTour[] = []
+  if (hasPermission(actor, 'group_tour.read')) {
+    const { service, websiteId } = await loadGroupTourAdmin()
+    if (websiteId) existing = await service.listForAdmin(actor, websiteId).catch(() => [])
+  }
+
+  const tours: ReviewTour[] = (job.checks?.rawTours ?? []).map((raw, index) => {
+    const parsed = importTourSchema.safeParse(raw)
+    const draft = parsed.success ? parsed.data : null
+    const chosenId = query[`so-voi-${index}`]
+    const autoId = job.checks?.matches.find((m) => m.index === index)?.existing?.id
+    const target = chosenId
+      ? existing.find((t) => t.id === chosenId) ?? null
+      : (autoId ? existing.find((t) => t.id === autoId) : null) ?? (draft ? bestMatch(draft, existing) : null)
+    return {
+      index,
+      raw,
+      draft,
+      source: (job.reviewedExtraction ?? job.extraction)?.tours[index] ?? null,
+      compareWith: target ? { id: target.id, name: target.name, status: target.status } : null,
+      comparison: draft && target ? compareWithExisting(draft, target) : null,
+    }
+  })
+
+  return (
+    <AiImportReview
+      job={job}
+      tours={tours}
+      existingOptions={existing.map((t) => ({ id: t.id, name: `${t.name} (${t.durationDays}N${t.durationNights}Đ${t.status === 'DRAFT' ? ', nháp' : ''})`, market: t.market }))}
+      canApprove={canApprove}
+      canRun={canRun}
+      isOwnJob={job.createdBy === actor.userId}
+    />
+  )
+}

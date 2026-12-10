@@ -24,6 +24,7 @@ import {
   MessagesSquare,
   ChartPie,
   Share2,
+  Sparkles,
 } from 'lucide-react'
 
 /**
@@ -55,6 +56,7 @@ export const ADMIN_NAV_ICONS = {
   faqs: MessageCircleQuestion,
   showroom: Ship,
   groupTours: PlaneTakeoff,
+  aiImport: Sparkles,
   visa: Stamp,
   news: Newspaper,
   comments: MessagesSquare,
@@ -116,6 +118,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Bình luận', group: 'marketing', href: '/admin/binh-luan', icon: 'comments', permission: 'comment.read' },
   { label: 'Hỏi đáp', group: 'marketing', href: '/admin/cms/faqs', icon: 'faqs', permission: 'cms.faq.update' },
   { label: 'Tour ghép', group: 'catalog', href: '/admin/tour-ghep', icon: 'groupTours', permission: 'group_tour.read' },
+  { label: 'Nhập bằng AI', group: 'catalog', href: '/admin/nhap-ai', icon: 'aiImport', permission: ['ai_import.run', 'ai_import.approve'] },
   { label: 'Du thuyền & Khách sạn', group: 'catalog', href: '/admin/showroom', icon: 'showroom', permission: 'showroom.read' },
   { label: 'Danh mục visa', group: 'catalog', href: '/admin/cms/visa', icon: 'visa', permission: ['cms.page.update', 'cms.page.read'] },
   { label: 'Products', group: 'sales', href: '/admin/products', icon: 'products', permission: null, comingSoon: true },

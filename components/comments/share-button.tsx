@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { Check, Copy, ExternalLink, Mail, MoreHorizontal, Phone, QrCode, Share2, X as CloseIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { contentRefFromUrl, trackEvent } from '@/lib/analytics/events'
-import { ZALO_WEB_URL, messengerShareUrl, shareUrl, zaloShareMode } from '@/lib/share/share-targets'
+import { ZALO_WEB_URL, messengerShareUrl, shareMessage, shareSheetText, shareUrl, zaloShareMode } from '@/lib/share/share-targets'
 
 /** Texts of the button and share panel (Admin → Nội dung trang → "Bình luận & Chia sẻ" → Nút Chia sẻ). */
 export type ShareLabels = {
@@ -13,8 +13,8 @@ export type ShareLabels = {
   menuTitle: string
   copyLabel: string
   copiedMessage: string
-  /** Shown after Zalo/Messenger opens: the link is also on the clipboard. */
-  pasteHint?: string
+  /** Shown after Zalo/Facebook/Messenger: title + summary + link are on the clipboard. */
+  postCopiedHint?: string
   moreAppsLabel?: string
   qrLabel?: string
   qrHint?: string
@@ -25,7 +25,7 @@ export type ShareLabels = {
   zaloGuidePhone?: string
   zaloWebLabel?: string
   /** Shown when the phone's share sheet opens from the Zalo tile. */
-  zaloNativeHint?: string
+  zaloSheetHint?: string
 }
 
 type Props = {
@@ -176,7 +176,11 @@ function SharePanel({
   const [showQr, setShowQr] = useState(false)
   // The panel only mounts after a click, so browser APIs are safe to read here.
   const [phone] = useState(isPhone)
-  const [canNative] = useState(() => typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare({ title, text, url })))
+  // Title + 1–2 sentence summary for the share sheet; the link travels as `url`.
+  const sheet = { title, text: shareSheetText({ title, text }), url }
+  // Title + summary + link, one per line: what goes on the clipboard for apps that keep the post box empty.
+  const message = shareMessage({ url, title, text })
+  const [canNative] = useState(() => typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(sheet)))
   const closeBtn = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
 
@@ -227,7 +231,7 @@ function SharePanel({
 
   async function nativeShare() {
     try {
-      await navigator.share({ title, text, url })
+      await navigator.share(sheet)
       report('native_share')
       onClose()
     } catch {
@@ -243,11 +247,12 @@ function SharePanel({
   function shareZalo() {
     report('zalo')
     // Start both in the same click: the share sheet and the clipboard both need it.
-    const copying = writeClipboard(url).then(onCopied)
+    const copying = writeClipboard(message).then(onCopied)
     if (zaloShareMode({ phone, canNativeShare: canNative }) === 'native') {
       setZaloGuide(false)
-      setHint(labels.zaloNativeHint || 'Chọn Zalo trong bảng chia sẻ của điện thoại. Liên kết cũng đã được sao chép sẵn.')
-      navigator.share({ title, url }).then(onClose, (error: unknown) => {
+      setHint(labels.zaloSheetHint || 'Chọn Zalo trong bảng chia sẻ. Nếu ô nội dung trong Zalo còn trống, giữ ngón tay vào ô và chọn Dán: tiêu đề, tóm tắt và liên kết đã được sao chép sẵn.')
+      // Keep the panel open: back from Zalo, the visitor still sees the paste hint.
+      navigator.share(sheet).catch((error: unknown) => {
         // Closed the sheet: nothing to do. Sheet failed: fall back to the paste guide.
         if (!(error instanceof DOMException && error.name === 'AbortError')) setZaloGuide(true)
       })
@@ -258,11 +263,11 @@ function SharePanel({
     setZaloGuide(true)
   }
 
-  const pasteHint = labels.pasteHint || 'Đã sao chép liên kết. Nếu ô chat còn trống, bạn dán (Ctrl+V) để gửi.'
+  const postCopiedHint = labels.postCopiedHint || 'Đã sao chép tiêu đề, tóm tắt và liên kết. Nếu ô nội dung còn trống, bạn dán vào (Ctrl+V, hoặc giữ ngón tay > Dán) rồi đăng.'
   const input = { url, title, text }
   const tiles: Tile[] = [
     { id: 'zalo', label: 'Zalo', color: 'bg-[#0068FF]', icon: <span className="text-[13px] font-black tracking-tight">Zalo</span>, onClick: shareZalo },
-    { id: 'facebook', label: 'Facebook', color: 'bg-[#1877F2]', icon: ICONS.facebook, href: shareUrl('facebook', input), external: true },
+    { id: 'facebook', label: 'Facebook', color: 'bg-[#1877F2]', icon: ICONS.facebook, href: shareUrl('facebook', input), external: true, copyFirst: true },
     {
       id: 'messenger',
       label: 'Messenger',
@@ -331,10 +336,10 @@ function SharePanel({
                     onClick={() => {
                       report(tile.id)
                       if (tile.copyFirst) {
-                        // Messenger sometimes opens without the link filled in: keep it on the clipboard.
-                        void writeClipboard(url)
+                        // Facebook/Messenger never fill the post box from a website: keep title + summary + link on the clipboard.
+                        void writeClipboard(message)
                         onCopied()
-                        setHint(pasteHint)
+                        setHint(postCopiedHint)
                       }
                     }}
                   >
@@ -372,13 +377,14 @@ function SharePanel({
           <div role="status" aria-live="polite" className="mt-4 rounded-2xl bg-[#0068FF]/[0.07] p-4 ring-1 ring-[#0068FF]/25">
             <p className="flex items-center gap-2 font-semibold text-mv-deep-navy">
               <Check className="size-4 text-emerald-600" aria-hidden />
-              {labels.zaloGuideTitle || 'Đã sao chép liên kết để gửi qua Zalo'}
+              {labels.zaloGuideTitle || 'Đã sao chép nội dung để gửi qua Zalo'}
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-mv-slate">
               {phone
                 ? labels.zaloGuidePhone || 'Mở ứng dụng Zalo, chọn người hoặc nhóm muốn gửi, giữ ngón tay vào ô nhập tin nhắn, chọn Dán rồi bấm Gửi.'
                 : labels.zaloGuideDesktop || 'Mở Zalo trên máy tính hoặc Zalo Web, chọn người hoặc nhóm muốn gửi, bấm vào ô nhập tin nhắn, nhấn Ctrl+V (trên Mac là Cmd+V) rồi Enter.'}
             </p>
+            <p className="mt-3 max-h-36 overflow-y-auto whitespace-pre-line break-words rounded-xl bg-white p-3 text-sm leading-relaxed text-mv-deep-navy ring-1 ring-slate-200">{message}</p>
             {!phone && (
               <a
                 href={ZALO_WEB_URL}

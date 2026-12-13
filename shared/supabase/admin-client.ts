@@ -36,6 +36,12 @@ import { getServiceRoleEnv } from '@/shared/env'
  *      `StaffAccountService` checked `user.manage` and the "not stronger
  *      than you" rule; profile/role rows themselves are still written
  *      with the session client so RLS applies.
+ *   6. `readPipelineHistory` (modules/pipelines/infrastructure/
+ *      pipeline-history.ts) — read-only step history (time, action,
+ *      reason, actor display name) of ONE article / AI Import job for its
+ *      Pipeline card, so a writer sees why a post was returned without
+ *      holding `audit.read`. Called only after the item itself was read
+ *      through the session client (RLS + permission checked).
  *
  * Never use this client for an ordinary authenticated user's own action —
  * that goes through `getServerSupabaseClient()` so RLS remains the actual

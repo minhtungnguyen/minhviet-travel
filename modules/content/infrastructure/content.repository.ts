@@ -134,6 +134,7 @@ type ArticleRow = {
   scheduled_publish_at: string | null
   published_at: string | null
   content_modified_at: string | null
+  created_by?: string | null
   created_at: string
   updated_at: string
   deleted_at: string | null
@@ -141,7 +142,7 @@ type ArticleRow = {
 }
 
 const ARTICLE_COLUMNS =
-  'id, website_id, locale, slug, primary_category_id, author_id, reviewer_id, status, title, excerpt, body, featured_media_id, cover_image_path, schema_type, is_featured, reading_minutes, scheduled_publish_at, published_at, content_modified_at, created_at, updated_at, deleted_at, content_article_tags(tag_id)'
+  'id, website_id, locale, slug, primary_category_id, author_id, reviewer_id, status, title, excerpt, body, featured_media_id, cover_image_path, schema_type, is_featured, reading_minutes, scheduled_publish_at, published_at, content_modified_at, created_by, created_at, updated_at, deleted_at, content_article_tags(tag_id)'
 
 /** Listing rows skip the (potentially large) body. */
 const ARTICLE_LIST_COLUMNS = ARTICLE_COLUMNS.replace(' body,', '')
@@ -167,6 +168,7 @@ const mapArticle = (r: ArticleRow): ContentArticle => ({
   publishedAt: r.published_at,
   contentModifiedAt: r.content_modified_at,
   tagIds: (r.content_article_tags ?? []).map((t) => t.tag_id),
+  createdBy: r.created_by ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   deletedAt: r.deleted_at,

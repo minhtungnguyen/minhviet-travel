@@ -7,6 +7,9 @@ import { ArrowLeft, CheckCircle2, ExternalLink, FileText, RotateCcw, Search, Shi
 import { MVButton } from '@/components/mv/mv-button'
 import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
+import { PipelineCard } from '@/components/admin/pipeline/pipeline-card'
+import { REASON_MIN } from '@/lib/pipelines/evaluate'
+import type { PipelineView } from '@/lib/pipelines/types'
 import { importJobAction, rejectJobAction, rerunJobAction, saveReviewAction, type AiImportActionResult } from '@/app/admin/nhap-ai/actions'
 import { flagKey, type AiImportJob } from '@/lib/ai-import/job-model'
 import { countFlags, type ImportFlag } from '@/lib/ai-import/group-tours/checks'
@@ -32,6 +35,8 @@ type Props = {
   canApprove: boolean
   canRun: boolean
   isOwnJob: boolean
+  /** Step card (lib/pipelines), built on the server. */
+  pipeline?: PipelineView
 }
 
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
@@ -270,7 +275,7 @@ function TourCard({ tour, existingOptions, onFind }: { tour: ReviewTour; existin
   )
 }
 
-export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob }: Props) {
+export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, pipeline }: Props) {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [pending, startTransition] = useTransition()
@@ -327,6 +332,8 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           {job.attempts > 1 && `${job.attempts} lần đọc`}
         </p>
       </div>
+
+      {pipeline && <PipelineCard view={pipeline} className="max-w-3xl" />}
 
       {busy && (
         <p className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
@@ -449,10 +456,10 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                 </div>
                 <div className="flex flex-wrap items-end gap-3 border-t border-border pt-4">
                   <label className="min-w-64 flex-1 space-y-1 text-sm">
-                    <span className="font-semibold">Lý do từ chối (không bắt buộc)</span>
+                    <span className="font-semibold">Lý do từ chối (bắt buộc)</span>
                     <input className={FIELD} value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} />
                   </label>
-                  <MVButton variant="danger" size="sm" loading={pending} onClick={() => run(() => rejectJobAction(job.id, rejectNote))}>
+                  <MVButton variant="danger" size="sm" loading={pending} disabled={rejectNote.trim().length < REASON_MIN} onClick={() => run(() => rejectJobAction(job.id, rejectNote))}>
                     <XCircle /> Từ chối
                   </MVButton>
                   <MVButton variant="ghost" size="sm" loading={pending} onClick={() => run(() => rerunJobAction(job.id))}>

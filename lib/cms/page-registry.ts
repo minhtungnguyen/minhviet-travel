@@ -37,6 +37,12 @@ import {
   serviceTopicBlockSectionLabels,
 } from '@/lib/content/service-topic-block-content'
 import { SHARE_KIT_CMS_KEY, shareKitContentSchema, shareKitContentSeed, shareKitSectionLabels } from '@/lib/share-kit/share-kit-content'
+import {
+  PIPELINE_GUIDE_CMS_KEY,
+  pipelineGuideContentSchema,
+  pipelineGuideContentSeed,
+  pipelineGuideSectionLabels,
+} from '@/lib/pipelines/guide-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -313,6 +319,16 @@ export const CMS_PAGES = {
     schema: shareKitContentSchema,
     seed: shareKitContentSeed,
     sectionLabels: shareKitSectionLabels,
+  }),
+  // Admin only: "Việc tiếp theo" + "Hướng dẫn bước này" on the Pipeline card (bài viết, Nhập bằng AI).
+  'huong-dan-quy-trinh': definePage({
+    key: PIPELINE_GUIDE_CMS_KEY,
+    label: 'Hướng dẫn quy trình (Admin: bài viết, Nhập bằng AI)',
+    path: '/admin/tin-tuc',
+    pageType: 'STATIC_PAGE',
+    schema: pipelineGuideContentSchema,
+    seed: pipelineGuideContentSeed,
+    sectionLabels: pipelineGuideSectionLabels,
   }),
   // Mascot Phượng: nút trợ lý góc phải, bảng chào, 404, danh sách trống, sau khi gửi form.
   'tro-ly-phuong': definePage({

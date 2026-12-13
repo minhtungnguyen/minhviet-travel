@@ -201,7 +201,7 @@ export function DealForm({
         setError(result.message)
         return
       }
-      setSaved(intent === 'publish' ? 'Đã đăng lên website.' : intent === 'review' ? 'Đã lưu và gửi duyệt.' : 'Đã lưu.')
+      setSaved(result.warning ?? (intent === 'publish' ? 'Đã đăng lên website.' : intent === 'review' ? 'Đã lưu và gửi duyệt.' : 'Đã lưu.'))
       if (!article && result.id) router.replace(`/admin/uu-dai/${result.id}`)
       else router.refresh()
     })

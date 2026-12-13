@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, Trash2, X } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
@@ -11,7 +11,8 @@ import { SupabaseSettingsRepository } from '@/modules/settings/infrastructure/se
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { MediaUploadForm } from '@/components/admin/media-upload-form'
 import { MediaFolderNav } from '@/components/admin/media-folder-nav'
-import { MediaAssetCard } from '@/components/admin/media-asset-card'
+import { MediaLibraryGrid } from '@/components/admin/media-library-grid'
+import { findMediaUsages } from '@/modules/media/infrastructure/media-usage-finder'
 import { paginationQuerySchema } from '@/shared/validation/pagination'
 import { MEDIA_PAGE_SIZE, mediaPageHref, pageList, shownRange, totalPages } from '@/lib/media-library/pagination'
 import type { MediaAsset } from '@/modules/media/domain/types'
@@ -32,16 +33,18 @@ async function resolveAssetUrl(supabase: SupabaseClient<Database>, asset: MediaA
 export default async function AdminMediaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; folderId?: string; search?: string }>
+  searchParams: Promise<{ page?: string; folderId?: string; search?: string; view?: string }>
 }) {
   const params = await searchParams
+  const isTrash = params.view === 'trash'
+  const folderId = isTrash ? undefined : params.folderId
   const actor = await resolveActor()
   if (!hasPermission(actor, 'media.asset.read')) {
     return <AdminUnauthorized />
   }
 
   const supabase = await getServerSupabaseClient()
-  const mediaService = new MediaService(new SupabaseMediaRepository(supabase), supabase, recordAuditLog)
+  const mediaService = new MediaService(new SupabaseMediaRepository(supabase), supabase, recordAuditLog, findMediaUsages)
   const settingsService = new SettingsService(new SupabaseSettingsRepository(supabase), recordAuditLog)
 
   // Newest first, so a file uploaded a minute ago is on page 1.
@@ -52,38 +55,74 @@ export default async function AdminMediaPage({
     sort: 'created_at',
     order: 'desc',
   })
-  const [result, folders, maxUploadSetting] = await Promise.all([
-    mediaService.listAssets(actor, undefined, query, params.folderId ?? null),
+  const [result, folders, maxUploadSetting, trashCount] = await Promise.all([
+    isTrash ? mediaService.listTrashedAssets(actor, undefined, query) : mediaService.listAssets(actor, undefined, query, folderId ?? null),
     mediaService.listFolders(actor, undefined),
     settingsService.getSetting('storage.max_upload_size_mb', { organizationId: actor.organizationId ?? undefined }),
+    mediaService.countTrashedAssets(actor, undefined).catch(() => null),
   ])
-  const urls = await Promise.all(result.items.map((asset) => resolveAssetUrl(supabase, asset)))
   const canUpload = hasPermission(actor, 'media.asset.upload')
+  const [urls, usageCounts] = await Promise.all([
+    Promise.all(result.items.map((asset) => resolveAssetUrl(supabase, asset))),
+    // "Đang dùng · n nơi" / "Chưa dùng" badges for this page, in one lookup.
+    // Best effort: if it fails the badges are hidden; the delete dialog and
+    // the server re-check on delete still protect photos in use.
+    !isTrash && canUpload && result.items.length
+      ? mediaService
+          .getUsages(actor, result.items.map((a) => a.id))
+          .then((u) => Object.fromEntries(Object.entries(u).map(([id, list]) => [id, list.length])))
+          .catch(() => undefined)
+      : Promise.resolve(undefined),
+  ])
   const maxUploadSizeMb = typeof maxUploadSetting.resolved.value === 'number' ? maxUploadSetting.resolved.value : 20
   const pages = totalPages(result.total, result.pageSize)
   const range = shownRange(result.page, result.pageSize, result.total, result.items.length)
   const searchTerm = query.search
-  const href = (page: number) => mediaPageHref({ page, folderId: params.folderId, search: searchTerm })
+  const href = (page: number) => mediaPageHref({ page, folderId, search: searchTerm, view: isTrash ? 'trash' : undefined })
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Media Library</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {searchTerm ? <>Tìm thấy {result.total} tệp khớp “{searchTerm}”</> : <>{result.total} tệp</>}
+          {searchTerm ? <>Tìm thấy {result.total} tệp khớp “{searchTerm}”</> : <>{result.total} tệp{isTrash ? ' trong Thùng rác' : ''}</>}
           {range && pages > 1 && (
             <>
               {' '}· Đang xem {range.from}–{range.to} (trang {result.page}/{pages})
             </>
           )}
-          {' '}· Mới tải lên xếp trước.
+          {isTrash ? ' · Mới xóa xếp trước.' : ' · Mới tải lên xếp trước.'}
         </p>
       </div>
 
-      <MediaFolderNav folders={folders.filter((f) => !f.parentFolderId)} currentFolderId={params.folderId} canWrite={canUpload} />
+      <nav aria-label="Thư viện hoặc Thùng rác" className="flex gap-1 border-b border-border text-sm">
+        <Link
+          href={mediaPageHref({})}
+          aria-current={!isTrash ? 'page' : undefined}
+          className={`-mb-px border-b-2 px-3 py-2 font-semibold ${!isTrash ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+        >
+          Thư viện
+        </Link>
+        <Link
+          href={mediaPageHref({ view: 'trash' })}
+          aria-current={isTrash ? 'page' : undefined}
+          className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 font-semibold ${isTrash ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+        >
+          <Trash2 className="size-4" /> Thùng rác{trashCount !== null ? ` (${trashCount})` : ''}
+        </Link>
+      </nav>
+
+      {isTrash ? (
+        <p className="rounded-lg bg-secondary/50 px-3 py-2 text-sm text-muted-foreground">
+          Ảnh trong Thùng rác không hiện trên website và trong bộ chọn ảnh. File gốc vẫn được giữ, bấm <strong>Khôi phục</strong> để dùng lại.
+        </p>
+      ) : (
+        <MediaFolderNav folders={folders.filter((f) => !f.parentFolderId)} currentFolderId={params.folderId} canWrite={canUpload} />
+      )}
 
       <form className="flex max-w-sm items-center gap-2">
-        {params.folderId && <input type="hidden" name="folderId" value={params.folderId} />}
+        {isTrash && <input type="hidden" name="view" value="trash" />}
+        {folderId && <input type="hidden" name="folderId" value={folderId} />}
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -99,7 +138,7 @@ export default async function AdminMediaPage({
         </button>
         {searchTerm && (
           <Link
-            href={mediaPageHref({ folderId: params.folderId })}
+            href={mediaPageHref({ folderId, view: isTrash ? 'trash' : undefined })}
             className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm text-muted-foreground hover:bg-secondary/60"
           >
             <X className="size-4" /> Xóa tìm
@@ -107,13 +146,16 @@ export default async function AdminMediaPage({
         )}
       </form>
 
-      {canUpload && <MediaUploadForm folderId={params.folderId} maxUploadSizeMb={maxUploadSizeMb} />}
+      {canUpload && !isTrash && <MediaUploadForm folderId={folderId} maxUploadSizeMb={maxUploadSizeMb} />}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-        {result.items.map((asset, i) => (
-          <MediaAssetCard key={asset.id} asset={asset} url={urls[i]} canEdit={canUpload} />
-        ))}
-        {result.items.length === 0 && (
+      <MediaLibraryGrid
+        key={`${isTrash ? 'trash' : 'lib'}-${result.page}-${searchTerm ?? ''}-${folderId ?? ''}`}
+        assets={result.items}
+        urls={urls}
+        canEdit={canUpload}
+        mode={isTrash ? 'trash' : 'library'}
+        usageCounts={usageCounts}
+        empty={
           <p className="col-span-full py-10 text-center text-sm text-muted-foreground">
             {result.total > 0 ? (
               <>
@@ -121,12 +163,14 @@ export default async function AdminMediaPage({
               </>
             ) : searchTerm ? (
               'Không có tệp nào khớp từ khóa.'
+            ) : isTrash ? (
+              'Thùng rác trống.'
             ) : (
               'Chưa có tệp nào.'
             )}
           </p>
-        )}
-      </div>
+        }
+      />
 
       {pages > 1 && (
         <nav aria-label="Phân trang thư viện" className="flex flex-wrap items-center justify-center gap-1.5 pt-2 text-sm">

@@ -164,7 +164,7 @@ export function FlightServiceHero({ content }: { content: FlightPageContent }) {
           <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] shadow-[0_30px_60px_-20px_rgb(22_119_210/0.35)] ring-8 ring-white">
             <FlightHeroSlider slides={content.hero.slides} autoplaySeconds={content.hero.autoplaySeconds} />
           </div>
-          <div className="absolute -bottom-8 -right-3 w-32 overflow-hidden rounded-2xl shadow-xl ring-4 ring-white sm:-left-10 sm:right-auto sm:w-52">
+          <div className="absolute -bottom-10 -right-2 w-24 overflow-hidden rounded-2xl shadow-xl ring-4 ring-white sm:-bottom-14 sm:-left-14 sm:right-auto sm:w-40 lg:-bottom-20 lg:-left-20 lg:w-44">
             <div className="relative aspect-square">
               <Image
                 src={content.hero.insetImage.src}

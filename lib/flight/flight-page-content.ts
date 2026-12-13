@@ -34,6 +34,22 @@ export const flightPageContentSeed: FlightPageContent = {
         src: '/images/ve-may-bay/chuyen-bay-tren-long-ban-tay.jpg',
         alt: 'Chuyến bay trên lòng bàn tay: hành khách nâng chiếc máy bay đang cất cánh trên bầu trời thành phố',
       },
+      {
+        src: '/images/ve-may-bay/to-bay-virgin-atlantic.jpg',
+        alt: 'Tổ bay rạng rỡ sải bước trên sân đỗ trước đuôi máy bay',
+      },
+      {
+        src: '/images/ve-may-bay/to-bay-vietnam-airlines.jpg',
+        alt: 'Tổ bay Vietnam Airlines trong tà áo dài kéo vali trước máy bay Boeing 787',
+      },
+      {
+        src: '/images/ve-may-bay/canh-may-bay-hoang-hon.jpg',
+        alt: 'Cánh máy bay trên biển mây lúc hoàng hôn nhìn từ cửa sổ khoang khách',
+      },
+      {
+        src: '/images/ve-may-bay/may-bay-ha-canh-hoang-hon.jpg',
+        alt: 'Máy bay hạ cánh xuống đường băng sáng đèn lúc hoàng hôn',
+      },
     ],
     autoplaySeconds: 6,
     insetImage: {

@@ -193,7 +193,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Trợ lý CSKH', group: 'aiHub', href: '/admin/ai-hub/care', icon: 'aiCare', permission: null, comingSoon: true },
   { label: 'Trợ lý truyền thông', group: 'aiHub', href: '/admin/ai-hub/truyen-thong', icon: 'aiMedia', permission: null, comingSoon: true },
 
-  { label: 'Users', group: 'system', href: '/admin/users', icon: 'users', permission: 'user.manage' },
+  { label: 'Nhân viên', group: 'system', href: '/admin/users', icon: 'users', permission: 'user.manage' },
   { label: 'Roles & Permissions', group: 'system', href: '/admin/roles', icon: 'roles', permission: 'role.manage' },
   { label: 'Settings', group: 'system', href: '/admin/settings', icon: 'settings', permission: 'settings.website.read' },
   { label: 'Audit Logs', group: 'system', href: '/admin/audit-logs', icon: 'auditLogs', permission: 'audit.read' },

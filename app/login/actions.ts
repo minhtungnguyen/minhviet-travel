@@ -5,6 +5,7 @@ import { recordAuditLog, recordSecurityEvent } from '@/modules/audit/application
 import { newRequestId } from '@/shared/http/request-id'
 import { safeRedirectPath } from '@/shared/http/safe-redirect'
 import { DISABLED_ACCOUNT_STATUSES, type AccountStatus } from '@/shared/auth/guards'
+import { activateInvitedProfile } from '@/modules/access-control/infrastructure/staff-auth-admin'
 
 export type LoginResult =
   | { ok: true; redirectTo: string }
@@ -59,6 +60,18 @@ export async function loginAction(email: string, password: string, next: string 
   }
 
   await supabase.from('user_profiles').update({ last_login_at: new Date().toISOString() }).eq('id', data.user.id)
+
+  if (profile.account_status === 'INVITED' && (await activateInvitedProfile(data.user.id))) {
+    await recordAuditLog({
+      actorUserId: data.user.id,
+      action: 'staff.invite_accepted',
+      entityType: 'user_profile',
+      entityId: data.user.id,
+      requestId,
+      source: 'admin-ui',
+      reason: 'status=INVITED->ACTIVE',
+    })
+  }
 
   await recordAuditLog({
     actorUserId: data.user.id,

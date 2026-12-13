@@ -10,13 +10,22 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function ResetPasswordPage() {
+export default async function ResetPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ 'lan-dau'?: string }>
+}) {
+  const firstTime = (await searchParams)['lan-dau'] === '1'
   const { staffLogin, page } = await getBusinessAccountContent()
   return (
     <SiteChrome>
       <AuthPanel
-        title="Đặt lại mật khẩu"
-        subtitle="Nhập mật khẩu mới cho tài khoản của bạn."
+        title={firstTime ? 'Đặt mật khẩu lần đầu' : 'Đặt lại mật khẩu'}
+        subtitle={
+          firstTime
+            ? 'Chào mừng bạn đến Minh Việt Travel. Tự đặt mật khẩu riêng; không ai khác biết mật khẩu này.'
+            : 'Nhập mật khẩu mới cho tài khoản của bạn.'
+        }
         panelText={staffLogin.panelText}
         image={page.image}
         footer={null}

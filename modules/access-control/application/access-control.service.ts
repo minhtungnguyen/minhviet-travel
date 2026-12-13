@@ -84,6 +84,12 @@ export class AccessControlService {
 
   async updateUser(actor: ActorContext, userProfileId: string, input: UserAdminUpdateInput, requestId: string) {
     requirePermission(actor, 'user.manage')
+    // Status changes go through StaffAccountService (Nhân viên screen), which
+    // also applies the "not stronger than you" rule and blocks the login.
+    // This raw path stays for SUPER_ADMIN only.
+    if (input.accountStatus !== undefined && !actor.roles.includes(SUPER_ADMIN_ROLE_KEY)) {
+      throw AppError.forbidden('Đổi trạng thái tài khoản tại màn hình Nhân viên.')
+    }
     const existing = await this.repository.findUserProfileById(userProfileId)
     if (!existing) throw AppError.notFound('UserProfile', userProfileId)
     const profile = await this.repository.updateUserProfile(userProfileId, input)

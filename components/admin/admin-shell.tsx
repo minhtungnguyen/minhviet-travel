@@ -8,7 +8,7 @@ import { Menu, X, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Logo } from '@/components/mv/logo'
 import { LogoutButton } from '@/components/admin/logout-button'
-import { ADMIN_NAV_GROUPS, ADMIN_NAV_ICONS, type AdminNavItem } from '@/lib/admin/nav-config'
+import { ADMIN_NAV_GROUPS, ADMIN_NAV_ICONS, activeNavHref, type AdminNavItem } from '@/lib/admin/nav-config'
 import { groupTone } from '@/lib/admin/nav-tones'
 
 function NavLink({ item, active, onClick }: { item: AdminNavItem; active: boolean; onClick?: () => void }) {
@@ -16,11 +16,11 @@ function NavLink({ item, active, onClick }: { item: AdminNavItem; active: boolea
   const tone = groupTone(item.group)
   if (item.comingSoon) {
     return (
-      <span className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/60" title="Module đang được xây dựng">
+      <span className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/60" title="Đã có chỗ trong sơ đồ, chưa xây. Chỉ quản trị hệ thống thấy mục này.">
         <Icon className="size-4.5 shrink-0 text-white/45" />
-        {item.label}
-        <span className="ml-auto rounded-full border border-[#e1bc6e]/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#e1bc6e]">
-          Sắp ra mắt
+        <span className="min-w-0 truncate" title={item.label}>{item.label}</span>
+        <span className="ml-auto shrink-0 whitespace-nowrap rounded-full border border-[#e1bc6e]/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#e1bc6e]">
+          Sắp có
         </span>
       </span>
     )
@@ -44,6 +44,7 @@ function NavLink({ item, active, onClick }: { item: AdminNavItem; active: boolea
 }
 
 function SidebarContent({ navItems, pathname, onNavigate }: { navItems: AdminNavItem[]; pathname: string; onNavigate?: () => void }) {
+  const activeHref = activeNavHref(pathname, navItems)
   return (
     <>
       <div className="flex h-16 items-center border-b border-white/10 px-4">
@@ -55,7 +56,7 @@ function SidebarContent({ navItems, pathname, onNavigate }: { navItems: AdminNav
         {navItems.map((item, i) => {
           const showHeading = item.group !== 'overview' && item.group !== navItems[i - 1]?.group
           return (
-            <div key={item.href}>
+            <div key={`${item.group}:${item.href}`}>
               {showHeading && (
                 <p className="mt-5 mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[#e1bc6e]">
                   {ADMIN_NAV_GROUPS[item.group].label}
@@ -64,7 +65,7 @@ function SidebarContent({ navItems, pathname, onNavigate }: { navItems: AdminNav
               <div className={cn(i === 0 && 'mt-3', 'mb-0.5')}>
                 <NavLink
                   item={item}
-                  active={item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href)}
+                  active={item.href === activeHref}
                   onClick={onNavigate}
                 />
               </div>
@@ -98,7 +99,8 @@ export function AdminShell({
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  const breadcrumbLabel = navItems.find((item) => item.href !== '/admin' && pathname.startsWith(item.href))?.label
+  const activeHref = activeNavHref(pathname, navItems)
+  const breadcrumbLabel = activeHref && activeHref !== '/admin' ? navItems.find((item) => item.href === activeHref)?.label : undefined
 
   return (
     <div className="admin-theme min-h-screen bg-[#f2f6fc]">

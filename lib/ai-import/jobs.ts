@@ -9,6 +9,7 @@ import { checkExtraction, type ExistingTourRef } from '@/lib/ai-import/group-tou
 import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import { AI_JOB_COLUMNS, rowToJob, vietnamMonthStart, vietnamToday, type AiImportJob, type JobChecks, type JobOptions } from '@/lib/ai-import/job-model'
 import type { SourceText } from '@/lib/ai-import/group-tours/checks'
+import { decodeJobError, encodeJobError, type ClassifiedAiError } from '@/lib/ai-import/errors'
 
 /**
  * Server side of AI Import.
@@ -71,9 +72,79 @@ export async function failStaleJobs() {
   const cutoff = new Date(Date.now() - STALE_MINUTES * 60_000).toISOString()
   await admin()
     .from('ai_import_jobs')
-    .update({ status: 'failed', error: 'Máy chủ khởi động lại khi AI đang đọc. Bấm "Chạy lại".', finished_at: new Date().toISOString() })
+    .update({
+      status: 'failed',
+      error: encodeJobError({ category: 'system', code: 'restart', message: 'Máy chủ khởi động lại khi AI đang đọc. Bấm "Chạy lại".' }),
+      finished_at: new Date().toISOString(),
+    })
     .eq('status', 'processing')
     .lt('started_at', cutoff)
+}
+
+export type BreakerState = { open: boolean; error: ClassifiedAiError | null; since: string }
+
+/**
+ * "Cầu dao": after a configuration fault (key revoked, wrong model name, no
+ * credit) every new job would fail the same way, so uploads stop until
+ * either a job reaches Claude successfully again or a person with
+ * ai_import.approve passes "Kiểm tra kết nối" (audit ai_import.connection_ok).
+ * Derived from existing rows, so it needs no new table.
+ */
+export async function breakerState(websiteId = cmsWebsiteId()): Promise<BreakerState> {
+  const closed: BreakerState = { open: false, error: null, since: '' }
+  const db = admin()
+  const { data: fault, error } = await db
+    .from('ai_import_jobs')
+    .select('error, finished_at')
+    .eq('website_id', websiteId)
+    .eq('status', 'failed')
+    .like('error', '[config:%')
+    .not('error', 'like', '[config:budget_exhausted]%')
+    .not('finished_at', 'is', null)
+    .order('finished_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error || !fault) return closed
+  const since = String((fault as { finished_at: string }).finished_at)
+  const { data: success } = await db
+    .from('ai_import_jobs')
+    .select('id')
+    .eq('website_id', websiteId)
+    .in('status', ['ready', 'imported', 'rejected'])
+    .gt('finished_at', since)
+    .limit(1)
+  if (success?.length) return closed
+  const { data: checked } = await db.from('audit_logs').select('id').eq('action', 'ai_import.connection_ok').gt('created_at', since).limit(1)
+  if (checked?.length) return closed
+  return { open: true, error: decodeJobError((fault as { error: string }).error), since }
+}
+
+export type DuplicateHit = { jobId: string; status: string; createdAt: string; fileName: string }
+
+/**
+ * Earlier jobs that already hold one of these exact files (sha256 stored in
+ * source_files since this change). Failed jobs do not count: nothing usable
+ * came out of them, so uploading the same file again is the normal fix.
+ */
+export async function findDuplicateFiles(websiteId: string, files: { name: string; sha256: string }[]): Promise<DuplicateHit[]> {
+  const db = admin()
+  const hits: DuplicateHit[] = []
+  for (const file of files) {
+    const { data } = await db
+      .from('ai_import_jobs')
+      .select('id, status, created_at')
+      .eq('website_id', websiteId)
+      .neq('status', 'failed')
+      .contains('source_files', [{ sha256: file.sha256 }])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (data) {
+      const row = data as { id: string; status: string; created_at: string }
+      hits.push({ jobId: row.id, status: row.status, createdAt: row.created_at, fileName: file.name })
+    }
+  }
+  return hits
 }
 
 export async function storeSourceFile(jobId: string, index: number, file: { name: string; mime: string; data: Buffer }, safeName: string) {
@@ -118,6 +189,8 @@ function usageColumns(usage?: Usage) {
  */
 export async function processJob(jobId: string): Promise<void> {
   const db = admin()
+  // Jobs cut off by a restart are cleaned up here too, not only when someone opens the page.
+  await failStaleJobs().catch(() => undefined)
   // Claim: only a 'queued' job moves to 'processing'.
   const { data: claimed } = await db
     .from('ai_import_jobs')
@@ -134,12 +207,17 @@ export async function processJob(jobId: string): Promise<void> {
   let spentUsage: Usage | undefined
   try {
     const budget = await budgetState()
-    if (budget.exhausted) throw new AiImportError(`Đã dùng hết hạn mức AI tháng này (${budget.spent.toFixed(2)}/${budget.budget} USD). Tăng AI_IMPORT_MONTHLY_BUDGET_USD trên máy chủ nếu muốn dùng tiếp.`)
+    if (budget.exhausted) throw new AiImportError('config', 'budget_exhausted', `Đã dùng hết hạn mức AI tháng này (${budget.spent.toFixed(2)}/${budget.budget} USD). Tăng AI_IMPORT_MONTHLY_BUDGET_USD trên máy chủ nếu muốn dùng tiếp.`)
     const prepared: PreparedSource[] = []
     for (const ref of job.sourceFiles) {
       const { data, error } = await db.storage.from(AI_IMPORT_BUCKET).download(ref.path)
-      if (error || !data) throw new AiImportError(`Không đọc được file "${ref.name}" đã lưu.`)
-      prepared.push(await prepareSource({ name: ref.name, mime: ref.mime, data: Buffer.from(await data.arrayBuffer()) }))
+      if (error || !data) throw new AiImportError('system', 'storage', `Không đọc được file "${ref.name}" đã lưu.`)
+      try {
+        prepared.push(await prepareSource({ name: ref.name, mime: ref.mime, data: Buffer.from(await data.arrayBuffer()) }))
+      } catch (cause) {
+        // Wrong type, Word file with only pictures, broken image: the file is the problem, not the system.
+        throw new AiImportError('document', 'unreadable_file', cause instanceof Error ? cause.message : `Không đọc được file "${ref.name}".`)
+      }
     }
     const result = await extractGroupTours({ sources: prepared, today: vietnamToday(), marketHint: job.options.marketHint, staffNote: job.options.staffNote })
     spentUsage = result.usage
@@ -161,15 +239,16 @@ export async function processJob(jobId: string): Promise<void> {
         error: null,
       })
       .eq('id', jobId)
-    if (error) throw new Error(error.message)
+    if (error) throw new AiImportError('system', 'db_write', `Không lưu được kết quả: ${error.message}`)
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Lỗi không xác định'
+    const classified: ClassifiedAiError =
+      error instanceof AiImportError ? error.classified : { category: 'system', code: 'unknown', message: error instanceof Error ? error.message : 'Lỗi không xác định' }
     const usage = error instanceof AiImportError ? (error.usage ?? spentUsage) : spentUsage
     await db
       .from('ai_import_jobs')
       .update({
         status: 'failed',
-        error: message.slice(0, 2000),
+        error: encodeJobError(classified),
         finished_at: new Date().toISOString(),
         ...usageColumns(usage),
         ...(usage ? { cost_usd: Number((job.costUsd + costUsd(job.model || 'claude-sonnet-5-5', usage)).toFixed(4)) } : {}),

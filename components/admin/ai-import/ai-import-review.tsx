@@ -9,6 +9,7 @@ import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
 import { importJobAction, rejectJobAction, rerunJobAction, saveReviewAction, type AiImportActionResult } from '@/app/admin/nhap-ai/actions'
 import { flagKey, type AiImportJob } from '@/lib/ai-import/job-model'
+import { AI_ERROR_LABEL, aiErrorHint } from '@/lib/ai-import/errors'
 import { countFlags, type ImportFlag } from '@/lib/ai-import/group-tours/checks'
 import type { CompareResult } from '@/lib/ai-import/group-tours/compare'
 import type { AiTour } from '@/lib/ai-import/group-tours/ai-schema'
@@ -32,6 +33,10 @@ type Props = {
   canApprove: boolean
   canRun: boolean
   isOwnJob: boolean
+  /** False while the "cầu dao" is open or the monthly budget is spent: "Chạy lại" would only fail again. */
+  canRetryNow: boolean
+  /** Why retrying is paused (shown instead of the button). */
+  pausedReason?: string
 }
 
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
@@ -270,7 +275,22 @@ function TourCard({ tour, existingOptions, onFind }: { tour: ReviewTour; existin
   )
 }
 
-export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob }: Props) {
+/** Action result; a "needs confirm" answer gets its own yes/no instead of a red error. */
+function ResultBox({ result, pending, onConfirm }: { result: AiImportActionResult; pending: boolean; onConfirm: () => void }) {
+  if (result.needsConfirm) {
+    return (
+      <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="alertdialog" aria-label="Xác nhận đọc lại">
+        <p>{result.message}</p>
+        <MVButton size="sm" variant="outline" loading={pending} onClick={onConfirm}>
+          <RotateCcw /> Đồng ý đọc lại
+        </MVButton>
+      </div>
+    )
+  }
+  return <p className={cn('rounded-lg p-3 text-sm', result.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800')}>{result.message}</p>
+}
+
+export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason }: Props) {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [pending, startTransition] = useTransition()
@@ -318,7 +338,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-display text-2xl font-bold text-foreground">Bản nháp AI</h1>
-          <JobStatusBadge status={job.status} />
+          <JobStatusBadge status={job.status} errorCategory={job.errorInfo?.category} />
         </div>
         <p className="text-xs text-muted-foreground">
           {job.model && `Mô hình ${job.model} · `}
@@ -334,15 +354,27 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
         </p>
       )}
       {job.status === 'failed' && (
-        <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          <p>
-            <b>Lỗi:</b> {job.error || 'Không rõ'}
-          </p>
-          {(canApprove || (canRun && isOwnJob)) && (
-            <MVButton size="sm" variant="outline" loading={pending} onClick={() => run(() => rerunJobAction(job.id))}>
-              <RotateCcw /> Chạy lại
-            </MVButton>
+        <div
+          className={cn(
+            'space-y-3 rounded-xl border p-4 text-sm',
+            job.errorInfo?.category === 'config' || job.errorInfo?.category === 'provider' ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-red-200 bg-red-50 text-red-800',
           )}
+        >
+          <p>
+            <b>{job.errorInfo ? AI_ERROR_LABEL[job.errorInfo.category] : 'Lỗi'}:</b>{' '}
+            {job.errorInfo?.category === 'config' && !canApprove ? 'Hệ thống đọc bằng AI chưa sẵn sàng.' : job.error || 'Không rõ'}
+          </p>
+          {job.errorInfo && <p>{aiErrorHint(job.errorInfo, canApprove)}</p>}
+          {canApprove && job.errorInfo && <p className="text-xs opacity-70">Mã lỗi: {job.errorInfo.category}/{job.errorInfo.code}</p>}
+          {(canApprove || (canRun && isOwnJob)) &&
+            (canRetryNow ? (
+              <MVButton size="sm" variant="outline" loading={pending} onClick={() => run(() => rerunJobAction(job.id))}>
+                <RotateCcw /> Chạy lại
+              </MVButton>
+            ) : (
+              <p className="text-xs font-semibold">Tạm chưa chạy lại được: {pausedReason}</p>
+            ))}
+          {result && !job.extraction && <ResultBox result={result} pending={pending} onConfirm={() => run(() => rerunJobAction(job.id, { confirmCost: true }))} />}
         </div>
       )}
       {job.status === 'imported' && (
@@ -455,13 +487,15 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                   <MVButton variant="danger" size="sm" loading={pending} onClick={() => run(() => rejectJobAction(job.id, rejectNote))}>
                     <XCircle /> Từ chối
                   </MVButton>
-                  <MVButton variant="ghost" size="sm" loading={pending} onClick={() => run(() => rerunJobAction(job.id))}>
-                    <RotateCcw /> Cho AI đọc lại
-                  </MVButton>
+                  {canRetryNow && (
+                    <MVButton variant="ghost" size="sm" loading={pending} onClick={() => run(() => rerunJobAction(job.id))}>
+                      <RotateCcw /> Cho AI đọc lại
+                    </MVButton>
+                  )}
                 </div>
               </Section>
             )}
-            {result && <p className={cn('rounded-lg p-3 text-sm', result.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800')}>{result.message}</p>}
+            {result && <ResultBox result={result} pending={pending} onConfirm={() => run(() => rerunJobAction(job.id, { confirmCost: true }))} />}
           </div>
           <SourcePanel job={job} query={query} setQuery={setQuery} />
         </div>

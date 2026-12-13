@@ -1,3 +1,7 @@
+// KHÔNG DÙNG (13/12/2026): khai báo cũ từ Sprint 1, không được import ở đâu.
+// AI Import thật nằm ở lib/ai-import/ (trạng thái thật: lib/ai-import/job-model.ts,
+// nhóm lỗi: lib/ai-import/errors.ts). Thiết kế batch/item/adapter: báo cáo
+// /ai-import-doi-chieu-mivigo (migration 0051, chờ duyệt). Giữ file chỉ vì docs còn trỏ tới.
 /**
  * Extension point for the future AI Import Engine (master-prompt §4.2,
  * explicitly out of scope for Sprint 1: "Sprint 1 must not build the

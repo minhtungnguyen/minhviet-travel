@@ -185,13 +185,13 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Bình luận', group: 'marketing', href: '/admin/binh-luan', icon: 'comments', permission: 'comment.read' },
   { label: 'Email marketing', group: 'marketing', href: '/admin/chien-dich', icon: 'campaigns', permission: null, comingSoon: true },
 
-  { label: 'Tổng quan AI', group: 'aiHub', href: '/admin/ai-hub', icon: 'aiHub', permission: ['ai_import.run', 'ai_import.approve'] },
+  { label: 'Tổng quan', group: 'aiHub', href: '/admin/ai-hub', icon: 'aiHub', permission: ['ai_import.run', 'ai_import.approve'] },
   { label: 'Nhập bằng AI', group: 'aiHub', href: '/admin/nhap-ai', icon: 'aiImport', permission: ['ai_import.run', 'ai_import.approve'] },
   { label: 'Kho tri thức', group: 'aiHub', href: '/admin/ai-hub/tri-thuc', icon: 'knowledge', permission: null, comingSoon: true },
-  { label: 'Giới hạn AI', group: 'aiHub', href: '/admin/ai-hub/tac-vu', icon: 'aiTasks', permission: null, comingSoon: true },
+  { label: 'Chi phí & giới hạn', group: 'aiHub', href: '/admin/ai-hub/tac-vu', icon: 'aiTasks', permission: null, comingSoon: true },
   { label: 'Trợ lý bán hàng', group: 'aiHub', href: '/admin/ai-hub/sale', icon: 'aiSale', permission: null, comingSoon: true },
-  { label: 'Trợ lý chăm sóc', group: 'aiHub', href: '/admin/ai-hub/care', icon: 'aiCare', permission: null, comingSoon: true },
-  { label: 'AI Truyền thông', group: 'aiHub', href: '/admin/ai-hub/truyen-thong', icon: 'aiMedia', permission: null, comingSoon: true },
+  { label: 'Trợ lý CSKH', group: 'aiHub', href: '/admin/ai-hub/care', icon: 'aiCare', permission: null, comingSoon: true },
+  { label: 'Trợ lý truyền thông', group: 'aiHub', href: '/admin/ai-hub/truyen-thong', icon: 'aiMedia', permission: null, comingSoon: true },
 
   { label: 'Users', group: 'system', href: '/admin/users', icon: 'users', permission: 'user.manage' },
   { label: 'Roles & Permissions', group: 'system', href: '/admin/roles', icon: 'roles', permission: 'role.manage' },

@@ -18,7 +18,7 @@ function NavLink({ item, active, onClick }: { item: AdminNavItem; active: boolea
     return (
       <span className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/60" title="Đã có chỗ trong sơ đồ, chưa xây. Chỉ quản trị hệ thống thấy mục này.">
         <Icon className="size-4.5 shrink-0 text-white/45" />
-        <span className="min-w-0 truncate">{item.label}</span>
+        <span className="min-w-0 truncate" title={item.label}>{item.label}</span>
         <span className="ml-auto shrink-0 whitespace-nowrap rounded-full border border-[#e1bc6e]/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#e1bc6e]">
           Sắp có
         </span>

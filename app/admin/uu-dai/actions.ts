@@ -8,8 +8,9 @@ import { getContentService } from '@/lib/content/get-content-service'
 import { DEALS_BASE_PATH, DEAL_CATEGORY_SLUG, DEFAULT_DEAL_LANDING } from '@/lib/deals/deal-config'
 import { articleCreateSchema, articleUpdateSchema } from '@/modules/content/schemas/content.schema'
 import { dealLandingSchema } from '@/modules/content/schemas/deal.schema'
+import { SELF_APPROVAL_MESSAGE, selfApprovalBlocked } from '@/lib/pipelines/evaluate'
 
-export type DealActionResult = { ok: true; id?: string } | { ok: false; message: string }
+export type DealActionResult = { ok: true; id?: string; warning?: string } | { ok: false; message: string }
 
 /** What the editor wants after saving. */
 export type DealIntent = 'draft' | 'review' | 'publish'
@@ -57,6 +58,13 @@ export async function saveDealAction(id: string | null, input: Record<string, un
     const article = await service.getArticle(actor, articleId)
     if (intent === 'review' && article.status === 'DRAFT') {
       await service.submitForReview(actor, articleId, requestId)
+    }
+    // Pipeline rule: nobody approves their own promotion except Quản trị viên → send it for review instead.
+    if (intent === 'publish' && article.status !== 'PUBLISHED' && article.status !== 'APPROVED' && selfApprovalBlocked(actor, { createdBy: article.createdBy })) {
+      if (article.status === 'ARCHIVED' || article.status === 'SCHEDULED') await service.unpublish(actor, articleId, requestId)
+      if (article.status !== 'IN_REVIEW') await service.submitForReview(actor, articleId, requestId)
+      revalidateDeals()
+      return { ok: true, id: articleId, warning: `Đã lưu và gửi duyệt. ${SELF_APPROVAL_MESSAGE}` }
     }
     if (intent === 'publish' && article.status !== 'PUBLISHED') {
       let status = article.status

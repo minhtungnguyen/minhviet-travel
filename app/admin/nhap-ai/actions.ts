@@ -18,6 +18,8 @@ import { breakerState, budgetState, existingTourRefs, getJob, processJob, runChe
 import { checkClaudeConnection } from '@/lib/ai-import/claude'
 import { AI_ERROR_LABEL, aiErrorHint, canRetryAfter } from '@/lib/ai-import/errors'
 import { flagKey, vietnamToday, type JobOptions } from '@/lib/ai-import/job-model'
+import { AI_IMPORT_PIPELINE } from '@/lib/pipelines/definitions'
+import { checkReason, findAction } from '@/lib/pipelines/evaluate'
 
 export type AiImportActionResult = {
   ok: boolean
@@ -199,9 +201,12 @@ export async function rejectJobAction(id: string, note: string): Promise<AiImpor
     if (!UUID.test(id)) return { ok: false, message: 'Mã việc không hợp lệ.' }
     const actor = await resolveActor()
     if (!hasPermission(actor, 'ai_import.approve')) return { ok: false, message: 'Chỉ người duyệt mới từ chối được.' }
-    const { error } = await (await session()).from('ai_import_jobs').update({ status: 'rejected', review_note: note.trim().slice(0, 2000) || null }).eq('id', id)
+    // Pipeline rule: a rejection always says why, so the uploader knows what to send again.
+    const checked = checkReason(findAction(AI_IMPORT_PIPELINE, 'reject')!, note)
+    if (!checked.ok) return { ok: false, message: checked.message }
+    const { error } = await (await session()).from('ai_import_jobs').update({ status: 'rejected', review_note: checked.reason }).eq('id', id)
     if (error) return failure(error)
-    await audit(actor, 'ai_import.rejected', id, note.slice(0, 300))
+    await audit(actor, 'ai_import.rejected', id, checked.reason)
     refresh(id)
     return { ok: true, message: 'Đã từ chối. Không có tour nào được tạo.' }
   } catch (error) {

@@ -26,6 +26,9 @@ import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
 import type { MediaImageOption } from '@/app/admin/noi-dung/media-actions'
 import { cn } from '@/lib/utils'
+import { PipelineCard } from '@/components/admin/pipeline/pipeline-card'
+import type { PipelineView } from '@/lib/pipelines/types'
+import { REASON_MAX, REASON_MIN } from '@/lib/pipelines/evaluate'
 
 const INPUT = 'h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none focus:border-primary disabled:opacity-60'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-primary disabled:opacity-60'
@@ -86,6 +89,8 @@ export function NewsArticleForm({
   article,
   seo,
   can,
+  pipeline,
+  ownPostLocked = false,
   bodyMedia,
   serviceTopics,
   serving,
@@ -102,12 +107,21 @@ export function NewsArticleForm({
   article?: NewsFormArticle
   seo?: { title: string; description: string }
   can: NewsFormCan
+  /** Step card (lib/pipelines); absent on "Viết bài mới". */
+  pipeline?: PipelineView
+  /** This person may publish but the post is their own: they send it for review instead (Quản trị viên exempt). */
+  ownPostLocked?: boolean
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [formatNotice, setFormatNotice] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  /** "Trả lại người viết": open reason box + its text. */
+  const [returning, setReturning] = useState(false)
+  const [returnReason, setReturnReason] = useState('')
+  /** May approve + publish this post now (publish right, and not their own post unless Quản trị viên). */
+  const canApprovePublish = can.publish && !ownPostLocked
   const [picker, setPicker] = useState<null | 'cover' | 'body'>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
@@ -260,6 +274,7 @@ export function NewsArticleForm({
 
   function submit(intent: NewsIntent) {
     setError(null)
+    if (intent === 'return' && returnReason.trim().length < REASON_MIN) return setError(`Hãy ghi lý do trả lại (ít nhất ${REASON_MIN} ký tự) để người viết biết cần sửa gì.`)
     if (!f.title.trim()) return setError('Hãy nhập tiêu đề bài viết.')
     if (!f.categoryId) return setError('Hãy chọn chuyên mục.')
     const opt = (value: string) => value.trim() || undefined
@@ -290,6 +305,7 @@ export function NewsArticleForm({
       seo: can.seo ? { title: f.seoTitle.trim(), description: f.seoDescription.trim() } : undefined,
       publishedAt: can.publish ? vnLocalToIso(f.publishedAt) ?? null : null,
       serving: servingReady ? { serviceTopicIds: f.serviceTopicIds, expiresAt: vnLocalToIso(f.expiresAt) ?? null } : undefined,
+      reason: intent === 'return' ? returnReason.trim() : undefined,
     }
     startTransition(async () => {
       const result = await saveNewsAction(article?.id ?? null, payload, extra, intent)
@@ -297,9 +313,12 @@ export function NewsArticleForm({
         setError(result.message)
         return
       }
-      if (result.warning) setError(result.warning)
+      const sentForReview = result.warning?.startsWith('Đã lưu và gửi duyệt')
+      if (result.warning && !sentForReview) setError(result.warning)
       setSaved(
-        intent === 'publish'
+        sentForReview
+          ? (result.warning as string)
+          : intent === 'publish'
           ? 'Đã đăng lên website.'
           : intent === 'review'
             ? 'Đã lưu và gửi quản lý duyệt.'
@@ -307,6 +326,10 @@ export function NewsArticleForm({
               ? 'Đã trả bài về bản nháp cho người viết.'
               : 'Đã lưu.',
       )
+      if (intent === 'return') {
+        setReturning(false)
+        setReturnReason('')
+      }
       if (!article && result.id) router.replace(`/admin/tin-tuc/${result.id}`)
       else router.refresh()
     })
@@ -352,10 +375,15 @@ export function NewsArticleForm({
           {isLive ? 'Bài đang hiển thị trên website: chỉ người có quyền đăng bài mới sửa được.' : 'Tài khoản của bạn chỉ có quyền xem.'}
         </p>
       )}
-      {status === 'IN_REVIEW' && !readOnly && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          {can.publish ? 'Bài đang chờ bạn duyệt. Đọc lại rồi bấm “Duyệt và đăng”, hoặc “Trả lại người viết”.' : 'Bài đã gửi duyệt. Quản lý sẽ đọc và đăng.'}
-        </p>
+      {pipeline ? (
+        <PipelineCard view={pipeline} />
+      ) : (
+        status === 'IN_REVIEW' &&
+        !readOnly && (
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            {canApprovePublish ? 'Bài đang chờ bạn duyệt. Đọc lại rồi bấm “Duyệt và đăng”, hoặc “Trả lại người viết”.' : 'Bài đã gửi duyệt. Quản lý sẽ đọc và đăng.'}
+          </p>
+        )
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -484,7 +512,7 @@ export function NewsArticleForm({
                 <CheckCircle2 className="size-4" /> {saved}
               </p>
             )}
-            {can.publish && (
+            {can.publish && (canApprovePublish || isLive || status === 'APPROVED') && (
               <Field
                 label="Ngày đăng (giờ Việt Nam)"
                 hint={futureDate ? 'Ngày trong tương lai: bài tự hiện trên website vào đúng giờ này.' : 'Để trống để lấy lúc bấm đăng. Có thể chọn ngày cũ cho tin đã đăng trên Facebook.'}
@@ -494,13 +522,13 @@ export function NewsArticleForm({
             )}
             {!readOnly && (
               <div className="flex flex-col gap-2">
-                {can.publish ? (
+                {canApprovePublish || (can.publish && (status === 'PUBLISHED' || status === 'APPROVED')) ? (
                   <MVButton type="button" onClick={() => submit('publish')} loading={pending}>
-                    {status === 'PUBLISHED' ? 'Lưu và cập nhật website' : status === 'IN_REVIEW' || status === 'APPROVED' ? 'Duyệt và đăng' : 'Lưu và đăng lên website'}
+                    {status === 'PUBLISHED' ? 'Lưu và cập nhật website' : status === 'APPROVED' ? 'Đăng lên website' : status === 'IN_REVIEW' ? 'Duyệt và đăng' : 'Lưu và đăng lên website'}
                   </MVButton>
                 ) : (
-                  status === 'DRAFT' && (
-                    <MVButton type="button" onClick={() => submit('review')} loading={pending}>
+                  (status === 'DRAFT' || (can.publish && status === 'ARCHIVED')) && (
+                    <MVButton type="button" onClick={() => submit(can.publish ? 'publish' : 'review')} loading={pending}>
                       Lưu và gửi duyệt
                     </MVButton>
                   )
@@ -510,10 +538,34 @@ export function NewsArticleForm({
                     Lưu nháp
                   </MVButton>
                 )}
-                {status === 'IN_REVIEW' && can.publish && (
-                  <MVButton type="button" variant="outline" onClick={() => submit('return')} loading={pending}>
+                {status === 'IN_REVIEW' && can.review && !returning && (
+                  <MVButton type="button" variant="outline" onClick={() => setReturning(true)} loading={pending}>
                     <Undo2 /> Trả lại người viết
                   </MVButton>
+                )}
+                {status === 'IN_REVIEW' && can.review && returning && (
+                  <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                    <label className="block text-sm font-medium text-amber-900" htmlFor="return-reason">
+                      Lý do trả lại (bắt buộc)
+                    </label>
+                    <textarea
+                      id="return-reason"
+                      className={AREA}
+                      rows={3}
+                      maxLength={REASON_MAX}
+                      placeholder="Ví dụ: Thêm giá tour và lịch khởi hành tháng 1."
+                      value={returnReason}
+                      onChange={(e) => setReturnReason(e.target.value)}
+                    />
+                    <div className="flex gap-2">
+                      <MVButton type="button" size="sm" onClick={() => submit('return')} loading={pending}>
+                        Gửi trả lại
+                      </MVButton>
+                      <MVButton type="button" size="sm" variant="ghost" onClick={() => setReturning(false)}>
+                        Hủy
+                      </MVButton>
+                    </div>
+                  </div>
                 )}
                 {isLive && can.publish && article && (
                   <MVButton
@@ -536,7 +588,10 @@ export function NewsArticleForm({
               </div>
             )}
             {!can.publish && (
-              <p className="text-xs text-muted-foreground">Bạn viết và gửi duyệt. Quản lý (có quyền đăng bài) sẽ duyệt và đăng lên website.</p>
+              <p className="text-xs text-muted-foreground">Bạn viết và gửi duyệt. Biên tập viên hoặc Quản trị viên sẽ duyệt và đăng lên website.</p>
+            )}
+            {can.publish && ownPostLocked && status !== 'PUBLISHED' && status !== 'APPROVED' && (
+              <p className="text-xs text-muted-foreground">Đây là bài của bạn: gửi duyệt để một Biên tập viên khác hoặc Quản trị viên duyệt.</p>
             )}
             {article && (
               <div className="flex flex-wrap gap-4 border-t border-border pt-3 text-sm">

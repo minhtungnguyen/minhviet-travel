@@ -7,6 +7,9 @@ import { ArrowLeft, CheckCircle2, ExternalLink, FileText, RotateCcw, Search, Shi
 import { MVButton } from '@/components/mv/mv-button'
 import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
+import { PipelineCard } from '@/components/admin/pipeline/pipeline-card'
+import { REASON_MIN } from '@/lib/pipelines/evaluate'
+import type { PipelineView } from '@/lib/pipelines/types'
 import { importJobAction, rejectJobAction, rerunJobAction, saveReviewAction, type AiImportActionResult } from '@/app/admin/nhap-ai/actions'
 import { flagKey, type AiImportJob } from '@/lib/ai-import/job-model'
 import { AI_ERROR_LABEL, aiErrorHint } from '@/lib/ai-import/errors'
@@ -37,6 +40,8 @@ type Props = {
   canRetryNow: boolean
   /** Why retrying is paused (shown instead of the button). */
   pausedReason?: string
+  /** Step card (lib/pipelines), built on the server. */
+  pipeline?: PipelineView
 }
 
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
@@ -290,7 +295,7 @@ function ResultBox({ result, pending, onConfirm }: { result: AiImportActionResul
   return <p className={cn('rounded-lg p-3 text-sm', result.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800')}>{result.message}</p>
 }
 
-export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason }: Props) {
+export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline }: Props) {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [pending, startTransition] = useTransition()
@@ -347,6 +352,8 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           {job.attempts > 1 && `${job.attempts} lần đọc`}
         </p>
       </div>
+
+      {pipeline && <PipelineCard view={pipeline} className="max-w-3xl" />}
 
       {busy && (
         <p className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
@@ -481,10 +488,10 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                 </div>
                 <div className="flex flex-wrap items-end gap-3 border-t border-border pt-4">
                   <label className="min-w-64 flex-1 space-y-1 text-sm">
-                    <span className="font-semibold">Lý do từ chối (không bắt buộc)</span>
+                    <span className="font-semibold">Lý do từ chối (bắt buộc)</span>
                     <input className={FIELD} value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} />
                   </label>
-                  <MVButton variant="danger" size="sm" loading={pending} onClick={() => run(() => rejectJobAction(job.id, rejectNote))}>
+                  <MVButton variant="danger" size="sm" loading={pending} disabled={rejectNote.trim().length < REASON_MIN} onClick={() => run(() => rejectJobAction(job.id, rejectNote))}>
                     <XCircle /> Từ chối
                   </MVButton>
                   {canRetryNow && (

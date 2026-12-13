@@ -128,6 +128,10 @@ const LABELS: Record<string, string> = {
   formLabel: 'Chữ nút gửi yêu cầu',
   contactLabel: 'Chữ nút trang Liên hệ',
   infoCard: 'Thẻ thông tin liên hệ',
+  // Vé máy bay: slider ảnh đầu trang (lib/flight/flight-page-content.ts)
+  slides: 'Các ảnh slider (1–5 ảnh, ảnh trên cùng hiện đầu tiên)',
+  autoplaySeconds: 'Tự chuyển ảnh sau (giây, 3–15)',
+  insetImage: 'Ảnh nhỏ chồng góc',
   // Trợ lý Phượng (lib/mascot/mascot-content.ts)
   showButton: 'Hiện nút Phượng góc dưới bên phải',
   showOnPhone: 'Hiện nút Phượng trên điện thoại',

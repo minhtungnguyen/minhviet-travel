@@ -29,6 +29,7 @@ import {
 } from '@/lib/business-account/business-account-content'
 import { COMMENT_CMS_KEY, commentContentSchema, commentContentSeed, commentSectionLabels } from '@/lib/comments/comment-content'
 import { MASCOT_CMS_KEY, mascotContentSchema, mascotContentSeed, mascotSectionLabels } from '@/lib/mascot/mascot-content'
+import { flightPageContentSchema, flightPageContentSeed, flightPageSectionLabels } from '@/lib/flight/flight-page-content'
 import { SHARE_KIT_CMS_KEY, shareKitContentSchema, shareKitContentSeed, shareKitSectionLabels } from '@/lib/share-kit/share-kit-content'
 
 /**
@@ -150,6 +151,16 @@ export const CMS_PAGES = {
       leadership: 'Tiêu đề khối Lãnh đạo (thông điệp và ảnh sửa ở Trang chủ → Hành trình & năng lực → Thông điệp từ lãnh đạo; Tầm nhìn, sứ mệnh sửa ở Hồ sơ năng lực)',
       team: 'Đội ngũ (bật "Hiện trên website" khi đã có danh sách được duyệt; tắt thì link chân trang tự ẩn)',
     },
+  }),
+  // Vé máy bay: only the hero images for now (rest of the copy is in code).
+  've-may-bay': definePage({
+    key: 've-may-bay',
+    label: 'Vé máy bay',
+    path: '/ve-may-bay',
+    pageType: 'SERVICE_HUB',
+    schema: flightPageContentSchema,
+    seed: flightPageContentSeed,
+    sectionLabels: flightPageSectionLabels,
   }),
   // Brief mục 23: Thuê xe (routes, vehicle groups, prices, own hotline).
   'car-rental': definePage({

@@ -33,6 +33,8 @@ import {
 import { cn } from '@/lib/utils'
 import type { PublicFaqGroup } from '@/lib/faq/public-faq'
 import { MascotHeading } from '@/components/mascot/mascot-heading'
+import type { FlightPageContent } from '@/lib/flight/flight-page-content'
+import { FlightHeroSlider } from '@/components/flight-service/flight-hero-slider'
 
 /* Shared CTA styles. Orange matches the "Tìm chuyến bay" button on
    minhvietbooking.com so the hand-off feels like one journey. */
@@ -74,7 +76,7 @@ const quickRoutes = [
   'Hà Nội → Seoul',
 ]
 
-export function FlightServiceHero() {
+export function FlightServiceHero({ content }: { content: FlightPageContent }) {
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#dff2ff] via-[#f0f9ff] to-white">
       {/* soft clouds + sun glow */}
@@ -160,20 +162,13 @@ export function FlightServiceHero() {
         {/* photo collage */}
         <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] shadow-[0_30px_60px_-20px_rgb(22_119_210/0.35)] ring-8 ring-white">
-            <Image
-              src="/images/combo/da-nang.jpg"
-              alt="Bãi biển Đà Nẵng ngày nắng, điểm đến được nhiều hành khách bay tới"
-              fill
-              priority
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="object-cover"
-            />
+            <FlightHeroSlider slides={content.hero.slides} autoplaySeconds={content.hero.autoplaySeconds} />
           </div>
-          <div className="absolute -bottom-8 -left-4 w-40 overflow-hidden rounded-2xl shadow-xl ring-4 ring-white sm:-left-10 sm:w-52">
+          <div className="absolute -bottom-8 -right-3 w-32 overflow-hidden rounded-2xl shadow-xl ring-4 ring-white sm:-left-10 sm:right-auto sm:w-52">
             <div className="relative aspect-square">
               <Image
-                src="/images/ho-so-nang-luc/dv-ve-may-bay.webp"
-                alt="Lễ khai trương đường bay mới từ Hải Phòng của Bamboo Airways"
+                src={content.hero.insetImage.src}
+                alt={content.hero.insetImage.alt}
                 fill
                 sizes="208px"
                 className="object-cover"

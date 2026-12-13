@@ -1,0 +1,33 @@
+# AI Import MVP (tour ghép) — Admin → Nhập bằng AI.
+# Production steps, ONLY after the owner's "merge" + "deploy". Nothing here has been run on production.
+# File numbers reserved for this work (10/12/2026): migration 0046, policies 0029, seed 0046
+# (CRM tháng 2 holds migrations 0043-0045, policies 0028, seeds 0043-0045).
+#
+# 1. migration (name it 0046_ai_import_jobs):
+database/migrations/0046_ai_import_jobs.sql
+# 2. policies (name it policies_0029_ai_import_policies):
+database/policies/0029_ai_import_policies.sql
+# 3. seed (permissions ai_import.run / ai_import.approve + role grants):
+database/seeds/0046_ai_import.sql
+#
+# Paste-ready short files for the SQL Editor (same content, no comments, one per run):
+#   /mnt/project-files/nhap-bang-ai/sql/1-bang.sql, 2-kiem-tra.sql, 3-quyen-rls.sql, 4-phan-quyen.sql
+#
+# Env on the VPS (owner adds them himself, docs/ai-import/cai-khoa-claude-api.md):
+#   ANTHROPIC_API_KEY, AI_IMPORT_MODEL=claude-sonnet-5-5, AI_IMPORT_MONTHLY_BUDGET_USD=20
+#   (optional AI_IMPORT_EFFORT=high). Without the key the page says "chưa có khóa" and accepts no upload.
+# Storage: original files go to the existing private bucket media-private under ai-import/<job id>/
+#   (no new bucket, no storage policy change: written/read by the server with the service role).
+#
+# Order: merging before step 1 is safe (pages show "chưa bật"); run 1-3 right after the merge.
+#
+# Check afterwards (SQL editor):
+#   select count(*) from pg_policies where tablename = 'ai_import_jobs';                         -- 3
+#   select r.key, p.key from role_permissions rp join roles r on r.id = rp.role_id
+#     join permissions p on p.id = rp.permission_id where p.key like 'ai_import.%' order by 2, 1; -- approve: CEO, SUPER_ADMIN
+#   select tgname from pg_trigger where tgrelid = 'ai_import_jobs'::regclass and not tgisinternal; -- ai_import_jobs_guard
+#   -- anon must not read: set role anon; select * from ai_import_jobs; -> permission denied
+#
+# Rollback: headers of policies/0029 then migrations/0046; delete the 2 permissions
+#   (delete from role_permissions where permission_id in (select id from permissions where key like 'ai_import.%');
+#    delete from permissions where key like 'ai_import.%';)

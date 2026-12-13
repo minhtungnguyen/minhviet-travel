@@ -1,0 +1,136 @@
+import Link from 'next/link'
+import { AlertTriangle, CheckCircle2, FileText, KeyRound } from 'lucide-react'
+import { AiImportUploadForm } from '@/components/admin/ai-import/ai-import-upload-form'
+import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
+import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
+import { countFlags } from '@/lib/ai-import/group-tours/checks'
+import type { AiImportJob } from '@/lib/ai-import/job-model'
+
+type Props = {
+  ready: boolean
+  configured: boolean
+  model: string
+  budget: { spent: number; budget: number; left: number; exhausted: boolean }
+  jobs: AiImportJob[]
+  canRun: boolean
+  canApprove: boolean
+}
+
+const time = (iso: string) => (iso ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '')
+
+export function AiImportListView({ ready, configured, model, budget, jobs, canRun, canApprove }: Props) {
+  const busy = jobs.some((j) => j.status === 'queued' || j.status === 'processing')
+  const waiting = jobs.filter((j) => j.status === 'ready').length
+  return (
+    <div className="max-w-6xl space-y-6">
+      {busy && <AutoRefresh seconds={5} />}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-foreground">Nhập tour ghép bằng AI</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Tải lên chương trình tour của nhà cung cấp (Word, PDF, poster, ảnh bảng giá). AI đọc thành bản nháp, máy tự kiểm giá, ngày và tên nhà cung cấp rồi gắn cờ. Người duyệt so với file gốc rồi mới nhập, và tour luôn vào dạng <b>nháp</b>: AI không bao giờ tự đăng lên web.
+          </p>
+        </div>
+        {ready && (
+          <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
+            <p className="text-muted-foreground">Chi phí AI tháng này</p>
+            <p className={budget.exhausted ? 'font-bold text-destructive' : 'font-bold text-foreground'}>
+              {budget.spent.toFixed(2)} / {budget.budget} USD
+            </p>
+            <p className="text-xs text-muted-foreground">Mô hình: {model}</p>
+          </div>
+        )}
+      </div>
+
+      {!ready ? (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Nhập bằng AI chưa được bật trên cơ sở dữ liệu này (cần chạy migration 0046, policies 0029 và seed 0046). Sau khi chủ web nhắn &quot;deploy&quot;, trang này sẽ hoạt động.
+        </p>
+      ) : (
+        <>
+          {!configured && (
+            <div className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+              <KeyRound className="mt-0.5 size-5 shrink-0" />
+              <p>
+                Máy chủ chưa có khóa Claude API nên chưa tải file được. Chủ dự án tự tạo khóa trong Claude Console và dán vào máy chủ theo file hướng dẫn <b>docs/ai-import/cai-khoa-claude-api.md</b> (không gửi khóa qua chat).
+              </p>
+            </div>
+          )}
+          {canRun && configured && !budget.exhausted && <AiImportUploadForm />}
+          {budget.exhausted && (
+            <p className="flex gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+              <AlertTriangle className="size-5 shrink-0" /> Đã dùng hết hạn mức AI tháng này. Việc mới sẽ mở lại đầu tháng sau, hoặc khi chủ dự án nâng hạn mức.
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-foreground">
+              Các lần nhập {canApprove && waiting > 0 && <span className="ml-2 rounded-full bg-mv-journey-blue px-2.5 py-0.5 text-xs text-white">{waiting} chờ duyệt</span>}
+            </h2>
+            <Link href="/admin/nhap-ai/do-chinh-xac" className="text-sm font-semibold text-mv-journey-blue hover:underline">
+              Đo độ chính xác so với tour đã nhập tay →
+            </Link>
+          </div>
+          {jobs.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Chưa có lần nhập nào.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-border bg-card">
+              <table className="w-full min-w-[720px] text-sm">
+                <thead className="bg-secondary/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2.5">Lúc tải</th>
+                    <th className="px-4 py-2.5">File</th>
+                    <th className="px-4 py-2.5">Kết quả</th>
+                    <th className="px-4 py-2.5">Cờ</th>
+                    <th className="px-4 py-2.5 text-right">Chi phí</th>
+                    <th className="px-4 py-2.5" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {jobs.map((job) => {
+                    const c = job.checks ? countFlags(job.checks.flags) : null
+                    const names = (job.reviewedExtraction ?? job.extraction)?.tours.map((t) => t.name) ?? []
+                    return (
+                      <tr key={job.id} className="align-top">
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{time(job.createdAt)}</td>
+                        <td className="px-4 py-3">
+                          {job.sourceFiles.map((f) => (
+                            <p key={f.path} className="flex items-center gap-1.5 text-foreground">
+                              <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                              <span className="line-clamp-1 break-all">{f.name}</span>
+                            </p>
+                          ))}
+                          {names.length > 0 && <p className="mt-1 text-xs text-muted-foreground">→ {names.join(' · ')}</p>}
+                        </td>
+                        <td className="px-4 py-3">
+                          <JobStatusBadge status={job.status} />
+                          {job.status === 'failed' && job.error && <p className="mt-1 max-w-xs text-xs text-destructive">{job.error}</p>}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          {c ? (
+                            <span className="inline-flex gap-2 text-xs font-semibold">
+                              <span className="rounded bg-red-100 px-1.5 py-0.5 text-red-700">{c.red} đỏ</span>
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">{c.yellow} vàng</span>
+                            </span>
+                          ) : job.status === 'imported' ? (
+                            <CheckCircle2 className="size-4 text-emerald-600" />
+                          ) : null}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right text-muted-foreground">{job.costUsd > 0 ? `${job.costUsd.toFixed(3)} USD` : ''}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <Link href={`/admin/nhap-ai/${job.id}`} className="font-semibold text-mv-journey-blue hover:underline">
+                            {job.status === 'ready' && canApprove ? 'Duyệt' : 'Xem'}
+                          </Link>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

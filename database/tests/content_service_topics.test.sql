@@ -179,7 +179,7 @@ begin
   begin
     delete from content_service_topics where key = 've-may-bay';
     insert into test_results values ('3.17 a topic in use cannot be deleted even by the owner', false, 'deleted');
-  exception when foreign_key_violation then
+  exception when foreign_key_violation or restrict_violation then
     insert into test_results values ('3.17 a topic in use cannot be deleted even by the owner', true, null);
   end;
 end $$;

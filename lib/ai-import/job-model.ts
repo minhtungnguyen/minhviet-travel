@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { aiExtractionSchema, type AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import type { ImportFlag, SourceText, TourMatch } from '@/lib/ai-import/group-tours/checks'
 import type { ImportTour } from '@/lib/group-tours/import-format'
+import { decodeJobError, type ClassifiedAiError } from '@/lib/ai-import/errors'
 
 /** Shapes of one ai_import_jobs row as the app uses it (client-safe: no server imports). */
 
@@ -33,7 +34,8 @@ export const jobOptionsSchema = z.object({
 })
 export type JobOptions = z.infer<typeof jobOptionsSchema>
 
-export type SourceFileRef = { name: string; size: number; mime: string; path: string }
+/** sha256 (hex) is stored from R1 on, to warn about the same file uploaded twice; older rows have none. */
+export type SourceFileRef = { name: string; size: number; mime: string; path: string; sha256?: string }
 
 export type JobChecks = {
   flags: ImportFlag[]
@@ -58,7 +60,10 @@ export type AiImportJob = {
   outputTokens: number
   costUsd: number
   attempts: number
+  /** Human message only (the "[group:code]" prefix is stripped). */
   error: string
+  /** Group + code of the failure (lib/ai-import/errors.ts); null when there is none. */
+  errorInfo: ClassifiedAiError | null
   createdBy: string
   createdAt: string
   updatedAt: string
@@ -86,6 +91,7 @@ export function rowToJob(r: Record<string, unknown>): AiImportJob | null {
   const options = jobOptionsSchema.safeParse(r.options ?? {})
   const extraction = r.extraction ? aiExtractionSchema.safeParse(r.extraction) : null
   const reviewed = r.reviewed_extraction ? aiExtractionSchema.safeParse(r.reviewed_extraction) : null
+  const errorInfo = decodeJobError(s(r.error))
   return {
     id: s(r.id),
     status,
@@ -100,7 +106,8 @@ export function rowToJob(r: Record<string, unknown>): AiImportJob | null {
     outputTokens: n(r.output_tokens),
     costUsd: n(r.cost_usd),
     attempts: n(r.attempts),
-    error: s(r.error),
+    error: errorInfo?.message ?? '',
+    errorInfo,
     createdBy: s(r.created_by),
     createdAt: s(r.created_at),
     updatedAt: s(r.updated_at),

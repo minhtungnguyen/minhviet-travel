@@ -4,6 +4,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { aiExtractionSchema, type AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import { GROUP_TOUR_SYSTEM_PROMPT, groupTourUserMessage } from '@/lib/ai-import/group-tours/prompt'
 import type { PreparedSource } from '@/lib/ai-import/extract'
+import type { AiErrorCategory, AiErrorCode, ClassifiedAiError } from '@/lib/ai-import/errors'
 
 /**
  * The one place that talks to the Claude API.
@@ -47,12 +48,61 @@ export function costUsd(model: string, usage: Usage) {
 
 export type ExtractionResult = { extraction: AiExtraction; model: string; usage: Usage; costUsd: number; fallbackUsed: boolean }
 
+/** Every error AI Import throws on purpose: carries its group and code (lib/ai-import/errors.ts). */
 export class AiImportError extends Error {
   constructor(
+    readonly category: AiErrorCategory,
+    readonly code: AiErrorCode,
     message: string,
     readonly usage?: Usage,
   ) {
     super(message)
+  }
+
+  get classified(): ClassifiedAiError {
+    return { category: this.category, code: this.code, message: this.message }
+  }
+}
+
+/**
+ * Maps a Claude SDK error to a group by its CLASS (never by guessing from the
+ * text), most specific class first. The message never contains the key.
+ */
+export function classifyClaudeError(error: unknown): AiImportError {
+  if (error instanceof AiImportError) return error
+  if (error instanceof Anthropic.AuthenticationError) return new AiImportError('config', 'auth_invalid', 'Khóa Claude API không hợp lệ hoặc đã bị thu hồi.')
+  if (error instanceof Anthropic.PermissionDeniedError) return new AiImportError('config', 'model_not_allowed', 'Tài khoản Claude không có quyền dùng mô hình này.')
+  if (error instanceof Anthropic.NotFoundError) return new AiImportError('config', 'model_not_found', `Không tìm thấy mô hình "${aiImportModel()}". Kiểm tra biến AI_IMPORT_MODEL trên máy chủ (ví dụ claude-sonnet-5-5).`)
+  if (error instanceof Anthropic.PaymentRequiredError) return new AiImportError('config', 'credit_low', 'Tài khoản Claude hết tín dụng hoặc chạm hạn mức chi tiêu. Kiểm tra trong Claude Console.')
+  if (error instanceof Anthropic.RateLimitError) return new AiImportError('provider', 'rate_limited', 'Claude đang giới hạn số yêu cầu. Thử lại sau ít phút.')
+  if (error instanceof Anthropic.OverloadedError || error instanceof Anthropic.ServiceUnavailableError || error instanceof Anthropic.InternalServerError)
+    return new AiImportError('provider', 'overloaded', 'Claude đang quá tải. Thử lại sau ít phút.')
+  if (error instanceof Anthropic.APIConnectionTimeoutError || error instanceof Anthropic.RequestTimeoutError || error instanceof Anthropic.GatewayTimeoutError)
+    return new AiImportError('provider', 'timeout', 'Claude trả lời quá lâu. Thử lại sau.')
+  if (error instanceof Anthropic.APIConnectionError) return new AiImportError('provider', 'network', 'Máy chủ không kết nối được tới Claude API. Thử lại sau.')
+  if (error instanceof Anthropic.ContentTooLargeError) return new AiImportError('document', 'too_long', 'File quá lớn để gửi cho Claude. Hãy tách thành file nhỏ hơn.')
+  if (error instanceof Anthropic.BadRequestError) {
+    // The API answers 400 when the prepaid balance runs out.
+    if (/credit balance|billing|spend limit/i.test(error.message)) return new AiImportError('config', 'credit_low', 'Tài khoản Claude hết tín dụng hoặc chạm hạn mức chi tiêu. Kiểm tra trong Claude Console.')
+    return new AiImportError('document', 'rejected_request', `Claude không nhận nội dung này (${error.message.slice(0, 200)}). Kiểm tra file có hỏng hoặc quá nhiều trang không.`)
+  }
+  if (error instanceof Anthropic.APIError) return new AiImportError('provider', 'api_error', `Lỗi Claude API (${error.status ?? '?'}). Thử lại sau.`)
+  return new AiImportError('system', 'unknown', error instanceof Error ? error.message.slice(0, 500) : 'Lỗi không xác định')
+}
+
+/**
+ * "Kiểm tra kết nối": asks the API about the configured model. Free (no
+ * tokens), and fails with the same classes as a real call when the key,
+ * the model name or the account is wrong.
+ */
+export async function checkClaudeConnection(): Promise<{ ok: true; model: string } | { ok: false; error: ClassifiedAiError }> {
+  if (!aiImportConfigured()) return { ok: false, error: { category: 'config', code: 'key_missing', message: 'Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY).' } }
+  try {
+    const client = new Anthropic({ maxRetries: 1, timeout: 20_000 })
+    const info = await client.models.retrieve(aiImportModel())
+    return { ok: true, model: info.id }
+  } catch (error) {
+    return { ok: false, error: classifyClaudeError(error).classified }
   }
 }
 
@@ -63,7 +113,7 @@ export async function extractGroupTours(input: {
   marketHint?: string
   staffNote?: string
 }): Promise<ExtractionResult> {
-  if (!aiImportConfigured()) throw new AiImportError('Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY). Xem hướng dẫn cài khóa.')
+  if (!aiImportConfigured()) throw new AiImportError('config', 'key_missing', 'Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY). Xem hướng dẫn cài khóa.')
   const client = new Anthropic({ maxRetries: 2, timeout: 10 * 60 * 1000 })
   const model = aiImportModel()
   const content: Anthropic.Beta.BetaContentBlockParam[] = [
@@ -85,13 +135,7 @@ export async function extractGroupTours(input: {
     })
     message = await stream.finalMessage()
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError) throw new AiImportError('Khóa Claude API không hợp lệ hoặc đã bị thu hồi. Hãy tạo khóa mới theo hướng dẫn.')
-    if (error instanceof Anthropic.PermissionDeniedError) throw new AiImportError('Tài khoản Claude không có quyền dùng mô hình này.')
-    if (error instanceof Anthropic.RateLimitError) throw new AiImportError('Claude đang bận hoặc đã chạm hạn mức chi tiêu tháng. Thử lại sau ít phút, hoặc kiểm tra hạn mức trong Claude Console.')
-    if (error instanceof Anthropic.BadRequestError) throw new AiImportError(`Claude không nhận yêu cầu: ${error.message}`)
-    if (error instanceof Anthropic.APIConnectionError) throw new AiImportError('Máy chủ không kết nối được tới Claude API. Thử lại sau.')
-    if (error instanceof Anthropic.APIError) throw new AiImportError(`Lỗi Claude API (${error.status ?? '?'}): ${error.message}`)
-    throw error
+    throw classifyClaudeError(error)
   }
   const usage: Usage = {
     inputTokens: message.usage.input_tokens ?? 0,
@@ -101,9 +145,9 @@ export async function extractGroupTours(input: {
   }
   const fallbackUsed = (message.usage.iterations ?? []).some((entry) => entry.type === 'fallback_message')
   const servedBy = message.model || model
-  if (message.stop_reason === 'refusal') throw new AiImportError('Claude từ chối đọc file này. Hãy kiểm tra file có đúng là chương trình tour không.', usage)
-  if (message.stop_reason === 'max_tokens') throw new AiImportError('File quá dài, câu trả lời bị cắt. Hãy tách file thành từng chương trình rồi tải lại.', usage)
+  if (message.stop_reason === 'refusal') throw new AiImportError('document', 'refused', 'Claude từ chối đọc file này. Hãy kiểm tra file có đúng là chương trình tour không.', usage)
+  if (message.stop_reason === 'max_tokens') throw new AiImportError('document', 'too_long', 'File quá dài, câu trả lời bị cắt. Hãy tách file thành từng chương trình rồi tải lại.', usage)
   const parsed = aiExtractionSchema.safeParse(message.parsed_output)
-  if (!parsed.success) throw new AiImportError('Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', usage)
+  if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', usage)
   return { extraction: parsed.data, model: servedBy, usage, costUsd: costUsd(servedBy, usage), fallbackUsed }
 }

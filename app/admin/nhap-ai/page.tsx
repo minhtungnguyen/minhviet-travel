@@ -4,7 +4,7 @@ import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { AiImportListView } from '@/components/admin/ai-import/ai-import-list-view'
-import { budgetState, failStaleJobs, listJobs } from '@/lib/ai-import/jobs'
+import { breakerState, budgetState, failStaleJobs, listJobs } from '@/lib/ai-import/jobs'
 import { aiImportConfigured, aiImportModel } from '@/lib/ai-import/claude'
 
 export const metadata: Metadata = { title: 'Nhập bằng AI | Minh Việt Travel Admin' }
@@ -23,12 +23,14 @@ export default async function AiImportPage() {
     jobs = (await listJobs(client)).jobs
   }
   const budget = first.ready ? await budgetState() : { spent: 0, budget: 0, left: 0, exhausted: false }
+  const breaker = first.ready ? await breakerState() : { open: false, error: null, since: '' }
   return (
     <AiImportListView
       ready={first.ready}
       configured={aiImportConfigured()}
       model={aiImportModel()}
       budget={budget}
+      breaker={breaker}
       jobs={jobs}
       canRun={canRun}
       canApprove={canApprove}

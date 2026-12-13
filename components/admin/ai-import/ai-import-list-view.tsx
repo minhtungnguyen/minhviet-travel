@@ -1,16 +1,20 @@
 import Link from 'next/link'
-import { AlertTriangle, CheckCircle2, FileText, KeyRound } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FileText, KeyRound, PauseCircle } from 'lucide-react'
+import { ConnectionCheckButton } from '@/components/admin/ai-import/connection-check-button'
 import { AiImportUploadForm } from '@/components/admin/ai-import/ai-import-upload-form'
 import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
 import { countFlags } from '@/lib/ai-import/group-tours/checks'
 import type { AiImportJob } from '@/lib/ai-import/job-model'
+import { aiErrorHint, type ClassifiedAiError } from '@/lib/ai-import/errors'
 
 type Props = {
   ready: boolean
   configured: boolean
   model: string
   budget: { spent: number; budget: number; left: number; exhausted: boolean }
+  /** "Cầu dao" after a configuration fault (lib/ai-import/jobs.ts breakerState). */
+  breaker: { open: boolean; error: ClassifiedAiError | null; since: string }
   jobs: AiImportJob[]
   canRun: boolean
   canApprove: boolean
@@ -18,7 +22,7 @@ type Props = {
 
 const time = (iso: string) => (iso ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '')
 
-export function AiImportListView({ ready, configured, model, budget, jobs, canRun, canApprove }: Props) {
+export function AiImportListView({ ready, configured, model, budget, breaker, jobs, canRun, canApprove }: Props) {
   const busy = jobs.some((j) => j.status === 'queued' || j.status === 'processing')
   const waiting = jobs.filter((j) => j.status === 'ready').length
   return (
@@ -56,7 +60,18 @@ export function AiImportListView({ ready, configured, model, budget, jobs, canRu
               </p>
             </div>
           )}
-          {canRun && configured && !budget.exhausted && <AiImportUploadForm />}
+          {configured && breaker.open && breaker.error && (
+            <div className="flex gap-3 rounded-xl border border-orange-300 bg-orange-50 p-4 text-sm text-orange-950" role="status">
+              <PauseCircle className="mt-0.5 size-5 shrink-0" />
+              <div className="space-y-2">
+                <p className="font-semibold">Tạm dừng nhận file mới từ {time(breaker.since)}: lỗi cấu hình, không phải lỗi file.</p>
+                {canApprove && <p>{breaker.error.message}</p>}
+                <p>{aiErrorHint(breaker.error, canApprove)}</p>
+                {canApprove && <ConnectionCheckButton />}
+              </div>
+            </div>
+          )}
+          {canRun && configured && !budget.exhausted && !breaker.open && <AiImportUploadForm canApprove={canApprove} />}
           {budget.exhausted && (
             <p className="flex gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
               <AlertTriangle className="size-5 shrink-0" /> Đã dùng hết hạn mức AI tháng này. Việc mới sẽ mở lại đầu tháng sau, hoặc khi chủ dự án nâng hạn mức.
@@ -103,8 +118,12 @@ export function AiImportListView({ ready, configured, model, budget, jobs, canRu
                           {names.length > 0 && <p className="mt-1 text-xs text-muted-foreground">→ {names.join(' · ')}</p>}
                         </td>
                         <td className="px-4 py-3">
-                          <JobStatusBadge status={job.status} />
-                          {job.status === 'failed' && job.error && <p className="mt-1 max-w-xs text-xs text-destructive">{job.error}</p>}
+                          <JobStatusBadge status={job.status} errorCategory={job.errorInfo?.category} />
+                          {job.status === 'failed' && job.errorInfo && (
+                            <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+                              {job.errorInfo.category === 'config' && !canApprove ? 'Không phải lỗi file. File đã lưu, chưa bị tính phí.' : job.error}
+                            </p>
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
                           {c ? (

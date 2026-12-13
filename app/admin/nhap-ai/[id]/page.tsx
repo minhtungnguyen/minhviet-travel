@@ -6,7 +6,8 @@ import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { AiImportReview, type ReviewTour } from '@/components/admin/ai-import/ai-import-review'
 import { loadGroupTourAdmin } from '@/app/admin/tour-ghep/load'
-import { failStaleJobs, getJob } from '@/lib/ai-import/jobs'
+import { breakerState, budgetState, failStaleJobs, getJob } from '@/lib/ai-import/jobs'
+import { canRetryAfter } from '@/lib/ai-import/errors'
 import { importTourSchema } from '@/lib/group-tours/import-format'
 import { bestMatch, compareWithExisting } from '@/lib/ai-import/group-tours/compare'
 import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
@@ -29,6 +30,16 @@ export default async function AiImportJobPage({ params, searchParams }: { params
     await failStaleJobs()
     job = (await getJob(client, id)) ?? job
   }
+
+  const [breaker, budget] = await Promise.all([breakerState(), budgetState()])
+  const canRetryNow = canRetryAfter({ breakerOpen: breaker.open, budgetExhausted: budget.exhausted })
+  const pausedReason = breaker.open
+    ? canApprove
+      ? 'hệ thống đang tạm dừng do lỗi cấu hình. Bấm "Kiểm tra kết nối" ở trang Nhập bằng AI sau khi sửa.'
+      : 'hệ thống đang tạm dừng do lỗi cấu hình. Nút "Chạy lại" sẽ hiện khi hệ thống bật lại.'
+    : budget.exhausted
+      ? 'đã dùng hết hạn mức AI tháng này.'
+      : undefined
 
   let existing: GroupTour[] = []
   if (hasPermission(actor, 'group_tour.read')) {
@@ -66,6 +77,8 @@ export default async function AiImportJobPage({ params, searchParams }: { params
       canApprove={canApprove}
       canRun={canRun}
       isOwnJob={job.createdBy === actor.userId}
+      canRetryNow={canRetryNow}
+      pausedReason={pausedReason}
     />
   )
 }

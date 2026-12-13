@@ -14,12 +14,20 @@ import { GROUP_TOUR_IMPORT_FORMAT } from '@/lib/group-tours/import-format'
 import { slugify } from '@/lib/group-tours/slugify'
 import { aiExtractionSchema } from '@/lib/ai-import/group-tours/ai-schema'
 import { DA_NANG_MARKUP, countFlags, type MarkupRule } from '@/lib/ai-import/group-tours/checks'
-import { existingTourRefs, getJob, processJob, runChecks } from '@/lib/ai-import/jobs'
+import { breakerState, budgetState, existingTourRefs, getJob, processJob, runChecks } from '@/lib/ai-import/jobs'
+import { checkClaudeConnection } from '@/lib/ai-import/claude'
+import { AI_ERROR_LABEL, aiErrorHint, canRetryAfter } from '@/lib/ai-import/errors'
 import { flagKey, vietnamToday, type JobOptions } from '@/lib/ai-import/job-model'
 import { AI_IMPORT_PIPELINE } from '@/lib/pipelines/definitions'
 import { checkReason, findAction } from '@/lib/pipelines/evaluate'
 
-export type AiImportActionResult = { ok: boolean; message: string; tourIds?: string[] }
+export type AiImportActionResult = {
+  ok: boolean
+  message: string
+  tourIds?: string[]
+  /** Set when the action needs an explicit "yes, spend again" before it runs. */
+  needsConfirm?: boolean
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -52,18 +60,76 @@ function refresh(id?: string) {
   if (id) revalidatePath(`/admin/nhap-ai/${id}`)
 }
 
-/** "Chạy lại": AI reads the files again (costs another call). */
-export async function rerunJobAction(id: string): Promise<AiImportActionResult> {
+/** Rough cost of one more reading: the average of earlier readings of this job. */
+function perReadingUsd(costUsd: number, attempts: number) {
+  return attempts > 0 ? costUsd / attempts : costUsd
+}
+
+/**
+ * "Chạy lại": AI reads the files again.
+ * - Refused while the "cầu dao" is open (config fault) or the budget is spent:
+ *   it would only fail again.
+ * - A job that already has a paid result (ready / rejected) asks first, with
+ *   the expected cost, because the current draft and its corrections are replaced.
+ */
+export async function rerunJobAction(id: string, options: { confirmCost?: boolean } = {}): Promise<AiImportActionResult> {
   try {
     if (!UUID.test(id)) return { ok: false, message: 'Mã việc không hợp lệ.' }
     const actor = await resolveActor()
-    if (!hasPermission(actor, 'ai_import.run') && !hasPermission(actor, 'ai_import.approve')) return { ok: false, message: 'Bạn không có quyền.' }
-    const { error } = await (await session()).from('ai_import_jobs').update({ status: 'queued' }).eq('id', id)
+    const canApprove = hasPermission(actor, 'ai_import.approve')
+    if (!hasPermission(actor, 'ai_import.run') && !canApprove) return { ok: false, message: 'Bạn không có quyền.' }
+    const [breaker, budget] = await Promise.all([breakerState(), budgetState()])
+    if (!canRetryAfter({ breakerOpen: breaker.open, budgetExhausted: budget.exhausted })) {
+      const reason = breaker.open && breaker.error ? aiErrorHint(breaker.error, canApprove) : 'Đã dùng hết hạn mức AI tháng này.'
+      return { ok: false, message: `Chưa chạy lại được. ${reason}` }
+    }
+    const client = await session()
+    const job = await getJob(client, id)
+    if (!job) return { ok: false, message: 'Không tìm thấy việc nhập.' }
+    if ((job.status === 'ready' || job.status === 'rejected') && job.costUsd > 0 && !options.confirmCost) {
+      return {
+        ok: false,
+        needsConfirm: true,
+        message: `Đọc lại sẽ gọi AI thêm một lần, tốn khoảng ${perReadingUsd(job.costUsd, job.attempts).toFixed(3)} USD. Bản nháp hiện tại và mọi chỗ đã sửa sẽ bị thay bằng kết quả mới.`,
+      }
+    }
+    const { error } = await client.from('ai_import_jobs').update({ status: 'queued' }).eq('id', id)
     if (error) return failure(error)
-    await audit(actor, 'ai_import.rerun', id)
+    await audit(actor, 'ai_import.rerun', id, job.errorInfo ? `sau ${AI_ERROR_LABEL[job.errorInfo.category]} (${job.errorInfo.code})` : undefined)
     after(() => processJob(id))
     refresh(id)
     return { ok: true, message: 'Đã gửi AI đọc lại. Trang sẽ tự cập nhật.' }
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+/**
+ * "Kiểm tra kết nối" (people with ai_import.approve): free call that checks
+ * the key, the model name and the account. Success closes the "cầu dao".
+ */
+export async function checkConnectionAction(): Promise<AiImportActionResult> {
+  try {
+    const actor = await resolveActor()
+    const canApprove = hasPermission(actor, 'ai_import.approve')
+    if (!canApprove) return { ok: false, message: 'Chỉ người duyệt mới kiểm tra kết nối.' }
+    const result = await checkClaudeConnection()
+    if (!result.ok) {
+      return { ok: false, message: `Vẫn lỗi: ${result.error.message} ${aiErrorHint(result.error, true)}` }
+    }
+    await recordAuditLog({
+      actorUserId: actor.userId,
+      organizationId: actor.organizationId,
+      websiteId: cmsWebsiteId(),
+      action: 'ai_import.connection_ok',
+      entityType: 'ai_import_job',
+      entityId: null,
+      requestId: newRequestId(),
+      source: 'admin-ui',
+      reason: `Mô hình ${result.model}`,
+    })
+    refresh()
+    return { ok: true, message: `Kết nối tốt (mô hình ${result.model}). Đã mở lại việc tải file; các việc bị dừng do cấu hình có thể bấm "Chạy lại".` }
   } catch (error) {
     return failure(error)
   }

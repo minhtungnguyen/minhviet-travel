@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { after, type NextRequest } from 'next/server'
 import { withRoute } from '@/shared/http/handle-route'
 import { ok } from '@/shared/http/response'
@@ -9,7 +10,8 @@ import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { safeStorageName } from '@/lib/ai-import/text'
 import { AI_IMPORT_MAX_FILES, AI_IMPORT_MAX_FILE_MB, AI_IMPORT_MAX_TOTAL_MB, detectSourceKind } from '@/lib/ai-import/extract'
 import { aiImportConfigured } from '@/lib/ai-import/claude'
-import { budgetState, processJob, storeSourceFile } from '@/lib/ai-import/jobs'
+import { breakerState, budgetState, failStaleJobs, findDuplicateFiles, processJob, storeSourceFile } from '@/lib/ai-import/jobs'
+import { aiErrorHint } from '@/lib/ai-import/errors'
 import { DA_NANG_MARKUP } from '@/lib/ai-import/group-tours/checks'
 import { jobOptionsSchema, type SourceFileRef } from '@/lib/ai-import/job-model'
 
@@ -19,8 +21,13 @@ export const maxDuration = 600
 
 /**
  * POST multipart/form-data: files (1–5), marketHint, staffNote, hiddenNames,
- * markupMode (none | fixed | da_nang), markupAmount. Creates the job and
- * starts reading in the background; the Admin page polls the job.
+ * markupMode (none | fixed | da_nang), markupAmount, confirmDuplicate ("1"
+ * = an approver chose to read a file again that an earlier job already holds).
+ * Creates the job and starts reading in the background; the Admin page polls the job.
+ *
+ * Refuses before storing anything (so nothing is charged) when the key is
+ * missing, the monthly budget is spent, the "cầu dao" is open after a
+ * configuration fault, or the same file is already in an earlier job.
  */
 export const POST = withRoute(async (req: NextRequest, requestId) => {
   const actor = await resolveActor()
@@ -28,6 +35,10 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
   if (!aiImportConfigured()) throw AppError.conflict('Máy chủ chưa có khóa Claude API. Chủ dự án cần cài khóa theo hướng dẫn trước.')
   const budget = await budgetState()
   if (budget.exhausted) throw AppError.conflict(`Đã dùng hết hạn mức AI tháng này (${budget.spent.toFixed(2)}/${budget.budget} USD).`)
+  const canApprove = hasPermission(actor, 'ai_import.approve')
+  const breaker = await breakerState()
+  if (breaker.open && breaker.error) throw AppError.conflict(aiErrorHint(breaker.error, canApprove), { breaker: true })
+  await failStaleJobs().catch(() => undefined)
 
   const form = await req.formData()
   const files = form.getAll('files').filter((f): f is File => typeof f === 'object' && f !== null && 'arrayBuffer' in f && (f as File).size > 0)
@@ -40,6 +51,21 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
     if (file.size > AI_IMPORT_MAX_FILE_MB * 1024 * 1024) throw AppError.validation(`File "${file.name}" lớn hơn ${AI_IMPORT_MAX_FILE_MB}MB.`)
   }
   if (total > AI_IMPORT_MAX_TOTAL_MB * 1024 * 1024) throw AppError.validation(`Tổng dung lượng vượt ${AI_IMPORT_MAX_TOTAL_MB}MB.`)
+
+  // Fingerprint on the server (never trust a hash sent by the browser).
+  const buffers = await Promise.all(files.map(async (file) => Buffer.from(await file.arrayBuffer())))
+  const hashes = buffers.map((data) => createHash('sha256').update(data).digest('hex'))
+  const duplicates = await findDuplicateFiles(cmsWebsiteId(), files.map((file, i) => ({ name: file.name, sha256: hashes[i] })))
+  if (duplicates.length > 0) {
+    const confirmed = String(form.get('confirmDuplicate') ?? '') === '1'
+    if (!confirmed || !canApprove) {
+      const first = duplicates[0]
+      throw AppError.conflict(
+        `File "${first.fileName}" đã có trong một lần nhập trước. Mở lần nhập đó thay vì tải lại (tải lại sẽ tốn thêm chi phí AI và có thể tạo bản nháp trùng).`,
+        { duplicates, canOverride: canApprove },
+      )
+    }
+  }
 
   const markupMode = String(form.get('markupMode') ?? 'none')
   const markupAmount = Math.max(0, Math.round(Number(String(form.get('markupAmount') ?? '0').replace(/\D/g, '')) || 0))
@@ -66,9 +92,9 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
 
   const refs: SourceFileRef[] = []
   for (const [index, file] of files.entries()) {
-    const data = Buffer.from(await file.arrayBuffer())
+    const data = buffers[index]
     const path = await storeSourceFile(jobId, index, { name: file.name, mime: file.type, data }, safeStorageName(file.name))
-    refs.push({ name: file.name, size: file.size, mime: file.type || 'application/octet-stream', path })
+    refs.push({ name: file.name, size: file.size, mime: file.type || 'application/octet-stream', path, sha256: hashes[index] })
   }
   const { getAdminSupabaseClient } = await import('@/shared/supabase/admin-client')
   await getAdminSupabaseClient().from('ai_import_jobs' as never).update({ source_files: refs } as never).eq('id', jobId)
@@ -82,7 +108,7 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
     entityId: jobId,
     requestId,
     source: 'admin-ui',
-    reason: refs.map((r) => r.name).join(', ').slice(0, 500),
+    reason: `${duplicates.length ? 'ĐỌC LẠI FILE TRÙNG (người duyệt xác nhận). ' : ''}${refs.map((r) => r.name).join(', ')}`.slice(0, 500),
   })
 
   after(() => processJob(jobId))

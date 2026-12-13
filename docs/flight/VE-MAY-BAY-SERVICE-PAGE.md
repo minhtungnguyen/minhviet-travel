@@ -27,7 +27,7 @@ Code luồng đặt vé mẫu (components/flight/*, app/ve-may-bay/*/) vẫn gi�
 6. "Đang phục vụ hơn 50 doanh nghiệp" trong câu hỏi vé công tác.
 
 ## Việc còn lại
-- Ảnh: đang dùng ảnh có sẵn trong repo. Nên thay bằng ảnh thật của phòng vé/văn phòng.
+- Ảnh: ảnh lớn đầu trang là slider 1–5 ảnh, sửa ở Admin → Nội dung trang → "Vé máy bay" (lib/flight/flight-page-content.ts là bản mặc định); ảnh nhỏ chồng góc cũng sửa ở đó. Các ảnh khác trên trang vẫn nằm trong code.
 - Thanh CTA mobile toàn trang (`components/site/mobile-cta.tsx`) đang gọi `tel:19001234` và `https://zalo.me` (lỗi có sẵn, không thuộc PR này).
 - Google chỉ hiển thị rich result FAQ cho một số site chính phủ/y tế; FAQPage vẫn giúp máy tìm kiếm và AI hiểu nội dung, nhưng không nên kỳ vọng hiện khung FAQ trên kết quả Google.
 

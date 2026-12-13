@@ -37,9 +37,10 @@ export function pageList(current: number, pages: number): (number | null)[] {
   return out
 }
 
-/** Link to a page of the Library that keeps the folder and search term. */
-export function mediaPageHref(params: { page?: number; folderId?: string; search?: string }): string {
+/** Link to a page of the Library (or its Thùng rác) that keeps the folder and search term. */
+export function mediaPageHref(params: { page?: number; folderId?: string; search?: string; view?: 'trash' }): string {
   const q = new URLSearchParams()
+  if (params.view === 'trash') q.set('view', 'trash')
   if (params.folderId) q.set('folderId', params.folderId)
   const term = params.search?.trim()
   if (term) q.set('search', term)

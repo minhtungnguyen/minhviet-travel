@@ -30,6 +30,8 @@ export default async function EditNewsPage({ params }: { params: Promise<{ id: s
         bodyMedia={ctx.bodyMedia}
         serviceTopics={ctx.serviceTopics}
         serving={ctx.serving}
+        pipeline={ctx.pipeline}
+        ownPostLocked={ctx.ownPostLocked}
         article={{
           id: a.id,
           slug: a.slug,

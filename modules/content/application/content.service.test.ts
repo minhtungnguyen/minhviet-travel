@@ -242,3 +242,46 @@ describe('ContentService.updateArticle', () => {
     ).rejects.toMatchObject({ code: 'CONFLICT' })
   })
 })
+
+describe('ContentService pipeline rules (P1)', () => {
+  const editor = (userId: string, roles: string[] = ['CONTENT_EDITOR']) => actor(PUBLISHER, { userId, roles })
+
+  it('a Biên tập viên cannot approve a post they created', async () => {
+    const { repository } = makeRepository([article({ status: 'IN_REVIEW', createdBy: 'user-ha' })])
+    await expect(service(repository).approve(editor('user-ha'), 'a-1', 'r')).rejects.toMatchObject({ code: 'FORBIDDEN', message: expect.stringContaining('Không tự duyệt') })
+  })
+
+  it('another Biên tập viên may approve it', async () => {
+    const { repository } = makeRepository([article({ status: 'IN_REVIEW', createdBy: 'user-ha' })])
+    await expect(service(repository).approve(editor('user-lan'), 'a-1', 'r')).resolves.toMatchObject({ status: 'APPROVED' })
+  })
+
+  it('a Quản trị viên may approve their own post', async () => {
+    for (const role of ['SUPER_ADMIN', 'ADMIN']) {
+      const { repository } = makeRepository([article({ status: 'IN_REVIEW', createdBy: 'owner' })])
+      await expect(service(repository).approve(editor('owner', [role]), 'a-1', 'r')).resolves.toMatchObject({ status: 'APPROVED' })
+    }
+  })
+
+  it('returning a post needs the review right and a reason, and records the reason', async () => {
+    const seed = () => makeRepository([article({ status: 'IN_REVIEW', createdBy: 'user-lan' })])
+
+    let repo = seed()
+    await expect(service(repo.repository).returnToWriter(actor(EDITOR, { userId: 'user-x' }), 'a-1', 'Thiếu giá tour', 'r')).rejects.toMatchObject({ code: 'FORBIDDEN' })
+
+    repo = seed()
+    await expect(service(repo.repository).returnToWriter(editor('user-ha'), 'a-1', '  ', 'r')).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+    expect(repo.articles.get('a-1')?.status).toBe('IN_REVIEW')
+
+    repo = seed()
+    const audit = vi.fn(async () => undefined)
+    const returned = await service(repo.repository, audit).returnToWriter(editor('user-ha'), 'a-1', 'Thêm giá   tour và lịch khởi hành', 'r')
+    expect(returned.status).toBe('DRAFT')
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'content.article.returned', reason: 'Thêm giá tour và lịch khởi hành' }))
+  })
+
+  it('only a post waiting for review can be returned', async () => {
+    const { repository } = makeRepository([article({ status: 'DRAFT' })])
+    await expect(service(repository).returnToWriter(editor('user-ha'), 'a-1', 'Thiếu ảnh bìa', 'r')).rejects.toMatchObject({ code: 'CONFLICT' })
+  })
+})

@@ -5,6 +5,8 @@ import type { PaginatedResult } from '@/shared/validation/pagination'
 import type { ContentRepository, ArticleWriteRow } from '@/modules/content/infrastructure/content.repository'
 import type { ContentArticle, ContentLifecycleStatus } from '@/modules/content/domain/types'
 import { planServiceTopicChange } from '@/modules/content/domain/service-topics'
+import { CONTENT_PIPELINE } from '@/lib/pipelines/definitions'
+import { SELF_APPROVAL_MESSAGE, blockReason, checkReason, findAction, selfApprovalBlocked } from '@/lib/pipelines/evaluate'
 import type { ServiceTopicRepository } from '@/modules/content/infrastructure/service-topic.repository'
 import {
   RESERVED_ARTICLE_SLUGS,
@@ -49,8 +51,8 @@ export class ContentService {
     requireWebsiteAccess(actor, { id: websiteId, organizationId })
   }
 
-  private async audit(actor: ActorContext, websiteId: string | null, action: string, entityType: string, entityId: string, requestId: string) {
-    await this.auditLogger({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId, action, entityType, entityId, requestId })
+  private async audit(actor: ActorContext, websiteId: string | null, action: string, entityType: string, entityId: string, requestId: string, reason?: string) {
+    await this.auditLogger({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId, action, entityType, entityId, requestId, ...(reason ? { reason } : {}) })
   }
 
   private async loadArticle(id: string): Promise<ContentArticle> {
@@ -285,6 +287,10 @@ export class ContentService {
     if (!canTransition(article.status, to)) {
       throw AppError.conflict(`Cannot move an article from ${article.status} to ${to}`)
     }
+    // Pipeline rule (owner 14/12/2026): nobody approves a post they wrote, except Quản trị viên.
+    if (to === 'APPROVED' && selfApprovalBlocked(actor, { createdBy: article.createdBy })) {
+      throw new AppError('FORBIDDEN', SELF_APPROVAL_MESSAGE)
+    }
     const updated = await this.repository.setArticleStatus(id, to, { ...extra, updatedBy: actor.userId })
     await this.audit(actor, article.websiteId, `content.article.${to.toLowerCase()}`, 'content_article', id, requestId)
     return updated
@@ -296,6 +302,27 @@ export class ContentService {
 
   approve(actor: ActorContext, id: string, requestId: string) {
     return this.transition(actor, id, 'APPROVED', requestId)
+  }
+
+  /**
+   * "Trả lại người viết": a reviewer sends a submitted post back to draft.
+   * Needs `content.article.review` (not just update) and a written reason,
+   * which is kept in the step history (audit_logs.reason).
+   */
+  async returnToWriter(actor: ActorContext, id: string, reason: string, requestId: string) {
+    const action = findAction(CONTENT_PIPELINE, 'return')!
+    const article = await this.loadArticle(id)
+    const blocked = blockReason(action, article.status, actor, { createdBy: article.createdBy })
+    if (blocked) {
+      if (!action.from.includes(article.status)) throw AppError.conflict(`Cannot move an article from ${article.status} to DRAFT`)
+      throw new AppError('FORBIDDEN', `Missing permission: content.article.review`)
+    }
+    const checked = checkReason(action, reason)
+    if (!checked.ok) throw AppError.validation(checked.message)
+    await this.checkWebsiteAccess(actor, article.websiteId)
+    const updated = await this.repository.setArticleStatus(id, 'DRAFT', { updatedBy: actor.userId })
+    await this.audit(actor, article.websiteId, 'content.article.returned', 'content_article', id, requestId, checked.reason)
+    return updated
   }
 
   /**

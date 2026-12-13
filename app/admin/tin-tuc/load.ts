@@ -8,6 +8,8 @@ import { DEAL_CATEGORY_SLUG } from '@/lib/deals/deal-config'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
 import type { ServiceTopic } from '@/modules/content/domain/service-topics'
 import { ServiceTopicRepository } from '@/modules/content/infrastructure/service-topic.repository'
+import { loadContentPipelineView } from '@/lib/pipelines/load-views'
+import { selfApprovalBlocked } from '@/lib/pipelines/evaluate'
 
 export type NewsCategory = {
   id: string
@@ -154,7 +156,7 @@ export async function loadAdminNewsArticle(id: string) {
   const ctx = await loadNewsAdmin()
   const service = await getContentService()
   const article = await service.getArticle(ctx.actor, id)
-  const [{ data: seoRow }, authors, coverUrl, serving] = await Promise.all([
+  const [{ data: seoRow }, authors, coverUrl, serving, pipeline] = await Promise.all([
     ctx.db.from('seo_metadata').select('title, meta_description').eq('entity_type', 'content_article').eq('entity_id', id).eq('locale', 'vi').maybeSingle(),
     listNewsAuthors(ctx.db),
     article.featuredMediaId
@@ -166,6 +168,8 @@ export async function loadAdminNewsArticle(id: string) {
           .then(({ data }) => (data ? encodePath((data as { storage_path: string }).storage_path) : null))
       : Promise.resolve(article.coverImagePath),
     new ServiceTopicRepository(ctx.db).getArticleServing(id).catch(() => null),
+    // The article was just read through the session client, so its history may be shown.
+    loadContentPipelineView(ctx.actor, article),
   ])
   const seo = seoRow as { title: string | null; meta_description: string | null } | null
   // URL + pixel size of the photos in the body, for the "Ảnh trong bài" preview.
@@ -185,6 +189,9 @@ export async function loadAdminNewsArticle(id: string) {
     bodyMedia,
     /** null = migration 0047 not applied (fields hidden). */
     serving,
+    pipeline,
+    /** Writer who may publish but not approve their own post (Pipeline rule). */
+    ownPostLocked: selfApprovalBlocked(ctx.actor, { createdBy: article.createdBy }),
     seo: { title: seo?.title ?? '', description: seo?.meta_description ?? '' } satisfies NewsSeo,
   }
 }

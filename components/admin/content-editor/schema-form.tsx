@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import type { z } from 'zod'
 import { cn } from '@/lib/utils'
 import { ImageField, type ImageValue } from '@/components/admin/content-editor/media-picker'
+import { PIPELINE_GUIDE_PATH_LABELS } from '@/lib/pipelines/guide-content'
 
 /**
  * Builds a form straight from a page's Zod schema, so every page in
@@ -273,7 +274,7 @@ const PATH_LABELS: [suffix: string, label: string][] = [
 
 function labelFor(path: string[]): string {
   const joined = path.join('.')
-  const match = PATH_LABELS.find(([suffix]) => joined === suffix || joined.endsWith(`.${suffix}`))
+  const match = [...PATH_LABELS, ...PIPELINE_GUIDE_PATH_LABELS].find(([suffix]) => joined === suffix || joined.endsWith(`.${suffix}`))
   return match ? match[1] : humanize(path[path.length - 1] ?? '')
 }
 

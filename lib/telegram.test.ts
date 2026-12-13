@@ -75,3 +75,15 @@ describe('telegram config and send', () => {
     expect(JSON.parse(init.body as string)).toMatchObject({ chat_id: '-1', parse_mode: 'HTML', text: '<b>x</b>' })
   })
 })
+
+describe('getOpsTelegramConfig', () => {
+  it('uses the ops group when set', async () => {
+    const { getOpsTelegramConfig } = await import('@/lib/telegram')
+    expect(getOpsTelegramConfig({ TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHAT_ID: '-1', TELEGRAM_OPS_CHAT_ID: ' -2 ' })).toEqual({ botToken: 't', chatId: '-2' })
+  })
+  it('falls back to the lead group so nothing is lost', async () => {
+    const { getOpsTelegramConfig } = await import('@/lib/telegram')
+    expect(getOpsTelegramConfig({ TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHAT_ID: '-1', TELEGRAM_OPS_CHAT_ID: '' })).toEqual({ botToken: 't', chatId: '-1' })
+    expect(getOpsTelegramConfig({ TELEGRAM_CHAT_ID: '-1', TELEGRAM_OPS_CHAT_ID: '-2' })).toBeNull()
+  })
+})

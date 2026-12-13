@@ -3,11 +3,14 @@ import type { LeadFormInput } from '@/lib/cms/schema'
 import { serviceInterestText } from '@/lib/leads/lead-email'
 
 /**
- * Telegram notifier for the internal sales group.
+ * Telegram notifier, two groups sharing one bot.
  *
- * Env (set in Vercel → Settings → Environment Variables, never in code):
- *   TELEGRAM_BOT_TOKEN  token from @BotFather
- *   TELEGRAM_CHAT_ID    id of the internal group (negative number, e.g. -1001234567890)
+ * Env (set on the VPS in ~/shared/.env.production.local, never in code):
+ *   TELEGRAM_BOT_TOKEN    token from @BotFather
+ *   TELEGRAM_CHAT_ID      "Nhóm Lead": new customers, lead reminders (sales/CSKH)
+ *   TELEGRAM_OPS_CHAT_ID  "Nhóm Vận hành": 7:30 workflow bulletin, AI Import
+ *                         breaker and system faults. Empty → falls back to
+ *                         TELEGRAM_CHAT_ID so no alert is lost.
  *
  * Like a doorbell wired to the sales room: it rings the moment a customer
  * walks in, while the email is the visitors' book someone reads later.
@@ -23,6 +26,18 @@ export function getTelegramConfig(env: Record<string, string | undefined> = proc
   const botToken = env.TELEGRAM_BOT_TOKEN?.trim()
   const chatId = env.TELEGRAM_CHAT_ID?.trim()
   return botToken && chatId ? { botToken, chatId } : null
+}
+
+/**
+ * Config for the operations group. Same bot, different room: when the ops
+ * room is not set up yet the message still rings in the lead room.
+ */
+export function getOpsTelegramConfig(env: Record<string, string | undefined> = process.env): TelegramConfig | null {
+  const base = getTelegramConfig(env)
+  const opsChatId = env.TELEGRAM_OPS_CHAT_ID?.trim()
+  const botToken = env.TELEGRAM_BOT_TOKEN?.trim()
+  if (botToken && opsChatId) return { botToken, chatId: opsChatId }
+  return base
 }
 
 /** Telegram's HTML mode only needs these three escaped. */

@@ -9,4 +9,5 @@ Từ 09/12/2026 web chạy trên VPS BKNS (Ubuntu 24.04) thay cho Vercel.
 - Quay lại bản trước: `ls -dt ~/releases/*/`, rồi
   `ln -sfn <thư mục bản cũ> ~/current && sudo systemctl restart minhviet-web`.
 - Khóa bí mật: `~/shared/.env.production.local` (chmod 600), không nằm trong git.
+- Telegram 2 nhóm (Lead / Vận hành, biến `TELEGRAM_OPS_CHAT_ID`): xem `docs/van-hanh/telegram-hai-nhom.md`.
 - Dịch vụ: systemd `minhviet-web` (next start, 127.0.0.1:3000), Nginx + Let's Encrypt (certbot tự gia hạn).

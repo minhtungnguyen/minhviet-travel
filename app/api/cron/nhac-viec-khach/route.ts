@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { timingSafeEqual } from 'node:crypto'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { getLeadDatabaseEnv } from '@/shared/env'
-import { getTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
+import { getOpsTelegramConfig, getTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
 import { ResendEmailProvider } from '@/integrations/email/providers/resend-provider'
 import { DEFAULT_LEADS_EMAIL_FROM } from '@/lib/leads/lead-channels'
 import {
@@ -124,8 +124,10 @@ export async function GET(req: NextRequest) {
 
   // Bài viết + Nhập bằng AI waiting for someone (P2a). Separate message, titles only.
   const workflow = await workflowDigest(admin, db.websiteId, now)
-  if (workflow && telegram) {
-    await sendTelegramMessage(telegram, workflow).then(
+  // Workflow bulletin goes to "Nhóm Vận hành" (falls back to the lead group).
+  const opsTelegram = getOpsTelegramConfig()
+  if (workflow && opsTelegram) {
+    await sendTelegramMessage(opsTelegram, workflow).then(
       () => (sent.telegram += 1),
       (e) => console.error('[nhac-viec-khach] telegram failed', { message: e instanceof Error ? e.message : 'unknown' }),
     )
@@ -156,6 +158,7 @@ export async function GET(req: NextRequest) {
     ok: true,
     mode: 'sang',
     telegramConfigured: Boolean(telegram),
+    opsGroupSeparate: Boolean(process.env.TELEGRAM_OPS_CHAT_ID?.trim()),
     emailConfigured: Boolean(process.env.RESEND_API_KEY),
     overdue: overdue.length,
     today: today.length,

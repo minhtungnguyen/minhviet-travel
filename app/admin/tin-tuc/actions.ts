@@ -11,8 +11,9 @@ import { CONTENT_BASE_PATH } from '@/constants/content'
 import { articleCreateSchema, articleUpdateSchema, categoryCreateSchema, categoryUpdateSchema } from '@/modules/content/schemas/content.schema'
 import { buildSeoTitle } from '@/lib/seo/meta-text'
 import { articleZodErrorMessage } from '@/lib/content/article-body-issues'
+import { SERVICE_TOPIC_BLOCK_PATHS } from '@/lib/content/service-topic-routes'
 
-export type NewsActionResult = { ok: true; id?: string } | { ok: false; message: string }
+export type NewsActionResult = { ok: true; id?: string; warning?: string } | { ok: false; message: string }
 
 /**
  * What the editor pressed:
@@ -22,6 +23,10 @@ export type NewsActionResult = { ok: true; id?: string } | { ok: false; message:
 export type NewsIntent = 'draft' | 'review' | 'publish' | 'return'
 
 const seoInputSchema = z.object({ title: z.string().trim().max(70), description: z.string().trim().max(170) }).strict()
+/** "Chủ đề dịch vụ liên quan" + "Hiển thị đến" (migration 0047). Absent = leave as is. */
+const servingInputSchema = z
+  .object({ serviceTopicIds: z.array(z.string().uuid()).max(20), expiresAt: z.string().datetime({ offset: true }).nullable() })
+  .strict()
 
 const FIELD_LABELS: Record<string, string> = {
   title: 'Tiêu đề',
@@ -44,6 +49,9 @@ function toMessage(error: unknown, input?: unknown): string {
   if (/content\.article\.publish/i.test(message)) return 'Tài khoản chưa có quyền đăng bài. Hãy bấm “Gửi duyệt” để quản lý đăng.'
   if (/content\.article\.review/i.test(message)) return 'Tài khoản chưa có quyền duyệt bài.'
   if (/saved by someone else/i.test(message)) return 'Có người vừa lưu bài này. Tải lại trang rồi sửa tiếp.'
+  if (/migration 0047/i.test(message)) return 'Chủ đề dịch vụ và “Hiển thị đến” chưa bật trên database (cần chạy migration 0047). Bài đã lưu, nhưng chưa lưu được hai mục này.'
+  if (/Service topic is hidden/i.test(message)) return 'Có chủ đề dịch vụ đang ẩn hoặc không thuộc website này. Bỏ chọn chủ đề đó rồi lưu lại.'
+  if (/Changing a published or scheduled article/i.test(message)) return 'Bài đang hiển thị: chỉ người có quyền đăng bài mới đổi được chủ đề dịch vụ và “Hiển thị đến”.'
   if (/Cannot move an article/i.test(message)) return 'Bài đang ở trạng thái không thể chuyển như vậy. Tải lại trang để xem trạng thái mới.'
   return message
 }
@@ -54,6 +62,8 @@ function revalidateNews(slug?: string) {
   revalidatePath('/')
   revalidatePath('/sitemap.xml')
   revalidatePath('/admin/tin-tuc', 'layout')
+  // Service pages that show a "bài viết theo dịch vụ" block (lib/content/service-topic-routes.ts).
+  for (const path of SERVICE_TOPIC_BLOCK_PATHS) revalidatePath(path)
 }
 
 async function saveSeo(websiteId: string, articleId: string, slug: string, fallbackTitle: string, input: z.infer<typeof seoInputSchema>) {
@@ -87,7 +97,7 @@ async function saveSeo(websiteId: string, articleId: string, slug: string, fallb
 export async function saveNewsAction(
   id: string | null,
   input: Record<string, unknown>,
-  extra: { seo?: unknown; publishedAt?: string | null },
+  extra: { seo?: unknown; publishedAt?: string | null; serving?: unknown },
   intent: NewsIntent,
 ): Promise<NewsActionResult> {
   try {
@@ -107,6 +117,16 @@ export async function saveNewsAction(
 
     if (extra.seo !== undefined && hasPermission(actor, 'seo.metadata.update')) {
       await saveSeo(article.websiteId, article.id, article.slug, article.title, seoInputSchema.parse(extra.seo))
+    }
+
+    // Saved apart from the text: a failure here keeps the article (no duplicate on retry) and is reported as a warning.
+    let warning: string | undefined
+    if (extra.serving !== undefined) {
+      try {
+        await service.updateArticleServing(actor, articleId, servingInputSchema.parse(extra.serving), requestId)
+      } catch (error) {
+        warning = toMessage(error)
+      }
     }
 
     const publishedAt = extra.publishedAt ? z.string().datetime().parse(extra.publishedAt) : undefined
@@ -139,7 +159,7 @@ export async function saveNewsAction(
 
     article = await service.getArticle(actor, articleId)
     revalidateNews(article.slug)
-    return { ok: true, id: articleId }
+    return { ok: true, id: articleId, ...(warning ? { warning } : {}) }
   } catch (error) {
     return { ok: false, message: toMessage(error, input) }
   }

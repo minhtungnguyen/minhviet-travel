@@ -4,6 +4,7 @@ import { resolveWebsiteOrganizationId } from '@/shared/organization/resolve-webs
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { ContentService } from '@/modules/content/application/content.service'
 import { SupabaseContentRepository } from '@/modules/content/infrastructure/content.repository'
+import { ServiceTopicRepository } from '@/modules/content/infrastructure/service-topic.repository'
 
 /** Session-bound (RLS as the signed-in user) admin service for /api/v1/content/**. */
 export async function getContentService() {
@@ -12,5 +13,6 @@ export async function getContentService() {
     new SupabaseContentRepository(client),
     (websiteId) => resolveWebsiteOrganizationId(client, websiteId),
     recordAuditLog,
+    new ServiceTopicRepository(client),
   )
 }

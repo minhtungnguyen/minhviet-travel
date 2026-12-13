@@ -30,6 +30,12 @@ import {
 import { COMMENT_CMS_KEY, commentContentSchema, commentContentSeed, commentSectionLabels } from '@/lib/comments/comment-content'
 import { MASCOT_CMS_KEY, mascotContentSchema, mascotContentSeed, mascotSectionLabels } from '@/lib/mascot/mascot-content'
 import { flightPageContentSchema, flightPageContentSeed, flightPageSectionLabels } from '@/lib/flight/flight-page-content'
+import {
+  SERVICE_TOPIC_BLOCK_CMS_KEY,
+  serviceTopicBlockContentSchema,
+  serviceTopicBlockContentSeed,
+  serviceTopicBlockSectionLabels,
+} from '@/lib/content/service-topic-block-content'
 import { SHARE_KIT_CMS_KEY, shareKitContentSchema, shareKitContentSeed, shareKitSectionLabels } from '@/lib/share-kit/share-kit-content'
 
 /**
@@ -287,6 +293,16 @@ export const CMS_PAGES = {
     schema: commentContentSchema,
     seed: commentContentSeed,
     sectionLabels: commentSectionLabels,
+  }),
+  // Brief "chủ đề dịch vụ": chữ của khối bài viết trên trang dịch vụ (bài nào hiện do "Chủ đề dịch vụ liên quan" ở Admin → Tin tức).
+  'bai-viet-theo-dich-vu': definePage({
+    key: SERVICE_TOPIC_BLOCK_CMS_KEY,
+    label: 'Bài viết theo trang dịch vụ',
+    path: '/ve-may-bay',
+    pageType: 'STATIC_PAGE',
+    schema: serviceTopicBlockContentSchema,
+    seed: serviceTopicBlockContentSeed,
+    sectionLabels: serviceTopicBlockSectionLabels,
   }),
   // Marketing tháng 1: mẫu caption + hashtag của Admin → Chia sẻ MXH (Share Kit).
   'chia-se-mxh': definePage({

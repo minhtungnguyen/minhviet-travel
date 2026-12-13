@@ -6,6 +6,8 @@ import { getContentService } from '@/lib/content/get-content-service'
 import { bodyImageMediaIds } from '@/lib/content/media-sizes'
 import { DEAL_CATEGORY_SLUG } from '@/lib/deals/deal-config'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
+import type { ServiceTopic } from '@/modules/content/domain/service-topics'
+import { ServiceTopicRepository } from '@/modules/content/infrastructure/service-topic.repository'
 
 export type NewsCategory = {
   id: string
@@ -27,6 +29,8 @@ export type NewsArticleRow = {
   publishedAt: string | null
   updatedAt: string
   coverUrl: string | null
+  /** Linked "Chủ đề dịch vụ" ids (empty before migration 0047). */
+  serviceTopicIds: string[]
 }
 
 export type NewsAuthor = { id: string; name: string }
@@ -81,12 +85,15 @@ export async function loadNewsAdmin() {
     }
   }
 
-  return { actor, db, can, website: website as { id: string; name: string } | null, categories, dealCategoryId, schemaReady }
+  // "Chủ đề dịch vụ liên quan" (migration 0047): null = not applied yet, the editor hides the field.
+  const serviceTopics: ServiceTopic[] | null = website ? await new ServiceTopicRepository(db).listTopics(website.id).catch(() => null) : null
+
+  return { actor, db, can, website: website as { id: string; name: string } | null, categories, dealCategoryId, schemaReady, serviceTopics }
 }
 
 export async function listNewsArticles(
   ctx: Awaited<ReturnType<typeof loadNewsAdmin>>,
-  filter: { categoryId?: string; status?: ContentLifecycleStatus; q?: string },
+  filter: { categoryId?: string; status?: ContentLifecycleStatus; q?: string; topicId?: string },
 ): Promise<{ rows: NewsArticleRow[]; statusCounts: Record<string, number> }> {
   if (!ctx.website) return { rows: [], statusCounts: {} }
   let query = ctx.db
@@ -104,7 +111,10 @@ export async function listNewsArticles(
   const { data, error } = await query
   if (error) throw error
 
-  const all = (data ?? []) as Record<string, unknown>[]
+  const topicRepo = new ServiceTopicRepository(ctx.db)
+  const fetched = (data ?? []) as Record<string, unknown>[]
+  const topicMap = (await topicRepo.listTopicIdsByArticle(fetched.map((r) => r.id as string)).catch(() => null)) ?? new Map<string, string[]>()
+  const all = filter.topicId ? fetched.filter((r) => topicMap.get(r.id as string)?.includes(filter.topicId as string)) : fetched
   const statusCounts: Record<string, number> = {}
   for (const r of all) statusCounts[r.status as string] = (statusCounts[r.status as string] ?? 0) + 1
   const rows = filter.status ? all.filter((r) => r.status === filter.status) : all
@@ -128,6 +138,7 @@ export async function listNewsArticles(
       publishedAt: (r.published_at as string | null) ?? null,
       updatedAt: r.updated_at as string,
       coverUrl: (r.featured_media_id ? mediaPaths.get(r.featured_media_id as string) : null) ?? (r.cover_image_path as string | null) ?? null,
+      serviceTopicIds: topicMap.get(r.id as string) ?? [],
     })),
   }
 }
@@ -143,7 +154,7 @@ export async function loadAdminNewsArticle(id: string) {
   const ctx = await loadNewsAdmin()
   const service = await getContentService()
   const article = await service.getArticle(ctx.actor, id)
-  const [{ data: seoRow }, authors, coverUrl] = await Promise.all([
+  const [{ data: seoRow }, authors, coverUrl, serving] = await Promise.all([
     ctx.db.from('seo_metadata').select('title, meta_description').eq('entity_type', 'content_article').eq('entity_id', id).eq('locale', 'vi').maybeSingle(),
     listNewsAuthors(ctx.db),
     article.featuredMediaId
@@ -154,6 +165,7 @@ export async function loadAdminNewsArticle(id: string) {
           .maybeSingle()
           .then(({ data }) => (data ? encodePath((data as { storage_path: string }).storage_path) : null))
       : Promise.resolve(article.coverImagePath),
+    new ServiceTopicRepository(ctx.db).getArticleServing(id).catch(() => null),
   ])
   const seo = seoRow as { title: string | null; meta_description: string | null } | null
   // URL + pixel size of the photos in the body, for the "Ảnh trong bài" preview.
@@ -171,6 +183,8 @@ export async function loadAdminNewsArticle(id: string) {
     authors,
     coverUrl,
     bodyMedia,
+    /** null = migration 0047 not applied (fields hidden). */
+    serving,
     seo: { title: seo?.title ?? '', description: seo?.meta_description ?? '' } satisfies NewsSeo,
   }
 }

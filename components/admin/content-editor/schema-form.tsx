@@ -262,6 +262,12 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['form.contactPhonePlaceholder', 'Gợi ý trong ô Số điện thoại'],
   ['form.contactHint', 'Chú thích dưới ô Email/SĐT (không hiện công khai)'],
   ['form.bodyPrivacyNote', 'Dòng nhắc dưới ô Nội dung'],
+  // Bài viết theo trang dịch vụ (khối bài liên quan, migration 0047)
+  ['veMayBay.enabled', 'Hiện khối bài viết trên trang này (không có bài phù hợp thì tự ẩn)'],
+  ['veMayBay.limit', 'Số bài tối đa (1–6)'],
+  ['veMayBay.moreLabel', 'Nhãn liên kết “xem thêm” (để trống = không hiện)'],
+  ['veMayBay.moreHref', 'Đường dẫn “xem thêm” (bắt đầu bằng /tin-tuc)'],
+  ['expiredNotice.text', 'Ghi chú khi bài đã hết hạn ({date} = ngày hết hạn)'],
   ['routeBoard.routes', 'Các tuyến (mỗi tuyến một dòng giá; tắt "Hiện trên website" để ẩn)'],
 ]
 

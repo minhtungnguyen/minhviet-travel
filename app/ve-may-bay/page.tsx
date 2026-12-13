@@ -6,6 +6,7 @@ import { SITE_URL } from '@/constants/seo'
 import { flightFaqGroups, flightServiceSeo } from '@/lib/flight/flight-service-content'
 import { getPublicFaqGroups } from '@/lib/faq/public-faq'
 import { getCmsPageContent } from '@/lib/cms/page-content'
+import { ServiceTopicArticles } from '@/components/content/service-topic-articles'
 import {
   FlightServiceChannels,
   FlightServiceDestinations,
@@ -66,6 +67,8 @@ export default async function FlightServicePage() {
       <FlightServiceDestinations />
       <FlightServiceHowItWorks />
       <FlightServiceGroups />
+      {/* Bài có chủ đề "Vé máy bay" (Admin → Tin tức); tự ẩn khi không có bài. */}
+      <ServiceTopicArticles path="/ve-may-bay" />
       <FlightServiceFaq groups={faqGroups} />
       <FlightServiceFinalCta />
     </SiteChrome>

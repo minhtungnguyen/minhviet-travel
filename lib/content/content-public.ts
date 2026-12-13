@@ -19,6 +19,7 @@ import {
 } from '@/constants/content'
 import { DEAL_CATEGORY_SLUG, dealPath } from '@/lib/deals/deal-config'
 import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
+import { ServiceTopicRepository } from '@/modules/content/infrastructure/service-topic.repository'
 
 /**
  * The one seam every public Content Hub page (/tin-tuc/**, the homepage
@@ -440,6 +441,33 @@ export async function getRelatedArticles(article: PublicArticleDetail, limit = 3
     (card) => card.key !== article.key && !sameCategory.some((c) => c.key === card.key),
   )
   return [...sameCategory, ...latest].slice(0, limit)
+}
+
+/**
+ * Articles of one "Chủ đề dịch vụ" for a service-page block (migration 0047):
+ * PUBLISHED, published_at <= now, not deleted, not past "Hiển thị đến",
+ * this website + 'vi'. Featured first, then newest, then id. Three queries
+ * whatever the number of articles (topic, links, articles), anon key, RLS.
+ * Empty when 0047 is not applied or nothing matches: the block then hides.
+ * Never returns seed/sample cards.
+ */
+export async function getServiceTopicArticles(topicKey: string, limit: number): Promise<PublicArticleCard[]> {
+  return safely([], async (ctx) => {
+    const topics = new ServiceTopicRepository(ctx.db)
+    const topic = await topics.findActiveTopicByKey(ctx.websiteId, topicKey)
+    if (!topic) return []
+    const ids = await topics.listArticleIdsForTopic(topic.id)
+    const articles = await ctx.repository.listPublishedArticlesByIds(ctx.websiteId, 'vi', ids, Math.max(1, Math.min(limit, 6)))
+    if (articles.length === 0) return []
+    const [categories, mediaUrls] = await Promise.all([getPublicCategories(), resolveMediaUrls(ctx, articles.map((a) => a.featuredMediaId))])
+    return articles.map((a) => toCard(a, categories, mediaUrls))
+  })
+}
+
+/** "Hiển thị đến" of a published article (null = none, or 0047 not applied). */
+export async function getArticleExpiresAt(articleId: string): Promise<string | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(articleId)) return null
+  return safely(null, async (ctx) => (await new ServiceTopicRepository(ctx.db).getArticleServing(articleId))?.expiresAt ?? null)
 }
 
 /** For sitemap.ts: every hub article URL + indexable category URLs. Promotions are listed by lib/deals. */

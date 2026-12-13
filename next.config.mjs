@@ -53,8 +53,10 @@ const nextConfig = {
       // site. Temporary, in case an in-house engine returns later.
       { source: '/ve-may-bay/tim-kiem', destination: 'https://minhvietbooking.com', permanent: false },
       { source: '/ve-may-bay/:step(chi-tiet|dat-ve|thanh-toan|thanh-cong|that-bai)/:id*', destination: '/ve-may-bay', permanent: false },
-      // Flight guide articles were linked but never written (404).
-      { source: '/cam-nang-bay/:slug*', destination: '/ve-may-bay#hoi-dap', permanent: false },
+      // Old "cẩm nang bay" links (articles never written under this URL): the
+      // flight guides now live in Tin tức → Vé máy bay (CMS). Temporary, so
+      // the target can move again without search engines caching it.
+      { source: '/cam-nang-bay/:slug*', destination: '/tin-tuc/ve-may-bay', permanent: false },
       // /tickets was the placeholder route before the real Vé vui chơi
       // module shipped (docs/mv-ticket/01-product-scope.md §5) — already
       // indexed via sitemap.ts, so redirect rather than break the URL.

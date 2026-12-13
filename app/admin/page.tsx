@@ -4,11 +4,14 @@ import { ArrowRight, Clock, ShieldCheck } from 'lucide-react'
 import { getCurrentApplicationUser } from '@/shared/auth/session'
 import { ADMIN_NAV_GROUPS, ADMIN_NAV_ICONS, visibleNavItems, type AdminNavGroup, type AdminNavItem } from '@/lib/admin/nav-config'
 import { groupTone } from '@/lib/admin/nav-tones'
+import { MyWorkPanel } from '@/components/admin/my-work/my-work-panel'
+import { loadMyWork } from '@/lib/my-work/load-my-work'
 
 export const metadata: Metadata = { title: 'Dashboard | Minh Việt Travel Admin' }
 
 export default async function AdminDashboardPage() {
   const { actor, profile } = await getCurrentApplicationUser()
+  const myWork = await loadMyWork(actor)
   const quickLinks = visibleNavItems(actor.permissions).filter((item) => item.href !== '/admin' && !item.comingSoon)
 
   // Same order as the sidebar; one block per section that has at least one link.
@@ -39,6 +42,8 @@ export default async function AdminDashboardPage() {
           )}
         </div>
       </section>
+
+      <MyWorkPanel groups={myWork} />
 
       <div>
         <h2 className="mb-4 font-display text-lg font-bold text-slate-900">Truy cập nhanh</h2>

@@ -9,7 +9,9 @@ import { checkExtraction, type ExistingTourRef } from '@/lib/ai-import/group-tou
 import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import { AI_JOB_COLUMNS, rowToJob, vietnamMonthStart, vietnamToday, type AiImportJob, type JobChecks, type JobOptions } from '@/lib/ai-import/job-model'
 import type { SourceText } from '@/lib/ai-import/group-tours/checks'
-import { decodeJobError, encodeJobError, type ClassifiedAiError } from '@/lib/ai-import/errors'
+import { decodeJobError, encodeJobError, opensBreaker, type ClassifiedAiError } from '@/lib/ai-import/errors'
+import { aiImportAlertKind, buildAiImportAlertTelegram } from '@/lib/ai-import/ops-alert'
+import { getOpsTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
 
 /**
  * Server side of AI Import.
@@ -244,6 +246,8 @@ export async function processJob(jobId: string): Promise<void> {
     const classified: ClassifiedAiError =
       error instanceof AiImportError ? error.classified : { category: 'system', code: 'unknown', message: error instanceof Error ? error.message : 'Lỗi không xác định' }
     const usage = error instanceof AiImportError ? (error.usage ?? spentUsage) : spentUsage
+    // Read the breaker BEFORE this failure is written, so only the first trip rings.
+    const breakerWasOpen = opensBreaker(classified) ? (await breakerState().catch(() => ({ open: false }))).open : false
     await db
       .from('ai_import_jobs')
       .update({
@@ -254,5 +258,17 @@ export async function processJob(jobId: string): Promise<void> {
         ...(usage ? { cost_usd: Number((job.costUsd + costUsd(job.model || 'claude-sonnet-5-5', usage)).toFixed(4)) } : {}),
       })
       .eq('id', jobId)
+    await notifyOps(classified, breakerWasOpen, job)
   }
+}
+
+/** Best effort: a Telegram outage must never change the job's outcome. */
+async function notifyOps(error: ClassifiedAiError, breakerWasOpen: boolean, job: AiImportJob) {
+  const kind = aiImportAlertKind(error, breakerWasOpen)
+  const telegram = kind ? getOpsTelegramConfig() : null
+  if (!kind || !telegram) return
+  const base = process.env.APP_URL || 'https://minhviettravel.com'
+  await sendTelegramMessage(telegram, buildAiImportAlertTelegram(kind, error, { id: job.id, fileNames: job.sourceFiles.map((f) => f.name) }, base)).catch((e) =>
+    console.error('[ai-import] ops telegram failed', { message: e instanceof Error ? e.message : 'unknown' }),
+  )
 }

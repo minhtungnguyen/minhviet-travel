@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { timingSafeEqual } from 'node:crypto'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { getLeadDatabaseEnv } from '@/shared/env'
-import { getTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
+import { getOpsTelegramConfig, getTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
 import { ResendEmailProvider } from '@/integrations/email/providers/resend-provider'
 import { DEFAULT_LEADS_EMAIL_FROM } from '@/lib/leads/lead-channels'
 import {
@@ -15,6 +15,9 @@ import {
   SOON_WINDOW_MS,
   type ReminderLead,
 } from '@/lib/leads/lead-reminders'
+import { buildWorkflowDigestTelegram } from '@/lib/my-work/workflow-digest'
+import { isOverdue, sortWork, stepDue, type MyWorkItem } from '@/lib/my-work/my-work'
+import { readLatestStepActions } from '@/modules/pipelines/infrastructure/pipeline-history'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +25,9 @@ export const dynamic = 'force-dynamic'
  * Nhắc việc chăm sóc khách (CRM tháng 1, PR 5).
  *
  *   GET /api/cron/nhac-viec-khach            morning digest (vercel.json, 07:30 giờ VN):
- *                                            Telegram group + one email per staff member
+ *                                            Telegram group + one email per staff member,
+ *                                            plus (P2a) one Telegram note for bài viết /
+ *                                            Nhập bằng AI waiting for review or the writer
  *   GET /api/cron/nhac-viec-khach?kieu=sap-han  "sắp đến hạn trong 2 giờ" alerts, once per
  *                                            deadline (needs a trigger every 15–30 min)
  *
@@ -117,6 +122,17 @@ export async function GET(req: NextRequest) {
     )
   }
 
+  // Bài viết + Nhập bằng AI waiting for someone (P2a). Separate message, titles only.
+  const workflow = await workflowDigest(admin, db.websiteId, now)
+  // Workflow bulletin goes to "Nhóm Vận hành" (falls back to the lead group).
+  const opsTelegram = getOpsTelegramConfig()
+  if (workflow && opsTelegram) {
+    await sendTelegramMessage(opsTelegram, workflow).then(
+      () => (sent.telegram += 1),
+      (e) => console.error('[nhac-viec-khach] telegram failed', { message: e instanceof Error ? e.message : 'unknown' }),
+    )
+  }
+
   // One personal email per assignee. With the default Resend sender
   // (no verified domain) Resend only delivers to the account owner, so
   // this is best effort; Telegram stays the main channel.
@@ -142,9 +158,52 @@ export async function GET(req: NextRequest) {
     ok: true,
     mode: 'sang',
     telegramConfigured: Boolean(telegram),
+    opsGroupSeparate: Boolean(process.env.TELEGRAM_OPS_CHAT_ID?.trim()),
     emailConfigured: Boolean(process.env.RESEND_API_KEY),
     overdue: overdue.length,
     today: today.length,
     ...sent,
   })
+}
+
+/** Articles waiting for review / publishing / the writer, and AI Import jobs waiting for approval. */
+async function workflowDigest(admin: SupabaseClient, websiteId: string, now: Date): Promise<string | null> {
+  try {
+    const { data: articles, error } = await admin
+      .from('content_articles')
+      .select('id, title, status, updated_at')
+      .eq('website_id', websiteId)
+      .in('status', ['IN_REVIEW', 'APPROVED', 'DRAFT'])
+      .is('deleted_at', null)
+      .limit(500)
+    if (error) throw error
+    const rows = (articles ?? []) as { id: string; title: string; status: string; updated_at: string }[]
+    const steps = await readLatestStepActions(
+      'content_article',
+      rows.map((r) => r.id),
+      ['content.article.in_review', 'content.article.approved', 'content.article.returned', 'content.article.draft'],
+    )
+    const item = (r: { id: string; title: string; updated_at: string }, enteredAt: string | undefined): MyWorkItem => {
+      const dueAt = stepDue(enteredAt ?? r.updated_at)
+      return { id: r.id, title: r.title, href: '', dueAt, overdue: isOverdue(dueAt, now) }
+    }
+    const review = rows.filter((r) => r.status === 'IN_REVIEW').map((r) => item(r, steps.get(r.id)?.createdAt))
+    const publish = rows.filter((r) => r.status === 'APPROVED').map((r) => item(r, steps.get(r.id)?.createdAt))
+    const returned = rows.filter((r) => r.status === 'DRAFT' && steps.get(r.id)?.action === 'content.article.returned').map((r) => item(r, steps.get(r.id)?.createdAt))
+
+    const { data: jobs } = await admin.from('ai_import_jobs').select('id, source_files, finished_at, updated_at').eq('status', 'ready').limit(200)
+    const aiImport = ((jobs ?? []) as { id: string; source_files: unknown; finished_at: string | null; updated_at: string }[]).map((j) => {
+      const files = Array.isArray(j.source_files) ? (j.source_files as { name?: string }[]) : []
+      const dueAt = stepDue(j.finished_at ?? j.updated_at)
+      return { id: j.id, title: files[0]?.name ?? 'Việc nhập bằng AI', href: '', dueAt, overdue: isOverdue(dueAt, now) }
+    })
+    const base = (process.env.APP_URL || 'https://minhviettravel.com').replace(/\/$/, '')
+    return buildWorkflowDigestTelegram(
+      { review: sortWork(review), publish: sortWork(publish), returned: sortWork(returned), aiImport: sortWork(aiImport) },
+      `${base}/admin`,
+    )
+  } catch (error) {
+    console.error('[nhac-viec-khach] workflow digest failed', { message: error instanceof Error ? error.message : 'unknown' })
+    return null
+  }
 }

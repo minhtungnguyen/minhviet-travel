@@ -53,3 +53,36 @@ export async function readPipelineHistory(
     return { rows: [], names: new Map() }
   }
 }
+
+/**
+ * Latest of the given step actions for each of several items (e.g. when
+ * each article in "Việc của tôi" was sent for review). Same rule as above:
+ * only for items the caller already read through the session client.
+ */
+export async function readLatestStepActions(
+  entityType: 'content_article' | 'ai_import_job',
+  entityIds: string[],
+  actions: string[],
+): Promise<Map<string, HistoryRow>> {
+  const out = new Map<string, HistoryRow>()
+  if (entityIds.length === 0) return out
+  try {
+    const admin = getAdminSupabaseClient()
+    const { data, error } = await admin
+      .from('audit_logs')
+      .select('entity_id, action, created_at, actor_user_id, reason')
+      .eq('entity_type', entityType)
+      .in('entity_id', entityIds.slice(0, 200))
+      .in('action', actions)
+      .order('created_at', { ascending: false })
+      .limit(2000)
+    if (error) throw error
+    for (const r of data ?? []) {
+      if (!r.entity_id || out.has(r.entity_id)) continue
+      out.set(r.entity_id, { action: r.action, createdAt: r.created_at, actorUserId: r.actor_user_id, reason: r.reason })
+    }
+  } catch (error) {
+    console.error('[pipeline] Không đọc được bước gần nhất.', error)
+  }
+  return out
+}

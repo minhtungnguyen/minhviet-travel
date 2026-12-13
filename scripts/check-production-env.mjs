@@ -40,6 +40,8 @@ export function checkProductionEnv(env) {
   if (env.LEADS_NOTIFY_EMAIL && !env.RESEND_API_KEY) errors.push('LEADS_NOTIFY_EMAIL is set but RESEND_API_KEY is missing, so no lead email would be sent.')
   if (env.TELEGRAM_BOT_TOKEN && !env.TELEGRAM_CHAT_ID) errors.push('TELEGRAM_BOT_TOKEN is set but TELEGRAM_CHAT_ID is missing, so no Telegram alert would be sent.')
   if (env.TELEGRAM_CHAT_ID && !leadTelegram) errors.push('TELEGRAM_CHAT_ID must be a numeric chat id (e.g. -1001234567890) or @channelname, with TELEGRAM_BOT_TOKEN set.')
+  if (env.TELEGRAM_OPS_CHAT_ID && !/^-?\d+$|^@\w+$/.test(env.TELEGRAM_OPS_CHAT_ID)) errors.push('TELEGRAM_OPS_CHAT_ID must be a numeric chat id (e.g. -1001234567890) or @channelname.')
+  if (leadTelegram && !env.TELEGRAM_OPS_CHAT_ID) warnings.push('TELEGRAM_OPS_CHAT_ID is not set: the 7:30 workflow bulletin and AI Import alerts go to the lead group (TELEGRAM_CHAT_ID).')
   if (!env.TELEGRAM_BOT_TOKEN && !env.TELEGRAM_CHAT_ID) warnings.push('TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are not set: new leads will not ring the sales Telegram group.')
   if (!leadDb && !leadWebhook && !leadEmail && !leadTelegram) {
     errors.push(

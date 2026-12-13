@@ -299,7 +299,12 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [pending, startTransition] = useTransition()
-  const [result, setResult] = useState<AiImportActionResult | null>(null)
+  const [actionResult, setActionResult] = useState<{ res: AiImportActionResult; runKey: string } | null>(null)
+  // A result belongs to the AI run it was given for. Once a new run starts or
+  // ends (attempts / error change), an old "Đã gửi AI đọc lại" must not sit
+  // next to the new error, so it is dropped.
+  const runKey = `${job.attempts}|${job.error ?? ''}`
+  const result = actionResult && actionResult.runKey === runKey ? actionResult.res : null
   const flags = useMemo(() => job.checks?.flags ?? [], [job.checks])
   const counts = countFlags(flags)
   const [acked, setAcked] = useState<Set<string>>(() => new Set(job.options.acknowledged))
@@ -317,10 +322,10 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
   const busy = job.status === 'queued' || job.status === 'processing'
 
   function run(action: () => Promise<AiImportActionResult>) {
-    setResult(null)
+    setActionResult(null)
     startTransition(async () => {
       const res = await action()
-      setResult(res)
+      setActionResult({ res, runKey })
       if (res.ok) router.refresh()
     })
   }

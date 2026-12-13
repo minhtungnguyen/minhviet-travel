@@ -497,6 +497,33 @@ export class SupabaseContentRepository implements ContentRepository {
     return { items: (data as unknown as ArticleRow[]).map(mapArticle), page: filter.page, pageSize: filter.pageSize, total: count ?? 0 }
   }
 
+  /**
+   * Public block of a service page (migration 0047): published, not deleted,
+   * not past "Hiển thị đến" (expires_at), among the given ids. Featured
+   * first, then newest, then id (stable tie-break). Not part of the
+   * ContentRepository interface: only the public reader uses it.
+   */
+  async listPublishedArticlesByIds(websiteId: string, locale: string, ids: string[], limit: number): Promise<ContentArticle[]> {
+    if (ids.length === 0) return []
+    const now = new Date().toISOString()
+    const { data, error } = await this.db
+      .from('content_articles')
+      .select(ARTICLE_LIST_COLUMNS)
+      .eq('website_id', websiteId)
+      .eq('locale', locale)
+      .eq('status', 'PUBLISHED')
+      .lte('published_at', now)
+      .is('deleted_at', null)
+      .in('id', ids.slice(0, 300))
+      .or(`expires_at.is.null,expires_at.gt.${now}`)
+      .order('is_featured', { ascending: false })
+      .order('published_at', { ascending: false })
+      .order('id', { ascending: true })
+      .limit(limit)
+    if (error) fail(error, 'ContentArticle')
+    return (data as unknown as ArticleRow[]).map(mapArticle)
+  }
+
   async findPublishedArticleBySlug(websiteId: string, locale: string, slug: string): Promise<ContentArticle | null> {
     const { data, error } = await this.db
       .from('content_articles')

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { CalendarDays, Clock, RefreshCw } from 'lucide-react'
+import { CalendarDays, Clock, Hourglass, RefreshCw } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Breadcrumb, type Crumb } from '@/components/content/breadcrumb'
 import { ArticleListingView } from '@/components/content/article-listing-view'
@@ -14,6 +14,7 @@ import { ConsultCta } from '@/components/content/consult-cta'
 import { ContentArticleJsonLd } from '@/components/seo/content-json-ld'
 import {
   findRenamedArticleSlug,
+  getArticleExpiresAt,
   getPublicArticle,
   getPublicCategories,
   getPublicCategory,
@@ -26,6 +27,9 @@ import { SITE_URL } from '@/constants/seo'
 import { PageComments } from '@/components/comments/page-comments'
 import { PageShare } from '@/components/comments/page-share'
 import { DEALS_BASE_PATH, DEAL_CATEGORY_SLUG, dealPath } from '@/lib/deals/deal-config'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { SERVICE_TOPIC_BLOCK_CMS_KEY } from '@/lib/content/service-topic-block-content'
+import { isWithinDisplayWindow } from '@/modules/content/domain/service-topics'
 
 /**
  * One segment, two kinds of page (CONTENT-HUB-AUDIT.md §6.2 option A):
@@ -138,6 +142,10 @@ export default async function ContentSlugPage({ params, searchParams }: { params
   const pageUrl = `${SITE_URL}${articlePath(article.slug)}`
   const crumbs = articleCrumbs(article)
   const related = await getRelatedArticles(article, 3)
+  // "Hiển thị đến" (migration 0047): past it, say so instead of presenting old facts as current.
+  const expiresAt = await getArticleExpiresAt(article.id)
+  const expired = expiresAt !== null && !isWithinDisplayWindow(expiresAt)
+  const expiredText = expired ? (await getCmsPageContent(SERVICE_TOPIC_BLOCK_CMS_KEY)).expiredNotice.text.replace('{date}', formatArticleDate(expiresAt)) : null
 
   return (
     <SiteChrome>
@@ -181,6 +189,12 @@ export default async function ContentSlugPage({ params, searchParams }: { params
       <section className="bg-background py-10 lg:py-14">
         <div className="container-mv grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
           <article className="min-w-0">
+            {expiredText && (
+              <p role="note" className="mb-6 flex gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
+                <Hourglass className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>{expiredText}</span>
+              </p>
+            )}
             <div className="relative mb-8 aspect-[16/9] overflow-hidden rounded-2xl">
               <Image src={article.image.src} alt={article.image.alt} fill priority sizes="(min-width: 1024px) 760px, 100vw" className="object-cover" />
             </div>

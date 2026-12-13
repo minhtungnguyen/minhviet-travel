@@ -15,7 +15,7 @@ export default async function NewNewsPage() {
   return (
     <div className="max-w-6xl space-y-4">
       <h1 className="font-display text-2xl font-bold text-foreground">Viết bài mới</h1>
-      <NewsArticleForm websiteId={ctx.website.id} categories={ctx.categories} authors={authors} can={ctx.can} />
+      <NewsArticleForm websiteId={ctx.website.id} categories={ctx.categories} authors={authors} can={ctx.can} serviceTopics={ctx.serviceTopics} />
     </div>
   )
 }

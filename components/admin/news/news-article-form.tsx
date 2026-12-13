@@ -20,6 +20,8 @@ import { ARTICLE_GALLERY_MAX_IMAGES, ARTICLE_TEXT_LIMITS, type ArticleImageLayou
 import { CONTENT_BASE_PATH } from '@/constants/content'
 import { buildTableOfContents } from '@/modules/content/domain/article-content'
 import { NEWS_STATUS_STYLE } from '@/components/admin/news/news-status'
+import { ServiceTopicPicker } from '@/components/admin/news/service-topic-picker'
+import type { ServiceTopic } from '@/modules/content/domain/service-topics'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
 import type { MediaImageOption } from '@/app/admin/noi-dung/media-actions'
@@ -85,7 +87,13 @@ export function NewsArticleForm({
   seo,
   can,
   bodyMedia,
+  serviceTopics,
+  serving,
 }: {
+  /** Topic list (migration 0047). null/undefined = not available: the fields are hidden. */
+  serviceTopics?: ServiceTopic[] | null
+  /** This article's linked topics + "Hiển thị đến"; null = not available. */
+  serving?: { topicIds: string[]; expiresAt: string | null } | null
   /** URL and pixel size of the Media Library photos already in the body (Admin preview). */
   bodyMedia?: BodyMediaInfo
   websiteId: string
@@ -128,7 +136,11 @@ export function NewsArticleForm({
     seoTitle: seo?.title ?? '',
     seoDescription: seo?.description ?? '',
     publishedAt: isoToVnLocal(article?.publishedAt),
+    serviceTopicIds: serving?.topicIds ?? ([] as string[]),
+    expiresAt: isoToVnLocal(serving?.expiresAt),
   })
+  // Fields of migration 0047 are shown (and sent) only when the database has them.
+  const servingReady = Boolean(serviceTopics) && (!article || serving !== null)
   const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) => {
     setSaved(null)
     setF((prev) => ({ ...prev, [key]: value }))
@@ -277,6 +289,7 @@ export function NewsArticleForm({
     const extra = {
       seo: can.seo ? { title: f.seoTitle.trim(), description: f.seoDescription.trim() } : undefined,
       publishedAt: can.publish ? vnLocalToIso(f.publishedAt) ?? null : null,
+      serving: servingReady ? { serviceTopicIds: f.serviceTopicIds, expiresAt: vnLocalToIso(f.expiresAt) ?? null } : undefined,
     }
     startTransition(async () => {
       const result = await saveNewsAction(article?.id ?? null, payload, extra, intent)
@@ -284,6 +297,7 @@ export function NewsArticleForm({
         setError(result.message)
         return
       }
+      if (result.warning) setError(result.warning)
       setSaved(
         intent === 'publish'
           ? 'Đã đăng lên website.'
@@ -552,7 +566,7 @@ export function NewsArticleForm({
           </Card>
 
           <Card title="Chuyên mục và tác giả">
-            <Field label="Chuyên mục *">
+            <Field label="Chuyên mục chính *" hint="Một chuyên mục: quyết định bài nằm ở mục nào trên trang Tin tức.">
               <select className={INPUT} {...text('categoryId')}>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -589,6 +603,28 @@ export function NewsArticleForm({
               </span>
             </label>
           </Card>
+
+          {servingReady && serviceTopics && (
+            <Card title="Trang dịch vụ" description="Đưa bài tới đúng trang dịch vụ, và ngừng hiện khi thông tin hết hạn.">
+              <ServiceTopicPicker topics={serviceTopics} value={f.serviceTopicIds} onChange={(next) => set('serviceTopicIds', next)} disabled={readOnly} />
+              <Field
+                label="Hiển thị đến (giờ Việt Nam)"
+                hint="Không bắt buộc. Dùng cho bài có thời hạn (khuyến mãi, lịch bay, quy định tạm thời). Sau thời điểm này bài không còn hiện ở trang dịch vụ; trang bài vẫn mở được và có ghi chú “thông tin đã hết hạn”."
+              >
+                <span className="flex flex-wrap gap-2">
+                  <input type="datetime-local" className={cn(INPUT, 'min-w-0 flex-1 basis-48')} {...text('expiresAt')} />
+                  {f.expiresAt && !readOnly && (
+                    <button type="button" onClick={() => set('expiresAt', '')} className="h-11 shrink-0 rounded-lg border border-border px-3 text-sm text-muted-foreground hover:bg-secondary">
+                      Bỏ hạn
+                    </button>
+                  )}
+                </span>
+              </Field>
+              {f.expiresAt && vnLocalToIso(f.expiresAt) && new Date(vnLocalToIso(f.expiresAt) as string) <= new Date() && (
+                <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">Thời điểm này đã qua: bài sẽ không hiện ở trang dịch vụ.</p>
+              )}
+            </Card>
+          )}
 
           <Card title="Ảnh bìa" description="Ảnh ngang, tối thiểu 1200×630 để đẹp khi chia sẻ.">
             <div className="relative aspect-[1200/630] overflow-hidden rounded-lg bg-muted">

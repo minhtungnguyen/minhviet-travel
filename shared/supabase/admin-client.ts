@@ -26,6 +26,17 @@ import { getServiceRoleEnv } from '@/shared/env'
  *      this client writes the row. Never used for reading/cancelling an
  *      existing order — those stay staff-only through the session client.
  *
+ *   4. `lookupAuthEmails` (modules/access-control/infrastructure/
+ *      auth-email-lookup.ts) — read-only email lookup by id.
+ *   5. `SupabaseStaffAuthAdmin` + `activateInvitedProfile`
+ *      (modules/access-control/infrastructure/staff-auth-admin.ts) — the
+ *      "Nhân viên" screen: create a staff login + one-time set-password
+ *      link, block/unblock sign-in when an account is locked, and flip
+ *      INVITED → ACTIVE on the first password sign-in. Only called after
+ *      `StaffAccountService` checked `user.manage` and the "not stronger
+ *      than you" rule; profile/role rows themselves are still written
+ *      with the session client so RLS applies.
+ *
  * Never use this client for an ordinary authenticated user's own action —
  * that goes through `getServerSupabaseClient()` so RLS remains the actual
  * gate, per docs/security/security-model.md's two-layer model.

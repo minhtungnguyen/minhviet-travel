@@ -40,8 +40,10 @@ import { getServiceRoleEnv } from '@/shared/env'
  *      pipeline-history.ts) — read-only step history (time, action,
  *      reason, actor display name) of ONE article / AI Import job for its
  *      Pipeline card, so a writer sees why a post was returned without
- *      holding `audit.read`. Called only after the item itself was read
- *      through the session client (RLS + permission checked).
+ *      holding `audit.read`; and `readLatestStepActions`, the latest
+ *      step (sent for review / returned) of the items in "Việc của tôi".
+ *      Called only after the items themselves were read through the
+ *      session client (RLS + permission checked).
  *
  * Never use this client for an ordinary authenticated user's own action —
  * that goes through `getServerSupabaseClient()` so RLS remains the actual

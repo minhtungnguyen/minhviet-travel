@@ -87,9 +87,9 @@ const VN_OFFSET_MS = 7 * 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
- * `days` working days (Monday–Friday, Vietnam time) after `from`, keeping
- * the clock time: Friday 16:00 + 1 → Monday 16:00; Saturday 10:00 + 1 →
- * Monday 10:00.
+ * `days` working days after `from`, Vietnam time, keeping the clock time.
+ * Working days = Monday–Saturday (owner, CRM 08/12/2026: 8:00–17:30 T2–T7),
+ * so Saturday 16:00 + 1 → Monday 16:00 and Friday 16:00 + 1 → Saturday 16:00.
  */
 export function addWorkingDays(from: Date, days: number): Date {
   let vn = new Date(from.getTime() + VN_OFFSET_MS)
@@ -97,7 +97,7 @@ export function addWorkingDays(from: Date, days: number): Date {
   while (left > 0) {
     vn = new Date(vn.getTime() + DAY_MS)
     const dow = vn.getUTCDay()
-    if (dow !== 0 && dow !== 6) left -= 1
+    if (dow !== 0) left -= 1
   }
   return new Date(vn.getTime() - VN_OFFSET_MS)
 }

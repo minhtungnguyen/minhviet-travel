@@ -55,16 +55,16 @@ describe('who may press what', () => {
   })
 })
 
-describe('deadlines (1 working day, Vietnam time)', () => {
-  it('skips the weekend and keeps the clock time', () => {
-    // Friday 16:00 VN = 09:00Z → Monday 16:00 VN
-    expect(addWorkingDays(new Date('2026-12-18T09:00:00Z'), 1).toISOString()).toBe('2026-12-21T09:00:00.000Z')
+describe('deadlines (1 working day, Monday–Saturday, Vietnam time)', () => {
+  it('skips Sunday only and keeps the clock time', () => {
+    // Friday 16:00 VN = 09:00Z → Saturday 16:00 VN
+    expect(addWorkingDays(new Date('2026-12-18T09:00:00Z'), 1).toISOString()).toBe('2026-12-19T09:00:00.000Z')
     // Tuesday → Wednesday
     expect(addWorkingDays(new Date('2026-12-15T02:00:00Z'), 1).toISOString()).toBe('2026-12-16T02:00:00.000Z')
     // Saturday 10:00 VN → Monday 10:00 VN
     expect(addWorkingDays(new Date('2026-12-19T03:00:00Z'), 1).toISOString()).toBe('2026-12-21T03:00:00.000Z')
-    // Friday 23:30 VN (16:30Z, still Friday in VN) → Monday 23:30 VN
-    expect(addWorkingDays(new Date('2026-12-18T16:30:00Z'), 1).toISOString()).toBe('2026-12-21T16:30:00.000Z')
+    // Saturday 23:30 VN (16:30Z, still Saturday in VN) → Monday 23:30 VN
+    expect(addWorkingDays(new Date('2026-12-19T16:30:00Z'), 1).toISOString()).toBe('2026-12-21T16:30:00.000Z')
   })
 })
 

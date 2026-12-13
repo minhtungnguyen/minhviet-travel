@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ExternalLink, Plus, Upload } from 'lucide-react'
+import { ExternalLink, Plus, Sparkles, Upload } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { loadGroupTourAdmin, isMissingTable } from '@/app/admin/tour-ghep/load'
@@ -38,6 +38,8 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
     }
   }
   const canManage = hasPermission(actor, 'group_tour.manage')
+  // Same shared AI Import queue as AI Hub › Nhập bằng AI — a shortcut, not a second engine.
+  const canAiImport = hasPermission(actor, 'ai_import.run')
   const today = todayInVietnam()
 
   return (
@@ -50,20 +52,34 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
             Ngày khởi hành đã qua tự ẩn trên web.
           </p>
         </div>
-        {canManage && !setupMissing && (
-          <div className="flex gap-2">
-            <Link
-              href="/admin/tour-ghep/nhap"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary"
-            >
-              <Upload className="size-4" /> Nhập hàng loạt
-            </Link>
-            <Link
-              href={`/admin/tour-ghep/new?market=${market}`}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep"
-            >
-              <Plus className="size-4" /> Thêm tour
-            </Link>
+        {(canManage || canAiImport) && !setupMissing && (
+          <div className="flex flex-wrap gap-2">
+            {canAiImport && (
+              <Link
+                href="/admin/nhap-ai"
+                title="Tải file Word, PDF, poster hoặc ảnh bảng giá của nhà cung cấp; AI đọc thành bản nháp chờ duyệt"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-fuchsia-300 bg-fuchsia-50 px-4 text-sm font-semibold text-fuchsia-800 hover:bg-fuchsia-100"
+              >
+                <Sparkles className="size-4" /> Nhập bằng AI
+              </Link>
+            )}
+            {canManage && (
+              <>
+                <Link
+                  href="/admin/tour-ghep/nhap"
+                  title="Nhập hoặc xuất nhiều tour bằng file JSON theo định dạng minhviet.group-tours.v1"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary"
+                >
+                  <Upload className="size-4" /> Nhập JSON hàng loạt
+                </Link>
+                <Link
+                  href={`/admin/tour-ghep/new?market=${market}`}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep"
+                >
+                  <Plus className="size-4" /> Thêm tour
+                </Link>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -104,7 +120,7 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
               {tours.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                    Chưa có tour nào. Thêm tay hoặc dùng Nhập hàng loạt.
+                    Chưa có tour nào. Thêm tay, dùng Nhập bằng AI hoặc Nhập JSON hàng loạt.
                   </td>
                 </tr>
               )}

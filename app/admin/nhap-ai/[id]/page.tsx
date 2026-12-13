@@ -6,10 +6,12 @@ import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { AiImportReview, type ReviewTour } from '@/components/admin/ai-import/ai-import-review'
 import { loadGroupTourAdmin } from '@/app/admin/tour-ghep/load'
-import { failStaleJobs, getJob } from '@/lib/ai-import/jobs'
+import { breakerState, budgetState, failStaleJobs, getJob } from '@/lib/ai-import/jobs'
+import { canRetryAfter } from '@/lib/ai-import/errors'
 import { importTourSchema } from '@/lib/group-tours/import-format'
 import { bestMatch, compareWithExisting } from '@/lib/ai-import/group-tours/compare'
 import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
+import { loadAiImportPipelineView } from '@/lib/pipelines/load-views'
 
 export const metadata: Metadata = { title: 'Duyệt bản nháp AI | Minh Việt Travel Admin' }
 export const dynamic = 'force-dynamic'
@@ -28,6 +30,16 @@ export default async function AiImportJobPage({ params, searchParams }: { params
     await failStaleJobs()
     job = (await getJob(client, id)) ?? job
   }
+
+  const [breaker, budget] = await Promise.all([breakerState(), budgetState()])
+  const canRetryNow = canRetryAfter({ breakerOpen: breaker.open, budgetExhausted: budget.exhausted })
+  const pausedReason = breaker.open
+    ? canApprove
+      ? 'hệ thống đang tạm dừng do lỗi cấu hình. Bấm "Kiểm tra kết nối" ở trang Nhập bằng AI sau khi sửa.'
+      : 'hệ thống đang tạm dừng do lỗi cấu hình. Nút "Chạy lại" sẽ hiện khi hệ thống bật lại.'
+    : budget.exhausted
+      ? 'đã dùng hết hạn mức AI tháng này.'
+      : undefined
 
   let existing: GroupTour[] = []
   if (hasPermission(actor, 'group_tour.read')) {
@@ -53,14 +65,20 @@ export default async function AiImportJobPage({ params, searchParams }: { params
     }
   })
 
+  // The job was read through the session client (RLS), so its step history may be shown.
+  const pipeline = await loadAiImportPipelineView(actor, job)
+
   return (
     <AiImportReview
+      pipeline={pipeline}
       job={job}
       tours={tours}
       existingOptions={existing.map((t) => ({ id: t.id, name: `${t.name} (${t.durationDays}N${t.durationNights}Đ${t.status === 'DRAFT' ? ', nháp' : ''})`, market: t.market }))}
       canApprove={canApprove}
       canRun={canRun}
       isOwnJob={job.createdBy === actor.userId}
+      canRetryNow={canRetryNow}
+      pausedReason={pausedReason}
     />
   )
 }

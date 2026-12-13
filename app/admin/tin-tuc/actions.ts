@@ -12,6 +12,7 @@ import { articleCreateSchema, articleUpdateSchema, categoryCreateSchema, categor
 import { buildSeoTitle } from '@/lib/seo/meta-text'
 import { articleZodErrorMessage } from '@/lib/content/article-body-issues'
 import { SERVICE_TOPIC_BLOCK_PATHS } from '@/lib/content/service-topic-routes'
+import { SELF_APPROVAL_MESSAGE, selfApprovalBlocked } from '@/lib/pipelines/evaluate'
 
 export type NewsActionResult = { ok: true; id?: string; warning?: string } | { ok: false; message: string }
 
@@ -52,6 +53,7 @@ function toMessage(error: unknown, input?: unknown): string {
   if (/migration 0047/i.test(message)) return 'Chủ đề dịch vụ và “Hiển thị đến” chưa bật trên database (cần chạy migration 0047). Bài đã lưu, nhưng chưa lưu được hai mục này.'
   if (/Service topic is hidden/i.test(message)) return 'Có chủ đề dịch vụ đang ẩn hoặc không thuộc website này. Bỏ chọn chủ đề đó rồi lưu lại.'
   if (/Changing a published or scheduled article/i.test(message)) return 'Bài đang hiển thị: chỉ người có quyền đăng bài mới đổi được chủ đề dịch vụ và “Hiển thị đến”.'
+  if (/Cần ghi lý do|Lý do tối đa/i.test(message)) return message
   if (/Cannot move an article/i.test(message)) return 'Bài đang ở trạng thái không thể chuyển như vậy. Tải lại trang để xem trạng thái mới.'
   return message
 }
@@ -97,7 +99,7 @@ async function saveSeo(websiteId: string, articleId: string, slug: string, fallb
 export async function saveNewsAction(
   id: string | null,
   input: Record<string, unknown>,
-  extra: { seo?: unknown; publishedAt?: string | null; serving?: unknown },
+  extra: { seo?: unknown; publishedAt?: string | null; serving?: unknown; reason?: string },
   intent: NewsIntent,
 ): Promise<NewsActionResult> {
   try {
@@ -135,7 +137,17 @@ export async function saveNewsAction(
       await service.submitForReview(actor, articleId, requestId)
     }
     if (intent === 'return' && article.status === 'IN_REVIEW') {
-      await service.unpublish(actor, articleId, requestId)
+      await service.returnToWriter(actor, articleId, extra.reason ?? '', requestId)
+    }
+    // Pipeline rule: a writer who may publish still cannot approve their own post (except Quản trị viên).
+    // Send it for review instead of failing half-way.
+    const ownPost = selfApprovalBlocked(actor, { createdBy: article.createdBy })
+    if (intent === 'publish' && ownPost && article.status !== 'PUBLISHED' && article.status !== 'APPROVED') {
+      if (article.status === 'ARCHIVED' || article.status === 'SCHEDULED') await service.unpublish(actor, articleId, requestId)
+      if (article.status !== 'IN_REVIEW') await service.submitForReview(actor, articleId, requestId)
+      article = await service.getArticle(actor, articleId)
+      revalidateNews(article.slug)
+      return { ok: true, id: articleId, warning: `Đã lưu và gửi duyệt. ${SELF_APPROVAL_MESSAGE}` }
     }
     if (intent === 'publish') {
       if (article.status === 'PUBLISHED') {

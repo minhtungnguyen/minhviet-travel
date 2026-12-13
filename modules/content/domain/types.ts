@@ -62,6 +62,8 @@ export type ContentArticle = {
   publishedAt: string | null
   contentModifiedAt: string | null
   tagIds: string[]
+  /** Staff user who created the post (content_articles.created_by): the "người viết" for the no-self-approval rule. */
+  createdBy?: string | null
   createdAt: string
   updatedAt: string
   deletedAt: string | null

@@ -1,0 +1,89 @@
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('server-only', () => ({}))
+
+import Anthropic from '@anthropic-ai/sdk'
+import { aiErrorHint, canRetryAfter, decodeJobError, encodeJobError, opensBreaker } from '@/lib/ai-import/errors'
+import { AiImportError, classifyClaudeError } from '@/lib/ai-import/claude'
+import { rowToJob } from '@/lib/ai-import/job-model'
+
+const apiError = (status: number, message = 'x') => Anthropic.APIError.generate(status, { type: 'error', error: { type: 'x', message } }, message, new Headers())
+
+describe('error prefix in ai_import_jobs.error', () => {
+  it('round-trips group, code and message', () => {
+    const text = encodeJobError({ category: 'config', code: 'auth_invalid', message: 'Khóa Claude API không hợp lệ.' })
+    expect(text).toBe('[config:auth_invalid] Khóa Claude API không hợp lệ.')
+    expect(decodeJobError(text)).toEqual({ category: 'config', code: 'auth_invalid', message: 'Khóa Claude API không hợp lệ.' })
+  })
+
+  it('treats old rows without a prefix as system/unknown and empty as no error', () => {
+    expect(decodeJobError('Máy chủ khởi động lại')).toEqual({ category: 'system', code: 'unknown', message: 'Máy chủ khởi động lại' })
+    expect(decodeJobError('')).toBeNull()
+    expect(decodeJobError(null)).toBeNull()
+  })
+
+  it('never stores more than the column allows', () => {
+    expect(encodeJobError({ category: 'document', code: 'too_long', message: 'a'.repeat(3000) }).length).toBe(2000)
+  })
+
+  it('job rows expose the clean message plus the group', () => {
+    const job = rowToJob({ id: 'j', status: 'failed', error: '[provider:overloaded] Claude đang quá tải.' })
+    expect(job?.error).toBe('Claude đang quá tải.')
+    expect(job?.errorInfo).toEqual({ category: 'provider', code: 'overloaded', message: 'Claude đang quá tải.' })
+  })
+})
+
+describe('classifying Claude SDK errors by class', () => {
+  it.each([
+    [401, 'config', 'auth_invalid'],
+    [403, 'config', 'model_not_allowed'],
+    [404, 'config', 'model_not_found'],
+    [429, 'provider', 'rate_limited'],
+    [500, 'provider', 'overloaded'],
+    [529, 'provider', 'overloaded'],
+  ])('HTTP %i → %s/%s', (status, category, code) => {
+    const classified = classifyClaudeError(apiError(status))
+    expect(classified).toBeInstanceOf(AiImportError)
+    expect([classified.category, classified.code]).toEqual([category, code])
+  })
+
+  it('a 400 about the credit balance is a config fault, other 400s are about the file', () => {
+    expect(classifyClaudeError(apiError(400, 'Your credit balance is too low to access the Anthropic API.')).code).toBe('credit_low')
+    expect(classifyClaudeError(apiError(400, 'messages.0.content.1: PDF has too many pages')).category).toBe('document')
+  })
+
+  it('network faults and timeouts are provider faults', () => {
+    expect(classifyClaudeError(new Anthropic.APIConnectionError({ message: 'reset' })).code).toBe('network')
+    expect(classifyClaudeError(new Anthropic.APIConnectionTimeoutError()).code).toBe('timeout')
+  })
+
+  it('keeps errors that were already classified and never leaks a key in the message', () => {
+    const own = new AiImportError('document', 'refused', 'Claude từ chối đọc file này.')
+    expect(classifyClaudeError(own)).toBe(own)
+    expect(classifyClaudeError(apiError(401, 'invalid x-api-key sk-ant-123')).message).not.toContain('sk-ant')
+  })
+})
+
+describe('cầu dao and hints', () => {
+  it('only non-budget config faults stop new uploads', () => {
+    expect(opensBreaker({ category: 'config', code: 'auth_invalid' })).toBe(true)
+    expect(opensBreaker({ category: 'config', code: 'budget_exhausted' })).toBe(false)
+    expect(opensBreaker({ category: 'provider', code: 'overloaded' })).toBe(false)
+    expect(opensBreaker({ category: 'document', code: 'no_text' })).toBe(false)
+    expect(opensBreaker(null)).toBe(false)
+  })
+
+  it('"Chạy lại" waits while the system is stopped', () => {
+    expect(canRetryAfter({ breakerOpen: true, budgetExhausted: false })).toBe(false)
+    expect(canRetryAfter({ breakerOpen: false, budgetExhausted: true })).toBe(false)
+    expect(canRetryAfter({ breakerOpen: false, budgetExhausted: false })).toBe(true)
+  })
+
+  it('staff are told the file is fine; approvers get the fix', () => {
+    const fault = { category: 'config' as const, code: 'auth_invalid' as const, message: 'Khóa Claude API không hợp lệ.' }
+    expect(aiErrorHint(fault, false)).toContain('không phải do file của bạn')
+    expect(aiErrorHint(fault, false)).not.toContain('cai-khoa-claude-api')
+    expect(aiErrorHint(fault, true)).toContain('Kiểm tra kết nối')
+    expect(aiErrorHint({ category: 'document', code: 'no_text', message: '' }, false)).toContain('sửa file')
+  })
+})

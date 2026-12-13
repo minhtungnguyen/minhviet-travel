@@ -31,6 +31,23 @@ import { getServiceRoleEnv } from '@/shared/env'
  *      rows the caller cannot read (banners, drafts, Share Kit) so that a
  *      photo in use is never moved to the trash.
  *
+ *   4. `lookupAuthEmails` (modules/access-control/infrastructure/
+ *      auth-email-lookup.ts) — read-only email lookup by id.
+ *   5. `SupabaseStaffAuthAdmin` + `activateInvitedProfile`
+ *      (modules/access-control/infrastructure/staff-auth-admin.ts) — the
+ *      "Nhân viên" screen: create a staff login + one-time set-password
+ *      link, block/unblock sign-in when an account is locked, and flip
+ *      INVITED → ACTIVE on the first password sign-in. Only called after
+ *      `StaffAccountService` checked `user.manage` and the "not stronger
+ *      than you" rule; profile/role rows themselves are still written
+ *      with the session client so RLS applies.
+ *   6. `readPipelineHistory` (modules/pipelines/infrastructure/
+ *      pipeline-history.ts) — read-only step history (time, action,
+ *      reason, actor display name) of ONE article / AI Import job for its
+ *      Pipeline card, so a writer sees why a post was returned without
+ *      holding `audit.read`. Called only after the item itself was read
+ *      through the session client (RLS + permission checked).
+ *
  * Never use this client for an ordinary authenticated user's own action —
  * that goes through `getServerSupabaseClient()` so RLS remains the actual
  * gate, per docs/security/security-model.md's two-layer model.

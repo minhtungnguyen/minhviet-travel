@@ -1,17 +1,23 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
-import { Sparkles, Upload } from 'lucide-react'
+import { Copy, RotateCcw, Sparkles, Upload } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
+import { AI_JOB_STATUS_LABEL, type AiJobStatus } from '@/lib/ai-import/job-model'
+
+type DuplicateHit = { jobId: string; status: string; createdAt: string; fileName: string }
 
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
 
 /**
  * One upload = one tour programme (1–5 files: e.g. the Word itinerary +
  * the price poster). Sent to /api/v1/ai-import/jobs; AI reads it in the background.
+ * The same file already in an earlier job is refused (the server compares
+ * sha256); only an approver may choose to have it read again.
  */
-export function AiImportUploadForm() {
+export function AiImportUploadForm({ canApprove = false }: { canApprove?: boolean }) {
   const router = useRouter()
   const formRef = useRef<HTMLFormElement>(null)
   const [files, setFiles] = useState<File[]>([])
@@ -19,21 +25,32 @@ export function AiImportUploadForm() {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const [duplicates, setDuplicates] = useState<{ hits: DuplicateHit[]; canOverride: boolean } | null>(null)
+
+  async function send(confirmDuplicate: boolean) {
+    const form = formRef.current
+    if (!form) return
     if (files.length === 0) return setMessage({ ok: false, text: 'Chọn ít nhất một file.' })
     setPending(true)
     setMessage(null)
+    setDuplicates(null)
     try {
-      const data = new FormData(event.currentTarget)
+      const data = new FormData(form)
       data.delete('files')
       for (const file of files) data.append('files', file)
+      if (confirmDuplicate) data.set('confirmDuplicate', '1')
       const res = await fetch('/api/v1/ai-import/jobs', { method: 'POST', body: data })
       const body = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(body?.error?.message ?? (res.status === 413 ? 'File quá lớn.' : 'Không gửi được file.'))
+      if (!res.ok) {
+        const hits = body?.error?.details?.duplicates as DuplicateHit[] | undefined
+        if (res.status === 409 && Array.isArray(hits) && hits.length > 0) {
+          setDuplicates({ hits, canOverride: Boolean(body?.error?.details?.canOverride) && canApprove })
+        }
+        throw new Error(body?.error?.message ?? (res.status === 413 ? 'File quá lớn.' : 'Không gửi được file.'))
+      }
       setMessage({ ok: true, text: 'Đã gửi. AI đang đọc (thường 1–3 phút), danh sách bên dưới tự cập nhật.' })
       setFiles([])
-      formRef.current?.reset()
+      form.reset()
       setMarkupMode('none')
       router.refresh()
     } catch (error) {
@@ -41,6 +58,11 @@ export function AiImportUploadForm() {
     } finally {
       setPending(false)
     }
+  }
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void send(false)
   }
 
   return (
@@ -109,8 +131,35 @@ export function AiImportUploadForm() {
         <MVButton type="submit" loading={pending} disabled={pending || files.length === 0}>
           <Sparkles /> Gửi cho AI đọc
         </MVButton>
-        {message && <p className={message.ok ? 'text-sm text-emerald-700' : 'text-sm text-destructive'}>{message.text}</p>}
+        {message && !duplicates && <p className={message.ok ? 'text-sm text-emerald-700' : 'text-sm text-destructive'}>{message.text}</p>}
       </div>
+      {duplicates && (
+        <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
+          <p className="flex items-center gap-2 font-semibold">
+            <Copy className="size-4" /> File này đã được tải lên trước đây
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            {duplicates.hits.map((hit) => (
+              <li key={`${hit.jobId}-${hit.fileName}`}>
+                <b>{hit.fileName}</b>: lần nhập lúc{' '}
+                {new Date(hit.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })} (
+                {AI_JOB_STATUS_LABEL[hit.status as AiJobStatus] ?? hit.status}).{' '}
+                <Link href={`/admin/nhap-ai/${hit.jobId}`} className="font-semibold text-mv-journey-blue underline">
+                  Mở lần nhập đó
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p>Tải lại sẽ tốn thêm chi phí AI và có thể tạo bản nháp trùng.</p>
+          {duplicates.canOverride ? (
+            <MVButton type="button" size="sm" variant="outline" loading={pending} onClick={() => void send(true)}>
+              <RotateCcw /> Vẫn gửi cho AI đọc lại
+            </MVButton>
+          ) : (
+            <p className="text-xs">Nếu thật sự cần đọc lại (ví dụ nhà cung cấp gửi bản sửa trùng tên), nhờ người duyệt làm.</p>
+          )}
+        </div>
+      )}
     </form>
   )
 }

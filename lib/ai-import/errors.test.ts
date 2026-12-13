@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}))
 import Anthropic from '@anthropic-ai/sdk'
 import { aiErrorHint, canRetryAfter, decodeJobError, encodeJobError, opensBreaker } from '@/lib/ai-import/errors'
 import { AiImportError, classifyClaudeError } from '@/lib/ai-import/claude'
+import { extractJsonObject, sortBadRequest } from '@/lib/ai-import/json-reply'
 import { rowToJob } from '@/lib/ai-import/job-model'
 
 const apiError = (status: number, message = 'x') => Anthropic.APIError.generate(status, { type: 'error', error: { type: 'x', message } }, message, new Headers())
@@ -52,6 +53,17 @@ describe('classifying Claude SDK errors by class', () => {
     expect(classifyClaudeError(apiError(400, 'messages.0.content.1: PDF has too many pages')).category).toBe('document')
   })
 
+  it('a 400 about our own request (schema / grammar) is a system fault, never the file, and does not stop the system', () => {
+    const grammar = classifyClaudeError(
+      apiError(400, 'The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.'),
+    )
+    expect(grammar.category).toBe('system')
+    expect(grammar.code).toBe('request_invalid')
+    expect(opensBreaker(grammar)).toBe(false)
+    expect(aiErrorHint(grammar.classified, false)).toContain('không phải lỗi file')
+    expect(classifyClaudeError(apiError(400, 'Schema is too complex for compilation.')).code).toBe('request_invalid')
+  })
+
   it('network faults and timeouts are provider faults', () => {
     expect(classifyClaudeError(new Anthropic.APIConnectionError({ message: 'reset' })).code).toBe('network')
     expect(classifyClaudeError(new Anthropic.APIConnectionTimeoutError()).code).toBe('timeout')
@@ -85,5 +97,32 @@ describe('cầu dao and hints', () => {
     expect(aiErrorHint(fault, false)).not.toContain('cai-khoa-claude-api')
     expect(aiErrorHint(fault, true)).toContain('Kiểm tra kết nối')
     expect(aiErrorHint({ category: 'document', code: 'no_text', message: '' }, false)).toContain('sửa file')
+  })
+})
+
+describe('plain JSON answer from Claude', () => {
+  it('reads a bare object, a fenced object and an object after a stray sentence', () => {
+    expect(extractJsonObject('{"tours":[],"fileNote":null}')).toEqual({ tours: [], fileNote: null })
+    expect(extractJsonObject('```json\n{"tours":[],"fileNote":"x"}\n```')).toEqual({ tours: [], fileNote: 'x' })
+    expect(extractJsonObject('Đây là kết quả:\n{"tours":[],"fileNote":null}')).toEqual({ tours: [], fileNote: null })
+  })
+
+  it('gives undefined (→ "Chạy lại") for text that is not JSON', () => {
+    expect(extractJsonObject('Xin lỗi, tôi không đọc được file.')).toBeUndefined()
+    expect(extractJsonObject('{"tours": [')).toBeUndefined()
+  })
+
+  it('the tour schema can be written into the prompt as JSON Schema', async () => {
+    const { z } = await import('zod')
+    const { aiExtractionSchema } = await import('@/lib/ai-import/group-tours/ai-schema')
+    const text = JSON.stringify(z.toJSONSchema(aiExtractionSchema))
+    expect(text).toContain('priceQuote')
+    expect(text.length).toBeLessThan(20000)
+  })
+
+  it('sorts 400 messages', () => {
+    expect(sortBadRequest('Your credit balance is too low')).toBe('credit_low')
+    expect(sortBadRequest('The compiled grammar is too large')).toBe('request_invalid')
+    expect(sortBadRequest('messages.0.content.1: PDF has too many pages')).toBe('rejected_request')
   })
 })

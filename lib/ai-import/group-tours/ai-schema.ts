@@ -10,9 +10,10 @@ import { z } from 'zod'
  * reports what it is unsure about instead of guessing. Code then turns this
  * into an import file and checks it (checks.ts).
  *
- * Structured outputs need every key present, so "unknown" is `null`, never
- * a missing key. Numeric limits are not allowed in the API schema; the SDK
- * strips them and code validates afterwards.
+ * Every key must be present, so "unknown" is `null`, never a missing key.
+ * The schema is written into the prompt as JSON Schema (not enforced by the
+ * API: it is too large for structured outputs, see lib/ai-import/json-reply.ts);
+ * code validates Claude's answer with this zod schema.
  */
 
 const nullableText = z.string().nullable()

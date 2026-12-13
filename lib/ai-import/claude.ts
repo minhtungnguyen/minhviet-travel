@@ -1,9 +1,10 @@
 import 'server-only'
 import Anthropic from '@anthropic-ai/sdk'
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
+import { z } from 'zod'
 import { aiExtractionSchema, type AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import { GROUP_TOUR_SYSTEM_PROMPT, groupTourUserMessage } from '@/lib/ai-import/group-tours/prompt'
 import type { PreparedSource } from '@/lib/ai-import/extract'
+import { extractJsonObject, sortBadRequest } from '@/lib/ai-import/json-reply'
 import type { AiErrorCategory, AiErrorCode, ClassifiedAiError } from '@/lib/ai-import/errors'
 
 /**
@@ -82,8 +83,10 @@ export function classifyClaudeError(error: unknown): AiImportError {
   if (error instanceof Anthropic.APIConnectionError) return new AiImportError('provider', 'network', 'Máy chủ không kết nối được tới Claude API. Thử lại sau.')
   if (error instanceof Anthropic.ContentTooLargeError) return new AiImportError('document', 'too_long', 'File quá lớn để gửi cho Claude. Hãy tách thành file nhỏ hơn.')
   if (error instanceof Anthropic.BadRequestError) {
+    const kind = sortBadRequest(error.message)
     // The API answers 400 when the prepaid balance runs out.
-    if (/credit balance|billing|spend limit/i.test(error.message)) return new AiImportError('config', 'credit_low', 'Tài khoản Claude hết tín dụng hoặc chạm hạn mức chi tiêu. Kiểm tra trong Claude Console.')
+    if (kind === 'credit_low') return new AiImportError('config', 'credit_low', 'Tài khoản Claude hết tín dụng hoặc chạm hạn mức chi tiêu. Kiểm tra trong Claude Console.')
+    if (kind === 'request_invalid') return new AiImportError('system', 'request_invalid', `Phần mềm gửi yêu cầu sai khuôn cho Claude (${error.message.slice(0, 200)}).`)
     return new AiImportError('document', 'rejected_request', `Claude không nhận nội dung này (${error.message.slice(0, 200)}). Kiểm tra file có hỏng hoặc quá nhiều trang không.`)
   }
   if (error instanceof Anthropic.APIError) return new AiImportError('provider', 'api_error', `Lỗi Claude API (${error.status ?? '?'}). Thử lại sau.`)
@@ -105,6 +108,13 @@ export async function checkClaudeConnection(): Promise<{ ok: true; model: string
     return { ok: false, error: classifyClaudeError(error).classified }
   }
 }
+
+/**
+ * The answer format, written into the (cached) system prompt. Not sent as
+ * output_config.format: see lib/ai-import/json-reply.ts for why.
+ */
+const ANSWER_FORMAT = `Khuôn JSON phải trả về (JSON Schema). Mọi khóa đều phải có mặt; không biết thì ghi null (hoặc [] với mảng). Chỉ trả về một đối tượng JSON, không bọc trong \`\`\`, không thêm chữ nào khác:
+${JSON.stringify(z.toJSONSchema(aiExtractionSchema))}`
 
 /** Reads the files with Claude and returns the structured draft (not yet checked). */
 export async function extractGroupTours(input: {
@@ -129,8 +139,8 @@ export async function extractGroupTours(input: {
       betas: ['server-side-fallback-2026-07-01'],
       // If a safety classifier wrongly declines a travel brochure, the API retries on its recommended model.
       fallbacks: 'default',
-      system: [{ type: 'text', text: GROUP_TOUR_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-      output_config: { effort: (process.env.AI_IMPORT_EFFORT as 'low' | 'medium' | 'high' | undefined) || 'high', format: betaZodOutputFormat(aiExtractionSchema) },
+      system: [{ type: 'text', text: `${GROUP_TOUR_SYSTEM_PROMPT}\n\n${ANSWER_FORMAT}`, cache_control: { type: 'ephemeral' } }],
+      output_config: { effort: (process.env.AI_IMPORT_EFFORT as 'low' | 'medium' | 'high' | undefined) || 'high' },
       messages: [{ role: 'user', content }],
     })
     message = await stream.finalMessage()
@@ -147,7 +157,8 @@ export async function extractGroupTours(input: {
   const servedBy = message.model || model
   if (message.stop_reason === 'refusal') throw new AiImportError('document', 'refused', 'Claude từ chối đọc file này. Hãy kiểm tra file có đúng là chương trình tour không.', usage)
   if (message.stop_reason === 'max_tokens') throw new AiImportError('document', 'too_long', 'File quá dài, câu trả lời bị cắt. Hãy tách file thành từng chương trình rồi tải lại.', usage)
-  const parsed = aiExtractionSchema.safeParse(message.parsed_output)
+  const answer = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
+  const parsed = aiExtractionSchema.safeParse(extractJsonObject(answer))
   if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', usage)
   return { extraction: parsed.data, model: servedBy, usage, costUsd: costUsd(servedBy, usage), fallbackUsed }
 }

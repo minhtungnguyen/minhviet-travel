@@ -3,12 +3,32 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { FileIcon, Pencil, Loader2 } from 'lucide-react'
-import { updateAssetAction } from '@/app/admin/media/actions'
+import { Check, FileIcon, Pencil, Loader2, RotateCcw, Trash2 } from 'lucide-react'
+import { restoreAssetAction, updateAssetAction } from '@/app/admin/media/actions'
 import type { MediaAsset } from '@/modules/media/domain/types'
 
-export function MediaAssetCard({ asset, url, canEdit }: { asset: MediaAsset; url: string | null; canEdit: boolean }) {
+type Props = {
+  asset: MediaAsset
+  url: string | null
+  canEdit: boolean
+  /** 'trash' = card in the Thùng rác tab (restore instead of edit/delete). */
+  mode?: 'library' | 'trash'
+  /** How many places use this photo; undefined = unknown (check failed or not loaded). */
+  usageCount?: number
+  selectMode?: boolean
+  selected?: boolean
+  onToggleSelect?: () => void
+  onDelete?: () => void
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+export function MediaAssetCard({ asset, url, canEdit, mode = 'library', usageCount, selectMode, selected, onToggleSelect, onDelete }: Props) {
   const router = useRouter()
+  const [restoring, setRestoring] = useState(false)
+  const [restoreMessage, setRestoreMessage] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -40,13 +60,55 @@ export function MediaAssetCard({ asset, url, canEdit }: { asset: MediaAsset; url
     router.refresh()
   }
 
+  async function handleRestore() {
+    setRestoring(true)
+    setRestoreMessage(null)
+    const result = await restoreAssetAction(asset.id)
+    setRestoring(false)
+    if (!result.ok) {
+      setRestoreMessage(result.message)
+      return
+    }
+    if (result.outcome === 'not_found') {
+      setRestoreMessage('Không tìm thấy ảnh này nữa.')
+      return
+    }
+    router.refresh()
+  }
+
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="relative flex aspect-square items-center justify-center bg-secondary/30">
+    <div className={`overflow-hidden rounded-xl border bg-card ${selected ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}>
+      <div className={`relative flex aspect-square items-center justify-center bg-secondary/30 ${mode === 'trash' ? 'opacity-70' : ''}`}>
         {isImage && url ? (
           <Image src={url} alt={asset.altText ?? asset.originalFilename} fill sizes="200px" className="object-cover" unoptimized />
         ) : (
           <FileIcon className="size-8 text-muted-foreground" />
+        )}
+        {mode === 'library' && usageCount !== undefined && (
+          <span
+            className={`absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-sm ${
+              usageCount > 0 ? 'bg-emerald-600 text-white' : 'bg-white/90 text-slate-700'
+            }`}
+          >
+            {usageCount > 0 ? `Đang dùng · ${usageCount} nơi` : 'Chưa dùng'}
+          </span>
+        )}
+        {selectMode && (
+          <button
+            type="button"
+            onClick={onToggleSelect}
+            aria-pressed={selected}
+            aria-label={`${selected ? 'Bỏ chọn' : 'Chọn'} ${asset.originalFilename}`}
+            className="absolute inset-0 flex items-start justify-end p-1.5 focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <span
+              className={`flex size-6 items-center justify-center rounded-md border-2 shadow-sm ${
+                selected ? 'border-primary bg-primary text-primary-foreground' : 'border-white bg-black/25'
+              }`}
+            >
+              {selected && <Check className="size-4" />}
+            </span>
+          </button>
         )}
       </div>
       <div className="p-2">
@@ -57,19 +119,49 @@ export function MediaAssetCard({ asset, url, canEdit }: { asset: MediaAsset; url
           {asset.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư'} · {sizeLabel}
           {asset.width && asset.height ? ` · ${asset.width}×${asset.height}` : ''}
         </p>
-        {canEdit && (
+        {mode === 'trash' && asset.deletedAt && <p className="text-[11px] text-muted-foreground">Đã xóa {formatDate(asset.deletedAt)}</p>}
+        {mode === 'library' && canEdit && !selectMode && (
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+            >
+              <Pencil className="size-3" />
+              {editing ? 'Đóng' : 'Sửa metadata'}
+            </button>
+            {onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                aria-label={`Xóa ${asset.originalFilename}`}
+                className="flex items-center gap-1 rounded px-1 text-[11px] font-semibold text-destructive hover:underline"
+              >
+                <Trash2 className="size-3" />
+                Xóa
+              </button>
+            )}
+          </div>
+        )}
+        {mode === 'trash' && canEdit && (
           <button
             type="button"
-            onClick={() => setEditing((v) => !v)}
-            className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+            onClick={handleRestore}
+            disabled={restoring}
+            className="mt-1.5 flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-border text-xs font-semibold text-foreground hover:bg-secondary/60 disabled:opacity-50"
           >
-            <Pencil className="size-3" />
-            {editing ? 'Đóng' : 'Sửa metadata'}
+            {restoring ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
+            Khôi phục
           </button>
+        )}
+        {restoreMessage && (
+          <p role="alert" className="mt-1 text-[11px] text-destructive">
+            {restoreMessage}
+          </p>
         )}
       </div>
 
-      {editing && (
+      {editing && mode === 'library' && (
         <div className="space-y-2 border-t border-border p-3">
           {error && <p className="text-xs text-destructive">{error}</p>}
           <input

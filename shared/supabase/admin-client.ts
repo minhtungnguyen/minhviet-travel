@@ -25,6 +25,11 @@ import { getServiceRoleEnv } from '@/shared/env'
  *      run first (`AttractionBookingService#createGuestBooking`), then
  *      this client writes the row. Never used for reading/cancelling an
  *      existing order — those stay staff-only through the session client.
+ *   4. The Media Library "where is this photo used?" check
+ *      (modules/media/infrastructure/media-usage-finder.ts) — read-only,
+ *      after MediaService checked the caller's media permission; it must see
+ *      rows the caller cannot read (banners, drafts, Share Kit) so that a
+ *      photo in use is never moved to the trash.
  *
  * Never use this client for an ordinary authenticated user's own action —
  * that goes through `getServerSupabaseClient()` so RLS remains the actual

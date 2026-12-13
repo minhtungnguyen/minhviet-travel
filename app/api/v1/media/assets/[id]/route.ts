@@ -9,10 +9,11 @@ import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { mediaAssetUpdateSchema } from '@/modules/media/schemas/media.schema'
 import { MediaService } from '@/modules/media/application/media.service'
 import { SupabaseMediaRepository } from '@/modules/media/infrastructure/media.repository'
+import { findMediaUsages } from '@/modules/media/infrastructure/media-usage-finder'
 
 async function getService() {
   const client = await getServerSupabaseClient()
-  return new MediaService(new SupabaseMediaRepository(client), client, recordAuditLog)
+  return new MediaService(new SupabaseMediaRepository(client), client, recordAuditLog, findMediaUsages)
 }
 
 export const GET = withParamsRoute<{ id: string }>(async (_req, { id }, requestId) => {
@@ -42,5 +43,6 @@ export const DELETE = withParamsRoute<{ id: string }>(async (_req, { id }, reque
   const actor = await resolveActor()
   const service = await getService()
   await service.deleteAsset(actor, idResult.data, requestId)
-  return ok({ deleted: true }, requestId)
+  // Soft delete: the photo goes to the Media Library trash and can be restored.
+  return ok({ deleted: true, trashed: true }, requestId)
 })

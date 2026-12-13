@@ -9,11 +9,18 @@ export interface MediaRepository {
   listFolders(websiteId?: string): Promise<MediaFolder[]>
   createFolder(input: MediaFolderCreateInput, actorId: string): Promise<MediaFolder>
 
-  listAssets(websiteId: string | undefined, query: PaginationQuery, folderId?: string | null): Promise<PaginatedResult<MediaAsset>>
+  /** `trashed: true` lists the Thùng rác (soft-deleted rows) instead of the live library. */
+  listAssets(websiteId: string | undefined, query: PaginationQuery, folderId?: string | null, options?: { trashed?: boolean }): Promise<PaginatedResult<MediaAsset>>
+  countTrashedAssets(websiteId: string | undefined): Promise<number>
   findAssetById(id: string): Promise<MediaAsset | null>
+  /** Live and trashed rows alike, for trash/restore. */
+  findAssetsByIdsIncludingTrashed(ids: string[]): Promise<MediaAsset[]>
   createAsset(input: MediaAssetCreateInput, actorId: string): Promise<MediaAsset>
   updateAsset(id: string, input: MediaAssetUpdateInput): Promise<MediaAsset>
-  softDeleteAsset(id: string): Promise<void>
+  /** Sets deleted_at only if the row is live. Returns false when it was already in the trash. */
+  trashAsset(id: string): Promise<boolean>
+  /** Clears deleted_at only if the row is in the trash. Returns false when it was already live. */
+  restoreAsset(id: string): Promise<boolean>
 }
 
 type FolderRow = { id: string; website_id: string | null; parent_folder_id: string | null; name: string }
@@ -86,17 +93,40 @@ export class SupabaseMediaRepository implements MediaRepository {
     return mapFolder(data)
   }
 
-  async listAssets(websiteId: string | undefined, query: PaginationQuery, folderId?: string | null): Promise<PaginatedResult<MediaAsset>> {
+  async listAssets(
+    websiteId: string | undefined,
+    query: PaginationQuery,
+    folderId?: string | null,
+    options?: { trashed?: boolean },
+  ): Promise<PaginatedResult<MediaAsset>> {
     const from = (query.page - 1) * query.pageSize
-    let builder = this.client.from('media_assets').select('*', { count: 'exact' }).is('deleted_at', null)
+    let builder = this.client.from('media_assets').select('*', { count: 'exact' })
+    builder = options?.trashed ? builder.not('deleted_at', 'is', null) : builder.is('deleted_at', null)
     builder = websiteId ? builder.eq('website_id', websiteId) : builder.is('website_id', null)
     if (folderId !== undefined) builder = folderId === null ? builder.is('folder_id', null) : builder.eq('folder_id', folderId)
     const term = sanitizeMediaSearch(query.search)
     if (term) builder = builder.or(`original_filename.ilike.%${term}%,alt_text.ilike.%${term}%`)
-    builder = builder.order(query.sort ?? 'created_at', { ascending: query.order === 'asc' }).order('id', { ascending: true })
+    // The trash shows the most recently deleted first.
+    const sort = options?.trashed ? 'deleted_at' : (query.sort ?? 'created_at')
+    builder = builder.order(sort, { ascending: options?.trashed ? false : query.order === 'asc' }).order('id', { ascending: true })
     const { data, error, count } = await builder.range(from, from + query.pageSize - 1)
     if (error) throw mapDatabaseError(error, 'MediaAsset')
     return { items: (data ?? []).map(mapAsset), page: query.page, pageSize: query.pageSize, total: count ?? 0 }
+  }
+
+  async countTrashedAssets(websiteId: string | undefined): Promise<number> {
+    let builder = this.client.from('media_assets').select('id', { count: 'exact', head: true }).not('deleted_at', 'is', null)
+    builder = websiteId ? builder.eq('website_id', websiteId) : builder.is('website_id', null)
+    const { error, count } = await builder
+    if (error) throw mapDatabaseError(error, 'MediaAsset')
+    return count ?? 0
+  }
+
+  async findAssetsByIdsIncludingTrashed(ids: string[]): Promise<MediaAsset[]> {
+    if (!ids.length) return []
+    const { data, error } = await this.client.from('media_assets').select('*').in('id', ids)
+    if (error) throw mapDatabaseError(error, 'MediaAsset')
+    return (data ?? []).map(mapAsset)
   }
 
   async findAssetById(id: string): Promise<MediaAsset | null> {
@@ -153,8 +183,27 @@ export class SupabaseMediaRepository implements MediaRepository {
     return mapAsset(data)
   }
 
-  async softDeleteAsset(id: string): Promise<void> {
-    const { error } = await this.client.from('media_assets').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+  // Conditional updates make both calls idempotent: a second click, or two
+  // people at once, change nothing and are reported as "already done".
+  async trashAsset(id: string): Promise<boolean> {
+    const { data, error } = await this.client
+      .from('media_assets')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id)
+      .is('deleted_at', null)
+      .select('id')
     if (error) throw mapDatabaseError(error, 'MediaAsset')
+    return (data ?? []).length > 0
+  }
+
+  async restoreAsset(id: string): Promise<boolean> {
+    const { data, error } = await this.client
+      .from('media_assets')
+      .update({ deleted_at: null })
+      .eq('id', id)
+      .not('deleted_at', 'is', null)
+      .select('id')
+    if (error) throw mapDatabaseError(error, 'MediaAsset')
+    return (data ?? []).length > 0
   }
 }

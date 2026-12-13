@@ -4,6 +4,8 @@ import type { AuditLogger } from '@/modules/audit/domain/types'
 import type { PaginatedResult } from '@/shared/validation/pagination'
 import type { ContentRepository, ArticleWriteRow } from '@/modules/content/infrastructure/content.repository'
 import type { ContentArticle, ContentLifecycleStatus } from '@/modules/content/domain/types'
+import { planServiceTopicChange } from '@/modules/content/domain/service-topics'
+import type { ServiceTopicRepository } from '@/modules/content/infrastructure/service-topic.repository'
 import {
   RESERVED_ARTICLE_SLUGS,
   buildSearchText,
@@ -38,6 +40,8 @@ export class ContentService {
     private readonly repository: ContentRepository,
     private readonly resolveOrganizationId: WebsiteOrganizationResolver,
     private readonly auditLogger: AuditLogger,
+    /** Migration 0047 tables; optional so older wiring/tests keep working. */
+    private readonly serviceTopics?: ServiceTopicRepository,
   ) {}
 
   private async checkWebsiteAccess(actor: ActorContext, websiteId: string) {
@@ -220,6 +224,52 @@ export class ContentService {
     await this.repository.insertRevision(id, { ...snapshotOf(updated), ...(input.deal !== undefined ? { deal: input.deal } : {}) }, actor.userId)
     await this.audit(actor, existing.websiteId, 'content.article.updated', 'content_article', id, requestId)
     return { ...updated, tagIds: input.tagIds ?? updated.tagIds }
+  }
+
+  /**
+   * "Chủ đề dịch vụ liên quan" + "Hiển thị đến" of one article (migration
+   * 0047). Same permission rule as editing the text: content.article.update,
+   * plus content.article.publish when the article is live. Topics must be
+   * ACTIVE topics of the article's website (an already linked topic that was
+   * hidden later may stay). Saving the same values again changes nothing and
+   * writes no audit entry. Returns `unavailable` before 0047 is applied.
+   */
+  async updateArticleServing(
+    actor: ActorContext,
+    id: string,
+    input: { serviceTopicIds?: string[]; expiresAt?: string | null },
+    requestId: string,
+  ): Promise<{ status: 'saved' | 'unchanged' | 'unavailable'; topicIds: string[]; expiresAt: string | null }> {
+    requirePermission(actor, 'content.article.update')
+    const article = await this.loadArticle(id)
+    await this.checkWebsiteAccess(actor, article.websiteId)
+    if (!this.serviceTopics) return { status: 'unavailable', topicIds: [], expiresAt: null }
+    const current = await this.serviceTopics.getArticleServing(id)
+    const topics = current ? await this.serviceTopics.listTopics(article.websiteId) : null
+    if (!current || !topics) {
+      const wantsChange = (input.serviceTopicIds?.length ?? 0) > 0 || Boolean(input.expiresAt)
+      if (wantsChange) throw AppError.conflict('Service topics are not available yet (migration 0047 not applied).')
+      return { status: 'unavailable', topicIds: [], expiresAt: null }
+    }
+
+    const plan = input.serviceTopicIds ? planServiceTopicChange(current.topicIds, input.serviceTopicIds, topics) : { add: [], remove: [], rejected: [] }
+    if (plan.rejected.length) throw AppError.validation('Service topic is hidden or does not belong to this website.', { rejected: plan.rejected })
+    const expiresChanged =
+      input.expiresAt !== undefined &&
+      (input.expiresAt === null ? current.expiresAt !== null : current.expiresAt === null || Date.parse(input.expiresAt) !== Date.parse(current.expiresAt))
+    if (!plan.add.length && !plan.remove.length && !expiresChanged) return { status: 'unchanged', ...current }
+
+    const isLive = article.status === 'PUBLISHED' || article.status === 'SCHEDULED'
+    if (isLive && !hasPermission(actor, 'content.article.publish')) {
+      throw AppError.forbidden('Changing a published or scheduled article requires content.article.publish')
+    }
+    await this.serviceTopics.unlinkTopics(id, plan.remove)
+    await this.serviceTopics.linkTopics(id, plan.add, actor.userId)
+    if (expiresChanged) await this.serviceTopics.setExpiresAt(id, input.expiresAt ?? null)
+    if (plan.add.length || plan.remove.length) await this.audit(actor, article.websiteId, 'content.article.service_topics_changed', 'content_article', id, requestId)
+    if (expiresChanged) await this.audit(actor, article.websiteId, 'content.article.expires_at_changed', 'content_article', id, requestId)
+    const topicIds = current.topicIds.filter((t) => !plan.remove.includes(t)).concat(plan.add)
+    return { status: 'saved', topicIds, expiresAt: expiresChanged ? input.expiresAt ?? null : current.expiresAt }
   }
 
   private async transition(

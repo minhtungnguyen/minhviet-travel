@@ -28,6 +28,8 @@ export default async function EditNewsPage({ params }: { params: Promise<{ id: s
         seo={ctx.seo}
         can={ctx.can}
         bodyMedia={ctx.bodyMedia}
+        serviceTopics={ctx.serviceTopics}
+        serving={ctx.serving}
         article={{
           id: a.id,
           slug: a.slug,

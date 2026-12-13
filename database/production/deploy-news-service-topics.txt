@@ -1,0 +1,31 @@
+# Tin tức: "Chủ đề dịch vụ liên quan" + "Hiển thị đến" + khối bài ở /ve-may-bay
+# (brief docs/roadmap/CLAUDE-BRIEF-NEWS-SERVICE-TOPICS-AND-RELATED-CONTENT.md)
+# NOTHING here has been run on production. Run ONLY after the owner's separate
+# approval of the migration (independent review first, docs/governance/06).
+# File numbers (13/12/2026): migration 0047, policies 0030, seed 0047
+# (CRM tháng 2 holds migrations 0043-0045 / policies 0028; AI Import used 0046 / 0029).
+#
+# Order. Merging the code BEFORE step 1 is safe: Admin hides the two new fields,
+# /ve-may-bay shows no block, article pages show no expiry note.
+# 1. migration (name it 0047_content_service_topics):
+database/migrations/0047_content_service_topics.sql
+# 2. policies (name it policies_0030_content_service_topics_policies):
+database/policies/0030_content_service_topics_policies.sql
+# 3. seed: 10 topics + safe backfill (ve-may-bay/visa/bao-hiem/MICE categories only):
+database/seeds/0047_content_service_topics.sql
+#
+# No env, no new permission (uses content.article.update / .publish / content.taxonomy.manage).
+#
+# Check afterwards (SQL editor):
+#   select key, name, status from content_service_topics order by position;               -- 10 rows ACTIVE
+#   select t.key, count(*) from content_article_service_topics l
+#     join content_service_topics t on t.id = l.topic_id group by 1;                       -- 13/12 expected: ve-may-bay 9, mice 3, visa 1
+#   select count(*) from pg_policies where tablename in ('content_service_topics','content_article_service_topics'); -- 8
+#   select column_name from information_schema.columns where table_name='content_articles' and column_name='expires_at'; -- 1 row
+#   -- anon: set role anon; select count(*) from content_article_service_topics; -> only links of published articles
+#
+# After it: editors set "Hiển thị đến" on time-limited flight posts (sale 10-12/12,
+# VNA thứ 5...) and link other relevant posts (e.g. Shenzhen Airlines) to "Vé máy bay".
+#
+# Rollback (in this order; only safe before editors start linking topics):
+#   headers of policies/0030 then migrations/0047.

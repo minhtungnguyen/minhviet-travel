@@ -43,6 +43,7 @@ export type AiErrorCode =
   | 'storage'
   | 'db_write'
   | 'restart'
+  | 'request_invalid'
   | 'unknown'
 
 export type ClassifiedAiError = { category: AiErrorCategory; code: AiErrorCode; message: string }
@@ -93,7 +94,10 @@ export function aiErrorHint(error: ClassifiedAiError, approver: boolean): string
     case 'data':
       return 'Dữ liệu AI trả về chưa hợp lệ. Bấm "Chạy lại"; nếu vẫn lỗi, báo quản trị.'
     case 'system':
-      return error.code === 'restart' ? 'Máy chủ khởi động lại khi AI đang đọc. Bấm "Chạy lại".' : 'Lỗi hệ thống đã được ghi lại. Bấm "Chạy lại"; nếu vẫn lỗi, báo quản trị.'
+      if (error.code === 'restart') return 'Máy chủ khởi động lại khi AI đang đọc. Bấm "Chạy lại".'
+      if (error.code === 'request_invalid')
+        return 'Lỗi do phần mềm gửi yêu cầu sai khuôn cho Claude, không phải lỗi file. File đã lưu và lần này không bị tính phí. Báo quản trị để sửa phần mềm, sau đó bấm "Chạy lại".'
+      return 'Lỗi hệ thống đã được ghi lại. Bấm "Chạy lại"; nếu vẫn lỗi, báo quản trị.'
   }
 }
 

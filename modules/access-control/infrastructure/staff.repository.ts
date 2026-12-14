@@ -187,7 +187,7 @@ export class SupabaseStaffRepository implements StaffRepository {
   }
 
   async listPositions() {
-    const { data, error } = await this.client.from('positions').select('id, title, department_id').eq('status', 'ACTIVE').order('title')
+    const { data, error } = await this.client.from('positions').select('id, title, department_id').eq('status', 'ACTIVE').order('level', { nullsFirst: false }).order('title')
     if (error) throw mapDatabaseError(error, 'Position')
     return (data ?? []).map((p) => ({ id: p.id, title: p.title, departmentId: p.department_id }))
   }

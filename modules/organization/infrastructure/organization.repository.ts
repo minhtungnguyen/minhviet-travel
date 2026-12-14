@@ -692,6 +692,7 @@ export class SupabaseOrganizationRepository implements OrganizationRepository {
       .from('positions')
       .select('*')
       .eq('department_id', departmentId)
+      .order('level', { nullsFirst: false })
       .order('title')
     if (error) throw mapDatabaseError(error, 'Position')
     return (data ?? []).map(mapPosition)

@@ -5,6 +5,7 @@ import { digitsOnly, foldAccents, normalizeForSearch } from '@/lib/ai-import/tex
 import type { AiExtraction, AiTour } from '@/lib/ai-import/group-tours/ai-schema'
 import { tripSpanDays, addDays } from '@/lib/group-tours/derive'
 import { holidayOf } from '@/lib/group-tours/holidays'
+import { countMeals } from '@/lib/group-tours/meals'
 import { TIP_CURRENCIES } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
@@ -214,6 +215,10 @@ export function publicTexts(tour: AiTour): PublicText[] {
   push('spec: tip', tour.spec?.tipNote ?? null)
   tour.spec?.shoppingPlaces?.forEach((p, i) => push(`spec: điểm mua sắm ${i + 1}`, p.name))
   tour.spec?.hotels.forEach((h, i) => push(`spec: khách sạn ${i + 1}`, h.name))
+  tour.spec?.gifts?.forEach((g, i) => {
+    push(`Quà tặng ${i + 1}`, g.title)
+    push(`Quà tặng ${i + 1}: mô tả`, g.text)
+  })
   tour.itinerary.forEach((day) => {
     day.sights?.forEach((sight, i) => push(`Ngày ${day.day}: điểm ${i + 1}`, sight.name))
     push(`Ngày ${day.day}: tiêu đề`, day.title)
@@ -381,6 +386,36 @@ function checkShape(tour: AiTour, index: number, flags: ImportFlag[]) {
   for (const note of tour.uncertainties) flags.push({ level: 'yellow', tour: index, field: 'AI chưa chắc', message: note })
 }
 
+/**
+ * Quà tặng và số bữa chính (owner 14/12/2026). Quà phải có câu trích thật trong
+ * file (không bịa); số bữa chính AI ghi được đếm lại từ bữa ăn từng ngày.
+ */
+export function checkGiftsAndMeals(tour: AiTour, index: number, corpus: Corpus, flags: ImportFlag[]) {
+  tour.spec?.gifts?.forEach((g, i) => {
+    const field = `Quà tặng ${i + 1}: ${g.title}`
+    const state = verifyQuote(g.quote, corpus)
+    if (state === 'missing') flags.push({ level: 'yellow', kind: 'check', tour: index, field, message: 'AI không trích câu trong file nói về món quà này: đối chiếu file gốc' })
+    else if (state === 'not_found') flags.push({ level: 'red', kind: 'wrong', tour: index, field, message: `Câu trích "${g.quote}" không có trong file: có thể AI tự nghĩ ra quà` })
+    else if (state === 'unverifiable') flags.push({ level: 'yellow', kind: 'check', tour: index, field, message: 'File là ảnh, máy không tự đối chiếu được: xem lại món quà trên file gốc' })
+    if (typeof g.day === 'number' && (g.day < 1 || g.day > Math.max(tour.durationDays, tour.itinerary.length))) {
+      flags.push({ level: 'yellow', kind: 'check', tour: index, field, message: `Ngày nhận quà ${g.day} nằm ngoài lịch trình` })
+    }
+  })
+  const counted = countMeals(tour.itinerary)
+  const ai = tour.spec?.mainMeals
+  if (counted && typeof ai === 'number' && ai !== counted.main) {
+    flags.push({
+      level: 'yellow',
+      kind: 'check',
+      tour: index,
+      field: 'Số bữa chính',
+      message: `AI ghi ${ai} bữa chính, đếm lại bữa trưa và tối từng ngày được ${counted.main}: kiểm tra (bữa tặng thêm có thể làm lệch)`,
+    })
+  } else if (counted && (ai === null || ai === undefined) && counted.main > 0) {
+    flags.push({ level: 'info', tour: index, field: 'Số bữa chính', message: `Tự đếm từ lịch trình: ${counted.main} bữa chính, ${counted.breakfast} bữa sáng` })
+  }
+}
+
 function checkPercents(tour: AiTour, index: number, corpus: Corpus, flags: ImportFlag[]) {
   const entries = [
     ['trẻ em', tour.childPercent],
@@ -462,8 +497,12 @@ function toSpec(spec: AiTour['spec']) {
       .filter((p) => p.name.trim())
       .slice(0, 20)
       .map((p) => ({ name: p.name.trim(), day: p.day && p.day >= 1 && p.day <= 60 ? p.day : null })),
+    gifts: (spec.gifts ?? [])
+      .filter((g) => g.title.trim())
+      .slice(0, 10)
+      .map((g) => ({ kind: g.kind, title: g.title.trim().slice(0, 120), text: g.text?.trim().slice(0, 400) || null, day: g.day && g.day >= 1 && g.day <= 60 ? g.day : null })),
   }) as Record<string, unknown>
-  for (const key of ['hotels', 'specialtyMeals', 'shoppingPlaces']) if (Array.isArray(out[key]) && !(out[key] as unknown[]).length) delete out[key]
+  for (const key of ['hotels', 'specialtyMeals', 'shoppingPlaces', 'gifts']) if (Array.isArray(out[key]) && !(out[key] as unknown[]).length) delete out[key]
   return Object.keys(out).length ? out : null
 }
 
@@ -563,6 +602,7 @@ export function checkExtraction(extraction: AiExtraction, sources: SourceText[],
     checkPercents(tour, index, corpus, flags)
     checkDates(tour, index, options.today, flags)
     checkShape(tour, index, flags)
+    checkGiftsAndMeals(tour, index, corpus, flags)
     scanPublicText(tour, index, options.hiddenNames, flags)
     tour.gallery?.forEach((img, i) => {
       if (!isLibraryImage(img.src)) flags.push({ level: 'red', kind: 'leak', tour: index, field: `Ảnh ${i + 1}`, message: 'Ảnh không lấy từ Thư viện ảnh: chọn lại trong Thư viện (hoặc tải ảnh lên Thư viện) rồi lưu' })

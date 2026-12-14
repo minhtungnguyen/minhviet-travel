@@ -24,7 +24,7 @@ export async function GroupToursSection({ market }: { market: GroupTourMarket })
   const [content, data] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[market]), getGroupTours(market)])
   const today = todayInVietnam()
   const cards = sortTours(
-    data.tours.map((t) => toCardModel(t, today)).filter((t) => hasDates(t) || t.isFeatured),
+    data.tours.map((t) => toCardModel(t, today, content.gifts)).filter((t) => hasDates(t) || t.isFeatured),
     'goi-y',
   ).slice(0, 8)
   const months = buildFilterOptions(cards).months.slice(0, 6)

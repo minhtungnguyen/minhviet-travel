@@ -39,6 +39,15 @@ export const groupTourPageSchema = z.object({
   benefits: z.array(textItem).max(6),
   quote: z.object({ title: z.string().min(1), text: z.string().min(1), note: z.string().min(1) }),
   faq: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).max(12),
+  /** Chữ quanh "Quà tặng đặc biệt" và "bữa chính" (owner 14/12/2026). Quà của từng tour sửa trong Admin → Tour ghép. */
+  gifts: z.object({
+    title: z.string().min(1),
+    note: z.string().min(1),
+    badge: z.string().min(1),
+    dayBadge: z.string().min(1),
+    mealsLabel: z.string().min(1),
+    kinds: z.object({ MEAL: z.string().min(1), SHOW: z.string().min(1), EXPERIENCE: z.string().min(1), OTHER: z.string().min(1) }),
+  }),
 })
 
 export type GroupTourPageContent = z.infer<typeof groupTourPageSchema>
@@ -49,6 +58,16 @@ const sharedBenefits = [
   { title: 'Giữ chỗ qua tư vấn viên', text: 'Chọn ngày, để lại số điện thoại, tư vấn viên gọi lại xác nhận chỗ trống.' },
   { title: 'Hỗ trợ suốt chuyến đi', text: 'Có hướng dẫn viên theo đoàn và đường dây Điều hành 24/7 khi cần.' },
 ]
+
+/** Seed for the `gifts` section; also the fallback when a card is built without CMS content. */
+export const GROUP_TOUR_GIFT_LABELS: GroupTourPageContent['gifts'] = {
+  title: 'Quà tặng đặc biệt',
+  note: 'Đã gồm trong giá tour, dành riêng cho đoàn',
+  badge: 'Quà tặng',
+  dayBadge: 'Có quà tặng',
+  mealsLabel: 'bữa chính',
+  kinds: { MEAL: 'Bữa ăn', SHOW: 'Tiết mục nghệ thuật', EXPERIENCE: 'Trải nghiệm', OTHER: 'Quà tặng' },
+}
 
 const sharedFaq = [
   {
@@ -110,6 +129,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
       text: 'Chọn ngày khởi hành, để lại số điện thoại. Tư vấn viên gọi lại báo chỗ trống và tổng chi phí.',
       note: 'Giá có thể thay đổi theo tỷ giá, giá vé máy bay và phụ thu lễ Tết tại thời điểm giữ chỗ.',
     },
+    gifts: GROUP_TOUR_GIFT_LABELS,
     faq: [
       ...sharedFaq,
       {
@@ -159,6 +179,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
       text: 'Chọn ngày khởi hành, để lại số điện thoại. Tư vấn viên gọi lại báo chỗ trống và tổng chi phí.',
       note: 'Giá có thể thay đổi vào dịp lễ Tết và cuối tuần cao điểm.',
     },
+    gifts: GROUP_TOUR_GIFT_LABELS,
     faq: sharedFaq,
   },
 }
@@ -171,6 +192,7 @@ const sectionLabels = {
   benefits: 'Vì sao đặt qua Minh Việt',
   quote: 'Hộp nhận báo giá (trang chi tiết)',
   faq: 'Hỏi đáp',
+  gifts: 'Quà tặng đặc biệt và số bữa chính (chữ trên thẻ tour, trang chi tiết)',
 }
 
 /** Spread into `CMS_PAGES` in lib/cms/page-registry.ts. */

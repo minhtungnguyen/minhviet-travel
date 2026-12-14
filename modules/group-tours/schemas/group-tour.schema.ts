@@ -151,6 +151,26 @@ export const groupDiscountSchema = z.object({
 export type GroupDiscount = z.infer<typeof groupDiscountSchema>
 
 /**
+ * Quà tặng đặc biệt (owner 14/12/2026): bữa ăn, tiết mục nghệ thuật, trải
+ * nghiệm... mà tour tặng thêm cho đoàn. Lưu trong `spec` (jsonb sẵn có của
+ * migration 0052), không cần migration. Chỉ ghi khi chương trình có nói,
+ * không bịa. Tên loại quà hiện trên web lấy từ CMS (trang tour ghép, mục "gifts").
+ */
+export const giftKindSchema = z.enum(['MEAL', 'SHOW', 'EXPERIENCE', 'OTHER'])
+export type GiftKind = z.infer<typeof giftKindSchema>
+export const GIFT_KINDS = giftKindSchema.options
+export const tourGiftSchema = z.object({
+  kind: giftKindSchema,
+  /** "Bữa tối buffet hải sản", "Show Tống Thành Thiên Cổ Tình". */
+  title: z.string().trim().min(1).max(120),
+  /** Một hai câu mô tả, không bắt buộc. */
+  text: z.string().trim().max(400).optional(),
+  /** Ngày thứ mấy trong lịch trình nhận quà, nếu chương trình ghi. */
+  day: z.number().int().min(1).max(60).optional(),
+})
+export type TourGift = z.infer<typeof tourGiftSchema>
+
+/**
  * "Thẻ thông số" of a tour (migration 0052 `spec`), so tours on the same
  * route can be compared line by line (bước D) and the AI CSKH can explain
  * a choice from facts. Every field is optional: empty = the file does not say.
@@ -158,8 +178,10 @@ export type GroupDiscount = z.infer<typeof groupDiscountSchema>
 export const tourSpecSchema = z.object({
   /** Khách sạn từng đêm / từng nơi: "Khách sạn Holiday Inn 4* trung tâm Thâm Quyến". */
   hotels: z.array(z.object({ name: textLine, stars: z.number().int().min(1).max(5).optional(), area: z.enum(['CENTER', 'SUBURB']).optional() })).max(15).optional(),
-  /** Số bữa chính có trong giá. */
+  /** Số bữa chính (trưa + tối) có trong giá; trống = web tự đếm từ bữa ăn từng ngày (lib/group-tours/meals.ts). */
   mainMeals: z.number().int().min(0).max(60).optional(),
+  /** Quà tặng đặc biệt, hiện trên thẻ tour, trang chi tiết và file chương trình. */
+  gifts: z.array(tourGiftSchema).max(10).optional(),
   /** Bữa đặc sản: "Lẩu Tứ Xuyên", "Vịt quay Bắc Kinh". */
   specialtyMeals: z.array(textLine).max(15).optional(),
   /** Số điểm mua sắm bắt buộc (0 = không ghé). */

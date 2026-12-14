@@ -13,6 +13,7 @@ import {
   verifyQuote,
   type CheckOptions,
   type SourceText,
+  percentOf,
 } from '@/lib/ai-import/group-tours/checks'
 import { bestMatch, compareWithExisting } from '@/lib/ai-import/group-tours/compare'
 import { summarizeAccuracy } from '@/lib/ai-import/group-tours/accuracy'
@@ -212,14 +213,48 @@ describe('checkExtraction', () => {
     const withMarkup = checkExtraction({ tours: [tour({ priceKind: 'PARTNER' })], fileNote: null }, SOURCES, [], { ...OPTIONS, markup: { mode: 'fixed', amount: 300_000 } })
     expect(withMarkup.flags.some((f) => f.level === 'red' && f.field === 'Giá')).toBe(false)
   })
-  it('warns about past dates, guessed years and itinerary length', () => {
+  it('drops past dates and treats a guessed year as information (owner rules 14/12/2026)', () => {
     const t = tour({ itinerary: [day(1), day(2)] })
-    t.departures[0] = { ...t.departures[0], departureDate: '2026-11-03', dateQuote: '03/11/2027 / 10/11/2027', yearAssumed: true }
+    t.departures[0] = { ...t.departures[0], departureDate: '2026-11-03', dateQuote: '03/11/2027 / 10/11/2027' }
+    t.departures[1] = { ...t.departures[1], yearAssumed: true }
     const result = checkExtraction({ tours: [t], fileNote: null }, SOURCES, [], OPTIONS)
+    const info = result.flags.filter((f) => f.level === 'info').map((f) => f.message)
     const yellows = result.flags.filter((f) => f.level === 'yellow').map((f) => f.message)
-    expect(yellows.some((m) => m.includes('đã qua'))).toBe(true)
-    expect(yellows.some((m) => m.includes('AI chọn năm'))).toBe(true)
+    expect(info.some((m) => m.includes('Đã bỏ 1 ngày đã qua: 2026-11-03'))).toBe(true)
+    expect(info.some((m) => m.includes('lấy lần gần nhất'))).toBe(true)
+    expect(yellows.some((m) => m.includes('năm'))).toBe(false)
     expect(yellows.some((m) => m.includes('Lịch trình có 2 ngày'))).toBe(true)
+    expect(result.file.tours[0].departures.map((d) => d.departureDate)).toEqual(['2027-03-16'])
+  })
+  it('never asks about the price kind: prices in a supplier programme are retail', () => {
+    const result = checkExtraction({ tours: [tour({ priceKind: 'UNKNOWN' })], fileNote: null }, SOURCES, [], OPTIONS)
+    expect(result.flags.some((f) => f.field === 'Loại giá')).toBe(false)
+  })
+  it('fills the return date as departure + days − 1', () => {
+    const result = checkExtraction({ tours: [tour()], fileNote: null }, SOURCES, [], OPTIONS)
+    expect(result.file.tours[0].departures[0].returnDate).toBe('2027-03-06')
+  })
+  it('turns child / infant percentages into prices, rounded up to 1.000đ, and states the age rule', () => {
+    const t = tour({ childPercent: 90, infantPercent: 25, percentQuote: '16.490.000đ | 90% | 25%' })
+    const result = checkExtraction({ tours: [t], fileNote: null }, SOURCES, [], OPTIONS)
+    const d = result.file.tours[0].departures[0]
+    expect(d.priceChild).toBe(14_841_000)
+    expect(d.priceInfant).toBe(4_123_000)
+    expect(result.file.tours[0].childPolicy?.some((line) => line.includes('ngày khởi hành'))).toBe(true)
+    expect(result.flags.filter((f) => f.level === 'red')).toHaveLength(0)
+    expect(percentOf(13_990_000, 20)).toBe(2_798_000)
+    expect(percentOf(12_345_678, 90)).toBe(11_112_000)
+  })
+  it('refuses a percentage that is not in the quoted text', () => {
+    const t = tour({ childPercent: 80, infantPercent: null, percentQuote: '16.490.000đ | 90% | 25%' })
+    const result = checkExtraction({ tours: [t], fileNote: null }, SOURCES, [], OPTIONS)
+    expect(result.flags.some((f) => f.level === 'red' && f.message.includes('80%'))).toBe(true)
+  })
+  it('marks departures that fall in a Lễ/Tết window', () => {
+    const t = tour()
+    t.departures[0] = { ...t.departures[0], departureDate: '2027-02-08' }
+    const result = checkExtraction({ tours: [t], fileNote: null }, SOURCES, [], OPTIONS)
+    expect(result.flags.some((f) => f.level === 'info' && f.message.includes('Tết Âm lịch 2027'))).toBe(true)
   })
   it('never plans to edit a tour that is on the website', () => {
     const published = { id: 't1', slug: 'dai-loan-5n4d-cao-hung-dai-trung-dai-bac', market: 'INTERNATIONAL' as const, name: 'Đài Loan', status: 'PUBLISHED' as const }
@@ -275,5 +310,22 @@ describe('job model', () => {
   it('fills option defaults and keys flags stably', () => {
     expect(jobOptionsSchema.parse({})).toMatchObject({ hiddenNames: [], markup: { mode: 'none' }, acknowledged: [] })
     expect(flagKey({ level: 'red', tour: 0, field: 'Giá', message: 'x' })).toBe('0|Giá|x')
+  })
+})
+
+describe('Lễ/Tết windows', () => {
+  it('knows Tết Đinh Mùi 2027 and the fixed holidays', async () => {
+    const { holidayOf, upcomingHolidayWindows } = await import('@/lib/group-tours/holidays')
+    expect(holidayOf('2027-02-04')?.id).toBe('tet-am-2027')
+    expect(holidayOf('2027-02-12')).toBeNull()
+    expect(holidayOf('2027-01-01')?.id).toBe('tet-duong-2027')
+    expect(holidayOf('2026-12-31')?.id).toBe('tet-duong-2027')
+    expect(holidayOf('2027-04-30')?.id).toBe('30-4-2027')
+    expect(holidayOf('2027-09-02')?.id).toBe('2-9-2027')
+    expect(holidayOf('2027-03-16')).toBeNull()
+    const ids = upcomingHolidayWindows('2026-12-14').map((w) => w.id)
+    expect(ids[0]).toBe('tet-duong-2027')
+    expect(ids).toContain('tet-am-2027')
+    expect(new Set(ids).size).toBe(ids.length)
   })
 })

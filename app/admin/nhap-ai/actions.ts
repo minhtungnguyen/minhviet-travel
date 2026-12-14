@@ -267,7 +267,7 @@ export async function importJobAction(id: string): Promise<AiImportActionResult>
     refresh(id)
     revalidatePath('/admin/tour-ghep')
     const skipped = summary.skipped.length ? ` Bỏ qua ${summary.skipped.length}: ${summary.skipped.map((s) => s.reason).join('; ')}` : ''
-    return { ok: true, message: `Đã tạo/cập nhật ${ids.length} tour NHÁP. Mở từng tour để thêm ảnh và bấm Đăng khi sẵn sàng.${skipped}`, tourIds: ids }
+    return { ok: true, message: `Đã tạo/cập nhật ${ids.length} tour NHÁP. Mở từng tour, chọn 6–10 ảnh từ Thư viện ảnh và xem mục "Đủ thông tin chưa?" trước khi bấm Đăng.${skipped}`, tourIds: ids }
   } catch (error) {
     return failure(error)
   }

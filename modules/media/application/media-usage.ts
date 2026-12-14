@@ -19,7 +19,7 @@
  * the rows. Add any new table that stores Library photos to both.
  */
 
-export type MediaUsageKind = 'article' | 'deal' | 'seo' | 'author' | 'banner' | 'share_kit' | 'showroom_area' | 'other'
+export type MediaUsageKind = 'article' | 'deal' | 'seo' | 'author' | 'banner' | 'share_kit' | 'showroom_area' | 'group_tour' | 'other'
 
 export type MediaUsage = {
   kind: MediaUsageKind
@@ -52,6 +52,8 @@ export type MediaUsageSources = {
   banners: { id: string; name: string; image_desktop: string | null; image_mobile: string | null }[]
   shareKit: { id: string; content_title: string; image_url: string | null }[]
   showroomAreas: { id: string; name: string; kind: string; cover_image: string | null }[]
+  /** Tour ghép photo galleries ([{ src, alt }]), drafts included. */
+  groupTours?: { id: string; name: string; gallery: unknown }[]
   /** Rows of the remaining id columns (brand logo, destination, staff avatar). */
   otherIdRefs: { mediaId: string; label: string }[]
 }
@@ -64,6 +66,7 @@ export const EMPTY_USAGE_SOURCES: MediaUsageSources = {
   banners: [],
   shareKit: [],
   showroomAreas: [],
+  groupTours: [],
   otherIdRefs: [],
 }
 
@@ -177,6 +180,14 @@ export function matchMediaUsages(assets: UsageAsset[], sources: MediaUsageSource
     }
   }
 
+  for (const tour of sources.groupTours ?? []) {
+    const images = Array.isArray(tour.gallery) ? (tour.gallery as { src?: unknown }[]) : []
+    for (const asset of assets) {
+      const at = images.findIndex((image) => typeof image?.src === 'string' && textReferencesPath(image.src, asset.storagePath))
+      if (at >= 0) add(asset.id, { kind: 'group_tour', label: tour.name, detail: at === 0 ? 'Ảnh bìa tour ghép' : `Ảnh thứ ${at + 1} của tour ghép`, href: `/admin/tour-ghep/${tour.id}` })
+    }
+  }
+
   for (const ref of sources.otherIdRefs) {
     if (result.has(ref.mediaId)) add(ref.mediaId, { kind: 'other', label: ref.label, detail: 'Dữ liệu hệ thống', href: null })
   }
@@ -205,7 +216,7 @@ async function rows<T>(promise: PromiseLike<Result<T>>, what: string): Promise<T
 export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCategorySlug: string): Promise<MediaUsageSources> {
   if (!assets.length) return EMPTY_USAGE_SOURCES
   const ids = assets.map((a) => a.id)
-  const [articles, dealCategories, seo, authors, banners, shareKit, showroomAreas, brands, destinations, profiles] = await Promise.all([
+  const [articles, dealCategories, seo, authors, banners, shareKit, showroomAreas, groupTours, brands, destinations, profiles] = await Promise.all([
     rows<UsageArticleRow>(
       db.from('content_articles').select('id, title, status, primary_category_id, featured_media_id, cover_image_path, body').is('deleted_at', null),
       'bài viết',
@@ -225,6 +236,7 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
       'Share Kit',
     ),
     rows<MediaUsageSources['showroomAreas'][number]>(db.from('showroom_areas').select('id, name, kind, cover_image').not('cover_image', 'is', null), 'showroom'),
+    rows<NonNullable<MediaUsageSources['groupTours']>[number]>(db.from('group_tours').select('id, name, gallery').is('deleted_at', null), 'tour ghép'),
     rows<{ logo_media_id: string; name: string }>(db.from('brands').select('logo_media_id, name').in('logo_media_id', ids), 'thương hiệu'),
     rows<{ media_asset_id: string }>(db.from('destinations').select('media_asset_id').in('media_asset_id', ids), 'điểm đến'),
     rows<{ avatar_media_id: string }>(db.from('user_profiles').select('avatar_media_id').in('avatar_media_id', ids), 'tài khoản'),
@@ -237,6 +249,7 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
     banners,
     shareKit,
     showroomAreas,
+    groupTours,
     otherIdRefs: [
       ...brands.map((b) => ({ mediaId: b.logo_media_id, label: `Logo thương hiệu ${b.name}` })),
       ...destinations.map((d) => ({ mediaId: d.media_asset_id, label: 'Ảnh điểm đến (dữ liệu gốc)' })),

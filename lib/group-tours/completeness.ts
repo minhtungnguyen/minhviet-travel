@@ -1,0 +1,83 @@
+import { foldAccents } from '@/lib/ai-import/text'
+import { GALLERY_MIN } from '@/lib/group-tours/gallery-rules'
+
+/**
+ * "Đủ thông tin chưa?" (owner 14/12/2026): a tour page sent to a customer
+ * must be good-looking and complete, without padding. This list is shown in
+ * the tour editor and on the AI Import review. It only reminds: a tour can
+ * still be saved and published with items missing. Pure (unit-tested).
+ */
+
+type Money = number | null | undefined
+type Text = string | null | undefined
+
+/** The fields this check reads; GroupTour and ImportTour both fit. */
+export type CompletenessInput = {
+  market: string
+  durationDays: number
+  carrier?: Text
+  hotelStarsMin?: number | null
+  hotelNote?: Text
+  singleSupplementNote?: Text
+  itinerary?: unknown[]
+  includes?: string[]
+  excludes?: string[]
+  childPolicy?: string[]
+  notes?: string[]
+  cancellationPolicy?: string[]
+  gallery?: unknown[]
+  departures?: {
+    departureDate: string
+    priceAdult?: Money
+    priceChild?: Money
+    priceChildNote?: Text
+    priceInfant?: Money
+    priceInfantNote?: Text
+    singleSupplement?: Money
+  }[]
+  recurrence?: { priceAdult?: Money; priceChild?: Money; priceChildNote?: Text; singleSupplement?: Money } | null
+  priceOptions?: { priceAdult?: Money }[]
+}
+
+export type CompletenessItem = { key: string; label: string; ok: boolean; hint?: string }
+
+const has = (text: Text) => Boolean(text && text.trim())
+const any = (list?: string[]) => Boolean(list?.some((line) => line.trim()))
+const isMoney = (value: Money) => typeof value === 'number' && value >= 0
+
+export function tourCompleteness(tour: CompletenessInput, today: string): CompletenessItem[] {
+  const departures = tour.departures ?? []
+  const upcoming = departures.filter((d) => d.departureDate >= today)
+  const rec = tour.recurrence ?? null
+  const photos = tour.gallery?.length ?? 0
+  const days = tour.itinerary?.length ?? 0
+  const priced = upcoming.some((d) => isMoney(d.priceAdult)) || isMoney(rec?.priceAdult) || Boolean(tour.priceOptions?.some((o) => isMoney(o.priceAdult)))
+  const childPriced =
+    upcoming.some((d) => isMoney(d.priceChild) || has(d.priceChildNote) || isMoney(d.priceInfant) || has(d.priceInfantNote)) ||
+    isMoney(rec?.priceChild) ||
+    has(rec?.priceChildNote) ||
+    any(tour.childPolicy)
+  const ageRule = Boolean(tour.childPolicy?.some((line) => foldAccents(line).includes('ngay khoi hanh')))
+  const single = has(tour.singleSupplementNote) || upcoming.some((d) => isMoney(d.singleSupplement)) || isMoney(rec?.singleSupplement)
+  const visa = Boolean(tour.notes?.some((line) => foldAccents(line).includes('visa')) || tour.includes?.some((line) => foldAccents(line).includes('visa')))
+
+  const items: CompletenessItem[] = [
+    { key: 'photos', label: 'Ảnh', ok: photos >= GALLERY_MIN, hint: photos >= GALLERY_MIN ? `${photos} ảnh` : `có ${photos}/${GALLERY_MIN} ảnh` },
+    { key: 'itinerary', label: 'Lịch trình đủ ngày', ok: days > 0 && days === tour.durationDays, hint: `${days}/${tour.durationDays} ngày` },
+    {
+      key: 'departures',
+      label: 'Ngày khởi hành sắp tới có giá',
+      ok: (upcoming.length > 0 || Boolean(rec)) && priced,
+      hint: upcoming.length || rec ? (priced ? undefined : 'chưa có giá người lớn') : 'chưa có ngày nào sắp tới',
+    },
+    { key: 'child', label: 'Giá trẻ em, em bé và mốc tuổi', ok: childPriced && ageRule, hint: !childPriced ? 'chưa có giá trẻ em / em bé' : ageRule ? undefined : 'thiếu câu "tuổi tính theo ngày khởi hành"' },
+    { key: 'transport', label: 'Hãng bay / phương tiện, khách sạn', ok: has(tour.carrier) && (typeof tour.hotelStarsMin === 'number' || has(tour.hotelNote)), hint: !has(tour.carrier) ? 'thiếu hãng bay' : 'thiếu hạng khách sạn' },
+    { key: 'includes', label: 'Giá bao gồm và không bao gồm', ok: any(tour.includes) && any(tour.excludes) },
+    { key: 'single', label: 'Phụ thu phòng đơn', ok: single },
+    { key: 'cancellation', label: 'Điều kiện hủy, đổi', ok: any(tour.cancellationPolicy) },
+  ]
+  if (tour.market === 'INTERNATIONAL') items.push({ key: 'visa', label: 'Thủ tục visa / giấy tờ', ok: visa })
+  return items.map((item) => (item.ok ? { ...item, hint: item.key === 'photos' ? item.hint : undefined } : item))
+}
+
+export const missingItems = (items: CompletenessItem[]) => items.filter((item) => !item.ok)

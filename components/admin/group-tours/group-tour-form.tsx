@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowLeft, CheckCircle2, Plus, Trash2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
@@ -20,6 +20,9 @@ import {
 } from '@/lib/group-tours/form-codec'
 import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
 import { slugify } from '@/lib/group-tours/slugify'
+import { tourCompleteness } from '@/lib/group-tours/completeness'
+import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
+import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
 import type {
   DepartureStatus,
   GroupTourRecurrence,
@@ -271,10 +274,11 @@ export function GroupTourForm({
   const pastCount = sorted.filter((d) => d.departureDate && d.departureDate < today).length
   const visibleDepartures = showPast ? sorted : sorted.filter((d) => !d.departureDate || d.departureDate >= today)
 
-  function submit(event: React.FormEvent) {
-    event.preventDefault()
-    setError(null)
-    const payload = {
+  const galleryImages = useMemo(() => parseGallery(f.gallery).filter((img) => img.src), [f.gallery])
+  const completeness = tourCompleteness(buildPayload(), today)
+
+  function buildPayload() {
+    return {
       websiteId,
       market: f.market,
       code: opt(f.code),
@@ -354,6 +358,12 @@ export function GroupTourForm({
       seoTitle: opt(f.seoTitle),
       seoDescription: opt(f.seoDescription),
     }
+  }
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault()
+    setError(null)
+    const payload = buildPayload()
     startTransition(async () => {
       const result = await saveGroupTourAction(tour?.id ?? null, payload)
       if (!result.ok) return setError(result.message)
@@ -392,6 +402,8 @@ export function GroupTourForm({
           </p>
         )}
       </div>
+
+      <CompletenessList items={completeness} note="Chỉ để nhắc: tour vẫn lưu và xuất bản được khi còn thiếu." />
 
       <Section title="Thông tin chính">
         <div className="grid gap-4 sm:grid-cols-3">
@@ -750,8 +762,12 @@ export function GroupTourForm({
         </Field>
       </Section>
 
-      <Section title="Ảnh" hint="Mỗi dòng: Link ảnh | Mô tả | Nguồn. Tải ảnh lên mục Media rồi dán link. Ảnh đầu là ảnh bìa. Không dùng ảnh có logo, QR hay khách của đơn vị khác.">
-        <textarea rows={5} className={AREA} {...text('gallery')} />
+      <Section title="Ảnh" hint="Chọn 6–10 ảnh đẹp từ Thư viện ảnh: điểm tham quan, món ăn, khách sạn, hoạt động. Ảnh đầu là ảnh bìa (nên chụp ngang, rộng từ 1600px). Không dùng ảnh có logo, QR, hình mờ hay khách của đơn vị khác.">
+        {readOnly ? (
+          <textarea rows={5} className={AREA} {...text('gallery')} />
+        ) : (
+          <GalleryEditor images={galleryImages} onChange={(images) => set('gallery', formatGallery(images))} text={f.gallery} onTextChange={(value) => set('gallery', value)} />
+        )}
       </Section>
 
       <Section title="Nội bộ, SEO và hiển thị">

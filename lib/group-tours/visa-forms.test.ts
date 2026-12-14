@@ -11,11 +11,18 @@ describe('bước C: visa, hộ chiếu, form tải về', () => {
     expect(out.rest).toBe('Không nhận khách mang thai')
   })
   it('accepts PDF / Word from the public library only, ≤ 10 MB', () => {
-    const base = { label: 'Tờ khai', url: URL_OK, fileName: 'to-khai.pdf', mime: 'application/pdf' as const, sizeBytes: 1000 }
+    const base = { kind: 'GUIDE' as const, label: 'Hướng dẫn', url: URL_OK, fileName: 'to-khai.pdf', mime: 'application/pdf' as const, sizeBytes: 1000 }
     expect(downloadFormSchema.safeParse(base).success).toBe(true)
     expect(downloadFormSchema.safeParse({ ...base, url: 'https://evil.example/f.pdf' }).success).toBe(false)
     expect(downloadFormSchema.safeParse({ ...base, sizeBytes: 10 * 1024 * 1024 + 1 }).success).toBe(false)
     expect(downloadFormSchema.safeParse({ ...base, mime: 'application/zip' }).success).toBe(false)
+    expect(downloadFormSchema.safeParse({ ...base, url: 'javascript:alert(1)//storage/v1/object/public/media-public/a' }).success).toBe(false)
+  })
+  it('tờ khai khách điền must be Word, never PDF (owner 14/12/2026)', () => {
+    const form = { kind: 'FORM' as const, label: 'Tờ khai thông tin visa đoàn', url: URL_OK.replace('.pdf', '.docx'), fileName: 'to-khai.docx', sizeBytes: 1000 }
+    expect(downloadFormSchema.safeParse({ ...form, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }).success).toBe(true)
+    expect(downloadFormSchema.safeParse({ ...form, mime: 'application/msword' }).success).toBe(true)
+    expect(downloadFormSchema.safeParse({ ...form, mime: 'application/pdf' }).success).toBe(false)
   })
   it('sends nothing before migration 0053', () => {
     expect(visaFormsPayload({ visaInfo: 'x', passportSample: null, downloadForms: [] }, false)).toEqual({})

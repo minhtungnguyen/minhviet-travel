@@ -27,6 +27,7 @@
 --
 -- Rollback (policies/0034 rollback first, then):
 --   drop table if exists group_tour_costs;
+--   drop function if exists group_tour_costs_check_departure();
 --   drop index if exists group_tours_internal_code_uniq;
 --   drop index if exists group_tours_compare_group_idx;
 --   alter table group_tours

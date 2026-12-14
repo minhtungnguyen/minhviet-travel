@@ -344,7 +344,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                           >
                             <Download className="size-4" />
                             {f.label}
-                            <span className="text-xs font-normal text-muted-foreground">{f.mime === 'application/pdf' ? 'PDF' : 'Word'}</span>
+                            <span className="text-xs font-normal text-muted-foreground">{f.kind === 'FORM' ? 'Word, tải về điền' : f.mime === 'application/pdf' ? 'PDF' : 'Word'}</span>
                           </a>
                         ))}
                       </div>

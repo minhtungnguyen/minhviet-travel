@@ -9,7 +9,7 @@ insert into group_tours (id, website_id, market, slug, name, summary, duration_d
   ('53000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', 'INTERNATIONAL', 'hk-visa-gia', 'Hồng Kông giả',
    'Tóm tắt', 4, 3, 'Hồng Kông', 'PUBLISHED', 'Hộ chiếu còn hạn 6 tháng. Miễn visa 14 ngày.',
    '{"src":"https://x.supabase.co/storage/v1/object/public/media-public/a.jpg","alt":"Mẫu hộ chiếu"}',
-   '[{"label":"Tờ khai","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":20000}]'),
+   '[{"kind":"FORM","label":"Tờ khai","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.docx","mime":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","sizeBytes":20000}]'),
   ('53000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'INTERNATIONAL', 'hk-visa-nhap', 'Nháp giả',
    'Tóm tắt', 4, 3, 'Hồng Kông', 'DRAFT', 'Bí mật nháp', null, '[]');
 
@@ -36,17 +36,27 @@ end $$;
 
 -- Constraints (as postgres)
 select from pg_temp.check_sql('form from another site refused', 'postgres', null,
-  $q$update group_tours set download_forms = '[{"label":"X","url":"https://evil.example/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
+  $q$update group_tours set download_forms = '[{"kind":"GUIDE","label":"X","url":"https://evil.example/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
 select from pg_temp.check_sql('form over 10 MB refused', 'postgres', null,
-  $q$update group_tours set download_forms = '[{"label":"X","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":10485761}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
+  $q$update group_tours set download_forms = '[{"kind":"GUIDE","label":"X","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":10485761}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
 select from pg_temp.check_sql('exe file refused', 'postgres', null,
-  $q$update group_tours set download_forms = '[{"label":"X","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.exe","fileName":"f.exe","mime":"application/x-msdownload","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
+  $q$update group_tours set download_forms = '[{"kind":"GUIDE","label":"X","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.exe","fileName":"f.exe","mime":"application/x-msdownload","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
 select from pg_temp.check_sql('Word file accepted', 'postgres', null,
-  $q$update group_tours set download_forms = '[{"label":"Tờ khai","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.docx","fileName":"f.docx","mime":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","sizeBytes":5000}]' where id = '53000000-0000-4000-8000-000000000001'$q$, true);
+  $q$update group_tours set download_forms = '[{"kind":"FORM","label":"Tờ khai","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.docx","fileName":"f.docx","mime":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","sizeBytes":5000}]' where id = '53000000-0000-4000-8000-000000000001'$q$, true);
 select from pg_temp.check_sql('more than 10 forms refused', 'postgres', null,
-  $q$update group_tours set download_forms = (select jsonb_agg('{"label":"X","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":100}'::jsonb) from generate_series(1, 11)) where id = '53000000-0000-4000-8000-000000000001'$q$, false);
+  $q$update group_tours set download_forms = (select jsonb_agg('{"kind":"GUIDE","label":"X","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":100}'::jsonb) from generate_series(1, 11)) where id = '53000000-0000-4000-8000-000000000001'$q$, false);
 select from pg_temp.check_sql('passport sample without src refused', 'postgres', null,
   $q$update group_tours set passport_sample = '{"alt":"x"}' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
+
+select from pg_temp.check_sql('PDF tờ khai (FORM) refused: must be Word', 'postgres', null,
+  $q$update group_tours set download_forms = '[{"kind":"FORM","label":"Tờ khai visa đoàn","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
+select from pg_temp.check_sql('PDF guide accepted', 'postgres', null,
+  $q$update group_tours set download_forms = '[{"kind":"GUIDE","label":"Hướng dẫn","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, true);
+select from pg_temp.check_sql('javascript URL refused', 'postgres', null,
+  $q$update group_tours set download_forms = '[{"kind":"GUIDE","label":"X","url":"javascript:alert(1)//storage/v1/object/public/media-public/a","fileName":"a.pdf","mime":"application/pdf","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
+select from pg_temp.check_sql('passport sample from another site refused', 'postgres', null,
+  $q$update group_tours set passport_sample = '{"src":"https://evil.example/a.jpg","alt":"x"}' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
+select from pg_temp.check_sql('validator not callable by anon', 'anon', null, $q$select group_tour_download_forms_valid('[]')$q$, false);
 
 -- Public read
 select from pg_temp.check_sql('anon reads visa of a published tour', 'anon', null,

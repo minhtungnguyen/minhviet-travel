@@ -8,13 +8,15 @@ import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
 import { uploadFileToLibrary } from '@/components/admin/content-editor/media-upload'
 import { listMediaDocumentsAction, type MediaDocumentOption } from '@/app/admin/noi-dung/media-actions'
 import { splitVisaNotes, type VisaFormsValue } from '@/lib/group-tours/visa-forms'
-import { DOWNLOAD_FORM_MAX_BYTES, DOWNLOAD_FORM_MIME, type DownloadForm } from '@/modules/group-tours/schemas/group-tour.schema'
+import { DOWNLOAD_FORM_MAX_BYTES, DOWNLOAD_FORM_MIME, WORD_MIME, type DownloadForm } from '@/modules/group-tours/schemas/group-tour.schema'
 
 const AREA = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary disabled:opacity-70'
 const INPUT = 'h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary disabled:opacity-70'
 
 const sizeLabel = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 const isDoc = (mime: string): mime is DownloadForm['mime'] => (DOWNLOAD_FORM_MIME as readonly string[]).includes(mime)
+/** Word → tờ khai khách điền; PDF → tài liệu đọc (tờ khai bắt buộc Word, owner 14/12/2026). */
+const kindFor = (mime: DownloadForm['mime']): DownloadForm['kind'] => ((WORD_MIME as readonly string[]).includes(mime) ? 'FORM' : 'GUIDE')
 const labelOf = (name: string) => name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim() || 'Tài liệu'
 
 /**
@@ -59,7 +61,7 @@ export function VisaFormsEditor({
     setUploading(true)
     try {
       const up = await uploadFileToLibrary(file, { imagesOnly: false, maxMb: 10 })
-      addForm({ label: labelOf(file.name), url: up.url, fileName: file.name, mime: file.type, sizeBytes: file.size })
+      addForm({ kind: kindFor(file.type), label: labelOf(file.name), url: up.url, fileName: file.name, mime: file.type, sizeBytes: file.size })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Tải lên thất bại.')
     } finally {
@@ -123,10 +125,22 @@ export function VisaFormsEditor({
         </div>
 
         <div className="space-y-2">
-          <div className="text-sm font-medium">File khách tải về (PDF / Word, tối đa 10 MB, tối đa 10 file)</div>
+          <div className="text-sm font-medium">File khách tải về (tối đa 10 MB, tối đa 10 file)</div>
+          <p className="text-xs text-muted-foreground">Tờ khai cho khách điền (vd tờ khai thông tin visa đoàn) bắt buộc là file Word để khách gõ trực tiếp. File PDF chỉ dùng cho tài liệu hướng dẫn để đọc.</p>
           {value.downloadForms.map((f, i) => (
-            <div key={f.url} className="grid items-center gap-2 sm:grid-cols-[auto_1fr_auto_auto]">
+            <div key={f.url} className="grid items-center gap-2 sm:grid-cols-[auto_190px_1fr_auto_auto]">
               <FileText className="h-5 w-5 text-primary" />
+              <select
+                className={INPUT}
+                value={f.kind}
+                disabled={readOnly}
+                onChange={(e) => set({ downloadForms: value.downloadForms.map((x, j) => (j === i ? { ...x, kind: e.target.value as DownloadForm['kind'] } : x)) })}
+              >
+                <option value="FORM" disabled={f.mime === 'application/pdf'}>
+                  Tờ khai khách điền (Word)
+                </option>
+                <option value="GUIDE">Tài liệu để đọc</option>
+              </select>
               <input
                 className={INPUT}
                 value={f.label}
@@ -166,7 +180,7 @@ export function VisaFormsEditor({
                 <button
                   key={d.id}
                   type="button"
-                  onClick={() => isDoc(d.mime) && addForm({ label: labelOf(d.name), url: d.url, fileName: d.name, mime: d.mime, sizeBytes: d.sizeBytes })}
+                  onClick={() => isDoc(d.mime) && addForm({ kind: kindFor(d.mime), label: labelOf(d.name), url: d.url, fileName: d.name, mime: d.mime, sizeBytes: d.sizeBytes })}
                   className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
                 >
                   <span className="truncate">{d.name}</span>

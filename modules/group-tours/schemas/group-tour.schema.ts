@@ -186,18 +186,32 @@ export const DOWNLOAD_FORM_MIME = [
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ] as const
-export const downloadFormSchema = z.object({
-  label: textLine,
-  url: z
-    .string()
-    .url()
-    .refine((u) => u.includes('/storage/v1/object/public/media-public/'), 'File phải lấy từ Thư viện (công khai)'),
-  fileName: textLine,
-  mime: z.enum(DOWNLOAD_FORM_MIME, { message: 'Chỉ nhận file PDF hoặc Word' }),
-  sizeBytes: z.number().int().min(1).max(DOWNLOAD_FORM_MAX_BYTES, 'File tối đa 10 MB'),
-})
+export const WORD_MIME = [
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+] as const
+/** https URL of the public Media Library bucket only (migration 0053 checks the same). */
+export const MEDIA_PUBLIC_URL = /^https:\/\/[A-Za-z0-9.-]+\/storage\/v1\/object\/public\/media-public\/[^?#]+$/
+/**
+ * FORM = tờ khai khách điền (vd tờ khai thông tin visa đoàn): BẮT BUỘC Word (owner 14/12/2026).
+ * GUIDE = tài liệu hướng dẫn để đọc: PDF hoặc Word.
+ */
+export const downloadFormKindSchema = z.enum(['FORM', 'GUIDE'])
+export const downloadFormSchema = z
+  .object({
+    kind: downloadFormKindSchema,
+    label: textLine,
+    url: z.string().regex(MEDIA_PUBLIC_URL, 'File phải lấy từ Thư viện (công khai)'),
+    fileName: textLine,
+    mime: z.enum(DOWNLOAD_FORM_MIME, { message: 'Chỉ nhận file PDF hoặc Word' }),
+    sizeBytes: z.number().int().min(1).max(DOWNLOAD_FORM_MAX_BYTES, 'File tối đa 10 MB'),
+  })
+  .refine((f) => f.kind !== 'FORM' || (WORD_MIME as readonly string[]).includes(f.mime), {
+    message: 'Tờ khai cho khách điền phải là file Word (.doc, .docx), không dùng PDF',
+    path: ['mime'],
+  })
 export type DownloadForm = z.infer<typeof downloadFormSchema>
-export const passportSampleSchema = z.object({ src: z.string().url(), alt: textLine })
+export const passportSampleSchema = z.object({ src: z.string().regex(MEDIA_PUBLIC_URL, 'Ảnh phải lấy từ Thư viện (công khai)'), alt: textLine })
 
 /** Em bé: dưới 2 tuổi; trẻ em: từ 2 đến dưới 12 tuổi (column defaults, migration 0052). */
 export const DEFAULT_INFANT_AGE_UNDER = 2

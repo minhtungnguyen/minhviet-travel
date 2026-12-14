@@ -144,6 +144,35 @@ select from pg_temp.check_sql('duplicate internal code refused', 'authenticated'
   $q$insert into group_tours (website_id, market, slug, name, summary, duration_days, duration_nights, region, internal_code)
      values ('00000000-0000-4000-8000-000000000003','INTERNATIONAL','nhap-2','Nháp','Y',3,2,'Lào','DSV_TQ_001')$q$, false);
 
+-- Independent review 14/12: internal code frozen, needs supplier.read, prefix = supplier code
+insert into group_tours (id, website_id, market, slug, name, summary, duration_days, duration_nights, region, status, supplier_id, internal_code)
+values ('5b000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'INTERNATIONAL', 'tq-nhap-gia', 'Nháp có mã',
+  'Tóm tắt', 5, 4, 'Trung Quốc', 'DRAFT', '5a000000-0000-4000-8000-000000000001', 'DSV_TQ_002');
+select from pg_temp.check_sql('editor edits a coded draft without touching the code', 'authenticated', '52525252-0000-4000-8000-000000000006',
+  $q$update group_tours set summary = 'Sửa' where id = '5b000000-0000-4000-8000-000000000002'$q$, true);
+select from pg_temp.check_sql('editor cannot set an internal code', 'authenticated', '52525252-0000-4000-8000-000000000006',
+  $q$update group_tours set internal_code = 'DSV_TQ_009' where id = '5b000000-0000-4000-8000-000000000002'$q$, false);
+select from pg_temp.check_sql('editor cannot clear the supplier', 'authenticated', '52525252-0000-4000-8000-000000000006',
+  $q$update group_tours set supplier_id = null where id = '5b000000-0000-4000-8000-000000000002'$q$, false);
+select from pg_temp.check_sql('product cannot change a saved internal code', 'authenticated', '52525252-0000-4000-8000-000000000003',
+  $q$update group_tours set internal_code = 'DSV_TQ_002' where id = '5b000000-0000-4000-8000-000000000001'$q$, false);
+select from pg_temp.check_sql('code must start with the supplier ky hieu', 'authenticated', '52525252-0000-4000-8000-000000000003',
+  $q$insert into group_tours (website_id, market, slug, name, summary, duration_days, duration_nights, region, supplier_id, internal_code)
+     values ('00000000-0000-4000-8000-000000000003','INTERNATIONAL','nhap-3','Nháp','Y',3,2,'Lào','5a000000-0000-4000-8000-000000000002','DSV_LA_001')$q$, false);
+select from pg_temp.check_sql('product still edits other fields of a coded tour', 'authenticated', '52525252-0000-4000-8000-000000000003',
+  $q$update group_tours set summary = 'Tóm tắt mới' where id = '5b000000-0000-4000-8000-000000000001'$q$, true);
+
+-- ADMIN never sees giá vốn, even after the old "ADMIN gets everything" seeds re-run
+insert into auth.users (id, email) values ('52525252-0000-4000-8000-000000000007', 'admin@test.local');
+insert into user_profiles (id, display_name, account_status) values ('52525252-0000-4000-8000-000000000007', 'AD', 'ACTIVE');
+insert into user_roles (user_profile_id, role_id) select '52525252-0000-4000-8000-000000000007'::uuid, id from roles where key = 'ADMIN';
+insert into user_organization_memberships (user_profile_id, organization_id) values ('52525252-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000001');
+select from pg_temp.check_sql('admin cannot read costs', 'authenticated', '52525252-0000-4000-8000-000000000007', 'select * from group_tour_costs', false);
+insert into results
+select 'only 4 roles hold group_tour.cost.*', count(*) = 0, string_agg(r.key, ',')
+from role_permissions rp join roles r on r.id = rp.role_id join permissions p on p.id = rp.permission_id
+where p.key like 'group_tour.cost.%' and r.key not in ('SUPER_ADMIN', 'CEO', 'CHIEF_ACCOUNTANT', 'ACCOUNTANT');
+
 -- Guards are not callable as RPC
 select from pg_temp.check_sql('supplier guard not executable', 'authenticated', '52525252-0000-4000-8000-000000000001', 'select suppliers_guard_code()', false);
 

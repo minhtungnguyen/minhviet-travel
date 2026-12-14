@@ -7,9 +7,12 @@
 --
 -- Rollback:
 --   revoke select (visa_info, passport_sample, download_forms) on group_tours from anon;
+--   grant execute on function group_tour_download_forms_valid(jsonb) to public;
 
 grant select (visa_info, passport_sample, download_forms) on group_tours to anon;
 
--- group_tour_download_forms_valid(jsonb) keeps its default EXECUTE grant:
--- the check constraint runs it as the writing role (staff), and it is a pure
--- function that reads no table.
+-- group_tour_download_forms_valid(jsonb) keeps EXECUTE for authenticated: the
+-- check constraint runs it as the writing role (staff). Pure, reads no table,
+-- search_path pinned. anon has no reason to call it.
+revoke execute on function group_tour_download_forms_valid(jsonb) from public, anon;
+grant execute on function group_tour_download_forms_valid(jsonb) to authenticated;

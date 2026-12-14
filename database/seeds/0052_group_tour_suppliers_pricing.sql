@@ -27,6 +27,7 @@ from (values
   ('CEO', array['supplier.read', 'supplier.manage', 'group_tour.cost.read', 'group_tour.cost.update']),
   ('CHIEF_ACCOUNTANT', array['supplier.read', 'group_tour.cost.read', 'group_tour.cost.update']),
   ('ACCOUNTANT', array['supplier.read', 'group_tour.cost.read', 'group_tour.cost.update']),
+  ('ADMIN', array['supplier.read', 'supplier.manage']),
   ('PRODUCT', array['supplier.read', 'supplier.manage']),
   ('MANAGER', array['supplier.read']),
   ('OPS_MANAGER', array['supplier.read']),
@@ -35,3 +36,11 @@ from (values
 join roles r on r.key = g.role_key
 join permissions p on p.key = any(g.perm_keys)
 on conflict do nothing;
+
+-- Self-healing (independent review 14/12): giá vốn tour ghép stays with the four
+-- roles even if an older "ADMIN gets everything" seed re-ran before this one.
+delete from role_permissions rp
+using roles r, permissions p
+where rp.role_id = r.id and rp.permission_id = p.id
+  and p.key in ('group_tour.cost.read', 'group_tour.cost.update')
+  and r.key not in ('SUPER_ADMIN', 'CEO', 'CHIEF_ACCOUNTANT', 'ACCOUNTANT');

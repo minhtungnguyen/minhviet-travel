@@ -67,7 +67,7 @@ export function tourGate(input: {
   const openTicks = mine.filter((f) => isTickable(f) && !ticked.has(flagKey(f)))
   const wrong = mine.filter((f) => flagKind(f) === 'wrong')
   const missingFlags = mine.filter((f) => flagKind(f) === 'missing').map((f) => `${f.field}: ${f.message}`)
-  const missingParts = input.tour ? missingItems(tourCompleteness(input.tour, input.today)).map((m) => (m.hint ? `${m.label} (${m.hint})` : m.label)) : []
+  const missingParts = input.tour ? missingItems(tourCompleteness(input.tour, input.today)).filter((m) => m.key !== 'photos').map((m) => (m.hint ? `${m.label} (${m.hint})` : m.label)) : []
   const missing = [...new Set([...missingParts, ...missingFlags])].slice(0, 60)
   const writeMode = writeModeFor(input.match)
 

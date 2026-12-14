@@ -22,8 +22,9 @@ export function GalleryEditor({
 }: {
   images: GroupTourImage[]
   onChange: (images: GroupTourImage[]) => void
-  text: string
-  onTextChange: (text: string) => void
+  /** Optional "one link per line" text mode (tour edit page only). */
+  text?: string
+  onTextChange?: (text: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const advice = galleryAdvice(images.length)
@@ -108,10 +109,12 @@ export function GalleryEditor({
         </ol>
       )}
 
-      <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer">Sửa dạng chữ (mỗi dòng: Link ảnh | Mô tả | Nguồn)</summary>
-        <textarea rows={5} className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-xs" value={text} onChange={(e) => onTextChange(e.target.value)} />
-      </details>
+      {onTextChange && (
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Sửa dạng chữ (mỗi dòng: Link ảnh | Mô tả | Nguồn)</summary>
+          <textarea rows={5} className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-xs" value={text ?? ''} onChange={(e) => onTextChange(e.target.value)} />
+        </details>
+      )}
       {open && <LibraryDialog onPick={(o) => add([o])} onPickMany={add} onClose={() => setOpen(false)} />}
     </div>
   )

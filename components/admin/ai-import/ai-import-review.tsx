@@ -17,7 +17,9 @@ import { countFlags, flagKind, isTickable, type FlagKind, type ImportFlag } from
 import type { TourGate } from '@/lib/ai-import/group-tours/decide'
 import { AI_EVENT_STEP_LABEL, describeEvent, type AiImportEvent, type AiImportItem } from '@/lib/ai-import/item-model'
 import { TourDecision, type DecisionRights } from '@/components/admin/ai-import/tour-decision'
-import { ExtractionForm } from '@/components/admin/ai-import/extraction-form'
+import { ExtractionForm, updateTour } from '@/components/admin/ai-import/extraction-form'
+import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
+import type { GroupTourImage } from '@/modules/group-tours/schemas/group-tour.schema'
 import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import type { CompareResult } from '@/lib/ai-import/group-tours/compare'
 import type { AiTour } from '@/lib/ai-import/group-tours/ai-schema'
@@ -148,7 +150,29 @@ function SourcePanel({ job, query, setQuery }: { job: AiImportJob; query: string
   )
 }
 
-function TourCard({ tour, existingOptions, onFind, decision }: { tour: ReviewTour; existingOptions: Props['existingOptions']; onFind: (q: string) => void; decision?: React.ReactNode }) {
+/**
+ * Ảnh tour ngay ở màn hình duyệt (owner 14/12/2026): file nhà cung cấp không
+ * kèm ảnh, nhân viên chọn 6–10 ảnh từ Thư viện (hoặc tải lên) trước khi
+ * nhập. Thiếu ảnh chỉ nhắc, không chặn. Lưu bằng nút "Lưu & tính lại".
+ */
+function TourPhotos({ images, locked, dirty, onChange }: { images: GroupTourImage[]; locked: boolean; dirty: boolean; onChange: (images: GroupTourImage[]) => void }) {
+  return (
+    <div className="space-y-2 rounded-xl border border-border p-4" data-testid="tour-photos">
+      <p className="text-sm font-bold">Ảnh tour</p>
+      {locked ? (
+        <p className="text-xs text-muted-foreground">{images.length ? `${images.length} ảnh đã chọn.` : 'Chưa có ảnh.'} Tour đã nhập: thêm hoặc đổi ảnh trong trang sửa tour.</p>
+      ) : (
+        <>
+          <p className="text-xs text-muted-foreground">File nhà cung cấp không kèm ảnh: chọn 6–10 ảnh đẹp từ Thư viện ảnh hoặc tải ảnh mới lên. Ảnh đầu tiên là ảnh bìa. Chọn xong bấm “Lưu &amp; tính lại”, ảnh sẽ đi theo tour khi nhập.</p>
+          <GalleryEditor images={images} onChange={onChange} />
+          {dirty && <p className="text-xs font-semibold text-amber-800">Có thay đổi chưa lưu: bấm “Lưu &amp; tính lại”.</p>}
+        </>
+      )}
+    </div>
+  )
+}
+
+function TourCard({ tour, existingOptions, onFind, decision, photos }: { tour: ReviewTour; existingOptions: Props['existingOptions']; onFind: (q: string) => void; decision?: React.ReactNode; photos?: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -161,6 +185,7 @@ function TourCard({ tour, existingOptions, onFind, decision }: { tour: ReviewTou
     <Section title={`Tour ${tour.index + 1}: ${name}`}>
       {!draft && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">Tour này chưa đúng khuôn nên sẽ không được nhập (xem cờ đỏ). Sửa bằng JSON bên dưới rồi tính lại.</p>}
       {decision}
+      {photos}
       {source && (
         <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
           <div><dt className="inline text-muted-foreground">Loại: </dt><dd className="inline font-semibold">{source.market === 'DOMESTIC' ? 'Trong nước' : 'Quốc tế'} · {source.durationDays}N{source.durationNights}Đ</dd></div>
@@ -560,6 +585,19 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                     onImport={(mode) => run(() => importTourAction(job.id, t.index, mode))}
                     onReject={(note) => run(() => rejectTourAction(job.id, t.index, note))}
                   />
+                }
+                photos={
+                  form?.tours[t.index] ? (
+                    <TourPhotos
+                      images={form.tours[t.index].gallery ?? []}
+                      locked={!editable || t.item?.status === 'imported' || t.item?.status === 'importing'}
+                      dirty={formDirty}
+                      onChange={(gallery) => {
+                        setForm(updateTour(form, t.index, { gallery }))
+                        setFormDirty(true)
+                      }}
+                    />
+                  ) : null
                 }
               />
             ))}

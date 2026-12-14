@@ -65,6 +65,9 @@ export const aiPriceOptionSchema = z.object({
   priceQuote: nullableText,
 })
 
+/** A tour photo chosen by staff on the review page (never by the AI). */
+export const aiTourImageSchema = z.object({ src: z.string().max(1000), alt: z.string().max(300) })
+
 export const aiTourSchema = z.object({
   market: z.enum(['INTERNATIONAL', 'DOMESTIC']),
   code: nullableText,
@@ -122,6 +125,12 @@ export const aiTourSchema = z.object({
    */
   priceKind: z.enum(['RETAIL', 'PARTNER', 'UNKNOWN']),
   /**
+   * Ảnh tour do NHÂN VIÊN chọn ở màn hình duyệt (owner 14/12/2026: file nhà
+   * cung cấp không kèm ảnh). AI không điền: bị bỏ khỏi khuôn gửi AI và bị
+   * xóa khỏi câu trả lời. Chỉ nhận ảnh của Thư viện ảnh khi nhập.
+   */
+  gallery: z.array(aiTourImageSchema).max(20).optional(),
+  /**
    * Child / infant price as a percentage of the adult price when the file
    * says so ("trẻ em 2–11 tuổi: 90% giá người lớn", "dưới 2 tuổi: 20%").
    * Code turns it into a price for every date (owner 14/12/2026).
@@ -172,3 +181,9 @@ export const aiExtractionSchema = z.object({
   fileNote: nullableText,
 })
 export type AiExtraction = z.infer<typeof aiExtractionSchema>
+
+/** The format written into the AI prompt: same as the draft, without staff-only fields. */
+export const aiExtractionPromptSchema = z.object({
+  tours: z.array(aiTourSchema.omit({ gallery: true })),
+  fileNote: nullableText,
+})

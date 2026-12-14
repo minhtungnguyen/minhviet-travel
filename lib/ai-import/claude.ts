@@ -1,7 +1,7 @@
 import 'server-only'
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
-import { aiExtractionSchema, type AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
+import { aiExtractionPromptSchema, aiExtractionSchema, type AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import { GROUP_TOUR_SYSTEM_PROMPT, groupTourUserMessage } from '@/lib/ai-import/group-tours/prompt'
 import type { PreparedSource } from '@/lib/ai-import/extract'
 import { extractJsonObject, sortBadRequest } from '@/lib/ai-import/json-reply'
@@ -114,7 +114,7 @@ export async function checkClaudeConnection(): Promise<{ ok: true; model: string
  * output_config.format: see lib/ai-import/json-reply.ts for why.
  */
 const ANSWER_FORMAT = `Khuôn JSON phải trả về (JSON Schema). Mọi khóa đều phải có mặt; không biết thì ghi null (hoặc [] với mảng). Chỉ trả về một đối tượng JSON, không bọc trong \`\`\`, không thêm chữ nào khác:
-${JSON.stringify(z.toJSONSchema(aiExtractionSchema))}`
+${JSON.stringify(z.toJSONSchema(aiExtractionPromptSchema))}`
 
 /** Reads the files with Claude and returns the structured draft (not yet checked). */
 export async function extractGroupTours(input: {
@@ -160,5 +160,7 @@ export async function extractGroupTours(input: {
   const answer = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
   const parsed = aiExtractionSchema.safeParse(extractJsonObject(answer))
   if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', usage)
-  return { extraction: parsed.data, model: servedBy, usage, costUsd: costUsd(servedBy, usage), fallbackUsed }
+  // Photos are chosen by staff only: whatever the AI wrote there is dropped.
+  const extraction: AiExtraction = { ...parsed.data, tours: parsed.data.tours.map((tour) => ({ ...tour, gallery: undefined })) }
+  return { extraction, model: servedBy, usage, costUsd: costUsd(servedBy, usage), fallbackUsed }
 }

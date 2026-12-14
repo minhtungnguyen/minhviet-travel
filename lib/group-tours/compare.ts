@@ -1,4 +1,4 @@
-import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
+import type { GroupTour, TipCurrency } from '@/modules/group-tours/schemas/group-tour.schema'
 import { durationLabel, fold, formatVnd, hotelLabel, tourHref, tourPriceFrom, upcomingDepartures } from '@/lib/group-tours/derive'
 import { slugify } from '@/lib/group-tours/slugify'
 
@@ -170,9 +170,40 @@ export function shoppingSummary(t: Tour): { noShop: boolean; lines: string[] } {
   return { noShop: t.spec?.shoppingStops === 0, lines: shoppingLines(t) }
 }
 
-export function tipLines(t: Pick<Tour, 'spec'>): string[] {
-  const s = t.spec
-  const lines = [s?.tipNote, s?.tipIncluded === true ? 'Đã gồm trong giá tour' : s?.tipIncluded === false ? 'Khách tự trả, chưa gồm trong giá' : undefined]
+const formatTip = (amount: number, currency?: TipCurrency) =>
+  !currency || currency === 'VND' ? formatVnd(amount) : `${amount.toLocaleString('vi-VN')} ${currency}`
+
+/**
+ * Tiền tip (owner 14/12/2026): tour quốc tế thường ghi mức tip mỗi ngày cho
+ * HDV và lái xe; tour trong nước giá không gồm tip và tip là tự nguyện, nên
+ * tour trong nước chưa khai gì vẫn hiện "Tip tự nguyện, không bắt buộc".
+ */
+export function tipLines(t: Pick<Tour, 'spec' | 'market' | 'durationDays'>): string[] {
+  const s = t.spec ?? {}
+  const mode = s.tipMode ?? (s.tipIncluded === true ? 'INCLUDED' : s.tipIncluded === false ? 'REQUIRED' : t.market === 'DOMESTIC' ? 'VOLUNTARY' : undefined)
+  const cur = s.tipCurrency
+  const parts = [
+    s.tipGuidePerDay ? `HDV ${formatTip(s.tipGuidePerDay, cur)}` : undefined,
+    s.tipDriverPerDay ? `lái xe ${formatTip(s.tipDriverPerDay, cur)}` : undefined,
+    s.tipTotalPerDay ? `HDV và lái xe ${formatTip(s.tipTotalPerDay, cur)}` : undefined,
+  ].filter(Boolean)
+  const perDay = (s.tipTotalPerDay ?? 0) + (s.tipGuidePerDay ?? 0) + (s.tipDriverPerDay ?? 0)
+  const head =
+    mode === 'INCLUDED'
+      ? 'Đã gồm tip HDV và lái xe trong giá tour'
+      : mode === 'REQUIRED'
+        ? 'Tip theo chương trình, chưa gồm trong giá'
+        : mode === 'SUGGESTED'
+          ? 'Mức tip gợi ý, chưa gồm trong giá, khách tùy ý'
+          : mode === 'VOLUNTARY'
+            ? 'Tip tự nguyện, không bắt buộc, chưa gồm trong giá'
+            : undefined
+  const lines = [
+    head,
+    mode !== 'INCLUDED' && parts.length ? `Mỗi khách mỗi ngày: ${parts.join(', ')}` : undefined,
+    mode !== 'INCLUDED' && perDay > 0 && t.durationDays > 1 ? `Cả chuyến ${t.durationDays} ngày khoảng ${formatTip(perDay * t.durationDays, cur)}/khách` : undefined,
+    s.tipNote,
+  ]
   return lines.filter((l): l is string => Boolean(l))
 }
 

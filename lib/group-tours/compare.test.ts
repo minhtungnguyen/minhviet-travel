@@ -84,7 +84,9 @@ describe('bảng so sánh', () => {
     const sights = cmp.rows.find((r) => r.key === 'sights')
     expect(sights?.cells[1].note).toContain('Cù Lao Chàm')
     expect(cmp.rows.map((r) => r.key)).toEqual(expect.arrayContaining(['price', 'shopping', 'tip']))
-    expect([...cmp.rows, ...cmp.same].find((r) => r.key === 'tip')?.cells[1].lines).toEqual([NO_INFO])
+    // Tour trong nước chưa khai tip: mặc định tự nguyện (owner 14/12/2026).
+    expect([...cmp.rows, ...cmp.same].find((r) => r.key === 'tip')?.cells[1].lines).toEqual(['Tip tự nguyện, không bắt buộc, chưa gồm trong giá'])
+    expect(NO_INFO).toBe('Chưa có thông tin')
   })
 
   it('nhãn theo quy tắc: khuyên chọn, No Shop, giá tốt nhất', () => {
@@ -99,7 +101,20 @@ describe('bảng so sánh', () => {
     expect(shoppingSummary(a)).toEqual({ noShop: true, lines: ['No Shop, không ghé điểm mua sắm'] })
     expect(shoppingSummary(b).lines).toEqual(['2 điểm mua sắm bắt buộc', 'Ngày 1: Cửa hàng đá mỹ nghệ', 'Cửa hàng đặc sản'])
     expect(shoppingSummary(byCode('COMBO-07')).lines).toEqual([])
-    expect(tipLines(a)).toEqual(['5 USD/ngày', 'Khách tự trả, chưa gồm trong giá'])
+    expect(tipLines(a)).toEqual(['Tip theo chương trình, chưa gồm trong giá', '5 USD/ngày'])
+  })
+
+  it('tiền tip: tách HDV / lái xe, ngoại tệ, cả chuyến; quốc tế chưa khai thì để trống', () => {
+    const intl = groupToursSeed.find((t) => t.market === 'INTERNATIONAL') as GroupTour
+    const days = intl.durationDays
+    expect(tipLines({ ...intl, spec: {} })).toEqual([])
+    expect(tipLines({ ...intl, spec: { tipMode: 'REQUIRED', tipGuidePerDay: 3, tipDriverPerDay: 2, tipCurrency: 'USD' } })).toEqual([
+      'Tip theo chương trình, chưa gồm trong giá',
+      'Mỗi khách mỗi ngày: HDV 3 USD, lái xe 2 USD',
+      `Cả chuyến ${days} ngày khoảng ${5 * days} USD/khách`,
+    ])
+    expect(tipLines({ ...intl, spec: { tipMode: 'INCLUDED', tipTotalPerDay: 100000 } })).toEqual(['Đã gồm tip HDV và lái xe trong giá tour'])
+    expect(tipLines({ ...intl, spec: { tipMode: 'SUGGESTED', tipTotalPerDay: 100000 } })[1]).toBe('Mỗi khách mỗi ngày: HDV và lái xe 100.000đ')
   })
 
   it('trang tour chỉ hiện nhóm khi có từ 2 tour đang mở bán', () => {

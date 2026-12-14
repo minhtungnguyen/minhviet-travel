@@ -176,6 +176,29 @@ export type TourSpec = z.infer<typeof tourSpecSchema>
 /** Khóa nhóm "cùng hành trình": chữ thường không dấu, gạch ngang (vd da-nang-hoi-an-4n3d). */
 export const compareGroupSchema = groupTourSlugSchema
 
+/**
+ * Bước C (migration 0053): file khách tải về (form khai báo visa, tờ khai…).
+ * Only files from the public Media Library bucket; PDF / Word, ≤ 10 MB.
+ */
+export const DOWNLOAD_FORM_MAX_BYTES = 10 * 1024 * 1024
+export const DOWNLOAD_FORM_MIME = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+] as const
+export const downloadFormSchema = z.object({
+  label: textLine,
+  url: z
+    .string()
+    .url()
+    .refine((u) => u.includes('/storage/v1/object/public/media-public/'), 'File phải lấy từ Thư viện (công khai)'),
+  fileName: textLine,
+  mime: z.enum(DOWNLOAD_FORM_MIME, { message: 'Chỉ nhận file PDF hoặc Word' }),
+  sizeBytes: z.number().int().min(1).max(DOWNLOAD_FORM_MAX_BYTES, 'File tối đa 10 MB'),
+})
+export type DownloadForm = z.infer<typeof downloadFormSchema>
+export const passportSampleSchema = z.object({ src: z.string().url(), alt: textLine })
+
 /** Em bé: dưới 2 tuổi; trẻ em: từ 2 đến dưới 12 tuổi (column defaults, migration 0052). */
 export const DEFAULT_INFANT_AGE_UNDER = 2
 export const DEFAULT_CHILD_AGE_UNDER = 12
@@ -240,6 +263,10 @@ export const groupTourSchema = z.object({
   /** Staff only (migration 0052): nhà cung cấp và mã tour nội bộ. Never rendered publicly. */
   supplierId: z.string().uuid().optional(),
   internalCode: internalTourCodeSchema.optional(),
+  /** Bước C (migration 0053), public: thủ tục visa / giấy thông hành dạng chữ, ảnh mẫu hộ chiếu, file tải về. */
+  visaInfo: z.string().trim().max(8000).optional(),
+  passportSample: passportSampleSchema.optional(),
+  downloadForms: z.array(downloadFormSchema).max(10).optional(),
   /** Staff only. Never rendered publicly. */
   internalNote: optionalText,
   /** Staff only: source file / import batch. */

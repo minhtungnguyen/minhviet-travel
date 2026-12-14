@@ -159,6 +159,10 @@ export class GroupTourService {
           groupDiscounts: tour.groupDiscounts?.length ? tour.groupDiscounts : existing?.groupDiscounts,
           compareGroup: existing?.compareGroup ?? tour.compareGroup,
           spec: tour.spec ?? existing?.spec,
+          // Bước C: visa text may come from the file; ảnh mẫu hộ chiếu and forms are picked by staff.
+          visaInfo: tour.visaInfo ?? existing?.visaInfo,
+          passportSample: existing?.passportSample ?? tour.passportSample,
+          downloadForms: existing?.downloadForms?.length ? existing.downloadForms : tour.downloadForms,
           sourceRef: tour.sourceRef ?? existing?.sourceRef ?? 'Nhập hàng loạt',
           departures: mergeDepartures(existing?.departures ?? [], tour.departures),
         })

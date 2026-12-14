@@ -26,6 +26,7 @@ export type CompletenessInput = {
   includes?: string[]
   excludes?: string[]
   childPolicy?: string[]
+  visaInfo?: string
   notes?: string[]
   cancellationPolicy?: string[]
   gallery?: unknown[]
@@ -68,7 +69,7 @@ export function tourCompleteness(tour: CompletenessInput, today: string): Comple
   const byPercent = tour.childPercent !== undefined || tour.infantPercent !== undefined
   const ageRule = byPercent || Boolean(tour.childPolicy?.some((line) => foldAccents(line).includes('ngay khoi hanh')))
   const single = has(tour.singleSupplementNote) || upcoming.some((d) => isMoney(d.singleSupplement)) || isMoney(rec?.singleSupplement)
-  const visa = [...(tour.notes ?? []), ...(tour.includes ?? [])].some((line) => VISA_WORDS.some((word) => foldAccents(line).includes(word)))
+  const visa = Boolean(tour.visaInfo?.trim()) || [...(tour.notes ?? []), ...(tour.includes ?? [])].some((line) => VISA_WORDS.some((word) => foldAccents(line).includes(word)))
   // Tour quốc tế đi đường bộ (ô tô qua cửa khẩu sang Trung Quốc, Lào,
   // Campuchia) thường không ghi tên nhà xe: loại xe / cửa khẩu là đủ.
   const flies = (tour.transportModes ?? ['FLIGHT']).includes('FLIGHT')

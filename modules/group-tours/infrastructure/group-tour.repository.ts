@@ -26,6 +26,9 @@ const STAFF_TOUR_COLUMNS = `${PUBLIC_TOUR_COLUMNS}, internal_note, source_ref`
 const PRICING_PUBLIC_COLUMNS = 'child_percent, infant_percent, infant_age_under, child_age_under, group_discounts, compare_group, spec'
 const PRICING_STAFF_COLUMNS = `${PRICING_PUBLIC_COLUMNS}, supplier_id, internal_code`
 const PRICING_KEYS = ['child_percent', 'infant_percent', 'infant_age_under', 'child_age_under', 'group_discounts', 'compare_group', 'spec', 'supplier_id', 'internal_code'] as const
+/** Migration 0053 (bước C): visa, ảnh mẫu hộ chiếu, form tải về. Public columns. */
+const VISA_COLUMNS = 'visa_info, passport_sample, download_forms'
+const VISA_KEYS = ['visa_info', 'passport_sample', 'download_forms'] as const
 
 /**
  * Code can reach the VPS before migration 0052 runs on the database. Until
@@ -39,9 +42,15 @@ const pricingKnownMissing = () => Date.now() < pricingMissingUntil
 const markPricingMissing = () => {
   pricingMissingUntil = Date.now() + 5 * 60_000
 }
+let visaMissingUntil = 0
+const visaKnownMissing = () => Date.now() < visaMissingUntil
+const markVisaMissing = () => {
+  visaMissingUntil = Date.now() + 5 * 60_000
+}
 /** Test hook. */
 export function resetPricingColumnCache() {
   pricingMissingUntil = 0
+  visaMissingUntil = 0
 }
 const DEPARTURE_COLUMNS =
   'id, tour_id, departure_date, return_date, price_adult, price_child, price_child_note, price_infant, price_infant_note, single_supplement, seats_total, seats_available, status, note'
@@ -113,6 +122,9 @@ export function mapTourRow(row: Row, departures: GroupTourDeparture[]): GroupTou
     spec: row.spec && typeof row.spec === 'object' && Object.keys(row.spec as object).length ? row.spec : undefined,
     supplierId: orUndefined(row.supplier_id),
     internalCode: orUndefined(row.internal_code),
+    visaInfo: orUndefined(row.visa_info),
+    passportSample: orUndefined(row.passport_sample),
+    downloadForms: orUndefined(row.download_forms),
     internalNote: orUndefined(row.internal_note),
     sourceRef: orUndefined(row.source_ref),
     isFeatured: row.is_featured ?? false,
@@ -173,6 +185,9 @@ function toTourRow(input: GroupTourInput) {
     spec: input.spec ?? {},
     supplier_id: input.supplierId ?? null,
     internal_code: input.internalCode ?? null,
+    visa_info: input.visaInfo ?? null,
+    passport_sample: input.passportSample ?? null,
+    download_forms: input.downloadForms ?? [],
     internal_note: input.internalNote ?? null,
     source_ref: input.sourceRef ?? null,
     is_featured: input.isFeatured,
@@ -201,9 +216,9 @@ function toDepartureRow(tourId: string, d: GroupTourDeparture) {
   }
 }
 
-function withoutPricing(row: Record<string, unknown>) {
+function without(row: Record<string, unknown>, keys: readonly string[]) {
   const copy = { ...row }
-  for (const key of PRICING_KEYS) delete copy[key]
+  for (const key of keys) delete copy[key]
   return copy
 }
 
@@ -239,14 +254,23 @@ export class GroupTourRepository {
     return compact(rows.map((row) => mapTourRow(row, byTour.get(row.id as string) ?? [])))
   }
 
-  /** Runs `run(columns)` with the 0052 columns, or without them while the migration is not applied. */
+  /**
+   * Runs `run(columns)` with the 0052 columns (`extra`) and the 0053 columns,
+   * dropping the newest group first while its migration is not applied.
+   * 0053 is only ever applied after 0052.
+   */
   private async withPricing<T extends { error: PostgrestError | null }>(base: string, extra: string, run: (columns: string) => PromiseLike<T>): Promise<T> {
+    const groups: string[] = []
     if (!pricingKnownMissing()) {
-      const result = await run(`${base}, ${extra}`)
-      if (!isMissingColumn(result.error)) return result
-      markPricingMissing()
+      groups.push(extra)
+      if (!visaKnownMissing()) groups.push(VISA_COLUMNS)
     }
-    return run(base)
+    for (;;) {
+      const result = await run([base, ...groups].join(', '))
+      if (!isMissingColumn(result.error) || groups.length === 0) return result
+      if (groups.pop() === VISA_COLUMNS) markVisaMissing()
+      else markPricingMissing()
+    }
   }
 
   /** Public site: published tours of one website with their dates. RLS hides the rest. */
@@ -312,14 +336,19 @@ export class GroupTourRepository {
     return data ? this.findById((data as Row).id as string) : null
   }
 
-  /** Writes with the 0052 columns; before the migration, retries without them. */
+  /** Writes with the 0052 + 0053 columns; before a migration, retries without its columns. */
   private async writeRow<T extends { error: PostgrestError | null }>(row: Record<string, unknown>, run: (row: Record<string, unknown>) => PromiseLike<T>): Promise<T> {
     if (!pricingKnownMissing()) {
-      const result = await run(row)
+      if (!visaKnownMissing()) {
+        const result = await run(row)
+        if (!isMissingColumn(result.error)) return result
+        markVisaMissing()
+      }
+      const result = await run(without(row, VISA_KEYS))
       if (!isMissingColumn(result.error)) return result
       markPricingMissing()
     }
-    return run(withoutPricing(row))
+    return run(without(row, [...PRICING_KEYS, ...VISA_KEYS]))
   }
 
   async create(input: GroupTourInput, userId: string) {
@@ -351,6 +380,17 @@ export class GroupTourRepository {
     }
     if (error) this.fail(error, 'GroupTour')
     return ((data ?? []) as Row[]).map((r) => String(r.internal_code))
+  }
+
+  /** True once migration 0053 is on the database (visa / hộ chiếu / form tải về). */
+  async visaColumnsReady(): Promise<boolean> {
+    if (pricingKnownMissing() || visaKnownMissing()) return false
+    const { error } = await this.db.from('group_tours').select('download_forms').limit(1)
+    if (isMissingColumn(error)) {
+      markVisaMissing()
+      return false
+    }
+    return !error
   }
 
   /** True once migration 0052 is on the database (the admin hides the new fields before that). */

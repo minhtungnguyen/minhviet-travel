@@ -31,14 +31,16 @@ export function isMissingTable(error: unknown) {
  */
 export async function loadTourFormExtras(actor: ActorContext, websiteId: string) {
   const supabase = await getServerSupabaseClient()
-  const pricingReady = await new GroupTourRepository(supabase).pricingColumnsReady()
+  const repository = new GroupTourRepository(supabase)
+  const pricingReady = await repository.pricingColumnsReady()
+  const visaReady = pricingReady && (await repository.visaColumnsReady())
   const canPickSupplier = pricingReady && SupplierService.canRead(actor)
   let suppliers: SupplierOption[] = []
   if (canPickSupplier) {
     const list = (await new SupplierRepository(supabase).list(websiteId)) ?? []
     suppliers = list.map((s) => ({ id: s.id, code: s.code, fullName: s.fullName, status: s.status }))
   }
-  return { pricingReady, canPickSupplier, suppliers }
+  return { pricingReady, visaReady, canPickSupplier, suppliers }
 }
 
 /** Giá vốn rows for the edit page, or null when the person may not see them or the table is not there yet. */

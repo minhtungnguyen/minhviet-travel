@@ -37,3 +37,21 @@ Rollback: khối "-- Rollback:" ở đầu policies/0034 rồi migration 0052
 (xóa bảng suppliers, group_tour_costs và các cột mới — mất dữ liệu đã nhập
 vào các phần này). Quyền seed 0052: delete from role_permissions/permissions
 theo 4 key trên.
+
+=========================================================================
+BƯỚC C (visa, ảnh mẫu hộ chiếu, form tải về) — chạy SAU bước B
+=========================================================================
+Trạng thái: CHƯA áp ở đâu. Duyệt + rà soát như bước B.
+
+  5. database/migrations/0053_group_tour_visa_forms.sql
+  6. database/policies/0035_group_tour_visa_forms_policies.sql
+  7. insert into supabase_migrations.schema_migrations(version, name)
+     values ('0053', 'group_tour_visa_forms') on conflict do nothing;
+  (không có seed, không có quyền mới: sửa = group_tour.manage)
+
+Kiểm tra:
+  select column_name from information_schema.columns
+   where table_name = 'group_tours' and column_name in ('visa_info','passport_sample','download_forms'); -- 3 dòng
+  select has_column_privilege('anon', 'group_tours', 'download_forms', 'select');  -- true
+
+Rollback: khối "-- Rollback:" ở đầu policies/0035 rồi migration 0053.

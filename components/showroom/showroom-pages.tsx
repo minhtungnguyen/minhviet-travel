@@ -18,6 +18,7 @@ import {
   ShowroomRelatedLinks,
   ShowroomSteps,
 } from '@/components/showroom/showroom-sections'
+import { ServiceTopicArticles } from '@/components/content/service-topic-articles'
 import { ProductDetailBody, ProductDetailHero, productFaqs } from '@/components/showroom/product-detail'
 import { ShowroomLandingJsonLd, ShowroomProductJsonLd } from '@/components/showroom/product-json-ld'
 import { ParkExperiences, ParkGallery, TicketHero, TicketSpotlight } from '@/components/showroom/ticket-sections'
@@ -59,6 +60,7 @@ export async function ShowroomLandingPage({ kind }: { kind: ShowroomKind }) {
       <ShowroomBenefits content={content} />
       <ShowroomListing content={content} groups={groups} />
       <ShowroomSteps content={content} />
+      {kind === 've-vui-choi' && <ServiceTopicArticles path={content.basePath} />}
       <ShowroomFaq content={content} />
       <ShowroomQuoteSection content={content} />
       <ShowroomRelatedLinks current={content.basePath} />

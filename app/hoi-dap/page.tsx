@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, ChevronDown, Headphones, Phone, Plane, ShieldCheck, Stamp, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ChevronDown, FerrisWheel, Headphones, Phone, Plane, ShieldCheck, Stamp, type LucideIcon } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { PageHero } from '@/components/site/page-hero'
 import { getCmsPageContent } from '@/lib/cms/page-content'
@@ -10,6 +10,7 @@ import { generalFaqGroups } from '@/lib/support/general-faq'
 import { flightFaqGroups } from '@/lib/flight/flight-service-content'
 import { visaFaqGroups } from '@/lib/visa/visa-service-content'
 import { insuranceFaqGroups } from '@/lib/insurance/insurance-service-content'
+import { getShowroomPage } from '@/lib/showroom/catalog-repository'
 import { SITE_URL } from '@/constants/seo'
 import type { FaqHubContent } from '@/lib/support/faq-hub-content'
 
@@ -25,6 +26,7 @@ type TopicKey = keyof FaqHubContent['topics']
 const TOPIC_STYLE: Record<TopicKey, { icon: LucideIcon; href: string; tint: string; chip: string }> = {
   general: { icon: Headphones, href: '/#lead-form', tint: 'from-[#fff4e5] to-white', chip: 'bg-[#ff9f1c] text-white' },
   flight: { icon: Plane, href: '/ve-may-bay#hoi-dap', tint: 'from-[#e6f6ff] to-white', chip: 'bg-mv-sky-cyan text-white' },
+  tickets: { icon: FerrisWheel, href: '/ve-vui-choi#hoi-dap', tint: 'from-[#fdeef4] to-white', chip: 'bg-[#ec4899] text-white' },
   visa: { icon: Stamp, href: '/visa', tint: 'from-[#eef0ff] to-white', chip: 'bg-[#5b5bd6] text-white' },
   insurance: { icon: ShieldCheck, href: '/insurance', tint: 'from-[#e8f8f0] to-white', chip: 'bg-[#16a36a] text-white' },
 }
@@ -33,24 +35,31 @@ const TOPIC_STYLE: Record<TopicKey, { icon: LucideIcon; href: string; tint: stri
  * Câu hỏi thường gặp (footer "Hỗ trợ", brief mục 12). Questions come from
  * Admin → Hỏi đáp: "Hỏi đáp chung" plus the Vé máy bay, Visa and Bảo hiểm
  * lists already shown on those pages, so an answer is written once. Each
- * list falls back to the copy in code until the CMS has rows.
+ * list falls back to the copy in code until the CMS has rows. Vé vui chơi
+ * reuses the Hỏi đáp of /ve-vui-choi (Admin → Nội dung trang → Vé vui chơi).
  */
 export default async function FaqHubPage() {
-  const [content, site, general, flight, visa, insurance] = await Promise.all([
+  const [content, site, general, flight, tickets, visa, insurance] = await Promise.all([
     getCmsPageContent('hoi-dap') as Promise<FaqHubContent>,
     getSiteInfo(),
     getPublicFaqGroups('chung'),
     getPublicFaqGroups('ve-may-bay'),
+    getShowroomPage('ve-vui-choi')
+      .then((page) => page.faqGroups as PublicFaqGroup[])
+      .catch(() => [] as PublicFaqGroup[]),
     getPublicFaqGroups('visa'),
     getPublicFaqGroups('insurance'),
   ])
 
-  const topics: { key: TopicKey; groups: PublicFaqGroup[] }[] = [
+  const allTopics: { key: TopicKey; groups: PublicFaqGroup[] }[] = [
     { key: 'general', groups: general ?? generalFaqGroups },
     { key: 'flight', groups: flight ?? flightFaqGroups },
+    { key: 'tickets', groups: tickets },
     { key: 'visa', groups: visa ?? visaFaqGroups },
     { key: 'insurance', groups: insurance ?? insuranceFaqGroups },
   ]
+  // A service list that is empty (e.g. its page failed to load) is left out.
+  const topics = allTopics.filter((t) => t.key === 'general' || t.groups.some((g) => g.items.length > 0))
 
   // Structured data only for the general questions: the service ones are
   // already marked up on their own pages.
@@ -76,7 +85,7 @@ export default async function FaqHubPage() {
 
       {/* Topic cards */}
       <section className="bg-white pt-10 pb-4 lg:pt-14">
-        <div className="container-mv grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="container-mv grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {topics.map(({ key, groups }) => {
             const topic = content.topics[key]
             const style = TOPIC_STYLE[key]

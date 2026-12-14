@@ -417,6 +417,7 @@ export const homepageContentSeed: HomepageContent = {
         { value: 'custom-tour-design', label: 'Thiết kế chương trình riêng' },
         { value: 'flights', label: 'Vé máy bay cho đoàn' },
         { value: 'hotels', label: 'Khách sạn & hội nghị' },
+        { value: 'attraction-ticket', label: 'Vé vui chơi cho đoàn' },
         { value: 'visa', label: 'Visa cho đoàn' },
         { value: 'insurance', label: 'Bảo hiểm du lịch' },
         { value: 'car-rental', label: 'Thuê xe' },

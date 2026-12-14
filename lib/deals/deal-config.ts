@@ -30,6 +30,7 @@ export type DealGroupConfig = {
 export const DEAL_GROUPS: DealGroupConfig[] = [
   { key: 'combo-le-tet', label: 'Combo Hè & Tết', short: 'Combo lễ Tết', description: 'Combo nghỉ dưỡng mùa hè, lễ và Tết.', chip: 'bg-[#fff1e6] text-[#c2410c] ring-[#fdba74]', dot: 'bg-[#f97316]' },
   { key: 'du-thuyen', label: 'Du thuyền', short: 'Du thuyền', description: 'Du thuyền Hạ Long, Lan Hạ và các vịnh.', chip: 'bg-[#e6f7f8] text-[#0f766e] ring-[#5eead4]', dot: 'bg-[#14b8a6]' },
+  { key: 've-vui-choi', label: 'Vé vui chơi', short: 'Vé vui chơi', description: 'Vé khu vui chơi, công viên chủ đề, cáp treo.', chip: 'bg-[#fdeef4] text-[#be185d] ring-[#f9a8d4]', dot: 'bg-[#ec4899]' },
   { key: 'doanh-nghiep-mice', label: 'Doanh nghiệp & MICE', short: 'Doanh nghiệp', description: 'Team building, hội nghị, du lịch khen thưởng.', chip: 'bg-[#fbf5e6] text-[#92650f] ring-[#e1bc6e]', dot: 'bg-[#c89a36]' },
   { key: 'early-bird', label: 'Đặt sớm', short: 'Early bird', description: 'Đặt trước để giữ giá tốt và chỗ đẹp.', chip: 'bg-[#eaf4fc] text-[#1d4ed8] ring-[#93c5fd]', dot: 'bg-[#1677d2]' },
   { key: 'last-minute', label: 'Giờ chót', short: 'Last minute', description: 'Chỗ trống phút chót, khởi hành gần.', chip: 'bg-[#fdecec] text-[#b91c1c] ring-[#fca5a5]', dot: 'bg-[#d92d20]' },

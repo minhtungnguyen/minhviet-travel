@@ -120,7 +120,7 @@ from content_articles a where a.id in ('00000000-0000-0000-0000-00000000a001', '
 
 -- 1. Seeds ---------------------------------------------------------------------
 insert into test_results select '1.01 eight categories seeded for minhviettravel.com',
-  (select count(*) from content_categories c join websites w on w.id = c.website_id where lower(w.domain) = 'minhviettravel.com' and c.slug <> 'uu-dai') = 8, null;
+  (select count(*) from content_categories c join websites w on w.id = c.website_id where lower(w.domain) = 'minhviettravel.com' and c.slug not in ('uu-dai', 've-vui-choi')) = 8, null;
 insert into test_results select '1.02 SUPER_ADMIN holds every content.* permission', not exists (
   select 1 from permissions p where p.key like 'content.%' and not exists (
     select 1 from role_permissions rp join roles r on r.id = rp.role_id where r.key = 'SUPER_ADMIN' and rp.permission_id = p.id)), null;

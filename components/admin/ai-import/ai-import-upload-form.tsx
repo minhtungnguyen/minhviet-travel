@@ -74,13 +74,13 @@ export function AiImportUploadForm({ canApprove = false }: { canApprove?: boolea
       <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-secondary/30 px-4 py-6 text-center text-sm text-muted-foreground hover:border-primary">
         <Upload className="size-6" />
         <span>
-          <b className="text-foreground">Chọn file</b> (tối đa 5 file của CÙNG một tour, mỗi file ≤ 20MB): .docx, .pdf, ảnh poster / bảng giá
+          <b className="text-foreground">Chọn file</b> (tối đa 5 file của CÙNG một tour, mỗi file ≤ 20MB): .docx, .xlsx (Excel), .pdf, ảnh poster / bảng giá
         </span>
         <input
           type="file"
           name="files"
           multiple
-          accept=".docx,.pdf,.txt,.csv,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept=".docx,.xlsx,.xlsm,.pdf,.txt,.csv,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="sr-only"
           onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 5))}
         />

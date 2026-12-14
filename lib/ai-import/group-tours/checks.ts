@@ -72,7 +72,7 @@ export type CheckOptions = {
   fileNames: string[]
 }
 
-export type SourceText = { name: string; kind: 'docx' | 'pdf' | 'image' | 'text'; text: string }
+export type SourceText = { name: string; kind: 'docx' | 'xlsx' | 'pdf' | 'image' | 'text'; text: string }
 
 export type ExistingTourRef = { id: string; code?: string; slug: string; market: 'INTERNATIONAL' | 'DOMESTIC'; name: string; status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' }
 

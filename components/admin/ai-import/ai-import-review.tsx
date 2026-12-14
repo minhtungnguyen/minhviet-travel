@@ -17,6 +17,8 @@ import { countFlags, flagKind, isTickable, type FlagKind, type ImportFlag } from
 import type { TourGate } from '@/lib/ai-import/group-tours/decide'
 import { AI_EVENT_STEP_LABEL, describeEvent, type AiImportEvent, type AiImportItem } from '@/lib/ai-import/item-model'
 import { TourDecision, type DecisionRights } from '@/components/admin/ai-import/tour-decision'
+import { ExtractionForm } from '@/components/admin/ai-import/extraction-form'
+import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import type { CompareResult } from '@/lib/ai-import/group-tours/compare'
 import type { AiTour } from '@/lib/ai-import/group-tours/ai-schema'
 import type { ImportTour } from '@/lib/group-tours/import-format'
@@ -375,6 +377,8 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
   const [markupAmount, setMarkupAmount] = useState(markup.mode === 'fixed' ? String(markup.amount) : '')
   const [hiddenNames, setHiddenNames] = useState(job.options.hiddenNames.join(', '))
   const [json, setJson] = useState('')
+  const [form, setForm] = useState<AiExtraction | null>(job.reviewedExtraction ?? job.extraction)
+  const [formDirty, setFormDirty] = useState(false)
   const [rejectNote, setRejectNote] = useState('')
   const editable = canApprove && job.status === 'ready'
   const mustTick = flags.filter(isTickable)
@@ -383,7 +387,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
   const open = mustTick.filter((f) => !savedAcks.has(flagKey(f))).length
   const busy = job.status === 'queued' || job.status === 'processing'
   const decided = tours.filter((t) => t.item).length
-  const rights: DecisionRights = { editable, r2Ready, canPublishNow, blockedSelf: isOwnJob && !canSelfApprove, unsaved }
+  const rights: DecisionRights = { editable, r2Ready, canPublishNow, blockedSelf: isOwnJob && !canSelfApprove, unsaved: unsaved || formDirty }
 
   function run(action: () => Promise<AiImportActionResult>) {
     setActionResult(null)
@@ -394,7 +398,18 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
     })
   }
   const save = () =>
-    run(() => saveReviewAction(job.id, { markupMode, markupAmount: Number(markupAmount.replace(/\D/g, '')) || 0, hiddenNames, acknowledged: [...acked], extractionJson: json }))
+    run(async () => {
+      const res = await saveReviewAction(job.id, {
+        markupMode,
+        markupAmount: Number(markupAmount.replace(/\D/g, '')) || 0,
+        hiddenNames,
+        acknowledged: [...acked],
+        // The form wins; the JSON box stays for rare fields the form does not show.
+        extractionJson: formDirty && form ? JSON.stringify(form) : json,
+      })
+      if (res.ok) setFormDirty(false)
+      return res
+    })
   const toggle = (key: string) =>
     setAcked((prev) => {
       const next = new Set(prev)
@@ -571,6 +586,24 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                     <input className={FIELD} value={hiddenNames} onChange={(e) => setHiddenNames(e.target.value)} />
                   </label>
                 </div>
+                {form && (
+                  <details className="min-w-0 rounded-lg border border-border p-3 text-sm" open={formDirty || undefined}>
+                    <summary className="cursor-pointer font-semibold">
+                      Sửa bản nháp: tên, giá, ngày, chữ hiện trên web{formDirty ? ' (có thay đổi chưa lưu)' : ''}
+                    </summary>
+                    <p className="mt-2 text-xs text-muted-foreground">Sửa chỗ máy báo (ví dụ xóa số điện thoại nhà cung cấp, chỉnh giá cho đúng file) rồi bấm Lưu &amp; tính lại: máy kiểm tra lại toàn bộ.</p>
+                    <div className="mt-3">
+                      <ExtractionForm
+                        value={form}
+                        lockedIndexes={tours.filter((t) => t.item && (t.item.status === 'imported' || t.item.status === 'importing')).map((t) => t.index)}
+                        onChange={(next) => {
+                          setForm(next)
+                          setFormDirty(true)
+                        }}
+                      />
+                    </div>
+                  </details>
+                )}
                 <details className="text-sm">
                   <summary className="cursor-pointer font-semibold">Sửa trực tiếp dữ liệu AI (JSON, cho người quen)</summary>
                   <p className="mt-2 text-xs text-muted-foreground">Sửa giá, ngày… trong bản này rồi bấm Lưu &amp; tính lại: máy kiểm tra lại toàn bộ. Để trống là giữ nguyên. Sửa chi tiết khác (ảnh, lời văn) làm sau trong trang tour nháp.</p>
@@ -585,7 +618,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                   <MVButton variant="outline" size="sm" loading={pending} onClick={save}>
                     <ShieldCheck /> Lưu &amp; tính lại
                   </MVButton>
-                  {(open > 0 || unsaved) && <span className="text-xs text-muted-foreground">{unsaved ? 'Bấm "Lưu & tính lại" để lưu dấu đối chiếu.' : `Còn ${open} cờ chưa đánh dấu.`}</span>}
+                  {(open > 0 || unsaved || formDirty) && <span className="text-xs text-muted-foreground">{unsaved || formDirty ? 'Bấm "Lưu & tính lại" để lưu thay đổi.' : `Còn ${open} cờ chưa đánh dấu.`}</span>}
                   <span className="text-xs text-muted-foreground">Nhập hoặc từ chối ở khung “Quyết định tour” của từng tour phía trên{decided ? ` (đã quyết định ${decided}/${tours.length})` : ''}.</span>
                 </div>
                 <div className="flex flex-wrap items-end gap-3 border-t border-border pt-4">

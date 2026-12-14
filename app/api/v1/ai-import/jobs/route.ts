@@ -48,7 +48,7 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
   let total = 0
   for (const file of files) {
     total += file.size
-    if (!detectSourceKind(file.name, file.type)) throw AppError.validation(`Chưa đọc được loại file "${file.name}". Nhận .docx, .pdf, ảnh JPG/PNG/WebP, .txt. File .doc cũ: mở bằng Word rồi lưu lại thành .docx.`)
+    if (!detectSourceKind(file.name, file.type)) throw AppError.validation(`Chưa đọc được loại file "${file.name}". Nhận .docx, .xlsx, .pdf, ảnh JPG/PNG/WebP, .txt. File .doc / .xls cũ: mở bằng Word / Excel rồi lưu lại thành .docx / .xlsx.`)
     if (file.size > AI_IMPORT_MAX_FILE_MB * 1024 * 1024) throw AppError.validation(`File "${file.name}" lớn hơn ${AI_IMPORT_MAX_FILE_MB}MB.`)
   }
   if (total > AI_IMPORT_MAX_TOTAL_MB * 1024 * 1024) throw AppError.validation(`Tổng dung lượng vượt ${AI_IMPORT_MAX_TOTAL_MB}MB.`)

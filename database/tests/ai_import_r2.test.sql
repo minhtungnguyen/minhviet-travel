@@ -218,8 +218,8 @@ select from pg_temp.check_sql('9.2 a job without decisions can still be re-read'
   $q$update ai_import_jobs set status = 'queued' where id = 'a7100000-0000-4000-8000-000000000002'$q$, true);
 select from pg_temp.check_sql('9.3 corrections must keep the number of tours', 'authenticated', :owner,
   $q$update ai_import_jobs set checks = '{"rawTours":[{"name":"A"}]}' where id = 'a7100000-0000-4000-8000-000000000001'$q$, false);
-select from pg_temp.check_sql('9.4 corrections with the same tours are fine', 'authenticated', :owner,
-  $q$update ai_import_jobs set checks = '{"rawTours":[{"name":"A"},{"name":"B2"},{"name":"C"}]}' where id = 'a7100000-0000-4000-8000-000000000001'$q$, true);
+select from pg_temp.check_sql('9.4 corrections of a tour not yet imported are fine', 'authenticated', :owner,
+  $q$update ai_import_jobs set checks = '{"rawTours":[{"name":"A2"},{"name":"B"},{"name":"C"}]}' where id = 'a7100000-0000-4000-8000-000000000001'$q$, true);
 select from pg_temp.check_sql('9.5 job cannot close while a tour is open', 'authenticated', :owner,
   $q$update ai_import_jobs set status = 'imported' where id = 'a7100000-0000-4000-8000-000000000005'$q$, false);
 select pg_temp.check_after('9.6 job closes as imported once every tour is decided', :owner,
@@ -227,6 +227,25 @@ select pg_temp.check_after('9.6 job closes as imported once every tour is decide
      update ai_import_items set status = 'rejected', note = 'Không bán tuyến này' where id = 'a7200000-0000-4000-8000-000000000004';
      update ai_import_jobs set status = 'imported', imported_tour_ids = array['a7100000-0000-4000-8000-0000000000a2'::uuid] where id = 'a7100000-0000-4000-8000-000000000005'$q$,
   $q$select status = 'imported' from ai_import_jobs where id = 'a7100000-0000-4000-8000-000000000005'$q$);
+
+-- 11. Independent review fixes
+select from pg_temp.check_sql('11.1 the decision cannot be widened to "accept incomplete" after the lock', 'authenticated', :admin,
+  $q$update ai_import_items set publish_requested = true, accepted_incomplete = true, missing_items = '["x"]' where id = 'a7200000-0000-4000-8000-000000000001'$q$, false);
+select from pg_temp.check_sql('11.2 an imported tour cannot be reordered or edited in the draft', 'authenticated', :owner,
+  $q$update ai_import_jobs set checks = '{"rawTours":[{"name":"A"},{"name":"C"},{"name":"B"}]}' where id = 'a7100000-0000-4000-8000-000000000001'$q$, false);
+select from pg_temp.check_sql('11.3 an approver cannot unlink an imported tour that still exists', 'authenticated', :owner,
+  $q$update ai_import_items set target_tour_id = null where id = 'a7200000-0000-4000-8000-000000000002'$q$, false);
+select from pg_temp.check_sql('11.4 imported must point to a tour of the same website', 'authenticated', :admin,
+  $q$update ai_import_items set status = 'imported', target_tour_id = gen_random_uuid() where id = 'a7200000-0000-4000-8000-000000000001'$q$, false);
+select pg_temp.check_after('11.5 deleting a staff profile keeps the log (actor becomes empty)', :owner,
+  $q$select 1$q$,
+  $q$with d as (delete from user_profiles where id = '67777777-6666-4666-8666-000000000004' returning id)
+     select (select count(*) from d) = 1$q$);
+insert into ai_import_events (job_id, step, outcome, actor_id) values ('a7100000-0000-4000-8000-000000000001', 'review', 'ok', '67777777-6666-4666-8666-000000000004');
+select pg_temp.check_after('11.6 deleting a profile that wrote log lines works', :owner,
+  $q$select 1$q$,
+  $q$with d as (delete from user_profiles where id = '67777777-6666-4666-8666-000000000004' returning id)
+     select (select count(*) from d) = 1$q$);
 
 -- 10. Seeded permissions
 insert into results select '10.1 accept_incomplete + self_approve: SUPER_ADMIN and CEO only', count(*) = 4 and bool_and(r.key in ('SUPER_ADMIN', 'CEO')), string_agg(r.key || ':' || p.key, ',' order by r.key, p.key)

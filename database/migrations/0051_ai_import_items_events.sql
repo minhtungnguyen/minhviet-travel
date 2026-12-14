@@ -117,9 +117,13 @@ begin
     new.verification := null;
     new.error := null;
   else
-    -- The tour itself was deleted (FK on delete set null): nothing else changes, let it through.
-    if old.target_tour_id is not null and new.target_tour_id is null
-       and (to_jsonb(new) - 'target_tour_id' - 'updated_at') = (to_jsonb(old) - 'target_tour_id' - 'updated_at') then
+    -- The tour or the reviewer's profile was deleted (FK on delete set null): nothing else
+    -- changes, let it through (only when the referenced row is really gone).
+    if (to_jsonb(new) - 'target_tour_id' - 'reviewed_by' - 'updated_at') = (to_jsonb(old) - 'target_tour_id' - 'reviewed_by' - 'updated_at')
+       and (new.target_tour_id is not distinct from old.target_tour_id
+            or (new.target_tour_id is null and not exists (select 1 from group_tours where id = old.target_tour_id)))
+       and (new.reviewed_by is not distinct from old.reviewed_by
+            or (new.reviewed_by is null and not exists (select 1 from user_profiles where id = old.reviewed_by))) then
       return new;
     end if;
     if new.id is distinct from old.id or new.job_id is distinct from old.job_id
@@ -150,8 +154,8 @@ begin
            and not (new.status = 'failed' and old.updated_at < now() - interval '10 minutes') then
           raise exception 'Tour này đang được người khác nhập';
         end if;
-        if new.status = 'imported' and new.target_tour_id is null then
-          raise exception 'Thiếu tour đã tạo';
+        if new.status = 'imported' and not exists (select 1 from group_tours where id = new.target_tour_id and website_id = job.website_id) then
+          raise exception 'Thiếu tour đã tạo (hoặc tour không thuộc website này)';
         end if;
         new.reviewed_by := old.reviewed_by;
         new.reviewed_at := old.reviewed_at;
@@ -187,6 +191,13 @@ begin
         end if;
         if new.published or new.verify_status is not null then
           raise exception 'Tour chưa nhập xong';
+        end if;
+        -- The decision taken with the lock (publish, accepted missing parts) cannot be widened afterwards.
+        if new.publish_requested is distinct from old.publish_requested or new.accepted_incomplete is distinct from old.accepted_incomplete
+           or new.missing_items is distinct from old.missing_items or new.write_mode is distinct from old.write_mode
+           or new.tour_name is distinct from old.tour_name or new.note is distinct from old.note
+           or new.target_tour_id is distinct from old.target_tour_id then
+          raise exception 'Không đổi quyết định khi tour đang nhập';
         end if;
       else
         raise exception 'Quyết định này đã đóng; bấm "Thử lại" hoặc quyết định lại';
@@ -242,6 +253,12 @@ set search_path = public
 as $$
 begin
   if tg_op = 'UPDATE' then
+    -- Only the FK clean-up when a staff profile is deleted (actor_id on delete set null).
+    if new.actor_id is null and old.actor_id is not null
+       and (to_jsonb(new) - 'actor_id') = (to_jsonb(old) - 'actor_id')
+       and not exists (select 1 from user_profiles where id = old.actor_id) then
+      return new;
+    end if;
     raise exception 'Nhật ký các bước không sửa được';
   end if;
   if tg_op = 'DELETE' then
@@ -288,6 +305,14 @@ begin
   tour_count := coalesce(jsonb_array_length(case when jsonb_typeof(old.checks -> 'rawTours') = 'array' then old.checks -> 'rawTours' end), 0);
   if coalesce(jsonb_array_length(case when jsonb_typeof(new.checks -> 'rawTours') = 'array' then new.checks -> 'rawTours' end), 0) <> tour_count then
     raise exception 'Bản sửa phải giữ đủ % tour theo đúng thứ tự (đã có tour được quyết định)', tour_count;
+  end if;
+  -- A tour already imported (or being imported) keeps its place and content in the draft.
+  if exists (
+    select 1 from ai_import_items i
+    where i.job_id = old.id and i.status in ('importing', 'imported')
+      and (new.checks -> 'rawTours' -> i.item_index) is distinct from (old.checks -> 'rawTours' -> i.item_index)
+  ) then
+    raise exception 'Không sửa hoặc đổi chỗ tour đã nhập; chỉ sửa các tour chưa nhập';
   end if;
   if new.status in ('imported', 'rejected') and old.status = 'ready' then
     select count(*) filter (where status in ('imported', 'rejected')), count(*) filter (where status in ('importing', 'failed'))

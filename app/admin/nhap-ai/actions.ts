@@ -236,7 +236,7 @@ export async function rejectJobAction(id: string, note: string): Promise<AiImpor
         const item = items.find((i) => i.index === index)
         const name = String(job.checks?.rawTours[index]?.name ?? '').slice(0, 300)
         const { error } = item
-          ? await client.from('ai_import_items').update({ status: 'rejected', note: checked.reason }).eq('id', item.id)
+          ? await client.from('ai_import_items').update({ status: 'rejected', note: checked.reason }).eq('id', item.id).eq('status', 'failed')
           : await client.from('ai_import_items').insert({ job_id: id, website_id: cmsWebsiteId(), item_index: index, status: 'rejected', note: checked.reason, tour_name: name })
         if (error) return failure(error)
       }
@@ -347,7 +347,12 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
     if (job.createdBy === actor.userId && !hasPermission(actor, 'ai_import.self_approve')) {
       return { ok: false, message: 'Bạn đã tải file này lên nên không tự nhập được. Nhờ người duyệt khác.' }
     }
-    const previous = ctx.items.find((i) => i.index === index)
+    let previous = ctx.items.find((i) => i.index === index)
+    // A lock left behind by a crash or timeout (older than 10 minutes) is released first.
+    if (previous?.status === 'importing' && Date.parse(previous.updatedAt) < Date.now() - 10 * 60_000) {
+      const { data } = await client.from('ai_import_items').update({ status: 'failed', error: 'Lần nhập trước bị ngắt giữa chừng' }).eq('id', previous.id).eq('status', 'importing').select('id').maybeSingle()
+      if (data) previous = { ...previous, status: 'failed' }
+    }
     if (previous && (previous.status === 'importing' || previous.status === 'imported')) return { ok: false, message: 'Tour này đã được nhập hoặc đang có người nhập.' }
 
     const raw = ctx.checks.rawTours[index]
@@ -386,63 +391,76 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
       await audit(actor, 'ai_import.accept_incomplete', id, `Tour ${index + 1} "${tour.name}": ${gate.missing.join('; ')}`.slice(0, 500))
     }
 
-    const acceptNote = acceptedIncomplete ? `Chấp nhận thiếu khi đăng (vai trò ${actor.roles.join(', ')}, ${vnStamp()}): ${gate.missing.join('; ')}` : ''
-    const toWrite = tourForImport(tour, ctx, index, acceptNote)
-    const service = new GroupTourService(new GroupTourRepository(client as never), client as never, recordAuditLog)
-    const summary = await service.importTours(actor, cmsWebsiteId(), { format: GROUP_TOUR_IMPORT_FORMAT, tours: [toWrite] }, newRequestId())
-    const tourId = [...summary.created, ...summary.updated][0]?.id
-    if (!tourId) {
-      const reason = summary.skipped.map((s) => s.reason).join('; ').slice(0, 1500) || 'Không rõ lý do'
-      await client.from('ai_import_items').update({ status: 'failed', error: reason }).eq('id', itemId)
-      await logEvent(client, { jobId: id, itemIndex: index, step: 'import', outcome: 'failed', detail: { error: reason } })
-      refresh(id)
-      return { ok: false, message: `Không nhập được: ${reason}. Sửa rồi bấm "Thử lại".` }
-    }
-    const { error: doneError } = await client.from('ai_import_items').update({ status: 'imported', target_tour_id: tourId }).eq('id', itemId)
-    if (doneError) return failure(doneError)
-    await logEvent(client, { jobId: id, itemIndex: index, step: 'import', detail: { mode: WRITE_MODE_LABEL[gate.writeMode] } })
-    await audit(actor, 'ai_import.tour_imported', id, `Tour ${index + 1} "${tour.name}" → ${tourId} (${WRITE_MODE_LABEL[gate.writeMode]})`.slice(0, 500))
+    let finished = false
+    try {
+      const acceptNote = acceptedIncomplete ? `Chấp nhận thiếu khi đăng (vai trò ${actor.roles.join(', ')}, ${vnStamp()}): ${gate.missing.join('; ')}` : ''
+      const toWrite = tourForImport(tour, ctx, index, acceptNote)
+      const service = new GroupTourService(new GroupTourRepository(client as never), client as never, recordAuditLog)
+      const summary = await service.importTours(actor, cmsWebsiteId(), { format: GROUP_TOUR_IMPORT_FORMAT, tours: [toWrite] }, newRequestId())
+      const tourId = [...summary.created, ...summary.updated][0]?.id
+      if (!tourId) {
+        const reason = summary.skipped.map((s) => s.reason).join('; ').slice(0, 1500) || 'Không rõ lý do'
+        const { error: failError } = await client.from('ai_import_items').update({ status: 'failed', error: reason }).eq('id', itemId)
+        if (!failError) finished = true
+        await logEvent(client, { jobId: id, itemIndex: index, step: 'import', outcome: 'failed', detail: { error: reason } })
+        refresh(id)
+        return { ok: false, message: `Không nhập được: ${reason}. Sửa rồi bấm "Thử lại".` }
+      }
+      const { error: doneError } = await client.from('ai_import_items').update({ status: 'imported', target_tour_id: tourId }).eq('id', itemId)
+      if (doneError) throw new Error(`Đã tạo tour ${tourId} nhưng không ghi được kết quả: ${doneError.message}`)
+      finished = true
+      await logEvent(client, { jobId: id, itemIndex: index, step: 'import', detail: { mode: WRITE_MODE_LABEL[gate.writeMode] } })
+      await audit(actor, 'ai_import.tour_imported', id, `Tour ${index + 1} "${tour.name}" → ${tourId} (${WRITE_MODE_LABEL[gate.writeMode]})`.slice(0, 500))
 
-    // Publish (top role only; the DB trigger group_tours_guard_publish checks again).
-    let published = false
-    let publishError = ''
-    if (mode === 'publish') {
+      // Publish (top role only; the DB trigger group_tours_guard_publish checks again).
+      let published = false
+      let publishError = ''
+      if (mode === 'publish') {
+        try {
+          const saved = await new GroupTourRepository(client as never).findById(tourId)
+          if (!saved) throw new Error('Không đọc lại được tour vừa nhập')
+          await service.save(actor, tourId, { ...saved, status: 'PUBLISHED' }, newRequestId())
+          published = true
+          const { error: flagError } = await client.from('ai_import_items').update({ published: true }).eq('id', itemId)
+          if (flagError) console.error('[ai-import] published flag not saved', { code: flagError.code })
+          await logEvent(client, { jobId: id, itemIndex: index, step: 'publish', detail: {} })
+        } catch (error) {
+          publishError = error instanceof Error ? error.message : 'Không đăng được'
+          await logEvent(client, { jobId: id, itemIndex: index, step: 'publish', outcome: 'failed', detail: { error: publishError.slice(0, 300) } })
+        }
+      }
+
+      // Kiểm tra sau nhập.
+      let verification: VerifyResult | null = null
       try {
         const saved = await new GroupTourRepository(client as never).findById(tourId)
-        if (!saved) throw new Error('Không đọc lại được tour vừa nhập')
-        await service.save(actor, tourId, { ...saved, status: 'PUBLISHED' }, newRequestId())
-        published = true
-        await client.from('ai_import_items').update({ published: true }).eq('id', itemId)
-        await logEvent(client, { jobId: id, itemIndex: index, step: 'publish', detail: {} })
+        verification = saved ? verifyImportedTour(tour, saved) : { ok: false, checked: 1, mismatches: [{ field: 'Tour', expected: 'có', got: 'không đọc lại được' }] }
+        const { error: verifyError } = await client.from('ai_import_items').update({ verify_status: verification.ok ? 'ok' : 'mismatch', verification }).eq('id', itemId)
+        if (verifyError) console.error('[ai-import] verification not saved', { code: verifyError.code })
+        await logEvent(client, { jobId: id, itemIndex: index, step: 'verify', outcome: verification.ok ? 'ok' : 'warning', detail: { mismatches: verification.mismatches.length } })
+        if (!verification.ok) await alertMismatch({ jobId: id, tourId, tourName: tour.name, published, mismatches: verification.mismatches })
       } catch (error) {
-        publishError = error instanceof Error ? error.message : 'Không đăng được'
-        await logEvent(client, { jobId: id, itemIndex: index, step: 'publish', outcome: 'failed', detail: { error: publishError.slice(0, 300) } })
+        await logEvent(client, { jobId: id, itemIndex: index, step: 'verify', outcome: 'failed', detail: { error: error instanceof Error ? error.message.slice(0, 300) : 'lỗi' } })
+      }
+
+      await closeJobIfDone(client, job, ctx.checks.rawTours.length)
+      refresh(id)
+      revalidatePath('/admin/tour-ghep')
+      const parts = [
+        published ? `Đã nhập và ĐĂNG tour "${tour.name}".` : `Đã nhập tour "${tour.name}" thành NHÁP (${WRITE_MODE_LABEL[gate.writeMode]}).`,
+        publishError ? `Chưa đăng được: ${publishError}. Tour vẫn ở dạng nháp.` : '',
+        acceptedIncomplete ? `Đã ghi lại ${gate.missing.length} mục còn thiếu và người chấp nhận.` : '',
+        verification && !verification.ok ? `Kiểm tra sau nhập thấy ${verification.mismatches.length} chỗ lệch (đã báo nhóm Vận hành): xem ngay ở thẻ tour.` : '',
+        published ? '' : 'Mở tour, chọn 6–10 ảnh và xem "Đủ thông tin chưa?" trước khi đăng.',
+      ]
+      return { ok: true, message: parts.filter(Boolean).join(' '), tourIds: [tourId] }
+    } finally {
+      // Never leave the lock behind: an exit that recorded no result marks the tour "Nhập lỗi" (can be retried).
+      if (!finished) {
+        await client.from('ai_import_items').update({ status: 'failed', error: 'Nhập bị dừng giữa chừng, bấm nhập lại' }).eq('id', itemId).eq('status', 'importing')
+        refresh(id)
       }
     }
-
-    // Kiểm tra sau nhập.
-    let verification: VerifyResult | null = null
-    try {
-      const saved = await new GroupTourRepository(client as never).findById(tourId)
-      verification = saved ? verifyImportedTour(tour, saved) : { ok: false, checked: 1, mismatches: [{ field: 'Tour', expected: 'có', got: 'không đọc lại được' }] }
-      await client.from('ai_import_items').update({ verify_status: verification.ok ? 'ok' : 'mismatch', verification }).eq('id', itemId)
-      await logEvent(client, { jobId: id, itemIndex: index, step: 'verify', outcome: verification.ok ? 'ok' : 'warning', detail: { mismatches: verification.mismatches.length } })
-      if (!verification.ok) await alertMismatch({ jobId: id, tourId, tourName: tour.name, published, mismatches: verification.mismatches })
-    } catch (error) {
-      await logEvent(client, { jobId: id, itemIndex: index, step: 'verify', outcome: 'failed', detail: { error: error instanceof Error ? error.message.slice(0, 300) : 'lỗi' } })
-    }
-
-    await closeJobIfDone(client, job, ctx.checks.rawTours.length)
-    refresh(id)
-    revalidatePath('/admin/tour-ghep')
-    const parts = [
-      published ? `Đã nhập và ĐĂNG tour "${tour.name}".` : `Đã nhập tour "${tour.name}" thành NHÁP (${WRITE_MODE_LABEL[gate.writeMode]}).`,
-      publishError ? `Chưa đăng được: ${publishError}. Tour vẫn ở dạng nháp.` : '',
-      acceptedIncomplete ? `Đã ghi lại ${gate.missing.length} mục còn thiếu và người chấp nhận.` : '',
-      verification && !verification.ok ? `Kiểm tra sau nhập thấy ${verification.mismatches.length} chỗ lệch (đã báo nhóm Vận hành): xem ngay ở thẻ tour.` : '',
-      published ? '' : 'Mở tour, chọn 6–10 ảnh và xem "Đủ thông tin chưa?" trước khi đăng.',
-    ]
-    return { ok: true, message: parts.filter(Boolean).join(' '), tourIds: [tourId] }
   } catch (error) {
     return failure(error)
   }

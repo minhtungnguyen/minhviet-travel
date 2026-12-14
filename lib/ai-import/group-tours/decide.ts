@@ -80,6 +80,7 @@ export function tourGate(input: {
   if (draft.ok) {
     if (wrong.length) publish = { ok: false, reason: `Còn ${wrong.length} chỗ có thể sai giá/ngày: muốn đăng ngay thì phải sửa cho khớp file, đánh dấu đã đối chiếu chỉ đủ để nhập nháp.` }
     else if (writeMode === 'draft_beside_published') publish = { ok: false, reason: 'Tour này trùng một tour đang hiển thị: chỉ nhập bản nháp bên cạnh để so sánh, không đăng thêm bản thứ hai.' }
+    else if (writeMode === 'update_draft') publish = { ok: false, reason: 'Tour này cập nhật một bản nháp cũ (ngày khởi hành được gộp với ngày cũ): nhập nháp rồi xem lại toàn bộ ngày trước khi đăng.' }
   }
   return { index: input.index, leaks, openTicks, wrong, missing, writeMode, match: input.match, draft, publish }
 }

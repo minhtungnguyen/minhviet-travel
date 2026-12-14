@@ -7,6 +7,8 @@ import type {
   GroupTourRecurrence,
   TransportMode,
 } from '@/modules/group-tours/schemas/group-tour.schema'
+import { GROUP_TOUR_GIFT_LABELS, type GroupTourPageContent } from '@/lib/group-tours/cms-content'
+import { mainMealsOf } from '@/lib/group-tours/meals'
 
 /**
  * Pure helpers shared by the listing, the detail page, the homepage
@@ -223,9 +225,21 @@ export interface TourCardModel {
   seasons: SeasonId[]
   isFeatured: boolean
   position: number
+  /** "Quà tặng đặc biệt" và số bữa chính (owner 14/12/2026); chữ lấy từ CMS mục gifts. */
+  perks?: { gift?: { badge: string; title: string; more: number }; meals?: string }
 }
 
-export function toCardModel(tour: GroupTour, today: string): TourCardModel {
+export function cardPerks(tour: GroupTour, labels: GroupTourPageContent['gifts'] = GROUP_TOUR_GIFT_LABELS): TourCardModel['perks'] {
+  const gifts = tour.spec?.gifts ?? []
+  const meals = mainMealsOf(tour)
+  if (!gifts.length && meals === undefined) return undefined
+  return {
+    ...(gifts.length ? { gift: { badge: labels.badge, title: gifts[0].title, more: gifts.length - 1 } } : {}),
+    ...(meals !== undefined ? { meals: `${meals} ${labels.mealsLabel}` } : {}),
+  }
+}
+
+export function toCardModel(tour: GroupTour, today: string, giftLabels?: GroupTourPageContent['gifts']): TourCardModel {
   const upcoming = upcomingDepartures(tour.departures, today)
   const rec = tour.recurrence
   const repeating = rec ? recurringDates(rec, today) : []
@@ -265,6 +279,7 @@ export function toCardModel(tour: GroupTour, today: string): TourCardModel {
     seasons: [...new Set(allDates.map(seasonOf))],
     isFeatured: tour.isFeatured,
     position: tour.position,
+    perks: cardPerks(tour, giftLabels),
   }
 }
 

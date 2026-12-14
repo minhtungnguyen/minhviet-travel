@@ -57,6 +57,7 @@ export function verifyImportedTour(expected: ImportTour, saved: GroupTour): Veri
   if (expected.visaInfo?.trim()) same('Thông tin visa', expected.visaInfo.trim(), saved.visaInfo?.trim() ?? '', ((v: string) => (v ? `${v.slice(0, 60)}${v.length > 60 ? '…' : ''}` : '—')) as never)
   if (expected.spec?.tipMode) same('Tiền tip', expected.spec.tipMode, saved.spec?.tipMode)
   if (expected.spec?.shoppingPlaces?.length) same('Số điểm mua sắm', expected.spec.shoppingPlaces.length, saved.spec?.shoppingPlaces?.length ?? 0)
+  if (expected.spec?.gifts?.length) same('Số quà tặng', expected.spec.gifts.length, saved.spec?.gifts?.length ?? 0)
 
   return { ok: mismatches.length === 0, checked, mismatches: mismatches.slice(0, 40) }
 }

@@ -4,6 +4,9 @@ import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AiExtraction, AiTour } from '@/lib/ai-import/group-tours/ai-schema'
+import { GROUP_TOUR_GIFT_LABELS } from '@/lib/group-tours/cms-content'
+import { countMeals } from '@/lib/group-tours/meals'
+import { GIFT_KINDS } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
  * "Sửa bản nháp" (AI Import R2, PR 2): a form instead of the JSON box. Every
@@ -239,6 +242,45 @@ export function ExtractionForm({ value, onChange, lockedIndexes = [] }: { value:
           <Text label="Đơn vị tip (VND, USD, CNY…)" value={tour.spec?.tipCurrency ?? ''} onChange={(v) => setSpec({ tipCurrency: nullable(v.toUpperCase()) })} />
           <Text label="Ghi chú tip" value={tour.spec?.tipNote} onChange={(v) => setSpec({ tipNote: nullable(v) })} wide />
           <Text label="Mua sắm (ghi chú)" value={tour.spec?.shoppingNote} onChange={(v) => setSpec({ shoppingNote: nullable(v) })} wide />
+        </div>
+
+        <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50/60 p-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <span className="text-sm font-bold text-amber-900">Quà tặng đặc biệt và số bữa chính</span>
+            <div className="w-56">
+              <Num label={`Số bữa chính (máy đếm: ${countMeals(tour.itinerary)?.main ?? '—'})`} value={tour.spec?.mainMeals} onChange={(v) => setSpec({ mainMeals: v })} />
+            </div>
+          </div>
+          {(tour.spec?.gifts ?? []).map((g, i) => {
+            const gifts = tour.spec?.gifts ?? []
+            const update = (patch: Partial<(typeof gifts)[number]>) => setSpec({ gifts: gifts.map((x, k) => (k === i ? { ...x, ...patch } : x)) })
+            return (
+              <div key={i} className="grid gap-2 rounded-md bg-white p-2 ring-1 ring-amber-200 md:grid-cols-[150px_1fr_70px_auto]">
+                <select aria-label="Loại quà" className={FIELD} value={g.kind} onChange={(e) => update({ kind: e.target.value as typeof g.kind })}>
+                  {GIFT_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {GROUP_TOUR_GIFT_LABELS.kinds[k]}
+                    </option>
+                  ))}
+                </select>
+                <input aria-label="Tên quà" className={FIELD} value={g.title} onChange={(e) => update({ title: e.target.value })} />
+                <input aria-label="Ngày" className={FIELD} inputMode="numeric" placeholder="Ngày" value={g.day ?? ''} onChange={(e) => update({ day: Number.parseInt(e.target.value, 10) || null })} />
+                <button type="button" aria-label="Xóa quà" className="rounded-md px-2 text-red-700 hover:bg-red-50" onClick={() => setSpec({ gifts: gifts.filter((_, k) => k !== i) })}>
+                  <Trash2 className="size-4" />
+                </button>
+                <input aria-label="Mô tả quà" className={cn(FIELD, 'md:col-span-2')} placeholder="Mô tả (không bắt buộc)" value={g.text ?? ''} onChange={(e) => update({ text: nullable(e.target.value) })} />
+                <input aria-label="Câu trích về quà" className={cn(FIELD, 'md:col-span-2')} placeholder="Câu trích nguyên văn trong file" value={g.quote ?? ''} onChange={(e) => update({ quote: nullable(e.target.value) })} />
+              </div>
+            )
+          })}
+          <button
+            type="button"
+            className="inline-flex items-center gap-1 rounded-md border border-amber-400 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+            onClick={() => setSpec({ gifts: [...(tour.spec?.gifts ?? []), { kind: 'MEAL', title: '', text: null, day: null, quote: null }] })}
+          >
+            <Plus className="size-3.5" /> Thêm quà
+          </button>
+          <p className="text-[11px] text-muted-foreground">Chỉ giữ quà mà file nhà cung cấp có ghi. Bữa chính = trưa + tối, không tính bữa sáng, bữa trên máy bay, bữa tự túc.</p>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">

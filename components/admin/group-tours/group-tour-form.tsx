@@ -23,6 +23,7 @@ import { slugify } from '@/lib/group-tours/slugify'
 import { tourCompleteness } from '@/lib/group-tours/completeness'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
 import { VisaFormsEditor, toVisaFormsValue, visaFormsPayload, type VisaFormsValue } from '@/components/admin/group-tours/visa-forms-editor'
+import { countMeals } from '@/lib/group-tours/meals'
 import { SpecCardEditor, specCardPayload, toSpecCardForm, type SpecCardForm } from '@/components/admin/group-tours/spec-card-editor'
 import { PricingPolicyEditor, pricingPolicyPayload, toPricingPolicyForm, type PricingPolicyForm, type SupplierOption } from '@/components/admin/group-tours/pricing-policy-editor'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
@@ -748,7 +749,7 @@ export function GroupTourForm({
 
       {pricingReady && (
         <Section title="Thẻ thông số để so sánh tour" hint="Dùng để so sánh các tour cùng hành trình và để trợ lý AI giải thích vì sao chọn tour này. Ô nào không rõ thì để trống.">
-          <SpecCardEditor value={spec} onChange={setSpec} readOnly={readOnly} />
+          <SpecCardEditor value={spec} onChange={setSpec} readOnly={readOnly} mealsHint={countMeals(days)?.main} />
         </Section>
       )}
 

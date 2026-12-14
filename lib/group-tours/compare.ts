@@ -1,4 +1,5 @@
 import type { GroupTour, TipCurrency } from '@/modules/group-tours/schemas/group-tour.schema'
+import { mainMealsOf } from '@/lib/group-tours/meals'
 import { durationLabel, fold, formatVnd, hotelLabel, tourHref, tourPriceFrom, upcomingDepartures } from '@/lib/group-tours/derive'
 import { slugify } from '@/lib/group-tours/slugify'
 
@@ -150,9 +151,11 @@ function hotelCell(t: Tour): CompareCell {
 
 function mealsCell(t: Tour): CompareCell {
   const s = t.spec
+  const main = mainMealsOf(t)
   return cell([
-    s?.mainMeals !== undefined ? `${s.mainMeals} bữa chính` : undefined,
+    main !== undefined ? `${main} bữa chính` : undefined,
     s?.specialtyMeals?.length ? `Đặc sản: ${s.specialtyMeals.join(', ')}` : undefined,
+    ...(s?.gifts ?? []).map((g) => `Tặng: ${g.title}`),
   ])
 }
 

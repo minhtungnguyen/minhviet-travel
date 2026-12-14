@@ -16,6 +16,9 @@ export type CompletenessInput = {
   market: string
   durationDays: number
   carrier?: Text
+  transportModes?: string[]
+  transportNote?: Text
+  transportLegs?: unknown[]
   hotelStarsMin?: number | null
   hotelNote?: Text
   singleSupplementNote?: Text
@@ -43,6 +46,7 @@ export type CompletenessItem = { key: string; label: string; ok: boolean; hint?:
 
 const has = (text: Text) => Boolean(text && text.trim())
 const any = (list?: string[]) => Boolean(list?.some((line) => line.trim()))
+const VISA_WORDS = ['visa', 'thi thuc', 'giay thong hanh', 'ho chieu']
 const isMoney = (value: Money) => typeof value === 'number' && value >= 0
 
 export function tourCompleteness(tour: CompletenessInput, today: string): CompletenessItem[] {
@@ -59,7 +63,12 @@ export function tourCompleteness(tour: CompletenessInput, today: string): Comple
     any(tour.childPolicy)
   const ageRule = Boolean(tour.childPolicy?.some((line) => foldAccents(line).includes('ngay khoi hanh')))
   const single = has(tour.singleSupplementNote) || upcoming.some((d) => isMoney(d.singleSupplement)) || isMoney(rec?.singleSupplement)
-  const visa = Boolean(tour.notes?.some((line) => foldAccents(line).includes('visa')) || tour.includes?.some((line) => foldAccents(line).includes('visa')))
+  const visa = [...(tour.notes ?? []), ...(tour.includes ?? [])].some((line) => VISA_WORDS.some((word) => foldAccents(line).includes(word)))
+  // Tour quốc tế đi đường bộ (ô tô qua cửa khẩu sang Trung Quốc, Lào,
+  // Campuchia) thường không ghi tên nhà xe: loại xe / cửa khẩu là đủ.
+  const flies = (tour.transportModes ?? ['FLIGHT']).includes('FLIGHT')
+  const vehicle = has(tour.carrier) || (!flies && (has(tour.transportNote) || (tour.transportLegs?.length ?? 0) > 0))
+  const hotel = typeof tour.hotelStarsMin === 'number' || has(tour.hotelNote)
 
   const items: CompletenessItem[] = [
     { key: 'photos', label: 'Ảnh', ok: photos >= GALLERY_MIN, hint: photos >= GALLERY_MIN ? `${photos} ảnh` : `có ${photos}/${GALLERY_MIN} ảnh` },
@@ -71,12 +80,17 @@ export function tourCompleteness(tour: CompletenessInput, today: string): Comple
       hint: upcoming.length || rec ? (priced ? undefined : 'chưa có giá người lớn') : 'chưa có ngày nào sắp tới',
     },
     { key: 'child', label: 'Giá trẻ em, em bé và mốc tuổi', ok: childPriced && ageRule, hint: !childPriced ? 'chưa có giá trẻ em / em bé' : ageRule ? undefined : 'thiếu câu "tuổi tính theo ngày khởi hành"' },
-    { key: 'transport', label: 'Hãng bay / phương tiện, khách sạn', ok: has(tour.carrier) && (typeof tour.hotelStarsMin === 'number' || has(tour.hotelNote)), hint: !has(tour.carrier) ? 'thiếu hãng bay' : 'thiếu hạng khách sạn' },
+    {
+      key: 'transport',
+      label: 'Phương tiện (máy bay, ô tô...), khách sạn',
+      ok: vehicle && hotel,
+      hint: !vehicle ? (flies ? 'thiếu hãng bay' : 'thiếu loại xe hoặc cửa khẩu') : 'thiếu hạng khách sạn',
+    },
     { key: 'includes', label: 'Giá bao gồm và không bao gồm', ok: any(tour.includes) && any(tour.excludes) },
     { key: 'single', label: 'Phụ thu phòng đơn', ok: single },
     { key: 'cancellation', label: 'Điều kiện hủy, đổi', ok: any(tour.cancellationPolicy) },
   ]
-  if (tour.market === 'INTERNATIONAL') items.push({ key: 'visa', label: 'Thủ tục visa / giấy tờ', ok: visa })
+  if (tour.market === 'INTERNATIONAL') items.push({ key: 'visa', label: 'Visa / giấy tờ (hộ chiếu, giấy thông hành)', ok: visa })
   return items.map((item) => (item.ok ? { ...item, hint: item.key === 'photos' ? item.hint : undefined } : item))
 }
 

@@ -674,7 +674,7 @@ export function GroupTourForm({
           ))}
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Hãng bay / nhà xe" hint="VD: Vietnam Airlines">
+          <Field label="Hãng bay / nhà xe" hint="VD: Vietnam Airlines. Tour đường bộ không có tên nhà xe thì để trống, ghi loại xe và cửa khẩu ở ô ghi chú phương tiện">
             <input className={INPUT} {...text('carrier')} />
           </Field>
           <Field label="Khách sạn từ (sao)">
@@ -684,11 +684,11 @@ export function GroupTourForm({
             <input type="number" min={1} max={5} className={INPUT} {...text('hotelStarsMax')} />
           </Field>
         </div>
-        <Field label="Chặng bay / tàu" hint="Mỗi dòng: Số hiệu | Từ | Đến | Giờ đi | Giờ đến | Ghi chú">
+        <Field label="Chặng bay / tàu / xe qua cửa khẩu" hint="Mỗi dòng: Số hiệu | Từ | Đến | Giờ đi | Giờ đến | Ghi chú. Đường bộ: Từ/Đến là cửa khẩu, vd | Hà Nội | Cửa khẩu Hữu Nghị | 06:00 | | Xe 45 chỗ">
           <textarea rows={3} className={AREA} {...text('transportLegs')} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Ghi chú hành lý, phương tiện">
+          <Field label="Ghi chú hành lý, phương tiện" hint="VD: Xe 45 chỗ đời mới; xuất cảnh cửa khẩu Hữu Nghị (Lạng Sơn)">
             <textarea rows={2} className={AREA} {...text('transportNote')} />
           </Field>
           <Field label="Ghi chú khách sạn">

@@ -23,6 +23,8 @@ import { tourCompleteness } from '@/lib/group-tours/completeness'
 import { todayInVietnam } from '@/lib/group-tours/derive'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
 
+const MODE_LABELS: Record<string, string> = { FLIGHT: 'Máy bay', BUS: 'Ô tô', TRAIN: 'Tàu hỏa', CRUISE: 'Tàu thủy' }
+
 export type ReviewTour = {
   index: number
   raw: Record<string, unknown>
@@ -138,7 +140,7 @@ function TourCard({ tour, existingOptions, onFind }: { tour: ReviewTour; existin
           <div><dt className="inline text-muted-foreground">Loại: </dt><dd className="inline font-semibold">{source.market === 'DOMESTIC' ? 'Trong nước' : 'Quốc tế'} · {source.durationDays}N{source.durationNights}Đ</dd></div>
           <div><dt className="inline text-muted-foreground">Khởi hành từ: </dt><dd className="inline">{source.departureCities.join(', ') || '—'}</dd></div>
           <div><dt className="inline text-muted-foreground">Hành trình: </dt><dd className="inline">{source.route || '—'}</dd></div>
-          <div><dt className="inline text-muted-foreground">Phương tiện: </dt><dd className="inline">{[source.transportModes.join(', '), source.carrier].filter(Boolean).join(' · ') || '—'}</dd></div>
+          <div><dt className="inline text-muted-foreground">Phương tiện: </dt><dd className="inline">{[source.transportModes.map((m) => MODE_LABELS[m] ?? m).join(', '), source.carrier, source.transportNote].filter(Boolean).join(' · ') || '—'}</dd></div>
           <div><dt className="inline text-muted-foreground">Khách sạn: </dt><dd className="inline">{source.hotelStarsMin ? `${source.hotelStarsMin}${source.hotelStarsMax && source.hotelStarsMax !== source.hotelStarsMin ? `–${source.hotelStarsMax}` : ''} sao` : ''} {source.hotelNote ?? ''}</dd></div>
           <div><dt className="inline text-muted-foreground">Loại giá trong file: </dt><dd className="inline font-semibold">{source.priceKind === 'PARTNER' ? 'Giá đối tác' : 'Giá khách lẻ'}</dd></div>
           <div className="sm:col-span-2"><dt className="inline text-muted-foreground">Tóm tắt: </dt><dd className="inline">{source.summary}</dd></div>

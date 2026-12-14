@@ -21,8 +21,9 @@ Quy tắc bắt buộc:
 11. Một file có nhiều chương trình khác nhau (khác số ngày hoặc khác hành trình) thì trả về nhiều tour. File không phải chương trình tour (hộ chiếu mẫu, ảnh đoàn khách...) thì tours = [] và ghi fileNote.
 12. code: chỉ ghi khi file có mã tour rõ ràng, nếu không thì null.
 13. Ngày thường và Lễ/Tết: khi file có hai mức giá hoặc phụ thu ("ngày thường" / "lễ Tết") mà không nói rõ ngày nào thuộc mức nào, dùng danh sách dịp Lễ/Tết trong tin nhắn: ngày khởi hành nằm trong một dịp thì dùng mức lễ Tết, còn lại dùng mức ngày thường. Điền singleSupplement (và giá nếu có) riêng cho từng ngày, ghi "Lễ Tết" hoặc "Ngày thường" vào note của ngày đó. File đã ghi rõ ngày nào là ngày lễ thì theo file.
-14. Thủ tục visa, hồ sơ cần nộp, mẫu ảnh, form khai thông tin: tóm tắt trong notes, mỗi ý một dòng bắt đầu bằng "Visa: ". Không ghi vào uncertainties.
+14. Thủ tục visa, giấy thông hành, hộ chiếu, hồ sơ cần nộp, mẫu ảnh, form khai thông tin: tóm tắt trong notes, mỗi ý một dòng bắt đầu bằng "Visa: " (kể cả khi đi bằng giấy thông hành, vd "Visa: đi bằng giấy thông hành, nộp 2 ảnh 4x6 và CCCD"). Không ghi vào uncertainties.
 15. Không ghi vào uncertainties những điều đã có quy tắc ở trên (năm của ngày đi, ngày về, loại giá, phần trăm trẻ em, phần visa) hay việc file thiếu tên nhà cung cấp hoặc mã tour. uncertainties chỉ dành cho điều thật sự mâu thuẫn hoặc đọc không ra.
+16. Phương tiện: tour quốc tế không chỉ đi máy bay. Tour đường bộ (ô tô sang Trung Quốc, Lào, Campuchia qua cửa khẩu) thì transportModes có "BUS"; tàu hỏa thì "TRAIN"; kết hợp thì ghi đủ. carrier là hãng bay hoặc nhà xe nếu file có ghi tên, không có thì null (không phải điều bất thường, không ghi vào uncertainties). Loại xe, số chỗ, cửa khẩu xuất nhập cảnh (vd "Cửa khẩu Hữu Nghị, Lạng Sơn") ghi vào transportNote; mỗi chặng qua cửa khẩu có thể ghi một dòng transportLegs với from/to là tên cửa khẩu.
 
 Trả về đúng khuôn JSON, không thêm chữ nào khác.`
 

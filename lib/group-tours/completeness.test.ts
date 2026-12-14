@@ -30,6 +30,22 @@ describe('Đủ thông tin chưa?', () => {
     expect(missingItems(items).map((i) => i.key)).toEqual(['photos', 'departures', 'child', 'visa'])
     expect(items.find((i) => i.key === 'photos')?.hint).toBe('có 2/6 ảnh')
   })
+  it('accepts a road tour across the border without a named bus company', () => {
+    const road = {
+      ...full,
+      carrier: null,
+      transportModes: ['BUS'],
+      transportNote: 'Xe 45 chỗ, xuất cảnh cửa khẩu Hữu Nghị (Lạng Sơn)',
+      notes: ['Visa: đi bằng giấy thông hành, nộp 2 ảnh 4x6 và CCCD'],
+    }
+    expect(missingItems(tourCompleteness(road, '2026-12-14'))).toEqual([])
+    const bare = tourCompleteness({ ...road, transportNote: null }, '2026-12-14').find((i) => i.key === 'transport')
+    expect(bare).toMatchObject({ ok: false, hint: 'thiếu loại xe hoặc cửa khẩu' })
+  })
+  it('still asks a flight tour for the airline', () => {
+    const item = tourCompleteness({ ...full, carrier: null, transportModes: ['FLIGHT', 'BUS'], transportNote: 'Xe 29 chỗ' }, '2026-12-14').find((i) => i.key === 'transport')
+    expect(item).toMatchObject({ ok: false, hint: 'thiếu hãng bay' })
+  })
   it('does not ask for visa on a domestic tour', () => {
     expect(tourCompleteness({ ...full, market: 'DOMESTIC', notes: [] }, '2026-12-14').some((i) => i.key === 'visa')).toBe(false)
   })

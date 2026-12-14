@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Search, SlidersHorizontal, X } from 'lucide-react'
+import Link from 'next/link'
+import { Scale, Search, SlidersHorizontal, X } from 'lucide-react'
 import { TourCard } from '@/components/group-tours/tour-card'
 import {
   applyFilters,
@@ -16,6 +17,8 @@ import {
 import { cn } from '@/lib/utils'
 import { useTrackSearch } from '@/hooks/use-track-search'
 import { MascotArt } from '@/components/mascot/mascot-art'
+import { trackEvent } from '@/lib/analytics/events'
+import { COMPARE_MAX, COMPARE_MIN, comparePageHref } from '@/lib/group-tours/compare-links'
 
 type FilterKey = Exclude<(typeof FILTER_KEYS)[number], 'q' | 'sort'>
 
@@ -106,6 +109,15 @@ export function GroupTourListing({
 }) {
   const [filters, setFilters] = useState<TourFilters>({})
   const [panelOpen, setPanelOpen] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
+  const pickedTours = picked.map((id) => tours.find((t) => t.id === id)).filter((t): t is TourCardModel => Boolean(t))
+  const togglePick = (tour: TourCardModel) =>
+    setPicked((list) => {
+      if (list.includes(tour.id)) return list.filter((id) => id !== tour.id)
+      if (list.length >= COMPARE_MAX) return list
+      trackEvent('compare_tours', { compare_action: 'pick', item_count: list.length + 1, item_id: tour.slug, content_type: 'listing' })
+      return [...list, tour.id]
+    })
 
   // The page is static (ISR), so the URL filters are read in the browser after hydration.
   useEffect(() => {
@@ -253,7 +265,12 @@ export function GroupTourListing({
           {results.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {results.map((tour, i) => (
-                <TourCard key={tour.id} tour={tour} priority={i < 3} />
+                <TourCard
+                  key={tour.id}
+                  tour={tour}
+                  priority={i < 3}
+                  compare={{ checked: picked.includes(tour.id), disabled: picked.length >= COMPARE_MAX, onToggle: () => togglePick(tour) }}
+                />
               ))}
             </div>
           ) : (
@@ -268,6 +285,42 @@ export function GroupTourListing({
           )}
         </div>
       </div>
+
+      {pickedTours.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-mv-border-soft bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(10,22,40,0.12)] backdrop-blur">
+          <div className="container-mv flex flex-wrap items-center gap-3">
+            <Scale className="size-5 shrink-0 text-mv-journey-blue" />
+            <ul className="flex min-w-0 flex-1 flex-wrap gap-2">
+              {pickedTours.map((t) => (
+                <li key={t.id} className="flex max-w-[16rem] items-center gap-1 rounded-full bg-mv-ice-blue py-1 pr-1 pl-3 text-xs font-semibold text-mv-royal">
+                  <span className="truncate">{t.name}</span>
+                  <button type="button" onClick={() => togglePick(t)} aria-label={`Bỏ ${t.name}`} className="rounded-full p-0.5 hover:bg-white">
+                    <X className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+              {pickedTours.length < COMPARE_MAX && (
+                <li className="py-1 text-xs text-muted-foreground">
+                  {pickedTours.length < COMPARE_MIN ? 'Chọn thêm ít nhất 1 tour' : `Chọn được tối đa ${COMPARE_MAX} tour`}
+                </li>
+              )}
+            </ul>
+            <button type="button" onClick={() => setPicked([])} className="text-xs font-semibold text-muted-foreground underline">
+              Bỏ chọn
+            </button>
+            {pickedTours.length >= COMPARE_MIN ? (
+              <Link
+                href={comparePageHref(pickedTours[0].market, pickedTours.map((t) => t.slug))}
+                className="rounded-2xl bg-mv-journey-blue px-5 py-2.5 text-sm font-semibold text-white hover:bg-mv-royal"
+              >
+                So sánh {pickedTours.length} tour
+              </Link>
+            ) : (
+              <span className="rounded-2xl bg-muted px-5 py-2.5 text-sm font-semibold text-muted-foreground">So sánh</span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Phone filter sheet */}
       {panelOpen && (

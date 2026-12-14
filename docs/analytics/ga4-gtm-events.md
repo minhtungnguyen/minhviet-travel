@@ -19,6 +19,7 @@ chúng sang Google. Mã nguồn: `lib/analytics/events.ts`.
 | `newsletter_signup` | Đăng ký bản tin ở chân trang thành công | `form_id` |
 | `view_item` | Mở trang chi tiết tour, tour ghép, ưu đãi, du thuyền, khách sạn | `content_type`, `item_id`, `item_name`, `item_category` + `ecommerce.items` |
 | `search` | Ô tìm kiếm lọc trực tiếp (tour ghép, visa, vé vui chơi), sau khi khách ngừng gõ 1,5 giây | `search_term`, `search_area` |
+| `compare_tours` | So sánh tour ghép: thấy bảng "Các lựa chọn cùng hành trình" (`view_table`), tick So sánh ở danh sách (`pick`), mở trang so sánh (`open_page`), bấm "Tư vấn cho tôi chọn" (`ask_advice`) | `compare_action`, `item_count`, `item_id` (các slug, nối bằng dấu phẩy), `content_type` |
 
 Mọi sự kiện có thêm `page_path`. Trang `/admin`, `/auth`, `/reset-password` không gửi gì.
 

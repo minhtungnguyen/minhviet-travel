@@ -35,6 +35,8 @@ import {
   TRANSPORT_LABELS,
   upcomingDepartures,
 } from '@/lib/group-tours/derive'
+import { buildComparison, sameRouteChoices, shoppingSummary, tipLines } from '@/lib/group-tours/compare'
+import { TourCompareTable } from '@/components/group-tours/tour-compare-table'
 import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
 import { SITE_URL } from '@/constants/seo'
 
@@ -105,8 +107,12 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
       }),
     ),
   )
+  const choices = sameRouteChoices(tour, all, today)
+  const comparison = choices.length > 1 ? buildComparison(choices, today) : null
+  const shopping = shoppingSummary(tour)
+  const tips = tipLines(tour)
   const related = all
-    .filter((t) => t.id !== tour.id)
+    .filter((t) => t.id !== tour.id && !choices.some((c) => c.id === t.id))
     .map((t) => toCardModel(t, today))
     .sort((a, b) => Number(b.region === tour.region) - Number(a.region === tour.region) || Number(hasDates(b)) - Number(hasDates(a)))
     .slice(0, 3)
@@ -256,6 +262,16 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
               )}
             </section>
 
+            {comparison && (
+              <section id="so-sanh" className="scroll-mt-28">
+                <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Các lựa chọn cùng hành trình</h2>
+                <p className="mt-1 mb-4 text-sm text-muted-foreground">
+                  Cùng tuyến đi, khác nhau ở khách sạn, bữa ăn hoặc điểm tham quan nên giá khác nhau. Dòng nền vàng chỉ ra điểm khác biệt.
+                </p>
+                <TourCompareTable comparison={comparison} currentId={tour.id} place="tour_page" />
+              </section>
+            )}
+
             {tour.itinerary.length > 0 && (
               <section>
                 <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Lịch trình</h2>
@@ -310,6 +326,45 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
               <ListBlock title="Giá bao gồm" items={tour.includes} tone="yes" />
               <ListBlock title="Không bao gồm" items={tour.excludes} tone="no" />
             </div>
+            {(shopping.lines.length > 0 || tips.length > 0) && (
+              <section className="rounded-3xl bg-white p-6 ring-1 ring-black/5">
+                <h2 className="flex flex-wrap items-center gap-2 font-display text-xl font-bold text-mv-deep-navy">
+                  Mua sắm và tiền tip
+                  {shopping.noShop && <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">No Shop</span>}
+                  {!shopping.noShop && shopping.lines.length > 0 && (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">Có mua sắm</span>
+                  )}
+                </h2>
+                <div className="mt-4 grid gap-5 md:grid-cols-2">
+                  {shopping.lines.length > 0 && (
+                    <div>
+                      <h3 className="text-sm font-bold text-mv-deep-navy">{shopping.noShop ? 'Mua sắm' : shopping.lines[0]}</h3>
+                      <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-foreground/85">
+                        {(shopping.noShop ? shopping.lines : shopping.lines.slice(1)).map((l, i) => (
+                          <li key={i} className="flex gap-2">
+                            <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-mv-gold" />
+                            {l}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {tips.length > 0 && (
+                    <div>
+                      <h3 className="text-sm font-bold text-mv-deep-navy">Tiền tip hướng dẫn viên và lái xe</h3>
+                      <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-foreground/85">
+                        {tips.map((l, i) => (
+                          <li key={i} className="flex gap-2">
+                            <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-mv-gold" />
+                            {l}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
             <ListBlock title="Trẻ em" items={[...kidPolicyLines(tour), ...tour.childPolicy]} />
             <ListBlock title="Lưu ý" items={tour.notes} />
             {(tour.visaInfo || tour.passportSample || (tour.downloadForms?.length ?? 0) > 0) && (

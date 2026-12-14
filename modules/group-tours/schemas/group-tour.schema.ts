@@ -170,6 +170,17 @@ export const tourSpecSchema = z.object({
   directFlight: z.boolean().optional(),
   /** "Tip 200.000đ/khách/ngày cho HDV và lái xe". */
   tipNote: optionalText,
+  /** true = tip đã gồm trong giá tour, false = khách tự trả. */
+  tipIncluded: z.boolean().optional(),
+  /** Điểm mua sắm bắt buộc, hiện công khai (owner 14/12/2026): "Cửa hàng lụa", ngày ghé. */
+  shoppingPlaces: z.array(z.object({ name: textLine, day: z.number().int().min(1).max(60).optional() })).max(20).optional(),
+  /**
+   * Nhãn "Minh Việt khuyên chọn" (bước D1): có lý do = tour được khuyên chọn
+   * trong nhóm cùng hành trình. Một nhóm chỉ một tour (GroupTourService).
+   */
+  recommendedReason: z.string().trim().min(1).max(160).optional(),
+  /** Staff only: tour id đã bấm "Bỏ qua" gợi ý gom nhóm, để không gợi ý lại. Bị lược khỏi trang công khai. */
+  compareSkip: z.array(z.string().min(1)).max(100).optional(),
 })
 export type TourSpec = z.infer<typeof tourSpecSchema>
 

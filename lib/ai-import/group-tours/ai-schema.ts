@@ -145,6 +145,10 @@ export const aiTourSchema = z.object({
       freeSessions: z.number().int().nullable(),
       directFlight: z.boolean().nullable(),
       tipNote: nullableText,
+      /** Bước D1 (optional: jobs read earlier lack them). Mandatory shopping stops, shown publicly. */
+      shoppingPlaces: z.array(z.object({ name: z.string(), day: z.number().int().nullable() })).optional(),
+      /** true = tip included in the price, false = guest pays it, null = file does not say. */
+      tipIncluded: z.boolean().nullable().optional(),
     })
     .nullable()
     .optional(),

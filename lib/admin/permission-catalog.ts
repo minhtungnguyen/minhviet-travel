@@ -98,6 +98,8 @@ export const PERMISSION_META: Record<string, PermissionMeta> = {
 
   'ai_import.run': { area: 'ai', label: 'Nhập bằng AI (tạo bản nháp)' },
   'ai_import.approve': { area: 'ai', label: 'Duyệt kết quả Nhập bằng AI', sensitive: true },
+  'ai_import.accept_incomplete': { area: 'ai', label: 'Chấp nhận bản AI còn thiếu, nhập và đăng ngay', sensitive: true },
+  'ai_import.self_approve': { area: 'ai', label: 'Tự nhập tour từ file mình tải lên', sensitive: true },
 
   'finance.cost.read': { area: 'finance', label: 'Xem giá vốn', sensitive: true },
   'finance.cost.update': { area: 'finance', label: 'Sửa giá vốn', sensitive: true },

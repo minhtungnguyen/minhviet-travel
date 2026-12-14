@@ -132,7 +132,7 @@ export const AI_IMPORT_PIPELINE: PipelineDefinition = {
       label: 'Đã nhập (nháp)',
       tone: 'emerald',
       holder: 'Nhân viên Sản phẩm',
-      next: 'Mở các tour nháp ở Tour ghép, kiểm tra ảnh, giá, lịch rồi đăng.',
+      next: 'Mở các tour đã nhập ở Tour ghép, kiểm tra ảnh, giá, lịch rồi đăng (tour đã đăng ngay thì kiểm lại trên web).',
       guide: [],
       final: true,
     },
@@ -140,7 +140,7 @@ export const AI_IMPORT_PIPELINE: PipelineDefinition = {
     { key: 'failed', label: 'Lỗi', tone: 'red', holder: 'Người tải lên', holderIsCreator: true, next: 'Bấm “Chạy lại”, hoặc tải file rõ hơn.', guide: [] },
   ],
   actions: [
-    { key: 'import', label: 'Nhập thành tour nháp', from: ['ready'], to: 'imported', permissions: ['ai_import.approve'] },
+    { key: 'import', label: 'Nhập từng tour (nháp, hoặc đăng ngay nếu được giao quyền)', from: ['ready'], to: 'imported', permissions: ['ai_import.approve'] },
     { key: 'reject', label: 'Từ chối', from: ['ready'], to: 'rejected', permissions: ['ai_import.approve'], reasonRequired: true },
     { key: 'rerun', label: 'Chạy lại', from: ['failed', 'ready', 'rejected'], to: 'queued', permissions: ['ai_import.run', 'ai_import.approve'] },
   ],

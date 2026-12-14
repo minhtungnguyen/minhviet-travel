@@ -310,7 +310,8 @@ select '5.03 ADMIN holds every permission except role.manage and the seeds/0031 
   select 1 from permissions p where p.key <> all(array['role.manage',
     'finance.cost.read', 'finance.cost.update', 'quote.discount.approve',
     'customer.export', 'campaign.send', 'integration.manage',
-    'group_tour.cost.read', 'group_tour.cost.update']) and not exists (
+    'group_tour.cost.read', 'group_tour.cost.update',
+    'ai_import.accept_incomplete', 'ai_import.self_approve']) and not exists (
     select 1 from role_permissions rp join roles r on r.id = rp.role_id
     where r.key = 'ADMIN' and rp.permission_id = p.id)), null;
 insert into test_results

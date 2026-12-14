@@ -23,7 +23,35 @@ import { TIP_CURRENCIES } from '@/modules/group-tours/schemas/group-tour.schema'
  */
 
 export type FlagLevel = 'red' | 'yellow' | 'info'
-export type ImportFlag = { level: FlagLevel; tour: number | null; field: string; message: string }
+/**
+ * What the reviewer may do with a flag (owner 14/12/2026, AI Import R2):
+ *  - leak:    supplier phone / email / link / name, internal words, partner price
+ *             without markup. Never ticked away: the text must be fixed.
+ *  - wrong:   the number or date may be wrong (quote not in the file...). Ticked
+ *             after comparing with the original for a DRAFT; must be fixed before
+ *             "nhập và đăng".
+ *  - missing: the supplier file simply lacks it (no price, no dates, no
+ *             day-by-day programme). A draft may be imported; publishing right
+ *             away needs "Chấp nhận thiếu" (ai_import.accept_incomplete).
+ *  - check:   someone must look (AI unsure, missing quote, style words): tick.
+ *  - info:    good to know.
+ * Like a goods receipt: a broken seal (leak) goes back, a wrong count (wrong)
+ * is recounted, a missing item (missing) can be signed off by the manager.
+ */
+export type FlagKind = 'leak' | 'wrong' | 'missing' | 'check' | 'info'
+export type ImportFlag = { level: FlagLevel; tour: number | null; field: string; message: string; kind?: FlagKind }
+
+/** Kind of a flag; flags saved before R2 have none and are read by level. */
+export function flagKind(flag: ImportFlag): FlagKind {
+  if (flag.kind) return flag.kind
+  return flag.level === 'red' ? 'wrong' : flag.level === 'yellow' ? 'check' : 'info'
+}
+
+/** Flags that a tick "Tôi đã đối chiếu" clears (leak and missing are never ticked). */
+export const isTickable = (flag: ImportFlag) => {
+  const kind = flagKind(flag)
+  return kind === 'wrong' || kind === 'check'
+}
 
 export type MarkupRule =
   | { mode: 'none' }
@@ -211,21 +239,21 @@ function scanPublicText(tour: AiTour, index: number, hiddenNames: string[], flag
   for (const { field, text } of publicTexts(tour)) {
     const folded = foldAccents(text)
     for (const phone of text.match(PHONE) ?? []) {
-      if (!OWN_CONTACTS.includes(digitsOnly(phone))) flags.push({ level: 'red', tour: index, field, message: `Có số điện thoại "${phone.trim()}" (có thể của nhà cung cấp)` })
+      if (!OWN_CONTACTS.includes(digitsOnly(phone))) flags.push({ level: 'red', kind: 'leak', tour: index, field, message: `Có số điện thoại "${phone.trim()}" (có thể của nhà cung cấp)` })
     }
-    for (const email of text.match(EMAIL) ?? []) flags.push({ level: 'red', tour: index, field, message: `Có email "${email}"` })
+    for (const email of text.match(EMAIL) ?? []) flags.push({ level: 'red', kind: 'leak', tour: index, field, message: `Có email "${email}"` })
     for (const link of text.match(LINK) ?? []) {
-      if (!OWN_CONTACTS.some((own) => link.toLowerCase().includes(own))) flags.push({ level: 'red', tour: index, field, message: `Có đường dẫn "${link}"` })
+      if (!OWN_CONTACTS.some((own) => link.toLowerCase().includes(own))) flags.push({ level: 'red', kind: 'leak', tour: index, field, message: `Có đường dẫn "${link}"` })
     }
     for (const name of hiddenNames) {
-      if (name.trim().length >= 2 && folded.includes(foldAccents(name))) flags.push({ level: 'red', tour: index, field, message: `Có tên cần ẩn "${name.trim()}"` })
+      if (name.trim().length >= 2 && folded.includes(foldAccents(name))) flags.push({ level: 'red', kind: 'leak', tour: index, field, message: `Có tên cần ẩn "${name.trim()}"` })
     }
     for (const name of supplierWords) {
       if (folded.includes(foldAccents(name))) flags.push({ level: 'yellow', tour: index, field, message: `Có tên "${name}" mà AI nhận là nhà cung cấp: kiểm tra có được hiển thị không` })
     }
     for (const rule of BLOCKED_WORDS) {
       if (new RegExp(`(^|[^\\p{L}\\d])${foldAccents(rule.word)}([^\\p{L}\\d]|$)`, 'u').test(folded)) {
-        flags.push({ level: rule.level, tour: index, field, message: `Có chữ "${rule.word}": ${rule.why}` })
+        flags.push({ level: rule.level, kind: rule.level === 'red' ? 'leak' : 'check', tour: index, field, message: `Có chữ "${rule.word}": ${rule.why}` })
       }
     }
   }
@@ -271,7 +299,7 @@ function checkPrices(tour: AiTour, index: number, corpus: Corpus, flags: ImportF
       if (typeof d.priceChild === 'number' && d.priceChild > d.priceAdult) flags.push({ level: 'yellow', tour: index, field, message: 'Giá trẻ em cao hơn giá người lớn' })
       if (typeof d.priceInfant === 'number' && d.priceInfant > d.priceAdult) flags.push({ level: 'yellow', tour: index, field, message: 'Giá em bé cao hơn giá người lớn' })
     } else if (!tour.priceOptions.some((o) => typeof o.priceAdult === 'number')) {
-      flags.push({ level: 'yellow', tour: index, field, message: 'Không có giá: web sẽ hiện "Liên hệ báo giá"' })
+      flags.push({ level: 'yellow', kind: 'missing', tour: index, field, message: 'Không có giá: web sẽ hiện "Liên hệ báo giá"' })
     }
     if (d.returnDate) {
       if (!ISO.test(d.returnDate)) flags.push({ level: 'red', tour: index, field, message: `Ngày về "${d.returnDate}" không đúng dạng` })
@@ -313,14 +341,14 @@ function checkDates(tour: AiTour, index: number, today: string, flags: ImportFla
     if (seen.has(d.departureDate)) flags.push({ level: 'red', tour: index, field: `Ngày đi ${d.departureDate}`, message: 'Ngày bị trùng' })
     seen.add(d.departureDate)
   }
-  if (valid.length === 0 && !tour.recurrence) flags.push({ level: 'yellow', tour: index, field: 'Lịch khởi hành', message: 'Không có ngày khởi hành nào và không có lịch lặp' })
+  if (valid.length === 0 && !tour.recurrence) flags.push({ level: 'yellow', kind: 'missing', tour: index, field: 'Lịch khởi hành', message: 'Không có ngày khởi hành nào và không có lịch lặp' })
 }
 
 function checkShape(tour: AiTour, index: number, flags: ImportFlag[]) {
   if (tour.itinerary.length && tour.itinerary.length !== tour.durationDays) {
     flags.push({ level: 'yellow', tour: index, field: 'Lịch trình', message: `Lịch trình có ${tour.itinerary.length} ngày, tiêu đề ghi ${tour.durationDays} ngày` })
   }
-  if (!tour.itinerary.length) flags.push({ level: 'yellow', tour: index, field: 'Lịch trình', message: 'Chưa có lịch trình từng ngày' })
+  if (!tour.itinerary.length) flags.push({ level: 'yellow', kind: 'missing', tour: index, field: 'Lịch trình', message: 'Chưa có lịch trình từng ngày' })
   for (const note of tour.uncertainties) flags.push({ level: 'yellow', tour: index, field: 'AI chưa chắc', message: note })
 }
 
@@ -508,7 +536,7 @@ export function checkExtraction(extraction: AiExtraction, sources: SourceText[],
     checkShape(tour, index, flags)
     scanPublicText(tour, index, options.hiddenNames, flags)
     if (tour.priceKind === 'PARTNER' && options.markup.mode === 'none') {
-      flags.push({ level: 'red', tour: index, field: 'Giá', message: 'File là giá đối tác nhưng chưa chọn mức cộng lời: chọn mức cộng rồi bấm "Tính lại"' })
+      flags.push({ level: 'red', kind: 'leak', tour: index, field: 'Giá', message: 'File là giá đối tác nhưng chưa chọn mức cộng lời: chọn mức cộng rồi bấm "Tính lại"' })
     }
     const amount = markupFor(options.markup, tour.durationDays)
     if (amount > 0) flags.push({ level: 'info', tour: index, field: 'Giá', message: `Đã cộng ${amount.toLocaleString('vi-VN')}đ vào mọi giá người lớn, trẻ em, em bé và giá theo hạng (phụ thu phòng đơn giữ nguyên)` })

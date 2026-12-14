@@ -12,6 +12,9 @@ import { importTourSchema } from '@/lib/group-tours/import-format'
 import { bestMatch, compareWithExisting } from '@/lib/ai-import/group-tours/compare'
 import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
 import { loadAiImportPipelineView } from '@/lib/pipelines/load-views'
+import { listEvents, listItems } from '@/lib/ai-import/items'
+import { tourGate } from '@/lib/ai-import/group-tours/decide'
+import { vietnamToday } from '@/lib/ai-import/job-model'
 
 export const metadata: Metadata = { title: 'Duyệt bản nháp AI | Minh Việt Travel Admin' }
 export const dynamic = 'force-dynamic'
@@ -47,6 +50,17 @@ export default async function AiImportJobPage({ params, searchParams }: { params
     if (websiteId) existing = await service.listForAdmin(actor, websiteId).catch(() => [])
   }
 
+  // AI Import R2: one decision per tour + step log (empty / not ready before migration 0051).
+  const r2 = await listItems(client, id).catch(() => ({ ready: false, items: [] }))
+  const events = r2.ready ? await listEvents(client, id) : []
+  const names: Record<string, string> = {}
+  const actorIds = [...new Set(events.map((e) => e.actorId).filter(Boolean))]
+  if (actorIds.length) {
+    const { data } = await client.from('user_profiles').select('id, display_name').in('id', actorIds)
+    for (const row of (data ?? []) as { id: string; display_name: string | null }[]) if (row.display_name) names[row.id] = row.display_name
+  }
+  const today = vietnamToday()
+
   const tours: ReviewTour[] = (job.checks?.rawTours ?? []).map((raw, index) => {
     const parsed = importTourSchema.safeParse(raw)
     const draft = parsed.success ? parsed.data : null
@@ -62,6 +76,8 @@ export default async function AiImportJobPage({ params, searchParams }: { params
       source: (job.reviewedExtraction ?? job.extraction)?.tours[index] ?? null,
       compareWith: target ? { id: target.id, name: target.name, status: target.status } : null,
       comparison: draft && target ? compareWithExisting(draft, target) : null,
+      gate: tourGate({ index, flags: job.checks?.flags ?? [], acknowledged: job.options.acknowledged, tour: draft, match: job.checks?.matches.find((m) => m.index === index)?.existing ?? null, today }),
+      item: r2.items.find((i) => i.index === index) ?? null,
     }
   })
 
@@ -79,6 +95,11 @@ export default async function AiImportJobPage({ params, searchParams }: { params
       isOwnJob={job.createdBy === actor.userId}
       canRetryNow={canRetryNow}
       pausedReason={pausedReason}
+      r2Ready={r2.ready}
+      canPublishNow={hasPermission(actor, 'ai_import.accept_incomplete') && hasPermission(actor, 'group_tour.publish')}
+      canSelfApprove={hasPermission(actor, 'ai_import.self_approve')}
+      events={events}
+      names={names}
     />
   )
 }

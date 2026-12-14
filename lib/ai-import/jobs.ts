@@ -12,6 +12,7 @@ import type { SourceText } from '@/lib/ai-import/group-tours/checks'
 import { decodeJobError, encodeJobError, opensBreaker, type ClassifiedAiError } from '@/lib/ai-import/errors'
 import { aiImportAlertKind, buildAiImportAlertTelegram } from '@/lib/ai-import/ops-alert'
 import { getOpsTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
+import { logWorkerEvent } from '@/lib/ai-import/items'
 
 /**
  * Server side of AI Import.
@@ -242,6 +243,10 @@ export async function processJob(jobId: string): Promise<void> {
       })
       .eq('id', jobId)
     if (error) throw new AiImportError('system', 'db_write', `Không lưu được kết quả: ${error.message}`)
+    const red = checks.flags.filter((f) => f.level === 'red').length
+    const yellow = checks.flags.filter((f) => f.level === 'yellow').length
+    await logWorkerEvent({ jobId, step: 'read', detail: { files: prepared.length, tours: result.extraction.tours.length, model: result.model }, costUsd: Number(result.costUsd.toFixed(4)) })
+    await logWorkerEvent({ jobId, step: 'checks', outcome: red ? 'warning' : 'ok', detail: { tours: checks.rawTours.length, red, yellow } })
   } catch (error) {
     const classified: ClassifiedAiError =
       error instanceof AiImportError ? error.classified : { category: 'system', code: 'unknown', message: error instanceof Error ? error.message : 'Lỗi không xác định' }
@@ -258,6 +263,13 @@ export async function processJob(jobId: string): Promise<void> {
         ...(usage ? { cost_usd: Number((job.costUsd + costUsd(job.model || 'claude-sonnet-5-5', usage)).toFixed(4)) } : {}),
       })
       .eq('id', jobId)
+    await logWorkerEvent({
+      jobId,
+      step: 'read',
+      outcome: 'failed',
+      detail: { error: `${classified.category}/${classified.code}` },
+      ...(usage ? { costUsd: Number(costUsd(job.model || 'claude-sonnet-5-5', usage).toFixed(4)) } : {}),
+    })
     await notifyOps(classified, breakerWasOpen, job)
   }
 }

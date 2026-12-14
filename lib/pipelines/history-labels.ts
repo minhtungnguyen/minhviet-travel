@@ -20,6 +20,9 @@ export const AI_IMPORT_HISTORY_ACTIONS: Record<string, string> = {
   'ai_import.rerun': 'Chạy lại',
   'ai_import.rejected': 'Từ chối',
   'ai_import.imported': 'Nhập thành tour nháp',
+  'ai_import.tour_imported': 'Nhập một tour',
+  'ai_import.tour_rejected': 'Từ chối một tour',
+  'ai_import.accept_incomplete': 'Chấp nhận thiếu, nhập và đăng',
 }
 
 export type HistoryRow = { action: string; createdAt: string; actorUserId: string | null; reason: string | null }

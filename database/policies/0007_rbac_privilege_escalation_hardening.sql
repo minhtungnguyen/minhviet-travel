@@ -398,7 +398,9 @@ where r.key = 'SUPER_ADMIN'
          'finance.cost.read', 'finance.cost.update', 'quote.discount.approve',
          'customer.export', 'campaign.send', 'integration.manage',
          -- Giá vốn tour ghép (seeds/0052): only SUPER_ADMIN, CEO, CHIEF_ACCOUNTANT, ACCOUNTANT.
-         'group_tour.cost.read', 'group_tour.cost.update'
+         'group_tour.cost.read', 'group_tour.cost.update',
+         -- AI Import R2 (seeds/0051): đăng ngay khi thiếu thông tin / tự duyệt file mình tải lên.
+         'ai_import.accept_incomplete', 'ai_import.self_approve'
        ]))
 on conflict do nothing;
 

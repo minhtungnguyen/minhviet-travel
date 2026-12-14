@@ -11,6 +11,11 @@ describe('permission catalog', () => {
     expect(PROD_KEYS.filter((k) => !PERMISSION_META[k])).toEqual([])
   })
 
+  it('labels the permissions of seed 0052 (nhà cung cấp, giá vốn tour ghép)', () => {
+    const keys = ['supplier.read', 'supplier.manage', 'group_tour.cost.read', 'group_tour.cost.update']
+    expect(keys.filter((k) => !PERMISSION_META[k]?.sensitive)).toEqual([])
+  })
+
   it('splits allowed / denied per area and keeps unknown keys under Khác', () => {
     const groups = describeAccess(['content.article.create', 'content.article.publish', 'x.new'], ['content.article.create'])
     const content = groups.find((g) => g.area === 'content')!

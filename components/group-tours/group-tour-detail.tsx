@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Check, Clock3, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, X } from 'lucide-react'
+import { describeGroupDiscount, effectiveKidPrices, kidPolicyLines } from '@/lib/group-tours/pricing'
+import { Check, Clock3, Download, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, X } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { PageComments } from '@/components/comments/page-comments'
@@ -92,9 +93,10 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
         date: d.departureDate,
         returnDate: returnDateOf(d, tour.durationDays, tour.durationNights),
         priceAdult: d.priceAdult,
-        priceChild: d.priceChild,
+        // Giá trẻ em / em bé: ngày có giá riêng giữ nguyên, còn lại nhân % (làm tròn lên 1.000đ).
+        priceChild: effectiveKidPrices(tour, d).child,
         priceChildNote: d.priceChildNote,
-        priceInfant: d.priceInfant,
+        priceInfant: effectiveKidPrices(tour, d).infant,
         priceInfantNote: d.priceInfantNote,
         singleSupplement: d.singleSupplement,
         seatsAvailable: d.seatsAvailable,
@@ -238,6 +240,20 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                 </div>
               )}
               {tour.singleSupplementNote && <p className="mt-3 text-sm text-foreground/75">{tour.singleSupplementNote}</p>}
+              {(tour.groupDiscounts?.length ?? 0) > 0 && (
+                <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+                  <div className="font-display text-base font-bold text-emerald-900">Ưu đãi khi đi nhóm</div>
+                  <ul className="mt-2 space-y-1 text-sm text-emerald-950">
+                    {tour.groupDiscounts?.map((d, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span aria-hidden>✓</span>
+                        {describeGroupDiscount(d)}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-xs text-emerald-900/70">Mỗi booking áp dụng một mức ưu đãi có lợi nhất, không cộng dồn.</p>
+                </div>
+              )}
             </section>
 
             {tour.itinerary.length > 0 && (
@@ -294,8 +310,55 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
               <ListBlock title="Giá bao gồm" items={tour.includes} tone="yes" />
               <ListBlock title="Không bao gồm" items={tour.excludes} tone="no" />
             </div>
-            <ListBlock title="Trẻ em" items={tour.childPolicy} />
+            <ListBlock title="Trẻ em" items={[...kidPolicyLines(tour), ...tour.childPolicy]} />
             <ListBlock title="Lưu ý" items={tour.notes} />
+            {(tour.visaInfo || tour.passportSample || (tour.downloadForms?.length ?? 0) > 0) && (
+              <section className="rounded-3xl border border-border bg-white p-6 md:p-8">
+                <h2 className="font-display text-xl font-bold text-mv-deep-navy">Visa và giấy tờ</h2>
+                <div className="mt-4 grid gap-6 md:grid-cols-[1fr_auto]">
+                  <div className="space-y-4">
+                    {tour.visaInfo && (
+                      <ul className="space-y-2 text-sm leading-relaxed text-foreground/85">
+                        {tour.visaInfo
+                          .split('\n')
+                          .map((line) => line.trim())
+                          .filter(Boolean)
+                          .map((line, i) => (
+                            <li key={i} className="flex gap-2">
+                              <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-mv-gold" />
+                              {line}
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                    {(tour.downloadForms?.length ?? 0) > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {tour.downloadForms?.map((f) => (
+                          <a
+                            key={f.url}
+                            href={f.url}
+                            download={f.fileName}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-full border border-mv-primary-blue/30 bg-mv-primary-blue/5 px-4 py-2 text-sm font-semibold text-mv-primary-blue hover:bg-mv-primary-blue/10"
+                          >
+                            <Download className="size-4" />
+                            {f.label}
+                            <span className="text-xs font-normal text-muted-foreground">{f.kind === 'FORM' ? 'Word, tải về điền' : f.mime === 'application/pdf' ? 'PDF' : 'Word'}</span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {tour.passportSample && (
+                    <figure className="w-full max-w-[260px]">
+                      <Image src={tour.passportSample.src} alt={tour.passportSample.alt} width={520} height={390} className="rounded-xl border border-border object-contain" />
+                      <figcaption className="mt-1 text-center text-xs text-muted-foreground">Mẫu chụp hộ chiếu</figcaption>
+                    </figure>
+                  )}
+                </div>
+              </section>
+            )}
             <ListBlock title="Điều kiện hủy, đổi" items={tour.cancellationPolicy} />
 
             <PageComments path={path} title={tour.name} />

@@ -396,7 +396,9 @@ where r.key = 'SUPER_ADMIN'
          'role.manage',
          -- Sensitive keys (seeds/0031) stay SUPER_ADMIN-only on ADMIN's side.
          'finance.cost.read', 'finance.cost.update', 'quote.discount.approve',
-         'customer.export', 'campaign.send', 'integration.manage'
+         'customer.export', 'campaign.send', 'integration.manage',
+         -- Giá vốn tour ghép (seeds/0052): only SUPER_ADMIN, CEO, CHIEF_ACCOUNTANT, ACCOUNTANT.
+         'group_tour.cost.read', 'group_tour.cost.update'
        ]))
 on conflict do nothing;
 

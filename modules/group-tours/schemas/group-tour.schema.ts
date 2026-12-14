@@ -68,6 +68,14 @@ export const itineraryDaySchema = z.object({
   description: z.string().trim().default(''),
   /** "Khách sạn 4* tại Kandy". */
   overnight: optionalText,
+  /**
+   * Điểm tham quan của ngày, for "so sánh tour cùng hành trình" (owner
+   * 14/12/2026). entry: TICKET = có vé vào cửa, OUTSIDE = chỉ ngắm bên ngoài.
+   */
+  sights: z
+    .array(z.object({ name: textLine, entry: z.enum(['TICKET', 'OUTSIDE']).optional() }))
+    .max(30)
+    .optional(),
 })
 export type ItineraryDay = z.infer<typeof itineraryDaySchema>
 
@@ -125,6 +133,96 @@ export const priceOptionSchema = z.object({
 })
 export type GroupTourPriceOption = z.infer<typeof priceOptionSchema>
 
+/**
+ * Ưu đãi nhóm (owner 14/12/2026), hai kiểu:
+ *   PER_GUEST  từ minGuests khách trở lên, MỖI KHÁCH được giảm amount;
+ *   PER_GROUP  đoàn / booking từ minGuests khách, CẢ ĐOÀN được giảm amount.
+ * Shown on the website; changed per tour in Admin.
+ */
+export const groupDiscountModeSchema = z.enum(['PER_GUEST', 'PER_GROUP'])
+export type GroupDiscountMode = z.infer<typeof groupDiscountModeSchema>
+export const groupDiscountSchema = z.object({
+  mode: groupDiscountModeSchema,
+  minGuests: z.number().int().min(2).max(200),
+  amount: z.number().int().positive().max(100_000_000),
+  /** "Không áp dụng dịp Tết". */
+  note: optionalText,
+})
+export type GroupDiscount = z.infer<typeof groupDiscountSchema>
+
+/**
+ * "Thẻ thông số" of a tour (migration 0052 `spec`), so tours on the same
+ * route can be compared line by line (bước D) and the AI CSKH can explain
+ * a choice from facts. Every field is optional: empty = the file does not say.
+ */
+export const tourSpecSchema = z.object({
+  /** Khách sạn từng đêm / từng nơi: "Khách sạn Holiday Inn 4* trung tâm Thâm Quyến". */
+  hotels: z.array(z.object({ name: textLine, stars: z.number().int().min(1).max(5).optional(), area: z.enum(['CENTER', 'SUBURB']).optional() })).max(15).optional(),
+  /** Số bữa chính có trong giá. */
+  mainMeals: z.number().int().min(0).max(60).optional(),
+  /** Bữa đặc sản: "Lẩu Tứ Xuyên", "Vịt quay Bắc Kinh". */
+  specialtyMeals: z.array(textLine).max(15).optional(),
+  /** Số điểm mua sắm bắt buộc (0 = không ghé). */
+  shoppingStops: z.number().int().min(0).max(20).optional(),
+  shoppingNote: optionalText,
+  /** Số buổi tự do. */
+  freeSessions: z.number().int().min(0).max(30).optional(),
+  directFlight: z.boolean().optional(),
+  /** "Tip 200.000đ/khách/ngày cho HDV và lái xe". */
+  tipNote: optionalText,
+})
+export type TourSpec = z.infer<typeof tourSpecSchema>
+
+/** Khóa nhóm "cùng hành trình": chữ thường không dấu, gạch ngang (vd da-nang-hoi-an-4n3d). */
+export const compareGroupSchema = groupTourSlugSchema
+
+/**
+ * Bước C (migration 0053): file khách tải về (form khai báo visa, tờ khai…).
+ * Only files from the public Media Library bucket; PDF / Word, ≤ 10 MB.
+ */
+export const DOWNLOAD_FORM_MAX_BYTES = 10 * 1024 * 1024
+export const DOWNLOAD_FORM_MIME = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+] as const
+export const WORD_MIME = [
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+] as const
+/** https URL of the public Media Library bucket only (migration 0053 checks the same). */
+export const MEDIA_PUBLIC_URL = /^https:\/\/[A-Za-z0-9.-]+\/storage\/v1\/object\/public\/media-public\/[^?#]+$/
+/**
+ * FORM = tờ khai khách điền (vd tờ khai thông tin visa đoàn): BẮT BUỘC Word (owner 14/12/2026).
+ * GUIDE = tài liệu hướng dẫn để đọc: PDF hoặc Word.
+ */
+export const downloadFormKindSchema = z.enum(['FORM', 'GUIDE'])
+export const downloadFormSchema = z
+  .object({
+    kind: downloadFormKindSchema,
+    label: textLine,
+    url: z.string().regex(MEDIA_PUBLIC_URL, 'File phải lấy từ Thư viện (công khai)'),
+    fileName: textLine,
+    mime: z.enum(DOWNLOAD_FORM_MIME, { message: 'Chỉ nhận file PDF hoặc Word' }),
+    sizeBytes: z.number().int().min(1).max(DOWNLOAD_FORM_MAX_BYTES, 'File tối đa 10 MB'),
+  })
+  .refine((f) => f.kind !== 'FORM' || (WORD_MIME as readonly string[]).includes(f.mime), {
+    message: 'Tờ khai cho khách điền phải là file Word (.doc, .docx), không dùng PDF',
+    path: ['mime'],
+  })
+export type DownloadForm = z.infer<typeof downloadFormSchema>
+export const passportSampleSchema = z.object({ src: z.string().regex(MEDIA_PUBLIC_URL, 'Ảnh phải lấy từ Thư viện (công khai)'), alt: textLine })
+
+/** Em bé: dưới 2 tuổi; trẻ em: từ 2 đến dưới 12 tuổi (column defaults, migration 0052). */
+export const DEFAULT_INFANT_AGE_UNDER = 2
+export const DEFAULT_CHILD_AGE_UNDER = 12
+
+/** Mã tour nội bộ: <KÝ HIỆU NCC>_<MÃ NƯỚC>_<SỐ>, vd DSV_TQ_001 (migration 0052). Staff only. */
+export const internalTourCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Z0-9]{2,10}_[A-Z]{2,3}_[0-9]{3,4}$/, 'Mã nội bộ có dạng KÝHIỆU_NƯỚC_SỐ, vd DSV_TQ_001')
+
 export const groupTourSchema = z.object({
   id: z.string().min(1),
   market: groupTourMarketSchema,
@@ -161,6 +259,28 @@ export const groupTourSchema = z.object({
   recurrence: recurrenceSchema.optional(),
   /** Price per hotel class (land tours). Applies to every date unless the date has its own price. */
   priceOptions: z.array(priceOptionSchema).default([]),
+  /**
+   * Giá trẻ em / em bé theo % giá người lớn (owner 14/12/2026). A date with
+   * its own child/infant price keeps it; otherwise the price is adult × %,
+   * rounded UP to 1.000đ (lib/group-tours/pricing.ts). Ages are counted on
+   * the departure date: em bé dưới infantAgeUnder tuổi, trẻ em từ
+   * infantAgeUnder đến dưới childAgeUnder tuổi.
+   */
+  childPercent: z.number().int().min(1).max(100).optional(),
+  infantPercent: z.number().int().min(0).max(100).optional(),
+  infantAgeUnder: z.number().int().min(1).max(6).optional(),
+  childAgeUnder: z.number().int().min(2).max(18).optional(),
+  groupDiscounts: z.array(groupDiscountSchema).max(10).optional(),
+  /** Migration 0052, public: nhóm "cùng hành trình" và thẻ thông số (so sánh, bước D). */
+  compareGroup: compareGroupSchema.optional(),
+  spec: tourSpecSchema.optional(),
+  /** Staff only (migration 0052): nhà cung cấp và mã tour nội bộ. Never rendered publicly. */
+  supplierId: z.string().uuid().optional(),
+  internalCode: internalTourCodeSchema.optional(),
+  /** Bước C (migration 0053), public: thủ tục visa / giấy thông hành dạng chữ, ảnh mẫu hộ chiếu, file tải về. */
+  visaInfo: z.string().trim().max(8000).optional(),
+  passportSample: passportSampleSchema.optional(),
+  downloadForms: z.array(downloadFormSchema).max(10).optional(),
   /** Staff only. Never rendered publicly. */
   internalNote: optionalText,
   /** Staff only: source file / import batch. */
@@ -180,6 +300,8 @@ const checkTour = <
     durationNights: number
     hotelStarsMin?: number
     hotelStarsMax?: number
+    infantAgeUnder?: number
+    childAgeUnder?: number
     departures: GroupTourDeparture[]
     recurrence?: GroupTourRecurrence
   },
@@ -194,6 +316,9 @@ const checkTour = <
   // "2N3Đ" is normal for overnight-bus tours (a night on the bus each way), so one extra night is allowed.
   if (tour.durationNights > tour.durationDays + 1) {
     ctx.addIssue({ code: 'custom', path: ['durationNights'], message: 'Số đêm nhiều hơn số ngày quá 1' })
+  }
+  if ((tour.childAgeUnder ?? DEFAULT_CHILD_AGE_UNDER) <= (tour.infantAgeUnder ?? DEFAULT_INFANT_AGE_UNDER)) {
+    ctx.addIssue({ code: 'custom', path: ['childAgeUnder'], message: 'Tuổi trẻ em phải lớn hơn tuổi em bé' })
   }
   if (tour.hotelStarsMin && tour.hotelStarsMax && tour.hotelStarsMax < tour.hotelStarsMin) {
     ctx.addIssue({ code: 'custom', path: ['hotelStarsMax'], message: 'Hạng sao tối đa nhỏ hơn hạng sao tối thiểu' })

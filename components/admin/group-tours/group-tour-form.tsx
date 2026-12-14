@@ -22,6 +22,9 @@ import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
 import { slugify } from '@/lib/group-tours/slugify'
 import { tourCompleteness } from '@/lib/group-tours/completeness'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
+import { VisaFormsEditor, toVisaFormsValue, visaFormsPayload, type VisaFormsValue } from '@/components/admin/group-tours/visa-forms-editor'
+import { SpecCardEditor, specCardPayload, toSpecCardForm, type SpecCardForm } from '@/components/admin/group-tours/spec-card-editor'
+import { PricingPolicyEditor, pricingPolicyPayload, toPricingPolicyForm, type PricingPolicyForm, type SupplierOption } from '@/components/admin/group-tours/pricing-policy-editor'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
 import type {
   DepartureStatus,
@@ -141,12 +144,22 @@ export function GroupTourForm({
   tour,
   canManage = true,
   canPublish,
+  pricingReady = false,
+  suppliers = [],
+  canPickSupplier = false,
+  visaReady = false,
 }: {
   websiteId: string
   market: GroupTourMarket
   tour?: GroupTour
   canManage?: boolean
   canPublish: boolean
+  /** Migration 0052 is on the database: show % / ưu đãi nhóm / mã nội bộ. */
+  pricingReady?: boolean
+  suppliers?: SupplierOption[]
+  canPickSupplier?: boolean
+  /** Migration 0053 is on the database: show visa / ảnh mẫu hộ chiếu / form tải về. */
+  visaReady?: boolean
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -198,6 +211,21 @@ export function GroupTourForm({
     seoTitle: tour?.seoTitle ?? '',
     seoDescription: tour?.seoDescription ?? '',
   })
+  const [pricing, setPricingState] = useState<PricingPolicyForm>(() => toPricingPolicyForm(tour))
+  const setPricing = (next: PricingPolicyForm) => {
+    setSaved(false)
+    setPricingState(next)
+  }
+  const [spec, setSpecState] = useState<SpecCardForm>(() => toSpecCardForm(tour))
+  const setSpec = (next: SpecCardForm) => {
+    setSaved(false)
+    setSpecState(next)
+  }
+  const [visa, setVisaState] = useState<VisaFormsValue>(() => toVisaFormsValue(tour))
+  const setVisa = (next: VisaFormsValue) => {
+    setSaved(false)
+    setVisaState(next)
+  }
   const [rec, setRec] = useState<RecurrenceForm>(toRecurrenceForm(tour?.recurrence))
   const setR = (patch: Partial<RecurrenceForm>) => {
     setSaved(false)
@@ -310,6 +338,7 @@ export function GroupTourForm({
         meals: opt(d.meals ?? ''),
         description: d.description ?? '',
         overnight: opt(d.overnight ?? ''),
+        ...(d.sights?.length ? { sights: d.sights } : {}),
       })),
       includes: parseList(f.includes),
       excludes: parseList(f.excludes),
@@ -357,6 +386,9 @@ export function GroupTourForm({
       status: f.status,
       seoTitle: opt(f.seoTitle),
       seoDescription: opt(f.seoDescription),
+      ...pricingPolicyPayload(pricing, pricingReady),
+      ...specCardPayload(spec, pricingReady),
+      ...visaFormsPayload(visa, pricingReady && visaReady),
     }
   }
 
@@ -657,6 +689,20 @@ export function GroupTourForm({
         </Field>
       </Section>
 
+      {pricingReady && (
+        <Section title="Giá trẻ em, ưu đãi nhóm và mã nội bộ" hint="Phần trăm và ưu đãi nhóm hiện trên web. Nhà cung cấp và mã nội bộ chỉ nhân viên thấy.">
+          <PricingPolicyEditor
+            value={pricing}
+            onChange={setPricing}
+            websiteId={websiteId}
+            suppliers={suppliers}
+            canPickSupplier={canPickSupplier}
+            lockedCode={Boolean(tour?.internalCode)}
+            readOnly={readOnly}
+          />
+        </Section>
+      )}
+
       <Section title="Di chuyển và khách sạn">
         <div className="flex flex-wrap gap-4">
           {TRANSPORT_OPTIONS.map((o) => (
@@ -699,6 +745,12 @@ export function GroupTourForm({
           <input className={INPUT} {...text('groupSizeNote')} />
         </Field>
       </Section>
+
+      {pricingReady && (
+        <Section title="Thẻ thông số để so sánh tour" hint="Dùng để so sánh các tour cùng hành trình và để trợ lý AI giải thích vì sao chọn tour này. Ô nào không rõ thì để trống.">
+          <SpecCardEditor value={spec} onChange={setSpec} readOnly={readOnly} />
+        </Section>
+      )}
 
       <Section title="Lịch trình từng ngày">
         <div className="space-y-3">
@@ -761,6 +813,12 @@ export function GroupTourForm({
           <textarea rows={4} className={AREA} {...text('cancellationPolicy')} />
         </Field>
       </Section>
+
+      {pricingReady && visaReady && (
+        <Section title="Visa, hộ chiếu và form tải về" hint="Hiện trên trang tour cho khách xem và tải về. Tour đi bằng giấy thông hành cũng ghi ở đây.">
+          <VisaFormsEditor value={visa} onChange={setVisa} readOnly={readOnly} notes={f.notes} onNotesChange={(next) => set('notes', next)} />
+        </Section>
+      )}
 
       <Section title="Ảnh" hint="Chọn 6–10 ảnh đẹp từ Thư viện ảnh: điểm tham quan, món ăn, khách sạn, hoạt động. Ảnh đầu là ảnh bìa (nên chụp ngang, rộng từ 1600px). Không dùng ảnh có logo, QR, hình mờ hay khách của đơn vị khác.">
         {readOnly ? (

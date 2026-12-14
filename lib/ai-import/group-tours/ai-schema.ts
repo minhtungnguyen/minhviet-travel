@@ -104,6 +104,8 @@ export const aiTourSchema = z.object({
       meals: nullableText,
       description: z.string(),
       overnight: nullableText,
+      /** Điểm tham quan của ngày (owner 14/12: so sánh tour). Optional: older jobs have none. */
+      sights: z.array(z.object({ name: z.string(), entry: z.enum(['TICKET', 'OUTSIDE']).nullable() })).optional(),
     }),
   ),
   includes: z.array(z.string()),
@@ -129,6 +131,23 @@ export const aiTourSchema = z.object({
   infantPercent: z.number().int().nullable().optional(),
   /** Exact text from the file that shows these percentages. */
   percentQuote: nullableText.optional(),
+  /**
+   * "Thẻ thông số" for comparing tours on the same route (owner 14/12/2026).
+   * Optional: jobs read before this existed have none. null = file does not say.
+   */
+  spec: z
+    .object({
+      hotels: z.array(z.object({ name: z.string(), stars: z.number().int().nullable(), area: z.enum(['CENTER', 'SUBURB']).nullable() })),
+      mainMeals: z.number().int().nullable(),
+      specialtyMeals: z.array(z.string()),
+      shoppingStops: z.number().int().nullable(),
+      shoppingNote: nullableText,
+      freeSessions: z.number().int().nullable(),
+      directFlight: z.boolean().nullable(),
+      tipNote: nullableText,
+    })
+    .nullable()
+    .optional(),
   /** Supplier / operator names, logos text, phones, websites seen in the file (kept internal, never published). */
   supplierMentions: z.array(z.string()),
   /** Anything unclear, contradictory or missing, one short Vietnamese sentence each. */

@@ -48,3 +48,40 @@ export async function listMediaImagesAction(search?: string, offset = 0): Promis
     })),
   }
 }
+
+export type MediaDocumentOption = { id: string; url: string; name: string; mime: string; sizeBytes: number }
+
+const DOCUMENT_MIME = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]
+
+/**
+ * PUBLIC PDF / Word files of the Media Library, ≤ 10 MB, newest first: the
+ * "form khai báo" picker of a tour ghép (bước C, migration 0053).
+ */
+export async function listMediaDocumentsAction(search?: string): Promise<MediaDocumentOption[]> {
+  const actor = await resolveActor()
+  if (!hasPermission(actor, 'media.asset.read')) return []
+  const db = await getServerSupabaseClient()
+  let query = db
+    .from('media_assets')
+    .select('id, storage_path, original_filename, mime_type, file_size_bytes')
+    .eq('visibility', 'PUBLIC')
+    .in('mime_type', DOCUMENT_MIME)
+    .lte('file_size_bytes', 10 * 1024 * 1024)
+    .is('deleted_at', null)
+  const term = sanitizeMediaSearch(search)
+  if (term) query = query.ilike('original_filename', `%${term}%`)
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(60)
+  if (error || !data) return []
+  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/`
+  return data.map((m) => ({
+    id: m.id,
+    url: base + String(m.storage_path).split('/').map(encodeURIComponent).join('/'),
+    name: m.original_filename,
+    mime: m.mime_type,
+    sizeBytes: Number(m.file_size_bytes),
+  }))
+}

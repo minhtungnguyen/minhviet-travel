@@ -1,0 +1,58 @@
+TOUR GHÉP QUỐC TẾ — BƯỚC B + C
+(B: nhà cung cấp, mã nội bộ, giá trẻ em %, ưu đãi nhóm, giá vốn, nhóm cùng
+hành trình + thẻ thông số. C: thủ tục visa, ảnh mẫu hộ chiếu, file tải về)
+=========================================================================
+
+Chỉ chạy khi chủ dự án đồng ý. Đã rà soát độc lập (docs/governance/06) và
+sửa theo kết quả rà soát. Chạy SQL TRƯỚC, merge code sau (code cũng chịu
+được nếu merge trước: thiếu cột/bảng 42703 / PGRST204 / 42P01 thì ẩn phần mới).
+
+Cách dễ nhất: dán file gộp
+  /mnt/project-files/ai-import-doi-chieu-mivigo/CHAY-SQL-BUOC-B-C.sql
+vào Supabase → SQL Editor (production) → Run. Một giao dịch, chạy lại lần 2
+an toàn, tự ghi supabase_migrations.schema_migrations (4 dòng 20261214060001..04).
+
+Thứ tự bên trong file (nếu chạy từng file):
+  1. database/migrations/0052_group_tour_suppliers_pricing.sql
+  2. database/policies/0034_group_tour_suppliers_pricing_policies.sql
+  3. database/seeds/0052_group_tour_suppliers_pricing.sql
+  4. database/migrations/0053_group_tour_visa_forms.sql
+  5. database/policies/0035_group_tour_visa_forms_policies.sql
+  6. insert schema_migrations (xem file gộp)
+
+Không cần env mới. Sau khi chạy: đợi tối đa 5 phút (bộ nhớ đệm "cột chưa
+có") hoặc restart minhviet-web.
+
+TRƯỚC khi chạy, ghi lại:
+  select count(*) from public.group_tours where status::text = 'PUBLISHED';
+
+Kiểm tra sau khi chạy:
+  -- số tour đang hiện trên web không đổi:
+  select count(*) from public.group_tours where status::text = 'PUBLISHED';
+  -- 12 cột mới:
+  select column_name from information_schema.columns
+   where table_schema = 'public' and table_name = 'group_tours'
+     and column_name in ('supplier_id','internal_code','child_percent','infant_percent',
+       'infant_age_under','child_age_under','group_discounts','compare_group','spec',
+       'visa_info','passport_sample','download_forms');                          -- 12 dòng
+  select count(*) from pg_policies
+   where schemaname = 'public' and tablename in ('suppliers','group_tour_costs');  -- > 0
+  -- quyền: group_tour.cost.* CHỈ SUPER_ADMIN, CEO, CHIEF_ACCOUNTANT, ACCOUNTANT
+  -- (ADMIN KHÔNG được có dòng group_tour.cost.*):
+  select p.key, r.key from public.role_permissions rp
+    join public.permissions p on p.id = rp.permission_id
+    join public.roles r on r.id = rp.role_id
+   where p.key in ('supplier.read','supplier.manage','group_tour.cost.read','group_tour.cost.update')
+   order by 1, 2;
+  -- khách vãng lai (anon):
+  select has_column_privilege('anon', 'public.group_tours', 'internal_code', 'select'),  -- false
+         has_column_privilege('anon', 'public.group_tours', 'supplier_id', 'select'),    -- false
+         has_table_privilege('anon', 'public.suppliers', 'select'),                      -- false
+         has_table_privilege('anon', 'public.group_tour_costs', 'select'),               -- false
+         has_column_privilege('anon', 'public.group_tours', 'download_forms', 'select'); -- true
+
+Rollback (ngược thứ tự, mất dữ liệu đã nhập vào các phần mới):
+  1. khối "-- Rollback:" đầu policies/0035, rồi migrations/0053
+  2. khối "-- Rollback:" đầu policies/0034 (gỡ trigger/hàm trước), rồi migrations/0052
+  3. quyền seed 0052: delete from role_permissions/permissions theo 4 key trên
+  4. delete from supabase_migrations.schema_migrations where version like '20261214060%';

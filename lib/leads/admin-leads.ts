@@ -107,6 +107,9 @@ export type AdminLead = {
   /** Hồ sơ khách (migration 0042): the person and, for businesses, the company; '' when not linked. */
   contactId: string
   accountId: string
+  /** Which product the lead is about (migration 0070): set from the page it was sent on, staff can change it; '' = none. */
+  productType: string
+  productKey: string
   isRead: boolean
   isSpam: boolean
   /** Why the website's spam checks filed it under Spam on arrival (lib/leads/spam-guard.ts); [] when staff marked it or it is not spam. */
@@ -191,6 +194,8 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
     lostNote: str(row.lost_note),
     contactId: str(row.contact_id),
     accountId: str(row.account_id),
+    productType: str(row.product_type),
+    productKey: str(row.product_key),
     isRead: Boolean(row.is_read),
     isSpam: row.status === 'SPAM',
     autoSpamReasons: row.status === 'SPAM' ? autoSpamReasons(payload) : [],

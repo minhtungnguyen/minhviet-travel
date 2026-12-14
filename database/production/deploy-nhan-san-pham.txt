@@ -1,0 +1,35 @@
+NHÃN SẢN PHẨM: "Được đặt nhiều / Được quan tâm nhiều / Xem nhiều"
+(migration 0070 + policies 0050; không có seed, cài đặt nằm trong 0070)
+=========================================================================
+
+Chỉ chạy khi chủ dự án nói "deploy". Code chịu được nếu merge trước SQL:
+thiếu bảng/cột thì không đếm, không hiện nhãn, Admin báo "cần chạy SQL".
+
+Cách dễ nhất: dán MỘT file
+  /mnt/project-files/tag-san-pham-xem-nhieu/CHAY-SQL-NHAN-SAN-PHAM-0070.sql
+vào Supabase → SQL Editor (production) → Run. Một giao dịch, chạy lại an toàn,
+tự ghi supabase_migrations.schema_migrations (20261214100001, 20261214100002).
+Nếu dài quá khó dán: chạy phan-1-migration-0070.sql rồi phan-2-policies-0050.sql
+(cùng thư mục).
+
+Thứ tự nếu chạy từng file trong repo:
+  1. database/migrations/0070_product_popularity.sql
+  2. database/policies/0050_product_popularity_policies.sql
+
+Không cần env mới. Việc nightly dùng secret CRON_SECRET đã có (GitHub +
+web) và workflow .github/workflows/tinh-nhan-san-pham.yml (01:30 giờ VN).
+
+Kiểm tra sau khi chạy:
+  select count(*) from setting_definitions where key like 'product\_tags.%';   -- 11
+  select column_name from information_schema.columns
+   where table_name = 'form_submissions' and column_name in ('product_type','product_key');  -- 2
+  select tablename, policyname from pg_policies
+   where tablename in ('product_engagement_daily','product_popularity_tags');  -- 3
+  -- anon không đọc được số liệu / mã khách:
+  select has_table_privilege('anon','product_engagement_seen','select'),
+         has_table_privilege('anon','product_engagement_daily','select'),
+         has_function_privilege('anon','record_product_engagement(uuid,text,text,text,text)','execute');  -- f f f
+  -- sau khi web chạy code mới, mở 1 trang tour ghép (không đăng nhập), rồi:
+  select * from product_engagement_daily order by day desc limit 5;
+
+Rollback: xem khối "Rollback" ở đầu policies/0050 rồi migrations/0070.

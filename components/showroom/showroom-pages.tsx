@@ -1,5 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { TrackViewItem } from '@/components/analytics/track-view-item'
+import { TrackProductEngagement } from '@/components/analytics/track-product-engagement'
+import { getPublicProductTags } from '@/lib/product-tags/public'
+import { productTagKey } from '@/lib/product-tags/product-ref'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { PromoSlot } from '@/components/promo/promo-slot'
 import { SITE_URL } from '@/constants/seo'
@@ -50,6 +54,7 @@ export async function ShowroomLandingPage({ kind }: { kind: ShowroomKind }) {
       <ShowroomLandingJsonLd content={content} groups={groups} />
       {content.booking ? <TicketHero content={content} groups={groups} /> : <ShowroomHero content={content} groups={groups} />}
       <PromoSlot placement="SERVICE_TOP" path={content.basePath} />
+      {kind === 've-vui-choi' && <TrackProductEngagement view={false} />}
       {content.booking && <TicketSpotlight content={content} groups={groups} />}
       <ShowroomBenefits content={content} />
       <ShowroomListing content={content} groups={groups} />
@@ -136,13 +141,17 @@ export async function ShowroomProductPage({ kind, destinationSlug, productSlug }
   const found = findProduct(catalog, productSlug)
   if (!found || found.destination.slug !== destinationSlug) notFound()
   const { product, destination } = found
+  const isPark = kind === 've-vui-choi'
+  const tags = isPark ? await getPublicProductTags() : {}
   return (
     <SiteChrome>
+      <TrackViewItem contentType={isPark ? 'attraction' : 'combo'} itemId={product.slug} itemName={product.title} itemCategory={destination.name} />
+      {isPark && <TrackProductEngagement />}
       <ShowroomProductJsonLd content={content} product={product} destination={destination} faqs={productFaqs(product)} />
-      <ProductDetailHero content={content} product={product} destination={destination} />
+      <ProductDetailHero content={content} product={product} destination={destination} popularity={tags[productTagKey('park', product.slug)]} />
       <ParkGallery product={product} destination={destination} />
       <ParkExperiences product={product} />
-      <ProductDetailBody content={content} product={product} related={relatedProducts(catalog, product)} destinations={catalog.destinations} />
+      <ProductDetailBody content={content} product={product} related={relatedProducts(catalog, product)} destinations={catalog.destinations} tags={tags} />
       <ShowroomQuoteSection content={content} productTitle={product.title} />
       <ShowroomRelatedLinks current={content.basePath} />
     </SiteChrome>

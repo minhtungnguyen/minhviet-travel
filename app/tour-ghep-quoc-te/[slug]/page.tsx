@@ -6,6 +6,7 @@ import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { SITE_URL } from '@/constants/seo'
 import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
 import { TrackViewItem } from '@/components/analytics/track-view-item'
+import { TrackProductEngagement } from '@/components/analytics/track-product-engagement'
 
 const MARKET = 'INTERNATIONAL'
 
@@ -50,6 +51,7 @@ export default async function InternationalGroupTourDetailPage({ params }: { par
   return (
     <>
       <TrackViewItem contentType="group_tour_international" itemId={found.tour.slug} itemName={found.tour.name} itemCategory={found.tour.region} />
+      <TrackProductEngagement />
       <GroupTourDetail tour={found.tour} all={found.all} />
     </>
   )

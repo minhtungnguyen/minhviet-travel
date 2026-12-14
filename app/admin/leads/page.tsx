@@ -2,7 +2,10 @@ import type { Metadata } from 'next'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { LeadsView } from '@/components/admin/leads/leads-view'
-import { listAdminLeads, listDealValues, listLeadAssignees, listLeadInteractions, loadPipelineConfig } from '@/app/admin/leads/load'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { leadClient, leadProductColumnsReady, listAdminLeads, listDealValues, listLeadAssignees, listLeadInteractions, loadPipelineConfig } from '@/app/admin/leads/load'
+import { listProductOptions } from '@/lib/product-tags/catalog'
+import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { listAccountOptions } from '@/app/admin/khach-hang/load'
 import { parseAssigneeFilter, parseLeadTab, parseSourceFilter } from '@/lib/leads/admin-leads'
 
@@ -23,6 +26,9 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
   const [interactions, values, accountOptions] = await Promise.all([listLeadInteractions(ids), canSeeValue ? listDealValues(ids) : Promise.resolve({}), listAccountOptions()])
   // Company controls only once migration 0042 is on (the lead rows then carry contact_id).
   const customersReady = leads.some((l) => l.contactId) || accountOptions.length > 0
+  // Product picker (migration 0070): only once the lead rows carry product_type.
+  const productsReady = await leadProductColumnsReady()
+  const productOptions = productsReady ? await listProductOptions((await leadClient()) as unknown as SupabaseClient, cmsWebsiteId()) : []
   return (
     <LeadsView
       leads={leads}
@@ -44,6 +50,8 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
       values={values}
       accountOptions={accountOptions}
       customersReady={customersReady}
+      productOptions={productOptions}
+      productsReady={productsReady}
     />
   )
 }

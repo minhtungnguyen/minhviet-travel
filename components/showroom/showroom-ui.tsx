@@ -1,5 +1,7 @@
 import { SmartImage } from '@/components/showroom/smart-image'
 import Link from 'next/link'
+import type { PublicProductTag } from '@/lib/product-tags/product-ref'
+import { PopularityBadge } from '@/components/product-tags/popularity-badge'
 import {
   ArrowRight,
   CableCar,
@@ -153,12 +155,15 @@ export function ProductCard({
   destination,
   href,
   bookable,
+  popularity,
 }: {
   product: ShowroomProduct
   destination: ShowroomDestination
   href: string
   /** Booking happens on an external site: footer reads "Xem & đặt vé". */
   bookable?: boolean
+  /** Real-data tag (migrations/0070). */
+  popularity?: PublicProductTag
 }) {
   return (
     <article
@@ -180,10 +185,10 @@ export function ProductCard({
             <SmartImage src={product.logo.src} fallbackSrc={product.logo.fallbackSrc} alt={product.logo.alt} width={96} height={32} className="h-6 w-auto object-contain" />
           </span>
         ) : (
-          product.featured && (
-            <span className="absolute right-4 top-4 rounded-full bg-[#BA873D] px-3 py-1 text-xs font-semibold text-white shadow-sm">Được chọn nhiều</span>
-          )
+          product.featured &&
+          !popularity && <span className="absolute right-4 top-4 rounded-full bg-mv-offer-red px-3 py-1 text-xs font-semibold text-white shadow-sm">Nổi bật</span>
         )}
+        {popularity && <PopularityBadge tag={popularity} className={cn('absolute right-3 z-10', product.logo ? 'top-16' : 'top-4')} />}
       </div>
       <div className="flex flex-1 flex-col p-5">
         <p className="flex items-center gap-1.5 text-xs font-medium text-mv-slate">
@@ -232,7 +237,7 @@ export function ContactButtons({
   return (
     <div className={cn('flex flex-col gap-3 sm:flex-row sm:flex-wrap', className)}>
       {bookHref ? (
-        <a href={bookHref} target="_blank" rel="noopener" className={ctaPrimary}>
+        <a href={bookHref} target="_blank" rel="noopener" data-book-external="" className={ctaPrimary}>
           <Ticket className="size-5" aria-hidden />
           {bookLabel}
           <ExternalLink className="size-4 opacity-80" aria-hidden />

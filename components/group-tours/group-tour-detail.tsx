@@ -1,3 +1,6 @@
+import { getPublicProductTags } from '@/lib/product-tags/public'
+import { groupTourProductType, productTagKey } from '@/lib/product-tags/product-ref'
+import { PopularityNote } from '@/components/product-tags/popularity-badge'
 import Link from 'next/link'
 import { describeGroupDiscount, effectiveKidPrices, kidPolicyLines } from '@/lib/group-tours/pricing'
 import { Check, Clock3, Download, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, X } from 'lucide-react'
@@ -79,7 +82,9 @@ function TourJsonLd({ tour, path, price }: { tour: GroupTour; path: string; pric
 }
 
 export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: GroupTour[] }) {
-  const [content, site] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[tour.market]), getSiteInfo()])
+  const [content, site, tags] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[tour.market]), getSiteInfo(), getPublicProductTags()])
+  const tagType = groupTourProductType(tour.market)
+  const popularity = tags[productTagKey(tagType, tour.slug)]
   const today = todayInVietnam()
   const upcoming = upcomingDepartures(tour.departures, today)
   const rec = tour.recurrence
@@ -145,6 +150,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
             / <span className="text-mv-deep-navy">{tour.name}</span>
           </nav>
           <h1 className="mt-3 font-display text-3xl leading-tight font-extrabold text-mv-deep-navy sm:text-4xl lg:text-5xl">{tour.name}</h1>
+          {popularity && <PopularityNote tag={popularity} className="mt-3" />}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             {tour.route ? <p className="text-base text-foreground/75 sm:text-lg">{tour.route}</p> : <span />}
             <PageShare path={path} title={tour.name} text={tour.summary} align="end" />
@@ -472,7 +478,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
             <h2 className="font-display text-2xl font-bold text-mv-deep-navy sm:text-3xl">Tour khác bạn có thể thích</h2>
             <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((t) => (
-                <TourCard key={t.id} tour={t} />
+                <TourCard key={t.id} tour={t} popularity={tags[productTagKey(tagType, t.slug)]} />
               ))}
             </div>
           </div>

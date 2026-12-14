@@ -8,6 +8,7 @@ import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { manualChannel, manualSourceLabel, normalizePhone, INTERACTION_LABEL, isInteractionKind, isSalesStage, MAX_DEAL_VALUE, SALES_STAGE_LABEL, type InteractionKind, type ManualChannel, type SalesStage } from '@/lib/leads/admin-leads'
 import { findLeadDuplicates, leadClient, loadPipelineConfig, type DuplicateHit } from '@/app/admin/leads/load'
 import { notifyLeadAssigned } from '@/lib/leads/lead-assignment-notify'
+import { isProductType } from '@/lib/product-tags/product-ref'
 
 export type LeadActionResult = { ok: boolean; message: string }
 
@@ -56,6 +57,19 @@ async function update(
     if (/giao khách/.test(text)) return { ok: false, message: 'Bạn không có quyền giao khách cho người khác.' }
     return { ok: false, message: text || 'Có lỗi xảy ra.' }
   }
+}
+
+/**
+ * Which product the lead is about (migration 0070). Filled automatically
+ * when the form was sent from a product page; staff fix or set it here so a
+ * won lead counts for "Được đặt nhiều". Empty = no product.
+ */
+export async function setLeadProductAction(id: string, type: string, key: string): Promise<LeadActionResult> {
+  const t = type.trim()
+  const k = key.trim().toLowerCase()
+  if (!t || !k) return update(id, { product_type: null, product_key: null }, 'lead.product.clear', 'Đã bỏ gắn sản phẩm.')
+  if (!isProductType(t) || !/^[a-z0-9_-]{1,160}$/.test(k)) return { ok: false, message: 'Sản phẩm không hợp lệ.' }
+  return update(id, { product_type: t, product_key: k }, 'lead.product.set', 'Đã gắn sản phẩm.', { reason: `${t}:${k}` })
 }
 
 export async function setLeadReadAction(id: string, isRead: boolean): Promise<LeadActionResult> {

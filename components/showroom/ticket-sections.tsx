@@ -120,7 +120,7 @@ export function TicketSpotlight({ content, groups }: { content: ShowroomPageCont
   return (
     <section className="bg-white py-16 lg:py-20">
       <div className="container-mv">
-        <SectionTitle eyebrow="Nổi bật" title="Những khu vui chơi được chọn nhiều" description="Mỗi nơi một màu sắc riêng. Lướt xem trải nghiệm đặc trưng rồi đặt vé chỉ với vài bước." />
+        <SectionTitle eyebrow="Nổi bật" title="Những khu vui chơi nổi bật" description="Mỗi nơi một màu sắc riêng. Lướt xem trải nghiệm đặc trưng rồi đặt vé chỉ với vài bước." />
         <div className="mt-10 space-y-8">
           {spotlight.map(({ product, destination }, i) => {
             const href = `${content.basePath}/${destination.slug}/${product.slug}`
@@ -162,6 +162,7 @@ export function TicketSpotlight({ content, groups }: { content: ShowroomPageCont
                       href={bookHref(content, 'spotlight', product)}
                       target="_blank"
                       rel="noopener"
+                      data-book-external={href}
                       className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-[var(--p-from)] shadow-lg transition hover:-translate-y-0.5"
                     >
                       <Ticket className="size-5" aria-hidden />

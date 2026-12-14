@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import type { PublicProductTag } from '@/lib/product-tags/product-ref'
+import { PopularityBadge } from '@/components/product-tags/popularity-badge'
 import { CalendarDays, Clock3, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import {
@@ -31,11 +33,14 @@ export function TourCard({
   priority = false,
   className,
   compare,
+  popularity,
 }: {
   tour: TourCardModel
   priority?: boolean
   className?: string
   compare?: TourCardCompare
+  /** Real-data tag (migrations/0070), shown top-right; "Nổi bật" moves under it. */
+  popularity?: PublicProductTag
 }) {
   const next = tour.departures.slice(0, 4)
   const more = tour.departures.length - next.length
@@ -65,8 +70,11 @@ export function TourCard({
         <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-mv-deep-navy shadow-sm">
           {durationLabel(tour.durationDays, tour.durationNights)}
         </span>
-        {tour.isFeatured && (
-          <span className="absolute top-3 right-3 rounded-full bg-mv-offer-red px-3 py-1 text-xs font-bold text-white shadow-sm">Nổi bật</span>
+        {(popularity || tour.isFeatured) && (
+          <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5">
+            {popularity && <PopularityBadge tag={popularity} />}
+            {tour.isFeatured && <span className="rounded-full bg-mv-offer-red px-3 py-1 text-xs font-bold text-white shadow-sm">Nổi bật</span>}
+          </div>
         )}
         <p className="absolute bottom-3 left-3 flex items-center gap-1.5 text-sm font-semibold text-white drop-shadow">
           <MapPin className="size-4" /> {tour.countries.join(' · ') || tour.region}

@@ -1,3 +1,5 @@
+import { productTagKey, showroomProductType, type PublicProductTags } from '@/lib/product-tags/product-ref'
+import { PopularityNote } from '@/components/product-tags/popularity-badge'
 import Link from 'next/link'
 import { Check, ChevronRight, MapPin, Navigation } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
@@ -24,12 +26,17 @@ export function ShowroomDetail({
   item,
   area,
   related,
+  tags = {},
 }: {
   config: ShowroomKindConfig
   item: ShowroomItem
   area?: ShowroomArea
   related: ShowroomItem[]
+  /** Real-data tags (migrations/0070). */
+  tags?: PublicProductTags
 }) {
+  const tagOf = (slug: string) => tags[productTagKey(showroomProductType(item.kind), slug)]
+  const popularity = tagOf(item.slug)
   const paragraphs = (item.description ?? '').split(/\n\s*\n/).filter(Boolean)
 
   return (
@@ -63,6 +70,7 @@ export function ShowroomDetail({
             )}
           </div>
           <h1 className="mt-4 font-display text-3xl font-extrabold text-mv-deep-navy sm:text-4xl lg:text-5xl">{item.name}</h1>
+          {popularity && <PopularityNote tag={popularity} className="mt-3" />}
           {item.tagline && <p className="mt-3 text-lg text-foreground/70">{item.tagline}</p>}
 
           <div className="mt-8">
@@ -187,7 +195,7 @@ export function ShowroomDetail({
             </h2>
             <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((other) => (
-                <ShowroomCard key={other.id} item={other} href={`${config.basePath}/${other.slug}`} areaName={area?.name} />
+                <ShowroomCard key={other.id} item={other} href={`${config.basePath}/${other.slug}`} areaName={area?.name} popularity={tagOf(other.slug)} />
               ))}
             </div>
           </div>

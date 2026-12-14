@@ -329,3 +329,12 @@ describe('Lễ/Tết windows', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 })
+
+describe('readBeforeRules', () => {
+  it('flags a draft read before the rules changed, not one read after', async () => {
+    const { readBeforeRules } = await import('@/lib/ai-import/group-tours/rules-version')
+    expect(readBeforeRules('2026-12-14T03:10:16Z', '2026-12-14T04:25:22Z')).toBe(true)
+    expect(readBeforeRules('2026-12-14T05:00:00Z', '2026-12-14T04:25:22Z')).toBe(false)
+    expect(readBeforeRules('', '2026-12-14T04:25:22Z')).toBe(false)
+  })
+})

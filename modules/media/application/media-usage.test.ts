@@ -83,4 +83,13 @@ describe('matchMediaUsages', () => {
     expect(result.get(B.id)?.map((u) => u.kind).sort()).toEqual(['author', 'banner', 'share_kit'])
     expect(result.get(A.id)?.find((u) => u.kind === 'banner')).toMatchObject({ detail: 'Banner quảng cáo · Ảnh điện thoại', href: '/admin/banner/bn-1' })
   })
+
+  it('finds tour ghép gallery photos (cover and others), so they cannot be trashed while in use', () => {
+    const result = matchMediaUsages(
+      [A, B],
+      sources({ groupTours: [{ id: 'gt-1', name: 'Hồng Kông 4N3Đ', gallery: [{ src: `${BASE}${B.storagePath}`, alt: 'Bìa' }, { src: `${BASE}${A.storagePath}`, alt: 'Ảnh 2' }] }] }),
+    )
+    expect(result.get(B.id)?.[0]).toMatchObject({ kind: 'group_tour', detail: 'Ảnh bìa tour ghép', href: '/admin/tour-ghep/gt-1' })
+    expect(result.get(A.id)?.[0].detail).toBe('Ảnh thứ 2 của tour ghép')
+  })
 })

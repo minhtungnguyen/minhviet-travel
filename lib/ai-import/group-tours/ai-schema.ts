@@ -119,6 +119,16 @@ export const aiTourSchema = z.object({
    * table; UNKNOWN = the file does not say.
    */
   priceKind: z.enum(['RETAIL', 'PARTNER', 'UNKNOWN']),
+  /**
+   * Child / infant price as a percentage of the adult price when the file
+   * says so ("trẻ em 2–11 tuổi: 90% giá người lớn", "dưới 2 tuổi: 20%").
+   * Code turns it into a price for every date (owner 14/12/2026).
+   * Optional: jobs read before this field existed have no such key.
+   */
+  childPercent: z.number().int().nullable().optional(),
+  infantPercent: z.number().int().nullable().optional(),
+  /** Exact text from the file that shows these percentages. */
+  percentQuote: nullableText.optional(),
   /** Supplier / operator names, logos text, phones, websites seen in the file (kept internal, never published). */
   supplierMentions: z.array(z.string()),
   /** Anything unclear, contradictory or missing, one short Vietnamese sentence each. */

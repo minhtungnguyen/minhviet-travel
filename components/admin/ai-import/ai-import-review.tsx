@@ -19,6 +19,11 @@ import type { AiTour } from '@/lib/ai-import/group-tours/ai-schema'
 import type { ImportTour } from '@/lib/group-tours/import-format'
 import { foldAccents } from '@/lib/ai-import/text'
 import { cn } from '@/lib/utils'
+import { tourCompleteness } from '@/lib/group-tours/completeness'
+import { todayInVietnam } from '@/lib/group-tours/derive'
+import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
+
+const MODE_LABELS: Record<string, string> = { FLIGHT: 'Máy bay', BUS: 'Ô tô', TRAIN: 'Tàu hỏa', CRUISE: 'Tàu thủy' }
 
 export type ReviewTour = {
   index: number
@@ -125,6 +130,7 @@ function TourCard({ tour, existingOptions, onFind }: { tour: ReviewTour; existin
   const source = tour.source
   const draft = tour.draft
   const name = String(tour.raw.name ?? source?.name ?? 'Tour')
+  const today = todayInVietnam()
   const sellByDate = new Map((draft?.departures ?? []).map((d) => [d.departureDate, d]))
   return (
     <Section title={`Tour ${tour.index + 1}: ${name}`}>
@@ -134,12 +140,14 @@ function TourCard({ tour, existingOptions, onFind }: { tour: ReviewTour; existin
           <div><dt className="inline text-muted-foreground">Loại: </dt><dd className="inline font-semibold">{source.market === 'DOMESTIC' ? 'Trong nước' : 'Quốc tế'} · {source.durationDays}N{source.durationNights}Đ</dd></div>
           <div><dt className="inline text-muted-foreground">Khởi hành từ: </dt><dd className="inline">{source.departureCities.join(', ') || '—'}</dd></div>
           <div><dt className="inline text-muted-foreground">Hành trình: </dt><dd className="inline">{source.route || '—'}</dd></div>
-          <div><dt className="inline text-muted-foreground">Phương tiện: </dt><dd className="inline">{[source.transportModes.join(', '), source.carrier].filter(Boolean).join(' · ') || '—'}</dd></div>
+          <div><dt className="inline text-muted-foreground">Phương tiện: </dt><dd className="inline">{[source.transportModes.map((m) => MODE_LABELS[m] ?? m).join(', '), source.carrier, source.transportNote].filter(Boolean).join(' · ') || '—'}</dd></div>
           <div><dt className="inline text-muted-foreground">Khách sạn: </dt><dd className="inline">{source.hotelStarsMin ? `${source.hotelStarsMin}${source.hotelStarsMax && source.hotelStarsMax !== source.hotelStarsMin ? `–${source.hotelStarsMax}` : ''} sao` : ''} {source.hotelNote ?? ''}</dd></div>
-          <div><dt className="inline text-muted-foreground">Loại giá trong file: </dt><dd className="inline font-semibold">{source.priceKind === 'PARTNER' ? 'Giá đối tác' : source.priceKind === 'RETAIL' ? 'Giá khách lẻ' : 'Không rõ'}</dd></div>
+          <div><dt className="inline text-muted-foreground">Loại giá trong file: </dt><dd className="inline font-semibold">{source.priceKind === 'PARTNER' ? 'Giá đối tác' : 'Giá khách lẻ'}</dd></div>
           <div className="sm:col-span-2"><dt className="inline text-muted-foreground">Tóm tắt: </dt><dd className="inline">{source.summary}</dd></div>
         </dl>
       )}
+
+      {draft && <CompletenessList items={tourCompleteness(draft, today)} note="Ảnh không lấy từ file nhà cung cấp: sau khi nhập, mở tour và chọn 6–10 ảnh từ Thư viện ảnh." />}
 
       {source && source.departures.length > 0 && (
         <div className="overflow-x-auto">
@@ -158,13 +166,18 @@ function TourCard({ tour, existingOptions, onFind }: { tour: ReviewTour; existin
                 const sell = sellByDate.get(d.departureDate)
                 return (
                   <tr key={d.departureDate} className="align-top">
-                    <td className="whitespace-nowrap py-2 pr-3 font-semibold">
+                    <td className={cn('whitespace-nowrap py-2 pr-3 font-semibold', !sell && draft && 'text-muted-foreground line-through')}>
                       {dmy(d.departureDate)}
+                      {sell?.returnDate && <span className="block text-[11px] font-normal text-muted-foreground">về {dmy(sell.returnDate)}</span>}
                       {d.yearAssumed && <span className="ml-1 rounded bg-amber-100 px-1 text-[10px] text-amber-900">năm tự chọn</span>}
                     </td>
                     <td className="whitespace-nowrap py-2 pr-3">{money(d.priceAdult)}</td>
                     <td className="whitespace-nowrap py-2 pr-3 font-semibold text-foreground">{money(sell?.priceAdult)}</td>
-                    <td className="py-2 pr-3 text-xs">{[d.priceChildNote ?? money(d.priceChild), d.priceInfantNote ?? (d.priceInfant !== null ? money(d.priceInfant) : '')].filter((x) => x && x !== '—').join(' / ') || '—'}</td>
+                    <td className="py-2 pr-3 text-xs">
+                      {sell
+                        ? [sell.priceChild != null ? `TE ${money(sell.priceChild)}` : sell.priceChildNote, sell.priceInfant != null ? `EB ${money(sell.priceInfant)}` : sell.priceInfantNote].filter(Boolean).join(' / ') || '—'
+                        : [d.priceChildNote ?? money(d.priceChild), d.priceInfantNote ?? (d.priceInfant !== null ? money(d.priceInfant) : '')].filter((x) => x && x !== '—').join(' / ') || '—'}
+                    </td>
                     <td className="py-2 text-xs text-muted-foreground">
                       <button type="button" onClick={() => onFind(d.priceQuote || d.dateQuote)} className="text-left hover:text-mv-journey-blue hover:underline">
                         “{!d.priceQuote || d.priceQuote === d.dateQuote ? d.dateQuote : d.priceQuote.includes(d.dateQuote) ? d.priceQuote : `${d.dateQuote} … ${d.priceQuote}`}”

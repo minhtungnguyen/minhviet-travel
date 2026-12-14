@@ -2,6 +2,8 @@ import { GROUP_TOUR_IMPORT_FORMAT, importTourSchema, type ImportTour } from '@/l
 import { slugify } from '@/lib/group-tours/slugify'
 import { digitsOnly, foldAccents, normalizeForSearch } from '@/lib/ai-import/text'
 import type { AiExtraction, AiTour } from '@/lib/ai-import/group-tours/ai-schema'
+import { tripSpanDays, addDays } from '@/lib/group-tours/derive'
+import { holidayOf } from '@/lib/group-tours/holidays'
 
 /**
  * Code checks that run on every AI draft (pure: no I/O, unit-tested).
@@ -248,7 +250,10 @@ function checkPrices(tour: AiTour, index: number, corpus: Corpus, flags: ImportF
     else if (dateQuote === 'not_found') flags.push({ level: 'red', tour: index, field, message: `Câu trích "${d.dateQuote}" không có trong file: có thể AI đọc sai` })
     else if (!dateInQuote(d.departureDate, d.dateQuote)) flags.push({ level: 'yellow', tour: index, field, message: `Câu trích "${d.dateQuote}" không thấy ngày ${d.departureDate.slice(8)}/${d.departureDate.slice(5, 7)}` })
 
-    if (d.yearAssumed) flags.push({ level: 'yellow', tour: index, field, message: `File không ghi năm: AI chọn năm ${d.departureDate.slice(0, 4)}` })
+    // Owner rule 14/12/2026: a missing year means the nearest one from today; nothing to tick.
+    if (d.yearAssumed) flags.push({ level: 'info', tour: index, field, message: `File không ghi năm: lấy lần gần nhất từ hôm nay (${d.departureDate.slice(0, 4)})` })
+    const holiday = holidayOf(d.departureDate)
+    if (holiday) flags.push({ level: 'info', tour: index, field, message: `Thuộc dịp ${holiday.label}: giá và phụ thu theo mức Lễ/Tết nếu file có hai mức` })
 
     if (typeof d.priceAdult === 'number') {
       const priceQuote = verifyQuote(d.priceQuote, corpus)
@@ -293,7 +298,7 @@ function checkPrices(tour: AiTour, index: number, corpus: Corpus, flags: ImportF
 function checkDates(tour: AiTour, index: number, today: string, flags: ImportFlag[]) {
   const valid = tour.departures.filter((d) => ISO.test(d.departureDate))
   const past = valid.filter((d) => d.departureDate < today)
-  if (past.length) flags.push({ level: 'yellow', tour: index, field: 'Lịch khởi hành', message: `${past.length} ngày đã qua (${past.map((d) => d.departureDate).join(', ')}): web tự ẩn, có thể bỏ` })
+  if (past.length) flags.push({ level: 'info', tour: index, field: 'Lịch khởi hành', message: `${past.length} ngày đã qua (${past.map((d) => d.departureDate).join(', ')}): web tự ẩn` })
   const far = valid.filter((d) => daysBetween(today, d.departureDate) > 550)
   if (far.length) flags.push({ level: 'yellow', tour: index, field: 'Lịch khởi hành', message: `${far.length} ngày cách hôm nay hơn 18 tháng: kiểm tra năm` })
   const seen = new Set<string>()
@@ -309,11 +314,56 @@ function checkShape(tour: AiTour, index: number, flags: ImportFlag[]) {
     flags.push({ level: 'yellow', tour: index, field: 'Lịch trình', message: `Lịch trình có ${tour.itinerary.length} ngày, tiêu đề ghi ${tour.durationDays} ngày` })
   }
   if (!tour.itinerary.length) flags.push({ level: 'yellow', tour: index, field: 'Lịch trình', message: 'Chưa có lịch trình từng ngày' })
-  if (tour.priceKind === 'UNKNOWN' && tour.departures.some((d) => typeof d.priceAdult === 'number')) {
-    flags.push({ level: 'yellow', tour: index, field: 'Loại giá', message: 'Không rõ giá trong file là giá khách lẻ hay giá đối tác' })
-  }
   for (const note of tour.uncertainties) flags.push({ level: 'yellow', tour: index, field: 'AI chưa chắc', message: note })
 }
+
+function checkPercents(tour: AiTour, index: number, corpus: Corpus, flags: ImportFlag[]) {
+  const entries = [
+    ['trẻ em', tour.childPercent],
+    ['em bé', tour.infantPercent],
+  ] as const
+  for (const [who, pct] of entries) {
+    if (pct == null) continue
+    const field = `Giá ${who} theo %`
+    if (pct <= 0 || pct > 100) {
+      flags.push({ level: 'red', tour: index, field, message: `Phần trăm ${who} ${pct}% bất thường` })
+      continue
+    }
+    const state = verifyQuote(tour.percentQuote, corpus)
+    if (state === 'missing') flags.push({ level: 'yellow', tour: index, field, message: `AI không trích câu chứa ${pct}%` })
+    else if (state === 'not_found') flags.push({ level: 'red', tour: index, field, message: `Câu trích "${tour.percentQuote}" không có trong file` })
+    else if (state === 'found' && !numbersInText(tour.percentQuote ?? '').includes(String(pct))) {
+      flags.push({ level: 'red', tour: index, field, message: `Không thấy ${pct}% trong câu trích "${tour.percentQuote}"` })
+    } else {
+      flags.push({ level: 'info', tour: index, field, message: `Giá ${who} = ${pct}% giá người lớn, làm tròn lên hàng nghìn, tính cho từng ngày đi` })
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Owner rules for tour ghép (14/12/2026), applied by code
+
+/** "Độ tuổi … tính theo ngày khởi hành": added to every tour's child policy. */
+export const AGE_AT_DEPARTURE_RULE =
+  'Độ tuổi của trẻ em và em bé tính theo ngày khởi hành, không theo ngày đặt tour (ví dụ: bé dưới 2 tuổi lúc đặt nhưng đủ 2 tuổi vào ngày đi thì áp giá trẻ em).'
+
+/** Child / infant price from a percentage of the adult price, rounded UP to 1.000đ (owner 14/12/2026). */
+export function percentOf(adult: number, percent: number): number {
+  return Math.ceil((adult * percent) / 100 / 1000) * 1000
+}
+
+/** Only dates from today on are imported; the rest is reported once. */
+export function dropPastDepartures(tour: AiTour, today: string): { tour: AiTour; dropped: string[] } {
+  const dropped = tour.departures.filter((d) => ISO.test(d.departureDate) && d.departureDate < today).map((d) => d.departureDate)
+  if (!dropped.length) return { tour, dropped }
+  return { tour: { ...tour, departures: tour.departures.filter((d) => !dropped.includes(d.departureDate)) }, dropped }
+}
+
+const withPercent = (price: number | null | undefined, adult: number | null | undefined, percent: number | null | undefined) =>
+  price == null && typeof adult === 'number' && percent != null && percent > 0 && percent <= 100 ? percentOf(adult, percent) : price
+
+const withPercentNote = (note: string | null | undefined, percent: number | null | undefined) =>
+  note && note.trim() ? note : percent != null && percent > 0 && percent <= 100 ? `${percent}% giá người lớn` : note
 
 // ---------------------------------------------------------------------------
 // AI tour → import tour
@@ -333,26 +383,40 @@ function describeMarkup(rule: MarkupRule, amount: number) {
 
 export function toImportTour(tour: AiTour, options: CheckOptions): Record<string, unknown> {
   const amount = markupFor(options.markup, tour.durationDays)
+  const span = tripSpanDays(tour.durationDays, tour.durationNights)
   const departures = tour.departures.map((d) => ({
     ...omit(d, ['dateQuote', 'priceQuote', 'yearAssumed']),
+    // Owner rule: return = departure + (days − 1) when the file does not say.
+    returnDate: d.returnDate || (ISO.test(d.departureDate) ? addDays(d.departureDate, span) : null),
     priceAdult: add(d.priceAdult, amount),
-    priceChild: add(d.priceChild, amount),
-    priceInfant: add(d.priceInfant, amount),
+    priceChild: add(withPercent(d.priceChild, d.priceAdult, tour.childPercent), amount),
+    priceChildNote: withPercentNote(d.priceChildNote, tour.childPercent),
+    priceInfant: add(withPercent(d.priceInfant, d.priceAdult, tour.infantPercent), amount),
+    priceInfantNote: withPercentNote(d.priceInfantNote, tour.infantPercent),
   }))
   const rec = tour.recurrence
   const recurrence = rec
-    ? { ...omit(rec, ['quote', 'priceQuote']), priceAdult: add(rec.priceAdult, amount), priceChild: add(rec.priceChild, amount), priceInfant: add(rec.priceInfant, amount) }
+    ? {
+        ...omit(rec, ['quote', 'priceQuote']),
+        priceAdult: add(rec.priceAdult, amount),
+        priceChild: add(withPercent(rec.priceChild, rec.priceAdult, tour.childPercent), amount),
+        priceChildNote: withPercentNote(rec.priceChildNote, tour.childPercent),
+        priceInfant: add(withPercent(rec.priceInfant, rec.priceAdult, tour.infantPercent), amount),
+        priceInfantNote: withPercentNote(rec.priceInfantNote, tour.infantPercent),
+      }
     : null
+  const childPolicy = tour.childPolicy.some((line) => foldAccents(line).includes('ngay khoi hanh')) ? tour.childPolicy : [...tour.childPolicy, AGE_AT_DEPARTURE_RULE]
   const priceOptions = tour.priceOptions.map((o) => ({ ...omit(o, ['priceQuote']), priceAdult: add(o.priceAdult, amount) }))
   const notes = [
     `Nhập bằng AI (${options.jobRef}) từ: ${options.fileNames.join(', ')}.`,
-    `Loại giá trong file: ${tour.priceKind === 'PARTNER' ? 'giá đối tác' : tour.priceKind === 'RETAIL' ? 'giá khách lẻ' : 'không rõ'}. Cộng lời: ${describeMarkup(options.markup, amount)}.`,
+    `Loại giá trong file: ${tour.priceKind === 'PARTNER' ? 'giá đối tác' : 'giá khách lẻ'}. Cộng lời: ${describeMarkup(options.markup, amount)}.`,
     tour.supplierMentions.length ? `Nhà cung cấp trong file: ${tour.supplierMentions.join(', ')}.` : '',
     tour.uncertainties.length ? `AI chưa chắc: ${tour.uncertainties.join(' | ')}` : '',
   ].filter(Boolean)
-  const rest = omit(tour, ['priceKind', 'supplierMentions', 'uncertainties', 'departures', 'recurrence', 'priceOptions'])
+  const rest = omit(tour, ['priceKind', 'supplierMentions', 'uncertainties', 'departures', 'recurrence', 'priceOptions', 'childPercent', 'infantPercent', 'percentQuote'])
   return stripNulls({
     ...rest,
+    childPolicy,
     code: tour.code?.trim() || null,
     departures,
     recurrence,
@@ -388,8 +452,12 @@ export function checkExtraction(extraction: AiExtraction, sources: SourceText[],
   const tours: ImportTour[] = []
   const rawTours: Record<string, unknown>[] = []
   const matches: TourMatch[] = []
-  extraction.tours.forEach((tour, index) => {
+  extraction.tours.forEach((original, index) => {
+    // Owner rule 14/12/2026: only departures from today on are imported.
+    const { tour, dropped } = dropPastDepartures(original, options.today)
+    if (dropped.length) flags.push({ level: 'info', tour: index, field: 'Lịch khởi hành', message: `Đã bỏ ${dropped.length} ngày đã qua: ${dropped.join(', ')}` })
     checkPrices(tour, index, corpus, flags)
+    checkPercents(tour, index, corpus, flags)
     checkDates(tour, index, options.today, flags)
     checkShape(tour, index, flags)
     scanPublicText(tour, index, options.hiddenNames, flags)

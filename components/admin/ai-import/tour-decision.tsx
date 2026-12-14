@@ -58,7 +58,7 @@ function ImportedBox({ item }: { item: AiImportItem }) {
       <p className="flex flex-wrap items-center gap-2 font-semibold">
         <CheckCircle2 className="size-5" />
         {item.published ? 'Đã nhập và ĐĂNG lên web' : 'Đã nhập thành tour NHÁP'}
-        {item.writeMode && <span className="font-normal">({WRITE_MODE_LABEL[item.writeMode]})</span>}
+        {item.writeMode && !(item.published && item.writeMode === 'create_draft') && <span className="font-normal">({WRITE_MODE_LABEL[item.writeMode]})</span>}
         {item.targetTourId && (
           <Link href={`/admin/tour-ghep/${item.targetTourId}`} className="inline-flex items-center gap-1 underline">
             Mở tour <ExternalLink className="size-3.5" />
@@ -176,7 +176,7 @@ export function TourDecision({ index, name, gate, item, rights, pending, onImpor
               >
                 <Globe2 /> {missingWord ? 'Chấp nhận thiếu, nhập và đăng' : 'Nhập và đăng'}
               </MVButton>
-              {publishBlocked && <p className="max-w-xs text-xs text-muted-foreground">{publishBlocked}</p>}
+              {publishBlocked && publishBlocked !== draftBlocked && <p className="max-w-xs text-xs text-muted-foreground">{publishBlocked}</p>}
             </div>
           )}
         </div>

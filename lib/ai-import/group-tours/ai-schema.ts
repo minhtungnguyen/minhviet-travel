@@ -147,8 +147,15 @@ export const aiTourSchema = z.object({
       tipNote: nullableText,
       /** Bước D1 (optional: jobs read earlier lack them). Mandatory shopping stops, shown publicly. */
       shoppingPlaces: z.array(z.object({ name: z.string(), day: z.number().int().nullable() })).optional(),
-      /** true = tip included in the price, false = guest pays it, null = file does not say. */
+      /** Old jobs only (D1); new prompt asks tipMode. */
       tipIncluded: z.boolean().nullable().optional(),
+      /** INCLUDED / REQUIRED / SUGGESTED / VOLUNTARY, null = file does not say. */
+      tipMode: z.enum(['INCLUDED', 'REQUIRED', 'SUGGESTED', 'VOLUNTARY']).nullable().optional(),
+      /** Tip per guest per day, in tipCurrency. */
+      tipGuidePerDay: z.number().nullable().optional(),
+      tipDriverPerDay: z.number().nullable().optional(),
+      tipTotalPerDay: z.number().nullable().optional(),
+      tipCurrency: z.string().nullable().optional(),
     })
     .nullable()
     .optional(),

@@ -258,6 +258,14 @@ describe('checkExtraction', () => {
     expect(out.spec).toEqual({ hotels: [{ name: 'Khách sạn A 4 sao trung tâm', stars: 4, area: 'CENTER' }], mainMeals: 9, shoppingStops: 0, shoppingNote: 'Không vào điểm mua sắm', directFlight: true })
     expect(out.itinerary[0].sights).toEqual([{ name: 'Đỉnh Victoria', entry: 'TICKET' }, { name: 'Đại lộ Ngôi sao' }])
   })
+  it('reads the tip per day for guide and driver, keeps a known currency only', () => {
+    const spec = { hotels: [], mainMeals: null, specialtyMeals: [], shoppingStops: null, shoppingNote: null, freeSessions: null, directFlight: null, tipNote: null }
+    const read = (extra: Record<string, unknown>) =>
+      checkExtraction({ tours: [tour({ spec: { ...spec, ...extra } })], fileNote: null }, SOURCES, [], OPTIONS).file.tours[0].spec
+    expect(read({ tipMode: 'REQUIRED', tipGuidePerDay: 3, tipDriverPerDay: 2, tipCurrency: 'usd' })).toEqual({ tipMode: 'REQUIRED', tipGuidePerDay: 3, tipDriverPerDay: 2, tipCurrency: 'USD' })
+    expect(read({ tipMode: 'VOLUNTARY', tipTotalPerDay: -5, tipCurrency: 'XYZ' })).toEqual({ tipMode: 'VOLUNTARY' })
+    expect(read({ tipIncluded: true })).toEqual({ tipMode: 'INCLUDED' })
+  })
   it('refuses a percentage that is not in the quoted text', () => {
     const t = tour({ childPercent: 80, infantPercent: null, percentQuote: '16.490.000đ | 90% | 25%' })
     const result = checkExtraction({ tours: [t], fileNote: null }, SOURCES, [], OPTIONS)

@@ -1,6 +1,6 @@
 'use client'
 
-import type { TourSpec } from '@/modules/group-tours/schemas/group-tour.schema'
+import { TIP_CURRENCIES, type TipCurrency, type TipMode, type TourSpec } from '@/modules/group-tours/schemas/group-tour.schema'
 
 const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary disabled:opacity-70'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary disabled:opacity-70'
@@ -16,7 +16,12 @@ export type SpecCardForm = {
   freeSessions: string
   directFlight: '' | 'yes' | 'no'
   tipNote: string
-  tipIncluded: '' | 'yes' | 'no'
+  tipMode: '' | TipMode
+  /** Mức tip mỗi khách mỗi ngày (theo tipCurrency). */
+  tipGuide: string
+  tipDriver: string
+  tipTotal: string
+  tipCurrency: TipCurrency
   /** One stop per line: "Cửa hàng lụa | 2" (ngày ghé, có thể bỏ trống). */
   shoppingPlaces: string
 }
@@ -67,7 +72,11 @@ export function toSpecCardForm(tour?: { compareGroup?: string; spec?: TourSpec }
     freeSessions: str(s.freeSessions),
     directFlight: s.directFlight === undefined ? '' : s.directFlight ? 'yes' : 'no',
     tipNote: s.tipNote ?? '',
-    tipIncluded: s.tipIncluded === undefined ? '' : s.tipIncluded ? 'yes' : 'no',
+    tipMode: s.tipMode ?? (s.tipIncluded === true ? 'INCLUDED' : s.tipIncluded === false ? 'REQUIRED' : ''),
+    tipGuide: str(s.tipGuidePerDay),
+    tipDriver: str(s.tipDriverPerDay),
+    tipTotal: str(s.tipTotalPerDay),
+    tipCurrency: s.tipCurrency ?? 'VND',
     shoppingPlaces: formatShoppingPlaces(s.shoppingPlaces),
   }
 }
@@ -104,7 +113,18 @@ export function specCardPayload(form: SpecCardForm, pricingReady: boolean): { co
   if (free !== undefined) spec.freeSessions = free
   if (form.directFlight) spec.directFlight = form.directFlight === 'yes'
   if (form.tipNote.trim()) spec.tipNote = form.tipNote.trim()
-  if (form.tipIncluded) spec.tipIncluded = form.tipIncluded === 'yes'
+  if (form.tipMode) spec.tipMode = form.tipMode
+  const tipAmount = (v: string) => {
+    const n = form.tipCurrency === 'VND' ? int(v) : Number.parseFloat(v.replace(',', '.').replace(/[^\d.]/g, ''))
+    return n !== undefined && Number.isFinite(n) && n > 0 && n <= 10_000_000 ? n : undefined
+  }
+  const guide = tipAmount(form.tipGuide)
+  const driver = tipAmount(form.tipDriver)
+  const total = tipAmount(form.tipTotal)
+  if (guide !== undefined) spec.tipGuidePerDay = guide
+  if (driver !== undefined) spec.tipDriverPerDay = driver
+  if (total !== undefined) spec.tipTotalPerDay = total
+  if ((guide ?? driver ?? total) !== undefined && form.tipCurrency !== 'VND') spec.tipCurrency = form.tipCurrency
   const places = parseShoppingPlaces(form.shoppingPlaces)
   if (places.length) spec.shoppingPlaces = places
   const group = form.compareGroup.trim().toLowerCase()
@@ -155,23 +175,54 @@ export function SpecCardEditor({ value, onChange, readOnly }: { value: SpecCardF
           <input className={INPUT} value={value.shoppingNote} disabled={readOnly} onChange={(e) => set({ shoppingNote: e.target.value })} />
         </label>
         <label className="block space-y-1 text-sm">
-          <span className="font-medium">Tip hướng dẫn viên, lái xe</span>
-          <input className={INPUT} placeholder="VD 200.000đ/khách/ngày" value={value.tipNote} disabled={readOnly} onChange={(e) => set({ tipNote: e.target.value })} />
+          <span className="font-medium">Ghi chú tip (chép từ chương trình)</span>
+          <input className={INPUT} placeholder="VD Tip HDV và lái xe 5 USD/khách/ngày, trả tại điểm đến" value={value.tipNote} disabled={readOnly} onChange={(e) => set({ tipNote: e.target.value })} />
         </label>
       </div>
-      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+      <div>
         <label className="block space-y-1 text-sm">
           <span className="font-medium">Điểm mua sắm bắt buộc (mỗi dòng: tên | ngày ghé), hiện công khai trên web</span>
           <textarea className={AREA} rows={3} placeholder={'Cửa hàng lụa tơ tằm | 2\nCửa hàng đặc sản | 4'} value={value.shoppingPlaces} disabled={readOnly} onChange={(e) => set({ shoppingPlaces: e.target.value })} />
         </label>
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium">Tiền tip</span>
-          <select className={INPUT} value={value.tipIncluded} disabled={readOnly} onChange={(e) => set({ tipIncluded: e.target.value as SpecCardForm['tipIncluded'] })}>
-            <option value="">Không rõ</option>
-            <option value="yes">Đã gồm trong giá tour</option>
-            <option value="no">Khách tự trả</option>
-          </select>
-        </label>
+      </div>
+      <div className="space-y-2 rounded-xl border border-border p-3">
+        <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_0.8fr]">
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium">Tiền tip</span>
+            <select className={INPUT} value={value.tipMode} disabled={readOnly} onChange={(e) => set({ tipMode: e.target.value as SpecCardForm['tipMode'] })}>
+              <option value="">Không rõ</option>
+              <option value="INCLUDED">Đã gồm trong giá tour</option>
+              <option value="REQUIRED">Theo chương trình (khách trả)</option>
+              <option value="SUGGESTED">Mức gợi ý (khách tùy ý)</option>
+              <option value="VOLUNTARY">Tự nguyện, không bắt buộc</option>
+            </select>
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium">HDV / khách / ngày</span>
+            <input className={INPUT} inputMode="decimal" value={value.tipGuide} disabled={readOnly} onChange={(e) => set({ tipGuide: e.target.value })} />
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium">Lái xe / khách / ngày</span>
+            <input className={INPUT} inputMode="decimal" value={value.tipDriver} disabled={readOnly} onChange={(e) => set({ tipDriver: e.target.value })} />
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium">Gộp HDV + lái xe</span>
+            <input className={INPUT} inputMode="decimal" value={value.tipTotal} disabled={readOnly} onChange={(e) => set({ tipTotal: e.target.value })} />
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium">Đơn vị</span>
+            <select className={INPUT} value={value.tipCurrency} disabled={readOnly} onChange={(e) => set({ tipCurrency: e.target.value as TipCurrency })}>
+              {TIP_CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c === 'VND' ? 'đồng' : c}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Tour trong nước để trống thì web tự ghi &ldquo;Tip tự nguyện, không bắt buộc&rdquo;. Chương trình ghi chung một mức cho HDV và lái xe thì điền ô &ldquo;Gộp&rdquo;.
+        </p>
       </div>
       <p className="text-xs text-muted-foreground">Điểm tham quan có vé vào cửa hay chỉ đứng ngoài: AI Import tự ghi theo từng ngày trong lịch trình.</p>
     </div>

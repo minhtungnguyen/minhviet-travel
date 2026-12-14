@@ -170,8 +170,20 @@ export const tourSpecSchema = z.object({
   directFlight: z.boolean().optional(),
   /** "Tip 200.000đ/khách/ngày cho HDV và lái xe". */
   tipNote: optionalText,
-  /** true = tip đã gồm trong giá tour, false = khách tự trả. */
+  /** Cũ (D1): true = tip đã gồm trong giá tour, false = khách tự trả. Thay bằng tipMode, vẫn đọc được. */
   tipIncluded: z.boolean().optional(),
+  /**
+   * Cách tính tip (owner 14/12/2026): INCLUDED đã gồm trong giá; REQUIRED khách trả
+   * theo mức chương trình ghi (tour quốc tế); SUGGESTED mức gợi ý, khách tùy;
+   * VOLUNTARY tự nguyện, không bắt buộc (mặc định tour trong nước).
+   */
+  tipMode: z.enum(['INCLUDED', 'REQUIRED', 'SUGGESTED', 'VOLUNTARY']).optional(),
+  /** Mức tip mỗi khách mỗi ngày, theo đơn vị tipCurrency (mặc định VND). */
+  tipGuidePerDay: z.number().min(0).max(10_000_000).optional(),
+  tipDriverPerDay: z.number().min(0).max(10_000_000).optional(),
+  /** Khi chương trình chỉ ghi chung "HDV và lái xe". */
+  tipTotalPerDay: z.number().min(0).max(10_000_000).optional(),
+  tipCurrency: z.enum(['VND', 'USD', 'CNY', 'THB', 'KRW', 'JPY', 'SGD', 'HKD', 'TWD', 'EUR', 'AUD', 'MYR']).optional(),
   /** Điểm mua sắm bắt buộc, hiện công khai (owner 14/12/2026): "Cửa hàng lụa", ngày ghé. */
   shoppingPlaces: z.array(z.object({ name: textLine, day: z.number().int().min(1).max(60).optional() })).max(20).optional(),
   /**
@@ -183,6 +195,9 @@ export const tourSpecSchema = z.object({
   compareSkip: z.array(z.string().min(1)).max(100).optional(),
 })
 export type TourSpec = z.infer<typeof tourSpecSchema>
+export type TipMode = NonNullable<TourSpec['tipMode']>
+export type TipCurrency = NonNullable<TourSpec['tipCurrency']>
+export const TIP_CURRENCIES = tourSpecSchema.shape.tipCurrency.unwrap().options
 
 /** Khóa nhóm "cùng hành trình": chữ thường không dấu, gạch ngang (vd da-nang-hoi-an-4n3d). */
 export const compareGroupSchema = groupTourSlugSchema

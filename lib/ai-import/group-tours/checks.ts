@@ -5,6 +5,7 @@ import { digitsOnly, foldAccents, normalizeForSearch } from '@/lib/ai-import/tex
 import type { AiExtraction, AiTour } from '@/lib/ai-import/group-tours/ai-schema'
 import { tripSpanDays, addDays } from '@/lib/group-tours/derive'
 import { holidayOf } from '@/lib/group-tours/holidays'
+import { TIP_CURRENCIES } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
  * Code checks that run on every AI draft (pure: no I/O, unit-tested).
@@ -374,6 +375,15 @@ const withPercentNote = (note: string | null | undefined, percent: number | null
 const validPercent = (value: number | null | undefined, min: number) =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= 100 ? value : null
 
+const tipAmount = (n: number | null | undefined) => (typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 10_000_000 ? n : null)
+
+/** Only a known code, and only when an amount is given; VND is the default so it is left out. */
+function tipCurrencyOf(spec: NonNullable<AiTour['spec']>): string | null {
+  const code = spec.tipCurrency?.trim().toUpperCase()
+  const hasAmount = [spec.tipGuidePerDay, spec.tipDriverPerDay, spec.tipTotalPerDay].some((n) => tipAmount(n) !== null)
+  return code && code !== 'VND' && hasAmount && (TIP_CURRENCIES as readonly string[]).includes(code) ? code : null
+}
+
 /** AI spec → tour spec: nulls and empty lists dropped; nothing left = no spec. */
 function toSpec(spec: AiTour['spec']) {
   if (!spec) return null
@@ -386,7 +396,11 @@ function toSpec(spec: AiTour['spec']) {
     freeSessions: spec.freeSessions,
     directFlight: spec.directFlight,
     tipNote: spec.tipNote?.trim() || null,
-    tipIncluded: spec.tipIncluded ?? null,
+    tipMode: spec.tipMode ?? (spec.tipIncluded === true ? 'INCLUDED' : spec.tipIncluded === false ? 'REQUIRED' : null),
+    tipGuidePerDay: tipAmount(spec.tipGuidePerDay),
+    tipDriverPerDay: tipAmount(spec.tipDriverPerDay),
+    tipTotalPerDay: tipAmount(spec.tipTotalPerDay),
+    tipCurrency: tipCurrencyOf(spec),
     shoppingPlaces: (spec.shoppingPlaces ?? [])
       .filter((p) => p.name.trim())
       .slice(0, 20)

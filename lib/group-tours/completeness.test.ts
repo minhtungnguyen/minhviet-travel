@@ -46,6 +46,10 @@ describe('Đủ thông tin chưa?', () => {
     const item = tourCompleteness({ ...full, carrier: null, transportModes: ['FLIGHT', 'BUS'], transportNote: 'Xe 29 chỗ' }, '2026-12-14').find((i) => i.key === 'transport')
     expect(item).toMatchObject({ ok: false, hint: 'thiếu hãng bay' })
   })
+  it('counts a child % as price and age rule (the web prints the age line)', () => {
+    const item = tourCompleteness({ ...full, childPolicy: [], childPercent: 90 }, '2026-12-14').find((i) => i.key === 'child')
+    expect(item?.ok).toBe(true)
+  })
   it('does not ask for visa on a domestic tour', () => {
     expect(tourCompleteness({ ...full, market: 'DOMESTIC', notes: [] }, '2026-12-14').some((i) => i.key === 'visa')).toBe(false)
   })

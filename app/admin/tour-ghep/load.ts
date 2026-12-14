@@ -3,6 +3,12 @@ import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { GroupTourService } from '@/modules/group-tours/application/group-tour.service'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
+import { SupplierRepository } from '@/lib/suppliers/repository'
+import { SupplierService } from '@/lib/suppliers/service'
+import { GroupTourCostRepository } from '@/lib/group-tour-costs/repository'
+import { GroupTourCostService } from '@/lib/group-tour-costs/service'
+import type { ActorContext } from '@/shared/auth/guards'
+import type { SupplierOption } from '@/components/admin/group-tours/pricing-policy-editor'
 
 /** Shared by the admin tour ghép pages: session client + service + the main website. */
 export async function loadGroupTourAdmin(websiteIdParam?: string) {
@@ -17,4 +23,29 @@ export async function loadGroupTourAdmin(websiteIdParam?: string) {
 export function isMissingTable(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
   return /unexpected database error|does not exist|schema cache/i.test(message)
+}
+
+/**
+ * Extra props for the tour form (migration 0052): whether the new columns
+ * exist yet, and the suppliers the person may pick from (supplier.read).
+ */
+export async function loadTourFormExtras(actor: ActorContext, websiteId: string) {
+  const supabase = await getServerSupabaseClient()
+  const pricingReady = await new GroupTourRepository(supabase).pricingColumnsReady()
+  const canPickSupplier = pricingReady && SupplierService.canRead(actor)
+  let suppliers: SupplierOption[] = []
+  if (canPickSupplier) {
+    const list = (await new SupplierRepository(supabase).list(websiteId)) ?? []
+    suppliers = list.map((s) => ({ id: s.id, code: s.code, fullName: s.fullName, status: s.status }))
+  }
+  return { pricingReady, canPickSupplier, suppliers }
+}
+
+/** Giá vốn rows for the edit page, or null when the person may not see them or the table is not there yet. */
+export async function loadTourCosts(actor: ActorContext, tourId: string) {
+  if (!GroupTourCostService.canRead(actor)) return null
+  const supabase = await getServerSupabaseClient()
+  const rows = await new GroupTourCostService(new GroupTourCostRepository(supabase), recordAuditLog).list(actor, tourId)
+  if (!rows) return null
+  return { rows, canUpdate: GroupTourCostService.canUpdate(actor) }
 }

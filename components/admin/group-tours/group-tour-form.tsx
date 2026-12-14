@@ -22,6 +22,8 @@ import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
 import { slugify } from '@/lib/group-tours/slugify'
 import { tourCompleteness } from '@/lib/group-tours/completeness'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
+import { SpecCardEditor, specCardPayload, toSpecCardForm, type SpecCardForm } from '@/components/admin/group-tours/spec-card-editor'
+import { PricingPolicyEditor, pricingPolicyPayload, toPricingPolicyForm, type PricingPolicyForm, type SupplierOption } from '@/components/admin/group-tours/pricing-policy-editor'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
 import type {
   DepartureStatus,
@@ -141,12 +143,19 @@ export function GroupTourForm({
   tour,
   canManage = true,
   canPublish,
+  pricingReady = false,
+  suppliers = [],
+  canPickSupplier = false,
 }: {
   websiteId: string
   market: GroupTourMarket
   tour?: GroupTour
   canManage?: boolean
   canPublish: boolean
+  /** Migration 0052 is on the database: show % / ưu đãi nhóm / mã nội bộ. */
+  pricingReady?: boolean
+  suppliers?: SupplierOption[]
+  canPickSupplier?: boolean
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -198,6 +207,16 @@ export function GroupTourForm({
     seoTitle: tour?.seoTitle ?? '',
     seoDescription: tour?.seoDescription ?? '',
   })
+  const [pricing, setPricingState] = useState<PricingPolicyForm>(() => toPricingPolicyForm(tour))
+  const setPricing = (next: PricingPolicyForm) => {
+    setSaved(false)
+    setPricingState(next)
+  }
+  const [spec, setSpecState] = useState<SpecCardForm>(() => toSpecCardForm(tour))
+  const setSpec = (next: SpecCardForm) => {
+    setSaved(false)
+    setSpecState(next)
+  }
   const [rec, setRec] = useState<RecurrenceForm>(toRecurrenceForm(tour?.recurrence))
   const setR = (patch: Partial<RecurrenceForm>) => {
     setSaved(false)
@@ -310,6 +329,7 @@ export function GroupTourForm({
         meals: opt(d.meals ?? ''),
         description: d.description ?? '',
         overnight: opt(d.overnight ?? ''),
+        ...(d.sights?.length ? { sights: d.sights } : {}),
       })),
       includes: parseList(f.includes),
       excludes: parseList(f.excludes),
@@ -357,6 +377,8 @@ export function GroupTourForm({
       status: f.status,
       seoTitle: opt(f.seoTitle),
       seoDescription: opt(f.seoDescription),
+      ...pricingPolicyPayload(pricing, pricingReady),
+      ...specCardPayload(spec, pricingReady),
     }
   }
 
@@ -657,6 +679,20 @@ export function GroupTourForm({
         </Field>
       </Section>
 
+      {pricingReady && (
+        <Section title="Giá trẻ em, ưu đãi nhóm và mã nội bộ" hint="Phần trăm và ưu đãi nhóm hiện trên web. Nhà cung cấp và mã nội bộ chỉ nhân viên thấy.">
+          <PricingPolicyEditor
+            value={pricing}
+            onChange={setPricing}
+            websiteId={websiteId}
+            suppliers={suppliers}
+            canPickSupplier={canPickSupplier}
+            lockedCode={Boolean(tour?.internalCode)}
+            readOnly={readOnly}
+          />
+        </Section>
+      )}
+
       <Section title="Di chuyển và khách sạn">
         <div className="flex flex-wrap gap-4">
           {TRANSPORT_OPTIONS.map((o) => (
@@ -699,6 +735,12 @@ export function GroupTourForm({
           <input className={INPUT} {...text('groupSizeNote')} />
         </Field>
       </Section>
+
+      {pricingReady && (
+        <Section title="Thẻ thông số để so sánh tour" hint="Dùng để so sánh các tour cùng hành trình và để trợ lý AI giải thích vì sao chọn tour này. Ô nào không rõ thì để trống.">
+          <SpecCardEditor value={spec} onChange={setSpec} readOnly={readOnly} />
+        </Section>
+      )}
 
       <Section title="Lịch trình từng ngày">
         <div className="space-y-3">

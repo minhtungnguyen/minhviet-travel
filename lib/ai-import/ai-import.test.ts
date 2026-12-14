@@ -246,6 +246,17 @@ describe('checkExtraction', () => {
     expect(result.flags.filter((f) => f.level === 'red')).toHaveLength(0)
     expect(percentOf(13_990_000, 20)).toBe(2_798_000)
     expect(percentOf(12_345_678, 90)).toBe(11_112_000)
+    expect(result.file.tours[0]).toMatchObject({ childPercent: 90, infantPercent: 25 })
+  })
+  it('keeps the spec card and the sights of each day, drops what the file does not say', () => {
+    const base = tour()
+    const t = tour({
+      spec: { hotels: [{ name: 'Khách sạn A 4 sao trung tâm', stars: 4, area: 'CENTER' }], mainMeals: 9, specialtyMeals: [], shoppingStops: 0, shoppingNote: 'Không vào điểm mua sắm', freeSessions: null, directFlight: true, tipNote: null },
+      itinerary: base.itinerary.map((d, i) => (i === 0 ? { ...d, sights: [{ name: 'Đỉnh Victoria', entry: 'TICKET' as const }, { name: 'Đại lộ Ngôi sao', entry: null }] } : d)),
+    })
+    const out = checkExtraction({ tours: [t], fileNote: null }, SOURCES, [], OPTIONS).file.tours[0]
+    expect(out.spec).toEqual({ hotels: [{ name: 'Khách sạn A 4 sao trung tâm', stars: 4, area: 'CENTER' }], mainMeals: 9, shoppingStops: 0, shoppingNote: 'Không vào điểm mua sắm', directFlight: true })
+    expect(out.itinerary[0].sights).toEqual([{ name: 'Đỉnh Victoria', entry: 'TICKET' }, { name: 'Đại lộ Ngôi sao' }])
   })
   it('refuses a percentage that is not in the quoted text', () => {
     const t = tour({ childPercent: 80, infantPercent: null, percentQuote: '16.490.000đ | 90% | 25%' })

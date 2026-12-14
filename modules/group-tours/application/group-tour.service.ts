@@ -7,6 +7,9 @@ import type { GroupTourRepository } from '@/modules/group-tours/infrastructure/g
 import { groupTourInputSchema, type GroupTourInput, type GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 import { mergeDepartures, type CsvDepartureRow, type ImportFile } from '@/lib/group-tours/import-format'
 import { slugify } from '@/lib/group-tours/slugify'
+import { nextInternalCode } from '@/lib/group-tours/pricing'
+
+const SUPPLIER_READERS = ['supplier.read', 'supplier.manage']
 
 const PUBLISH_DENIED =
   'Bạn chưa có quyền đăng hoặc sửa tour đang hiển thị (group_tour.publish). Hãy lưu nháp và nhờ quản lý duyệt.'
@@ -61,6 +64,13 @@ export class GroupTourService {
     const existing = id ? await this.repository.findById(id) : null
     if (id && !existing) throw AppError.notFound('GroupTour', id)
 
+    if (existing?.internalCode && input.internalCode !== existing.internalCode) {
+      throw AppError.validation(`Mã nội bộ ${existing.internalCode} đã cấp thì giữ nguyên, không đổi hay xóa được.`)
+    }
+    if (input.supplierId !== existing?.supplierId && input.supplierId && !SUPPLIER_READERS.some((p) => hasPermission(actor, p))) {
+      throw AppError.forbidden('Bạn chưa có quyền chọn nhà cung cấp (supplier.read).')
+    }
+
     const touchesLive = input.status === 'PUBLISHED' || existing?.status === 'PUBLISHED'
     if (touchesLive && !hasPermission(actor, 'group_tour.publish')) throw AppError.forbidden(PUBLISH_DENIED)
 
@@ -76,6 +86,20 @@ export class GroupTourService {
       source: 'admin-ui',
     })
     return itemId
+  }
+
+  /**
+   * Next free internal code for a supplier ký hiệu + country: DSV_TQ_001,
+   * DSV_TQ_002... Counts hidden tours too, so a number is never reused.
+   * The unique index (migration 0052) still refuses a code taken in between.
+   */
+  async suggestInternalCode(actor: ActorContext, websiteId: string, supplierCode: string, countryCode: string) {
+    requirePermission(actor, 'group_tour.manage')
+    if (!SUPPLIER_READERS.some((p) => hasPermission(actor, p))) throw AppError.forbidden('Bạn chưa có quyền chọn nhà cung cấp (supplier.read).')
+    await this.checkWebsiteAccess(actor, websiteId)
+    if (!/^[A-Z0-9]{2,10}$/.test(supplierCode) || !/^[A-Z]{2,3}$/.test(countryCode)) throw AppError.validation('Ký hiệu nhà cung cấp hoặc mã nước chưa đúng')
+    const used = await this.repository.listInternalCodes(websiteId, `${supplierCode}_${countryCode}_`)
+    return nextInternalCode(supplierCode, countryCode, used)
   }
 
   async remove(actor: ActorContext, id: string, requestId: string) {
@@ -125,6 +149,16 @@ export class GroupTourService {
           position: tour.position ?? existing?.position ?? 1000 + index,
           isFeatured: tour.isFeatured ?? existing?.isFeatured ?? false,
           internalNote: tour.internalNote ?? existing?.internalNote,
+          // Re-importing a file must not wipe what staff set by hand (supplier, code, %, ưu đãi nhóm).
+          supplierId: existing?.supplierId ?? tour.supplierId,
+          internalCode: existing?.internalCode ?? tour.internalCode,
+          childPercent: tour.childPercent ?? existing?.childPercent,
+          infantPercent: tour.infantPercent ?? existing?.infantPercent,
+          infantAgeUnder: tour.infantAgeUnder ?? existing?.infantAgeUnder,
+          childAgeUnder: tour.childAgeUnder ?? existing?.childAgeUnder,
+          groupDiscounts: tour.groupDiscounts?.length ? tour.groupDiscounts : existing?.groupDiscounts,
+          compareGroup: existing?.compareGroup ?? tour.compareGroup,
+          spec: tour.spec ?? existing?.spec,
           sourceRef: tour.sourceRef ?? existing?.sourceRef ?? 'Nhập hàng loạt',
           departures: mergeDepartures(existing?.departures ?? [], tour.departures),
         })

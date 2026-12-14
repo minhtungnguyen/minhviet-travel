@@ -22,6 +22,27 @@ type Row = Record<string, unknown>
 const PUBLIC_TOUR_COLUMNS =
   'id, market, code, slug, name, route, summary, duration_days, duration_nights, departure_cities, region, countries, destinations, themes, transport_modes, carrier, transport_legs, transport_note, hotel_stars_min, hotel_stars_max, hotel_note, group_size_note, single_supplement_note, recurrence, price_options, highlights, itinerary, includes, excludes, child_policy, notes, cancellation_policy, gallery, is_featured, position, status, seo_title, seo_description, updated_at'
 const STAFF_TOUR_COLUMNS = `${PUBLIC_TOUR_COLUMNS}, internal_note, source_ref`
+/** Migration 0052: price-policy columns (public) and supplier / internal code (staff only). */
+const PRICING_PUBLIC_COLUMNS = 'child_percent, infant_percent, infant_age_under, child_age_under, group_discounts, compare_group, spec'
+const PRICING_STAFF_COLUMNS = `${PRICING_PUBLIC_COLUMNS}, supplier_id, internal_code`
+const PRICING_KEYS = ['child_percent', 'infant_percent', 'infant_age_under', 'child_age_under', 'group_discounts', 'compare_group', 'spec', 'supplier_id', 'internal_code'] as const
+
+/**
+ * Code can reach the VPS before migration 0052 runs on the database. Until
+ * then every query falls back to the old columns (error 42703 / PGRST204)
+ * and the new fields are simply empty. The "not there" answer is kept for
+ * five minutes so pages do not pay a failed query each time.
+ */
+const isMissingColumn = (error: PostgrestError | null) => error?.code === '42703' || error?.code === 'PGRST204'
+let pricingMissingUntil = 0
+const pricingKnownMissing = () => Date.now() < pricingMissingUntil
+const markPricingMissing = () => {
+  pricingMissingUntil = Date.now() + 5 * 60_000
+}
+/** Test hook. */
+export function resetPricingColumnCache() {
+  pricingMissingUntil = 0
+}
 const DEPARTURE_COLUMNS =
   'id, tour_id, departure_date, return_date, price_adult, price_child, price_child_note, price_infant, price_infant_note, single_supplement, seats_total, seats_available, status, note'
 
@@ -83,6 +104,15 @@ export function mapTourRow(row: Row, departures: GroupTourDeparture[]): GroupTou
     cancellationPolicy: row.cancellation_policy ?? [],
     gallery: row.gallery ?? [],
     departures,
+    childPercent: num(row.child_percent),
+    infantPercent: num(row.infant_percent),
+    infantAgeUnder: num(row.infant_age_under),
+    childAgeUnder: num(row.child_age_under),
+    groupDiscounts: orUndefined(row.group_discounts),
+    compareGroup: orUndefined(row.compare_group),
+    spec: row.spec && typeof row.spec === 'object' && Object.keys(row.spec as object).length ? row.spec : undefined,
+    supplierId: orUndefined(row.supplier_id),
+    internalCode: orUndefined(row.internal_code),
     internalNote: orUndefined(row.internal_note),
     sourceRef: orUndefined(row.source_ref),
     isFeatured: row.is_featured ?? false,
@@ -134,6 +164,15 @@ function toTourRow(input: GroupTourInput) {
     notes: input.notes,
     cancellation_policy: input.cancellationPolicy,
     gallery: input.gallery,
+    child_percent: input.childPercent ?? null,
+    infant_percent: input.infantPercent ?? null,
+    infant_age_under: input.infantAgeUnder ?? 2,
+    child_age_under: input.childAgeUnder ?? 12,
+    group_discounts: input.groupDiscounts ?? [],
+    compare_group: input.compareGroup ?? null,
+    spec: input.spec ?? {},
+    supplier_id: input.supplierId ?? null,
+    internal_code: input.internalCode ?? null,
     internal_note: input.internalNote ?? null,
     source_ref: input.sourceRef ?? null,
     is_featured: input.isFeatured,
@@ -160,6 +199,12 @@ function toDepartureRow(tourId: string, d: GroupTourDeparture) {
     status: d.status,
     note: d.note ?? null,
   }
+}
+
+function withoutPricing(row: Record<string, unknown>) {
+  const copy = { ...row }
+  for (const key of PRICING_KEYS) delete copy[key]
+  return copy
 }
 
 const compact = <T>(rows: (T | null)[]) => rows.filter((row): row is T => row !== null)
@@ -194,40 +239,52 @@ export class GroupTourRepository {
     return compact(rows.map((row) => mapTourRow(row, byTour.get(row.id as string) ?? [])))
   }
 
+  /** Runs `run(columns)` with the 0052 columns, or without them while the migration is not applied. */
+  private async withPricing<T extends { error: PostgrestError | null }>(base: string, extra: string, run: (columns: string) => PromiseLike<T>): Promise<T> {
+    if (!pricingKnownMissing()) {
+      const result = await run(`${base}, ${extra}`)
+      if (!isMissingColumn(result.error)) return result
+      markPricingMissing()
+    }
+    return run(base)
+  }
+
   /** Public site: published tours of one website with their dates. RLS hides the rest. */
   async listPublished(websiteId: string, market?: GroupTourMarket) {
-    let query = this.db
-      .from('group_tours')
-      .select(PUBLIC_TOUR_COLUMNS)
-      .eq('website_id', websiteId)
-      .eq('status', 'PUBLISHED')
-      .is('deleted_at', null)
-      .order('position')
-    if (market) query = query.eq('market', market)
-    const { data, error } = await query
+    const { data, error } = await this.withPricing(PUBLIC_TOUR_COLUMNS, PRICING_PUBLIC_COLUMNS, (columns) => {
+      let query = this.db
+        .from('group_tours')
+        .select(columns)
+        .eq('website_id', websiteId)
+        .eq('status', 'PUBLISHED')
+        .is('deleted_at', null)
+        .order('position')
+      if (market) query = query.eq('market', market)
+      return query
+    })
     if (error) this.fail(error, 'GroupTour')
-    return this.attachDepartures((data ?? []) as Row[])
+    return this.attachDepartures((data ?? []) as unknown as Row[])
   }
 
   async listAll(websiteId: string, market?: GroupTourMarket) {
-    let query = this.db.from('group_tours').select(STAFF_TOUR_COLUMNS).eq('website_id', websiteId).is('deleted_at', null).order('position')
-    if (market) query = query.eq('market', market)
-    const { data, error } = await query
+    const { data, error } = await this.withPricing(STAFF_TOUR_COLUMNS, PRICING_STAFF_COLUMNS, (columns) => {
+      let query = this.db.from('group_tours').select(columns).eq('website_id', websiteId).is('deleted_at', null).order('position')
+      if (market) query = query.eq('market', market)
+      return query
+    })
     if (error) this.fail(error, 'GroupTour')
-    return this.attachDepartures((data ?? []) as Row[])
+    return this.attachDepartures((data ?? []) as unknown as Row[])
   }
 
   async findById(id: string) {
-    const { data, error } = await this.db
-      .from('group_tours')
-      .select(`${STAFF_TOUR_COLUMNS}, website_id`)
-      .eq('id', id)
-      .is('deleted_at', null)
-      .maybeSingle()
+    const { data, error } = await this.withPricing(`${STAFF_TOUR_COLUMNS}, website_id`, PRICING_STAFF_COLUMNS, (columns) =>
+      this.db.from('group_tours').select(columns).eq('id', id).is('deleted_at', null).maybeSingle(),
+    )
     if (error) this.fail(error, 'GroupTour')
     if (!data) return null
-    const [tour] = await this.attachDepartures([data as Row])
-    return tour ? { ...tour, websiteId: (data as Row).website_id as string } : null
+    const row = data as unknown as Row
+    const [tour] = await this.attachDepartures([row])
+    return tour ? { ...tour, websiteId: row.website_id as string } : null
   }
 
   /** Import matching: by code first, then by market + slug. */
@@ -255,22 +312,56 @@ export class GroupTourRepository {
     return data ? this.findById((data as Row).id as string) : null
   }
 
+  /** Writes with the 0052 columns; before the migration, retries without them. */
+  private async writeRow<T extends { error: PostgrestError | null }>(row: Record<string, unknown>, run: (row: Record<string, unknown>) => PromiseLike<T>): Promise<T> {
+    if (!pricingKnownMissing()) {
+      const result = await run(row)
+      if (!isMissingColumn(result.error)) return result
+      markPricingMissing()
+    }
+    return run(withoutPricing(row))
+  }
+
   async create(input: GroupTourInput, userId: string) {
-    const { data, error } = await this.db
-      .from('group_tours')
-      .insert({ ...toTourRow(input), created_by: userId, updated_by: userId })
-      .select('id')
-      .single()
+    const { data, error } = await this.writeRow({ ...toTourRow(input), created_by: userId, updated_by: userId }, (row) =>
+      this.db.from('group_tours').insert(row).select('id').single(),
+    )
     if (error) this.fail(error, 'GroupTour')
     return (data as Row).id as string
   }
 
   async update(id: string, input: GroupTourInput, userId: string) {
-    const { error } = await this.db
-      .from('group_tours')
-      .update({ ...toTourRow(input), updated_by: userId })
-      .eq('id', id)
+    const { error } = await this.writeRow({ ...toTourRow(input), updated_by: userId }, (row) =>
+      this.db.from('group_tours').update(row).eq('id', id),
+    )
     if (error) this.fail(error, 'GroupTour')
+  }
+
+  /** Every internal code already used (hidden tours too), for the next number. Staff only (RLS). */
+  async listInternalCodes(websiteId: string, prefix: string): Promise<string[]> {
+    if (pricingKnownMissing()) return []
+    const { data, error } = await this.db
+      .from('group_tours')
+      .select('internal_code')
+      .eq('website_id', websiteId)
+      .like('internal_code', `${prefix}%`)
+    if (isMissingColumn(error)) {
+      markPricingMissing()
+      return []
+    }
+    if (error) this.fail(error, 'GroupTour')
+    return ((data ?? []) as Row[]).map((r) => String(r.internal_code))
+  }
+
+  /** True once migration 0052 is on the database (the admin hides the new fields before that). */
+  async pricingColumnsReady(): Promise<boolean> {
+    if (pricingKnownMissing()) return false
+    const { error } = await this.db.from('group_tours').select('internal_code').limit(1)
+    if (isMissingColumn(error)) {
+      markPricingMissing()
+      return false
+    }
+    return !error
   }
 
   /** Makes the stored dates exactly `departures`: upsert by date, delete dates no longer listed. */

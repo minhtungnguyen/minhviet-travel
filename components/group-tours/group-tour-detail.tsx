@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { describeGroupDiscount, effectiveKidPrices, kidPolicyLines } from '@/lib/group-tours/pricing'
 import { Check, Clock3, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, X } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
@@ -92,9 +93,10 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
         date: d.departureDate,
         returnDate: returnDateOf(d, tour.durationDays, tour.durationNights),
         priceAdult: d.priceAdult,
-        priceChild: d.priceChild,
+        // Giá trẻ em / em bé: ngày có giá riêng giữ nguyên, còn lại nhân % (làm tròn lên 1.000đ).
+        priceChild: effectiveKidPrices(tour, d).child,
         priceChildNote: d.priceChildNote,
-        priceInfant: d.priceInfant,
+        priceInfant: effectiveKidPrices(tour, d).infant,
         priceInfantNote: d.priceInfantNote,
         singleSupplement: d.singleSupplement,
         seatsAvailable: d.seatsAvailable,
@@ -238,6 +240,20 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                 </div>
               )}
               {tour.singleSupplementNote && <p className="mt-3 text-sm text-foreground/75">{tour.singleSupplementNote}</p>}
+              {(tour.groupDiscounts?.length ?? 0) > 0 && (
+                <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+                  <div className="font-display text-base font-bold text-emerald-900">Ưu đãi khi đi nhóm</div>
+                  <ul className="mt-2 space-y-1 text-sm text-emerald-950">
+                    {tour.groupDiscounts?.map((d, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span aria-hidden>✓</span>
+                        {describeGroupDiscount(d)}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-xs text-emerald-900/70">Mỗi booking áp dụng một mức ưu đãi có lợi nhất, không cộng dồn.</p>
+                </div>
+              )}
             </section>
 
             {tour.itinerary.length > 0 && (
@@ -294,7 +310,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
               <ListBlock title="Giá bao gồm" items={tour.includes} tone="yes" />
               <ListBlock title="Không bao gồm" items={tour.excludes} tone="no" />
             </div>
-            <ListBlock title="Trẻ em" items={tour.childPolicy} />
+            <ListBlock title="Trẻ em" items={[...kidPolicyLines(tour), ...tour.childPolicy]} />
             <ListBlock title="Lưu ý" items={tour.notes} />
             <ListBlock title="Điều kiện hủy, đổi" items={tour.cancellationPolicy} />
 

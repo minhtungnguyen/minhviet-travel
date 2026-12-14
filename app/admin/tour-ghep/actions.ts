@@ -78,3 +78,17 @@ export async function importGroupToursAction(websiteId: string, kind: 'json' | '
     return { ok: false, message: toMessage(error) }
   }
 }
+
+export async function suggestInternalCodeAction(
+  websiteId: string,
+  supplierCode: string,
+  countryCode: string,
+): Promise<{ ok: true; code: string } | { ok: false; message: string }> {
+  try {
+    const actor = await resolveActor()
+    const code = await (await getService()).suggestInternalCode(actor, websiteId, supplierCode, countryCode)
+    return { ok: true, code }
+  } catch (error) {
+    return { ok: false, message: toMessage(error) }
+  }
+}

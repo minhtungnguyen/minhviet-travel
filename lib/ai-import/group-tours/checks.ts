@@ -1,4 +1,5 @@
 import { GROUP_TOUR_IMPORT_FORMAT, importTourSchema, type ImportTour } from '@/lib/group-tours/import-format'
+import { AGE_AT_DEPARTURE_RULE, percentOf } from '@/lib/group-tours/pricing'
 import { slugify } from '@/lib/group-tours/slugify'
 import { digitsOnly, foldAccents, normalizeForSearch } from '@/lib/ai-import/text'
 import type { AiExtraction, AiTour } from '@/lib/ai-import/group-tours/ai-schema'
@@ -179,7 +180,11 @@ export function publicTexts(tour: AiTour): PublicText[] {
   for (const key of ['highlights', 'includes', 'excludes', 'childPolicy', 'notes', 'cancellationPolicy'] as const) {
     tour[key].forEach((line, i) => push(`${key}[${i + 1}]`, line))
   }
+  push('spec: mua sắm', tour.spec?.shoppingNote ?? null)
+  push('spec: tip', tour.spec?.tipNote ?? null)
+  tour.spec?.hotels.forEach((h, i) => push(`spec: khách sạn ${i + 1}`, h.name))
   tour.itinerary.forEach((day) => {
+    day.sights?.forEach((sight, i) => push(`Ngày ${day.day}: điểm ${i + 1}`, sight.name))
     push(`Ngày ${day.day}: tiêu đề`, day.title)
     push(`Ngày ${day.day}: nội dung`, day.description)
     push(`Ngày ${day.day}: nghỉ đêm`, day.overnight)
@@ -343,17 +348,11 @@ function checkPercents(tour: AiTour, index: number, corpus: Corpus, flags: Impor
 // ---------------------------------------------------------------------------
 // Owner rules for tour ghép (14/12/2026), applied by code
 
-/**
- * Added to every tour's child policy (owner 14/12/2026: plain words + an
- * example so a customer understands it). Staff can still edit it per tour.
- */
-export const AGE_AT_DEPARTURE_RULE =
-  'Tuổi của trẻ được tính theo ngày khởi hành của đoàn, không phải ngày đặt tour. Ví dụ: bé chưa đủ 2 tuổi khi đặt nhưng đã tròn 2 tuổi vào ngày đi thì áp giá trẻ em.'
+/** Added to every tour's child policy; the sentence lives in lib/group-tours/pricing. */
+export { AGE_AT_DEPARTURE_RULE }
 
 /** Child / infant price from a percentage of the adult price, rounded UP to 1.000đ (owner 14/12/2026). */
-export function percentOf(adult: number, percent: number): number {
-  return Math.ceil((adult * percent) / 100 / 1000) * 1000
-}
+export { percentOf }
 
 /** Only dates from today on are imported; the rest is reported once. */
 export function dropPastDepartures(tour: AiTour, today: string): { tour: AiTour; dropped: string[] } {
@@ -370,6 +369,26 @@ const withPercentNote = (note: string | null | undefined, percent: number | null
 
 // ---------------------------------------------------------------------------
 // AI tour → import tour
+
+const validPercent = (value: number | null | undefined, min: number) =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= 100 ? value : null
+
+/** AI spec → tour spec: nulls and empty lists dropped; nothing left = no spec. */
+function toSpec(spec: AiTour['spec']) {
+  if (!spec) return null
+  const out = stripNulls({
+    hotels: spec.hotels.filter((h) => h.name.trim()).map((h) => ({ name: h.name.trim(), stars: h.stars && h.stars >= 1 && h.stars <= 5 ? h.stars : null, area: h.area })),
+    mainMeals: spec.mainMeals,
+    specialtyMeals: spec.specialtyMeals.map((m) => m.trim()).filter(Boolean),
+    shoppingStops: spec.shoppingStops,
+    shoppingNote: spec.shoppingNote?.trim() || null,
+    freeSessions: spec.freeSessions,
+    directFlight: spec.directFlight,
+    tipNote: spec.tipNote?.trim() || null,
+  }) as Record<string, unknown>
+  for (const key of ['hotels', 'specialtyMeals']) if (Array.isArray(out[key]) && !(out[key] as unknown[]).length) delete out[key]
+  return Object.keys(out).length ? out : null
+}
 
 function stripNulls<T>(value: T): T {
   if (Array.isArray(value)) return value.map(stripNulls) as T
@@ -416,9 +435,13 @@ export function toImportTour(tour: AiTour, options: CheckOptions): Record<string
     tour.supplierMentions.length ? `Nhà cung cấp trong file: ${tour.supplierMentions.join(', ')}.` : '',
     tour.uncertainties.length ? `AI chưa chắc: ${tour.uncertainties.join(' | ')}` : '',
   ].filter(Boolean)
-  const rest = omit(tour, ['priceKind', 'supplierMentions', 'uncertainties', 'departures', 'recurrence', 'priceOptions', 'childPercent', 'infantPercent', 'percentQuote'])
+  const rest = omit(tour, ['priceKind', 'supplierMentions', 'uncertainties', 'departures', 'recurrence', 'priceOptions', 'childPercent', 'infantPercent', 'percentQuote', 'spec'])
   return stripNulls({
     ...rest,
+    // Kept on the tour too (migration 0052): the website prints the % rule; dates above already carry the prices.
+    childPercent: validPercent(tour.childPercent, 1),
+    infantPercent: validPercent(tour.infantPercent, 0),
+    spec: toSpec(tour.spec),
     childPolicy,
     code: tour.code?.trim() || null,
     departures,

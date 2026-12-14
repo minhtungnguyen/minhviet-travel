@@ -1,0 +1,39 @@
+TOUR GHÉP QUỐC TẾ — BƯỚC B (nhà cung cấp, mã nội bộ, giá trẻ em %, ưu đãi nhóm,
+giá vốn, nhóm cùng hành trình + thẻ thông số)
+=========================================================================
+
+Trạng thái: CHƯA áp ở đâu. Cần chủ dự án duyệt riêng + rà soát độc lập
+(docs/governance/06) trước khi chạy trên production.
+
+Thứ tự chạy (SQL Editor Supabase, project prod):
+  1. database/migrations/0052_group_tour_suppliers_pricing.sql
+  2. database/policies/0034_group_tour_suppliers_pricing_policies.sql
+  3. database/seeds/0052_group_tour_suppliers_pricing.sql
+  4. Ghi nhận: insert into supabase_migrations.schema_migrations(version, name)
+     values ('0052', 'group_tour_suppliers_pricing') on conflict do nothing;
+
+Code có thể merge TRƯỚC migration: app tự nhận biết cột/bảng chưa có
+(42703 / PGRST204 / 42P01) và ẩn các phần mới. Sau khi chạy SQL, đợi tối đa
+5 phút (bộ nhớ đệm "cột chưa có") hoặc restart minhviet-web.
+
+Không cần env mới.
+
+Kiểm tra sau khi chạy:
+  select column_name from information_schema.columns
+   where table_name = 'group_tours'
+     and column_name in ('supplier_id','internal_code','child_percent','infant_percent',
+       'infant_age_under','child_age_under','group_discounts','compare_group','spec');   -- 9 dòng
+  select count(*) from pg_policies where tablename in ('suppliers','group_tour_costs');  -- > 0
+  select p.key, r.key from role_permissions rp
+    join permissions p on p.id = rp.permission_id join roles r on r.id = rp.role_id
+   where p.key in ('supplier.read','supplier.manage','group_tour.cost.read','group_tour.cost.update')
+   order by 1, 2;
+  -- group_tour.cost.*: chỉ SUPER_ADMIN, CEO, CHIEF_ACCOUNTANT, ACCOUNTANT
+  -- anon KHÔNG đọc được supplier_id, internal_code, suppliers, group_tour_costs:
+  select has_column_privilege('anon', 'group_tours', 'internal_code', 'select');  -- false
+  select has_table_privilege('anon', 'group_tour_costs', 'select');               -- false
+
+Rollback: khối "-- Rollback:" ở đầu policies/0034 rồi migration 0052
+(xóa bảng suppliers, group_tour_costs và các cột mới — mất dữ liệu đã nhập
+vào các phần này). Quyền seed 0052: delete from role_permissions/permissions
+theo 4 key trên.

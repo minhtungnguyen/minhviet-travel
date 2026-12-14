@@ -97,6 +97,7 @@ export const businessAccountContentSeed: BusinessAccountContent = {
       'Team Building',
       'Đón tiếp chuyên gia, khách nước ngoài',
       'Vé máy bay, khách sạn cho công tác',
+      'Vé vui chơi, khu giải trí cho đoàn',
       'Visa, bảo hiểm du lịch',
       'Nhu cầu khác',
     ],

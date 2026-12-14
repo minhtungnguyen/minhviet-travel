@@ -268,6 +268,10 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['veMayBay.limit', 'Số bài tối đa (1–6)'],
   ['veMayBay.moreLabel', 'Nhãn liên kết “xem thêm” (để trống = không hiện)'],
   ['veMayBay.moreHref', 'Đường dẫn “xem thêm” (bắt đầu bằng /tin-tuc)'],
+  ['veVuiChoi.enabled', 'Hiện khối bài viết trên trang này (không có bài phù hợp thì tự ẩn)'],
+  ['veVuiChoi.limit', 'Số bài tối đa (1–6)'],
+  ['veVuiChoi.moreLabel', 'Nhãn liên kết “xem thêm” (để trống = không hiện)'],
+  ['veVuiChoi.moreHref', 'Đường dẫn “xem thêm” (bắt đầu bằng /tin-tuc)'],
   ['expiredNotice.text', 'Ghi chú khi bài đã hết hạn ({date} = ngày hết hạn)'],
   ['routeBoard.routes', 'Các tuyến (mỗi tuyến một dòng giá; tắt "Hiện trên website" để ẩn)'],
 ]

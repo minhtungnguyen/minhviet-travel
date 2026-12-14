@@ -18,6 +18,8 @@ export const faqHubContentSchema = z.object({
   topics: z.object({
     general: topic,
     flight: topic,
+    /** Câu hỏi lấy từ Hỏi đáp của trang /ve-vui-choi. */
+    tickets: topic,
     visa: topic,
     insurance: topic,
   }),
@@ -30,7 +32,7 @@ export const faqHubContentSeed: FaqHubContent = {
   seo: {
     title: 'Câu hỏi thường gặp | Minh Việt Travel',
     description:
-      'Giải đáp về cách liên hệ, tư vấn tour đoàn, tour ghép, vé máy bay, visa và bảo hiểm du lịch tại Minh Việt Travel.',
+      'Giải đáp về cách liên hệ, tư vấn tour đoàn, tour ghép, vé máy bay, vé vui chơi, visa và bảo hiểm du lịch tại Minh Việt Travel.',
   },
   hero: {
     eyebrow: 'Hỗ trợ khách hàng',
@@ -49,6 +51,11 @@ export const faqHubContentSeed: FaqHubContent = {
       title: 'Vé máy bay',
       description: 'Đặt vé, thanh toán, đổi hoàn, hành lý và giấy tờ khi bay.',
       linkLabel: 'Xem trang Vé máy bay',
+    },
+    tickets: {
+      title: 'Vé vui chơi',
+      description: 'Đặt vé khu vui chơi, công viên chủ đề và vé cho đoàn.',
+      linkLabel: 'Xem trang Vé vui chơi',
     },
     visa: {
       title: 'Visa',

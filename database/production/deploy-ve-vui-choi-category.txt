@@ -1,0 +1,15 @@
+Deploy: chuyên mục Tin tức "Vé vui chơi & Khu giải trí" (14/12/2026)
+
+Không migration. Chỉ dữ liệu:
+  1. database/seeds/0062_content_category_ve_vui_choi.sql
+     - thêm chuyên mục ve-vui-choi (vị trí 7, sau Khách sạn & Du thuyền)
+     - Visa 8, Bảo hiểm 9, Ưu đãi 10
+     - chuyển bài Grand World (giá vé Tinh hoa Việt Nam) từ Du lịch Việt Nam sang chuyên mục mới
+  2. database/seeds/0063_draft_article_ve_vui_choi.sql
+     - 1 bài NHÁP (DRAFT), không hiện trên web cho tới khi biên tập viên duyệt và đăng
+
+Thứ tự: chạy 0062 rồi 0063 trong MỘT transaction (begin … commit), chỉ khi chủ dự án duyệt.
+Chạy lại an toàn (idempotent). Đã thử trên Postgres 16 cục bộ: chạy 2 lần không trùng, quay lui về đúng trạng thái cũ.
+Code (PR) và seed độc lập: merge trước hay chạy seed trước đều không lỗi; chuyên mục chỉ hiện khi seed đã chạy.
+
+Quay lui: xem phần "Rollback" ở đầu 0062 và 0063 (xóa bài nháp trước, rồi chuyển bài Grand World về, xóa chuyên mục, trả vị trí 7/8/9).

@@ -11,7 +11,7 @@ import { safeHrefSchema } from '@/modules/content/schemas/safe-href'
  */
 
 /** Groups shown as filter chips on /uu-dai. Labels and colours live in lib/deals/deal-config.ts. */
-export const DEAL_GROUP_KEYS = ['combo-le-tet', 'du-thuyen', 'doanh-nghiep-mice', 'early-bird', 'last-minute', 'nhom-zalo', 'khac'] as const
+export const DEAL_GROUP_KEYS = ['combo-le-tet', 'du-thuyen', 've-vui-choi', 'doanh-nghiep-mice', 'early-bird', 'last-minute', 'nhom-zalo', 'khac'] as const
 export const dealGroupSchema = z.enum(DEAL_GROUP_KEYS)
 export type DealGroup = z.infer<typeof dealGroupSchema>
 

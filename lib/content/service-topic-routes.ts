@@ -8,7 +8,7 @@
  *
  * `blockKey` = the section of CMS key "bai-viet-theo-dich-vu" holding the
  * heading/intro/limit/on-off of that page's block; only pages that render
- * the block have one (pilot: /ve-may-bay).
+ * the block have one (/ve-may-bay, /ve-vui-choi).
  */
 
 export const SERVICE_TOPIC_KEYS = [
@@ -26,11 +26,11 @@ export const SERVICE_TOPIC_KEYS = [
 
 export type ServiceTopicKey = (typeof SERVICE_TOPIC_KEYS)[number]
 
-export type ServiceTopicRoute = { path: string; topicKey: ServiceTopicKey; blockKey?: 'veMayBay' }
+export type ServiceTopicRoute = { path: string; topicKey: ServiceTopicKey; blockKey?: 'veMayBay' | 'veVuiChoi' }
 
 export const SERVICE_TOPIC_ROUTES: ServiceTopicRoute[] = [
   { path: '/ve-may-bay', topicKey: 've-may-bay', blockKey: 'veMayBay' },
-  { path: '/ve-vui-choi', topicKey: 've-vui-choi' },
+  { path: '/ve-vui-choi', topicKey: 've-vui-choi', blockKey: 'veVuiChoi' },
   { path: '/tour-ghep-quoc-te', topicKey: 'tour' },
   { path: '/tour-ghep-trong-nuoc', topicKey: 'tour' },
   { path: '/tour-thiet-ke', topicKey: 'tour' },

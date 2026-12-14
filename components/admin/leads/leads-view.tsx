@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { Building2, Download, ExternalLink, Mail, MessageCircle, Phone, Search, UserRound } from 'lucide-react'
 import { LeadActions } from '@/components/admin/leads/lead-actions'
+import { LeadProductPicker } from '@/components/admin/leads/lead-product-picker'
+import type { ProductOption } from '@/lib/product-tags/product-ref'
 import { LeadCompanyPicker } from '@/components/admin/customers/customer-forms'
 import { LeadFollowUp } from '@/components/admin/leads/lead-follow-up'
 import { LeadMerge } from '@/components/admin/leads/lead-merge'
@@ -54,10 +56,13 @@ type Props = {
   accountOptions?: { id: string; name: string; taxCode: string }[]
   /** false until migration 0042 is applied: hides the company controls. */
   customersReady?: boolean
+  /** Products staff can pick for a lead (migration 0070); productsReady false hides the control before it. */
+  productOptions?: ProductOption[]
+  productsReady?: boolean
 }
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false }: Props) {
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false, productOptions = [], productsReady = false }: Props) {
   const now = new Date()
   const labels = pipeline.labels
   const tabLabel = (t: LeadTab) => (t === 'all' || t === 'spam' ? LEAD_TAB_LABEL[t] : labels[t])
@@ -284,6 +289,11 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
               {customersReady && !l.isSpam && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <LeadCompanyPicker leadId={l.id} accountId={l.accountId} accounts={accountOptions} />
+                </div>
+              )}
+              {productsReady && !l.isSpam && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <LeadProductPicker leadId={l.id} productType={l.productType} productKey={l.productKey} options={productOptions} />
                 </div>
               )}
               <LeadActions

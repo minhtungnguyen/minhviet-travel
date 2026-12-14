@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Scale, Search, SlidersHorizontal, X } from 'lucide-react'
 import { TourCard } from '@/components/group-tours/tour-card'
+import { groupTourProductType, productTagKey, type PublicProductTags } from '@/lib/product-tags/product-ref'
 import {
   applyFilters,
   buildFilterOptions,
@@ -101,11 +102,14 @@ export function GroupTourListing({
   searchPlaceholder,
   emptyTitle,
   emptyText,
+  tags = {},
 }: {
   tours: TourCardModel[]
   searchPlaceholder: string
   emptyTitle: string
   emptyText: string
+  /** Real-data tags by productTagKey (migrations/0070). They never change the order. */
+  tags?: PublicProductTags
 }) {
   const [filters, setFilters] = useState<TourFilters>({})
   const [panelOpen, setPanelOpen] = useState(false)
@@ -269,6 +273,7 @@ export function GroupTourListing({
                   key={tour.id}
                   tour={tour}
                   priority={i < 3}
+                  popularity={tags[productTagKey(groupTourProductType(tour.market), tour.slug)]}
                   compare={{ checked: picked.includes(tour.id), disabled: picked.length >= COMPARE_MAX, onToggle: () => togglePick(tour) }}
                 />
               ))}

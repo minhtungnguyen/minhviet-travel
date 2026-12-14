@@ -1,0 +1,40 @@
+# Tính lại nhãn "Được đặt nhiều / Được quan tâm nhiều / Xem nhiều" trên
+# sản phẩm (migration 0070) mỗi đêm lúc 01:30 giờ Việt Nam (18:30 UTC).
+# Needs repository secret CRON_SECRET (same value as the site's env
+# CRON_SECRET, already set for nhắc việc). Optional variable SITE_URL.
+# Without the secret the job only prints a notice and succeeds.
+name: Tính nhãn sản phẩm
+
+on:
+  schedule:
+    - cron: '30 18 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tinh-nhan-san-pham
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Gọi /api/cron/tinh-nhan-san-pham
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://www.minhviettravel.com' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::Chưa đặt secret CRON_SECRET, bỏ qua."
+            exit 0
+          fi
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$SITE_URL/api/cron/tinh-nhan-san-pham")
+          cat /tmp/out.json; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Trang tính nhãn trả mã $code"
+            exit 1
+          fi

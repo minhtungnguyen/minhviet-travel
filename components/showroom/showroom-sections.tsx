@@ -1,3 +1,5 @@
+import { getPublicProductTags } from '@/lib/product-tags/public'
+import { productTagKey } from '@/lib/product-tags/product-ref'
 import Image from 'next/image'
 import Link from 'next/link'
 import { BadgeCheck, Building2, CalendarCheck, MapPin, MessageCircle, Phone, Ticket, Users } from 'lucide-react'
@@ -118,7 +120,9 @@ export function ShowroomBenefits({ content }: { content: ShowroomPageContent }) 
 /* Listing grouped by destination                                      */
 /* ------------------------------------------------------------------ */
 
-export function ShowroomListing({ content, groups }: { content: ShowroomPageContent; groups: ShowroomGroup[] }) {
+export async function ShowroomListing({ content, groups }: { content: ShowroomPageContent; groups: ShowroomGroup[] }) {
+  // Real-data tags exist for parks only (combo has no product page tracking).
+  const tags = content.basePath === '/ve-vui-choi' ? await getPublicProductTags() : {}
   return (
     <section id="danh-sach" className="scroll-mt-24 bg-gradient-to-b from-white via-[#f4faff] to-white py-16 lg:py-20">
       <div className="container-mv">
@@ -152,7 +156,7 @@ export function ShowroomListing({ content, groups }: { content: ShowroomPageCont
               </div>
               <div className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {products.map((product) => (
-                  <ProductCard key={product.slug} product={product} destination={destination} href={`${content.basePath}/${destination.slug}/${product.slug}`} bookable={Boolean(content.booking)} />
+                  <ProductCard key={product.slug} product={product} destination={destination} href={`${content.basePath}/${destination.slug}/${product.slug}`} bookable={Boolean(content.booking)} popularity={tags[productTagKey('park', product.slug)]} />
                 ))}
               </div>
             </div>

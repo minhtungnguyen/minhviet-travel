@@ -22,12 +22,15 @@ const CRM_COLUMNS =
 const PIPELINE_COLUMNS = 'stage_changed_at, lost_reason, lost_note'
 /** CRM tháng 2: migration 0042 (hồ sơ khách). */
 const CUSTOMER_COLUMNS = 'contact_id, account_id'
+/** Nhãn sản phẩm: migration 0070 (which product the lead is about). */
+const PRODUCT_COLUMNS = 'product_type, product_key'
 
 export async function listAdminLeads(): Promise<{ leads: AdminLead[]; truncated: boolean }> {
   const client = await leadClient()
   const run = (columns: string) =>
     client.from('form_submissions').select(columns).eq('website_id', cmsWebsiteId()).order('submitted_at', { ascending: false }).limit(LEAD_LIST_LIMIT)
-  let { data, error } = await run(`${BASE_COLUMNS}, ${CRM_COLUMNS}, ${PIPELINE_COLUMNS}, ${CUSTOMER_COLUMNS}`)
+  let { data, error } = await run(`${BASE_COLUMNS}, ${CRM_COLUMNS}, ${PIPELINE_COLUMNS}, ${CUSTOMER_COLUMNS}, ${PRODUCT_COLUMNS}`)
+  if (error?.code === '42703') ({ data, error } = await run(`${BASE_COLUMNS}, ${CRM_COLUMNS}, ${PIPELINE_COLUMNS}, ${CUSTOMER_COLUMNS}`))
   if (error?.code === '42703') ({ data, error } = await run(`${BASE_COLUMNS}, ${CRM_COLUMNS}, ${PIPELINE_COLUMNS}`))
   // 42703 = a column does not exist yet (code deployed before its
   // migration): step back to the columns of the previous release.
@@ -36,6 +39,13 @@ export async function listAdminLeads(): Promise<{ leads: AdminLead[]; truncated:
   if (error) throw new Error(error.message)
   const rows = (data ?? []) as unknown as Record<string, unknown>[]
   return { leads: rows.map(rowToAdminLead), truncated: rows.length >= LEAD_LIST_LIMIT }
+}
+
+/** true once migration 0070 is applied (form_submissions.product_type exists). */
+export async function leadProductColumnsReady(): Promise<boolean> {
+  const client = await leadClient()
+  const { error } = await client.from('form_submissions').select('product_type').limit(1)
+  return !error
 }
 
 export type LeadAssignee = { id: string; name: string }

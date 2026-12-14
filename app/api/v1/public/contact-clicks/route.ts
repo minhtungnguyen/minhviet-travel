@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { getLeadDatabaseEnv } from '@/shared/env'
 import { contactClickSchema } from '@/lib/attribution/contact-click'
+import { getClientIp } from '@/lib/security/client-ip'
+import { recordProductEngagement, requestFacts } from '@/lib/product-tags/record'
 
 /**
  * Logs one press on a contact button (Zalo, Gọi, Messenger, Chỉ đường).
@@ -31,6 +33,9 @@ export async function POST(request: Request) {
       session_id: click.sessionId ?? null,
     })
     if (error) console.warn('[contact-clicks] insert failed', error.code, error.message)
+    // Pressed on a product page: one "quan tâm" for that product (migrations/0070),
+    // once per visitor per day, never for bots or logged-in staff.
+    await recordProductEngagement('interest', click.pagePath, requestFacts(request.headers, getClientIp(request.headers)))
   } catch {
     // malformed JSON or network error: a lost click is not worth an error page
   }

@@ -4,13 +4,15 @@ import { ArrowRight, MapPin } from 'lucide-react'
 import type { ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
 import { SHOWROOM_THEME } from '@/lib/showroom/showroom-theme'
 import { cn } from '@/lib/utils'
+import type { PublicProductTag } from '@/lib/product-tags/product-ref'
+import { PopularityBadge } from '@/components/product-tags/popularity-badge'
 
 /**
  * One card for both showrooms. Shows what a visitor needs to decide to
  * open the page (photo, class, name, two or three facts) and never a
  * price: the next step is always the detail page or a quote request.
  */
-export function ShowroomCard({ item, href, areaName }: { item: ShowroomItem; href: string; areaName?: string }) {
+export function ShowroomCard({ item, href, areaName, popularity }: { item: ShowroomItem; href: string; areaName?: string; popularity?: PublicProductTag }) {
   const cover = item.gallery[0]
   const theme = SHOWROOM_THEME[item.kind]
   return (
@@ -31,6 +33,7 @@ export function ShowroomCard({ item, href, areaName }: { item: ShowroomItem; hre
             {item.classLabel}
           </span>
         )}
+        {popularity && <PopularityBadge tag={popularity} className="absolute top-3 right-3 z-10" />}
         {cover?.illustrative && (
           <span className="absolute right-3 bottom-3 z-10 rounded bg-black/45 px-2 py-0.5 text-[10px] text-white">Ảnh minh họa</span>
         )}

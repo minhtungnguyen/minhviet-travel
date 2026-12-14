@@ -8,6 +8,7 @@ import { assessLead, createRateLimiter, EMAIL_BURST_WINDOW_MS, isAcceptablePhone
 import { getClientIp, hashIp } from '@/lib/security/client-ip'
 import { parseAttribution } from '@/lib/attribution/attribution'
 import { leadLogSummary } from '@/lib/leads/redact'
+import { recordProductEngagement, requestFacts } from '@/lib/product-tags/record'
 
 export type LeadActionState =
   | { status: 'idle' }
@@ -150,6 +151,10 @@ export async function submitLeadAction(
   const result = await deliverToChannels(getLeadChannels({ ipHash }), payload)
 
   if (result.status === 'delivered') {
+    // A real (non-spam) request sent from a product page: one "quan tâm" for
+    // that product (migrations/0070). The lead row itself gets the product
+    // from its source_url (trigger set_lead_product_from_source).
+    await recordProductEngagement('interest', payload.pageUrl, requestFacts(await headers(), ip))
     if (result.failed.length > 0) {
       console.error('[submitLeadAction] lead delivered, but some channels failed', { delivered: result.delivered, failed: result.failed })
     }

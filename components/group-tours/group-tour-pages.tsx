@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getPublicProductTags } from '@/lib/product-tags/public'
 import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import { CalendarCheck2, Headset, ReceiptText, ShieldCheck } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
@@ -39,7 +40,7 @@ export async function groupTourListingMetadata(market: GroupTourMarket) {
 }
 
 export async function GroupTourListingPage({ market }: { market: GroupTourMarket }) {
-  const [content, data, menu] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[market]), getGroupTours(market), getSiteMenu()])
+  const [content, data, menu, tags] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[market]), getGroupTours(market), getSiteMenu(), getPublicProductTags()])
   // Middle breadcrumb level ("Tour") comes from the header menu (brief mục 16).
   const parent = menuParentOf(menu, GROUP_TOUR_PATHS[market])
   const today = todayInVietnam()
@@ -135,6 +136,7 @@ export async function GroupTourListingPage({ market }: { market: GroupTourMarket
             searchPlaceholder={hero.searchPlaceholder}
             emptyTitle={content.listing.emptyTitle}
             emptyText={content.listing.emptyText}
+            tags={tags}
           />
         </div>
       </section>

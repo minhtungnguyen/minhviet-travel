@@ -4,6 +4,8 @@ import { Ship, Building2, ArrowRight, Waves } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { ShowroomHero, type HeroPhoto } from '@/components/showroom/showroom-hero'
 import { ShowroomCard } from '@/components/showroom/showroom-card'
+import { getPublicProductTags } from '@/lib/product-tags/public'
+import { productTagKey, showroomProductType } from '@/lib/product-tags/product-ref'
 import { ShowroomConsultationForm } from '@/components/showroom/showroom-consultation-form'
 import { ShowroomListingJsonLd, ShowroomFaqJsonLd } from '@/components/showroom/showroom-json-ld'
 import { ShowroomAudiences, ShowroomCompareTable, ShowroomFaq, ShowroomGuide, ShowroomSteps } from '@/components/showroom/showroom-editorial'
@@ -21,7 +23,9 @@ import { MascotHeading } from '@/components/mascot/mascot-heading'
 
 const realPhoto = (item: ShowroomItem) => item.gallery.find((image) => !image.illustrative)
 
-function AreaSection({ group, basePath, noun, theme }: { group: ShowroomAreaGroup; basePath: string; noun: string; theme: ShowroomTheme }) {
+async function AreaSection({ group, basePath, noun, theme }: { group: ShowroomAreaGroup; basePath: string; noun: string; theme: ShowroomTheme }) {
+  // Real-data tags (migrations/0070); cached per request, never change the order.
+  const tags = await getPublicProductTags()
   const bannerItem = group.items.find(realPhoto) ?? group.items[0]
   const bannerSrc = group.area.coverImage ?? ((bannerItem && realPhoto(bannerItem)) ?? bannerItem?.gallery[0])?.src
   return (
@@ -41,7 +45,7 @@ function AreaSection({ group, basePath, noun, theme }: { group: ShowroomAreaGrou
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {group.items.map((item) => (
-          <ShowroomCard key={item.id} item={item} href={`${basePath}/${item.slug}`} areaName={group.area.name} />
+          <ShowroomCard key={item.id} item={item} href={`${basePath}/${item.slug}`} areaName={group.area.name} popularity={tags[productTagKey(showroomProductType(item.kind), item.slug)]} />
         ))}
       </div>
     </section>

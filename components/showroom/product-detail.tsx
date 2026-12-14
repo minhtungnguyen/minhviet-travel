@@ -1,3 +1,5 @@
+import { productTagKey, type PublicProductTag, type PublicProductTags } from '@/lib/product-tags/product-ref'
+import { PopularityNote } from '@/components/product-tags/popularity-badge'
 import { Check, Info, ListChecks, MapPin, Users } from 'lucide-react'
 import type { ShowroomDestination, ShowroomProduct } from '@/lib/showroom/schema'
 import type { ShowroomPageContent } from '@/lib/showroom/page-content'
@@ -28,10 +30,12 @@ export function ProductDetailHero({
   content,
   product,
   destination,
+  popularity,
 }: {
   content: ShowroomPageContent
   product: ShowroomProduct
   destination: ShowroomDestination
+  popularity?: PublicProductTag
 }) {
   return (
     <section style={themeStyle(product.theme)} className="relative overflow-hidden bg-gradient-to-b from-[#eef8ff] via-[#f7fbff] to-white">
@@ -58,6 +62,7 @@ export function ProductDetailHero({
             )}
           </div>
           <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight text-mv-deep-navy sm:text-4xl lg:text-[2.75rem]">{product.title}</h1>
+          {popularity && <PopularityNote tag={popularity} className="mt-3" />}
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-mv-slate">{product.summary}</p>
           {product.goodFor.length > 0 && (
             <p className="mt-5 flex flex-wrap items-center gap-2 text-sm">
@@ -95,11 +100,14 @@ export function ProductDetailBody({
   product,
   related,
   destinations,
+  tags = {},
 }: {
   content: ShowroomPageContent
   product: ShowroomProduct
   related: ShowroomProduct[]
   destinations: ShowroomDestination[]
+  /** Real-data tags (migrations/0070), parks only. */
+  tags?: PublicProductTags
 }) {
   const faqs = productFaqs(product)
   const destinationBySlug = new Map(destinations.map((d) => [d.slug, d]))
@@ -212,7 +220,7 @@ export function ProductDetailBody({
             <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {related.map((p) => {
                 const d = destinationBySlug.get(p.destinationSlug)
-                return d ? <ProductCard key={p.slug} product={p} destination={d} href={`${content.basePath}/${d.slug}/${p.slug}`} bookable={Boolean(content.booking)} /> : null
+                return d ? <ProductCard key={p.slug} product={p} destination={d} href={`${content.basePath}/${d.slug}/${p.slug}`} bookable={Boolean(content.booking)} popularity={tags[productTagKey('park', p.slug)]} /> : null
               })}
             </div>
           </div>

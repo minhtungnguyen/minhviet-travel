@@ -6,6 +6,8 @@ import { getShowroom, getShowroomItem } from '@/lib/showroom/showroom-repository
 import { SITE_URL } from '@/constants/seo'
 import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
 import { TrackViewItem } from '@/components/analytics/track-view-item'
+import { TrackProductEngagement } from '@/components/analytics/track-product-engagement'
+import { getPublicProductTags } from '@/lib/product-tags/public'
 
 const config = SHOWROOM_CONFIG.CRUISE
 
@@ -44,12 +46,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CruiseDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const found = await getShowroomItem('CRUISE', slug)
+  const [found, tags] = await Promise.all([getShowroomItem('CRUISE', slug), getPublicProductTags()])
   if (!found) notFound()
   return (
     <>
       <TrackViewItem contentType="cruise" itemId={found.item.slug} itemName={found.item.name} />
-      <ShowroomDetail config={config} item={found.item} area={found.area} related={found.related} />
+      <TrackProductEngagement />
+      <ShowroomDetail config={config} item={found.item} area={found.area} related={found.related} tags={tags} />
     </>
   )
 }

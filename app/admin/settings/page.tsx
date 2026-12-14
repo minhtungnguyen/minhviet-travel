@@ -30,11 +30,12 @@ const NAMESPACE_LABEL: Record<string, string> = {
   booking_policy: 'Chính sách đặt chỗ',
   cancellation_policy: 'Chính sách huỷ',
   feature_flag: 'Feature flag',
+  product_tags: 'Nhãn sản phẩm (Xem nhiều, Được đặt nhiều)',
 }
 
 /** Fixed display order — matches the grouping requested for the Settings screen, not alphabetical. */
 const NAMESPACE_ORDER = [
-  'company', 'stats', 'leads', 'brand', 'website', 'seo', 'analytics', 'google', 'facebook', 'tiktok', 'zalo',
+  'company', 'stats', 'leads', 'product_tags', 'brand', 'website', 'seo', 'analytics', 'google', 'facebook', 'tiktok', 'zalo',
   'smtp', 'webhook', 'ai', 'maps', 'storage', 'cloudflare', 'booking_policy', 'cancellation_policy', 'feature_flag',
 ]
 

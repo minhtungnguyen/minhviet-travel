@@ -26,6 +26,11 @@ select '67777777-6666-4666-8666-000000000003'::uuid, id from roles where key = '
 select '67777777-6666-4666-8666-000000000004'::uuid, id from roles where key = 'SALES';
 insert into user_organization_memberships (user_profile_id, organization_id)
 select id, '00000000-0000-4000-8000-000000000001' from user_profiles where id::text like '67777777-%';
+-- On production ADMIN is not an approver by default; the owner may grant it. Make the test
+-- independent of the seed order (FRESH_ONLY builds do not re-run policies/0007).
+insert into role_permissions (role_id, permission_id)
+select r.id, p.id from roles r join permissions p on p.key in ('ai_import.approve', 'group_tour.manage', 'group_tour.publish')
+where r.key = 'ADMIN' on conflict do nothing;
 
 -- Jobs (written as the worker): j1 ready by PRODUCT (3 tours), j2 ready by ADMIN (2 tours),
 -- j3 imported, j4 ready by SUPER_ADMIN (1 tour), j5 ready by PRODUCT (2 tours, closing tests)

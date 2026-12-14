@@ -1,0 +1,24 @@
+AI Import R2 (PR 1): quyết định từng tour + nhật ký các bước
+=============================================================
+Chủ dự án duyệt 14/12/2026 ("Vậy đồng ý chứ"). Chạy SQL TRƯỚC, rồi mới merge code.
+
+Thứ tự trên production (Supabase SQL Editor, mỗi phần một lần, có begin/commit):
+  1. migrations/0051_ai_import_items_events.sql      (schema_migrations 20261214130001)
+  2. policies/0033_ai_import_items_events_policies.sql
+     + seeds/0051_ai_import_r2.sql                   (schema_migrations 20261214130002)
+  Bản dán sẵn: /mnt/project-files/ai-import-doi-chieu-mivigo/sql-r2-pr1/1-..., 2-...
+  Đã thử trên DB dựng từ main: chạy 2 lần liền, quay lui rồi chạy lại: đều đạt, ai_import_jobs giữ nguyên.
+
+Điều kiện: migration 0046 + policies 0029 + seed 0046 (AI Import) đã có trên prod. Không cần biến môi trường mới.
+Telegram "lệch sau khi nhập" dùng TELEGRAM_OPS_CHAT_ID có sẵn (rỗng thì về nhóm Lead).
+
+Kiểm tra sau khi chạy (chỉ đọc): sql-r2-pr1/3-kiem-tra-sau-khi-chay.sql
+  - 2 bảng ai_import_items, ai_import_events bật RLS; 5 policy; 3 trigger
+  - quyền ai_import.accept_incomplete + ai_import.self_approve: chỉ SUPER_ADMIN, CEO
+  - 2 dòng schema_migrations
+
+Nếu merge code trước khi chạy SQL: trang duyệt vẫn mở, khung "Quyết định tour" báo
+"máy chủ chưa chạy SQL 0051", không nhập được tour (nút nhập cả file cũ đã bỏ).
+
+Quay lui: sql-r2-pr1/9-quay-lui.sql (xóa 2 bảng mới + 2 quyền; không đụng ai_import_jobs,
+tour đã nhập giữ nguyên). Sau đó revert commit trên main.

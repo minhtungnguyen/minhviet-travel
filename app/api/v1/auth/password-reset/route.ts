@@ -5,6 +5,7 @@ import { AppError } from '@/shared/errors/app-error'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { passwordResetRequestSchema } from '@/shared/auth/auth.schema'
 import { logger } from '@/shared/logging/logger'
+import { resolveAppUrl } from '@/lib/admin/staff-links'
 
 /**
  * Public endpoint — no `resolveActor()` call, this is how a signed-out
@@ -19,7 +20,7 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
   }
 
   const supabase = await getServerSupabaseClient()
-  const redirectTo = `${process.env.APP_URL ?? 'http://localhost:3000'}/auth/callback?next=/reset-password`
+  const redirectTo = `${resolveAppUrl()}/auth/callback?next=/reset-password`
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo })
   // Logged server-side only, never reflected in the response — a
   // different response for a bad/unregistered email would leak account

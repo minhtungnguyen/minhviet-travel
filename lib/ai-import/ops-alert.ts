@@ -42,3 +42,29 @@ export function buildAiImportAlertTelegram(
     .filter(Boolean)
     .join('\n')
 }
+
+/**
+ * "Kiểm tra sau nhập" found that the saved tour differs from the approved
+ * draft (owner 14/12/2026: ring Nhóm Vận hành). Usually a server whose
+ * database is behind the code, or a merge into an older draft.
+ */
+export function buildVerifyMismatchTelegram(
+  input: { jobId: string; tourId: string; tourName: string; published: boolean; mismatches: { field: string; expected: string; got: string }[] },
+  adminBaseUrl: string,
+): string {
+  const base = adminBaseUrl.replace(/\/$/, '')
+  const lines = input.mismatches
+    .slice(0, 5)
+    .map((m) => `• ${escapeTelegramHtml(m.field)}: duyệt ${escapeTelegramHtml(m.expected.slice(0, 80))}, đã lưu ${escapeTelegramHtml(m.got.slice(0, 80))}`)
+  const more = input.mismatches.length > 5 ? `… và ${input.mismatches.length - 5} chỗ khác` : ''
+  return [
+    '🔎 <b>[NHẬP BẰNG AI - LỆCH SAU KHI NHẬP]</b>',
+    `Tour: ${escapeTelegramHtml(input.tourName.slice(0, 120))}${input.published ? ' (ĐÃ ĐĂNG)' : ' (nháp)'}`,
+    ...lines,
+    more,
+    `🔗 Tour: ${base}/admin/tour-ghep/${input.tourId}`,
+    `🔗 Bản nháp AI: ${base}/admin/nhap-ai/${input.jobId}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}

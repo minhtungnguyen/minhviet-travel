@@ -10,10 +10,15 @@ import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
 import { PipelineCard } from '@/components/admin/pipeline/pipeline-card'
 import { REASON_MIN } from '@/lib/pipelines/evaluate'
 import type { PipelineView } from '@/lib/pipelines/types'
-import { importJobAction, rejectJobAction, rerunJobAction, saveReviewAction, type AiImportActionResult } from '@/app/admin/nhap-ai/actions'
+import { importTourAction, rejectJobAction, rejectTourAction, rerunJobAction, saveReviewAction, type AiImportActionResult } from '@/app/admin/nhap-ai/actions'
 import { flagKey, type AiImportJob } from '@/lib/ai-import/job-model'
 import { AI_ERROR_LABEL, aiErrorHint } from '@/lib/ai-import/errors'
-import { countFlags, type ImportFlag } from '@/lib/ai-import/group-tours/checks'
+import { countFlags, flagKind, isTickable, type FlagKind, type ImportFlag } from '@/lib/ai-import/group-tours/checks'
+import type { TourGate } from '@/lib/ai-import/group-tours/decide'
+import { AI_EVENT_STEP_LABEL, describeEvent, type AiImportEvent, type AiImportItem } from '@/lib/ai-import/item-model'
+import { TourDecision, type DecisionRights } from '@/components/admin/ai-import/tour-decision'
+import { ExtractionForm } from '@/components/admin/ai-import/extraction-form'
+import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import type { CompareResult } from '@/lib/ai-import/group-tours/compare'
 import type { AiTour } from '@/lib/ai-import/group-tours/ai-schema'
 import type { ImportTour } from '@/lib/group-tours/import-format'
@@ -33,6 +38,10 @@ export type ReviewTour = {
   source: AiTour | null
   compareWith: { id: string; name: string; status: string } | null
   comparison: CompareResult | null
+  /** What may be done with this tour (lib/ai-import/group-tours/decide), from the saved checks. */
+  gate: TourGate
+  /** Its decision (ai_import_items), if any. */
+  item: AiImportItem | null
 }
 
 type Props = {
@@ -48,6 +57,15 @@ type Props = {
   pausedReason?: string
   /** Step card (lib/pipelines), built on the server. */
   pipeline?: PipelineView
+  /** Migration 0051 (decisions per tour + step log) is on the server. */
+  r2Ready: boolean
+  /** ai_import.accept_incomplete + group_tour.publish. */
+  canPublishNow: boolean
+  /** ai_import.self_approve. */
+  canSelfApprove: boolean
+  events: AiImportEvent[]
+  /** actor id → display name, for the step log. */
+  names: Record<string, string>
 }
 
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
@@ -59,6 +77,12 @@ const LEVEL_STYLE: Record<ImportFlag['level'], string> = {
   yellow: 'border-amber-200 bg-amber-50 text-amber-900',
   info: 'border-sky-200 bg-sky-50 text-sky-900',
 }
+const KIND_BADGE: Partial<Record<FlagKind, { label: string; className: string }>> = {
+  leak: { label: 'Phải sửa', className: 'bg-red-600 text-white' },
+  wrong: { label: 'Có thể sai', className: 'bg-red-100 text-red-800' },
+  missing: { label: 'Thiếu trong file', className: 'bg-amber-200 text-amber-950' },
+}
+const OUTCOME_STYLE: Record<AiImportEvent['outcome'], string> = { ok: 'text-emerald-700', warning: 'text-amber-700', failed: 'text-red-700' }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -124,7 +148,7 @@ function SourcePanel({ job, query, setQuery }: { job: AiImportJob; query: string
   )
 }
 
-function TourCard({ tour, existingOptions, onFind }: { tour: ReviewTour; existingOptions: Props['existingOptions']; onFind: (q: string) => void }) {
+function TourCard({ tour, existingOptions, onFind, decision }: { tour: ReviewTour; existingOptions: Props['existingOptions']; onFind: (q: string) => void; decision?: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -136,6 +160,7 @@ function TourCard({ tour, existingOptions, onFind }: { tour: ReviewTour; existin
   return (
     <Section title={`Tour ${tour.index + 1}: ${name}`}>
       {!draft && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">Tour này chưa đúng khuôn nên sẽ không được nhập (xem cờ đỏ). Sửa bằng JSON bên dưới rồi tính lại.</p>}
+      {decision}
       {source && (
         <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
           <div><dt className="inline text-muted-foreground">Loại: </dt><dd className="inline font-semibold">{source.market === 'DOMESTIC' ? 'Trong nước' : 'Quốc tế'} · {source.durationDays}N{source.durationNights}Đ</dd></div>
@@ -309,10 +334,32 @@ function ResultBox({ result, pending, onConfirm }: { result: AiImportActionResul
   return <p className={cn('rounded-lg p-3 text-sm', result.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800')}>{result.message}</p>
 }
 
+/** "Nhật ký các bước" (ai_import_events): upload, AI read, checks, each decision, publish, post-import check. */
+function EventLog({ events, names }: { events: AiImportEvent[]; names: Record<string, string> }) {
+  return (
+    <Section title="Nhật ký các bước">
+      <ol className="space-y-1.5 text-sm">
+        {events.map((e) => (
+          <li key={e.id} className="flex flex-wrap gap-x-2">
+            <span className="w-32 shrink-0 text-xs tabular-nums text-muted-foreground">{vnTime(e.createdAt)}</span>
+            <span className={cn('font-semibold', OUTCOME_STYLE[e.outcome])}>
+              {AI_EVENT_STEP_LABEL[e.step]}
+              {e.itemIndex !== null && ` · tour ${e.itemIndex + 1}`}
+              {e.outcome === 'failed' ? ' (lỗi)' : e.outcome === 'warning' ? ' (cần xem)' : ''}
+            </span>
+            <span className="text-muted-foreground">{describeEvent(e)}</span>
+            <span className="text-xs text-muted-foreground">{e.actorId ? `— ${names[e.actorId] ?? 'nhân viên'}` : '— hệ thống'}</span>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  )
+}
+
 const vnTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
 
-export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline }: Props) {
+export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names }: Props) {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [pending, startTransition] = useTransition()
@@ -330,13 +377,17 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
   const [markupAmount, setMarkupAmount] = useState(markup.mode === 'fixed' ? String(markup.amount) : '')
   const [hiddenNames, setHiddenNames] = useState(job.options.hiddenNames.join(', '))
   const [json, setJson] = useState('')
+  const [form, setForm] = useState<AiExtraction | null>(job.reviewedExtraction ?? job.extraction)
+  const [formDirty, setFormDirty] = useState(false)
   const [rejectNote, setRejectNote] = useState('')
   const editable = canApprove && job.status === 'ready'
-  const mustTick = flags.filter((f) => f.level !== 'info')
+  const mustTick = flags.filter(isTickable)
   const savedAcks = new Set(job.options.acknowledged)
   const unsaved = mustTick.some((f) => acked.has(flagKey(f)) !== savedAcks.has(flagKey(f)))
   const open = mustTick.filter((f) => !savedAcks.has(flagKey(f))).length
   const busy = job.status === 'queued' || job.status === 'processing'
+  const decided = tours.filter((t) => t.item).length
+  const rights: DecisionRights = { editable, r2Ready, canPublishNow, blockedSelf: isOwnJob && !canSelfApprove, unsaved: unsaved || formDirty }
 
   function run(action: () => Promise<AiImportActionResult>) {
     setActionResult(null)
@@ -347,7 +398,18 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
     })
   }
   const save = () =>
-    run(() => saveReviewAction(job.id, { markupMode, markupAmount: Number(markupAmount.replace(/\D/g, '')) || 0, hiddenNames, acknowledged: [...acked], extractionJson: json }))
+    run(async () => {
+      const res = await saveReviewAction(job.id, {
+        markupMode,
+        markupAmount: Number(markupAmount.replace(/\D/g, '')) || 0,
+        hiddenNames,
+        acknowledged: [...acked],
+        // The form wins; the JSON box stays for rare fields the form does not show.
+        extractionJson: formDirty && form ? JSON.stringify(form) : json,
+      })
+      if (res.ok) setFormDirty(false)
+      return res
+    })
   const toggle = (key: string) =>
     setAcked((prev) => {
       const next = new Set(prev)
@@ -426,7 +488,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
       {job.status === 'imported' && (
         <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
           <p className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="size-5" /> Đã nhập thành tour NHÁP. Mở từng tour để thêm ảnh, xem lại rồi bấm Đăng.
+            <CheckCircle2 className="size-5" /> Đã xong việc nhập. Tour nhập nháp: mở để thêm ảnh, xem lại rồi bấm Đăng. Kết quả từng tour ở khung “Quyết định tour”.
           </p>
           <ul className="list-disc pl-6">
             {job.importedTourIds.map((tid) => (
@@ -450,7 +512,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           <div className="space-y-6">
             <Section title={`Cờ kiểm tra: ${counts.red} đỏ · ${counts.yellow} vàng · ${counts.info} thông tin`}>
               <p className="text-sm text-muted-foreground">
-                Đỏ: máy thấy sai hoặc có thông tin không được hiển thị. Vàng: cần người đối chiếu. Đánh dấu từng cờ sau khi đã so với file gốc (bấm vào câu trích để tìm trong file), rồi bấm <b>Lưu &amp; tính lại</b>.
+                <b>Phải sửa</b>: lộ thông tin nhà cung cấp hoặc chữ nội bộ, không bỏ qua được. <b>Có thể sai</b>: giá/ngày chưa khớp file, đánh dấu sau khi so với file gốc thì nhập nháp được, muốn đăng ngay phải sửa. <b>Thiếu trong file</b>: không cần đánh dấu. Vàng: cần người đối chiếu. Đánh dấu xong bấm <b>Lưu &amp; tính lại</b>.
               </p>
               {flags.length === 0 && <p className="text-sm text-emerald-700">Không có cờ nào.</p>}
               <ul className="space-y-2">
@@ -458,12 +520,13 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                   const key = flagKey(f)
                   return (
                     <li key={key} className={cn('flex items-start gap-3 rounded-lg border p-2.5 text-sm', LEVEL_STYLE[f.level])}>
-                      {f.level !== 'info' ? (
+                      {isTickable(f) ? (
                         <input type="checkbox" className="mt-1 size-4" disabled={!editable} checked={acked.has(key)} onChange={() => toggle(key)} aria-label="Đã đối chiếu" />
                       ) : (
-                        <span className="mt-0.5 text-xs">ⓘ</span>
+                        <span className="mt-0.5 w-4 text-center text-xs">{flagKind(f) === 'leak' ? '⛔' : flagKind(f) === 'missing' ? '○' : 'ⓘ'}</span>
                       )}
                       <span>
+                        {KIND_BADGE[flagKind(f)] && <span className={cn('mr-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase', KIND_BADGE[flagKind(f)]!.className)}>{KIND_BADGE[flagKind(f)]!.label}</span>}
                         {f.tour !== null && <b>Tour {f.tour + 1} · </b>}
                         <b>{f.field}:</b> {f.message}
                       </span>
@@ -473,7 +536,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
               </ul>
               {editable && mustTick.length > 0 && (
                 <div className="flex flex-wrap gap-2 text-xs">
-                  <button type="button" className="font-semibold text-mv-journey-blue hover:underline" onClick={() => setAcked(new Set([...acked, ...flags.filter((f) => f.level === 'yellow').map(flagKey)]))}>
+                  <button type="button" className="font-semibold text-mv-journey-blue hover:underline" onClick={() => setAcked(new Set([...acked, ...flags.filter((f) => f.level === 'yellow' && isTickable(f)).map(flagKey)]))}>
                     Đánh dấu tất cả cờ vàng đã đối chiếu
                   </button>
                 </div>
@@ -481,7 +544,24 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
             </Section>
 
             {tours.map((t) => (
-              <TourCard key={t.index} tour={t} existingOptions={existingOptions} onFind={setQuery} />
+              <TourCard
+                key={t.index}
+                tour={t}
+                existingOptions={existingOptions}
+                onFind={setQuery}
+                decision={
+                  <TourDecision
+                    index={t.index}
+                    name={String(t.raw.name ?? t.source?.name ?? 'Tour')}
+                    gate={t.gate}
+                    item={t.item}
+                    rights={rights}
+                    pending={pending}
+                    onImport={(mode) => run(() => importTourAction(job.id, t.index, mode))}
+                    onReject={(note) => run(() => rejectTourAction(job.id, t.index, note))}
+                  />
+                }
+              />
             ))}
 
             {editable && (
@@ -506,6 +586,24 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                     <input className={FIELD} value={hiddenNames} onChange={(e) => setHiddenNames(e.target.value)} />
                   </label>
                 </div>
+                {form && (
+                  <details className="min-w-0 rounded-lg border border-border p-3 text-sm" open={formDirty || undefined}>
+                    <summary className="cursor-pointer font-semibold">
+                      Sửa bản nháp: tên, giá, ngày, chữ hiện trên web{formDirty ? ' (có thay đổi chưa lưu)' : ''}
+                    </summary>
+                    <p className="mt-2 text-xs text-muted-foreground">Sửa chỗ máy báo (ví dụ xóa số điện thoại nhà cung cấp, chỉnh giá cho đúng file) rồi bấm Lưu &amp; tính lại: máy kiểm tra lại toàn bộ.</p>
+                    <div className="mt-3">
+                      <ExtractionForm
+                        value={form}
+                        lockedIndexes={tours.filter((t) => t.item && (t.item.status === 'imported' || t.item.status === 'importing')).map((t) => t.index)}
+                        onChange={(next) => {
+                          setForm(next)
+                          setFormDirty(true)
+                        }}
+                      />
+                    </div>
+                  </details>
+                )}
                 <details className="text-sm">
                   <summary className="cursor-pointer font-semibold">Sửa trực tiếp dữ liệu AI (JSON, cho người quen)</summary>
                   <p className="mt-2 text-xs text-muted-foreground">Sửa giá, ngày… trong bản này rồi bấm Lưu &amp; tính lại: máy kiểm tra lại toàn bộ. Để trống là giữ nguyên. Sửa chi tiết khác (ảnh, lời văn) làm sau trong trang tour nháp.</p>
@@ -520,20 +618,18 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                   <MVButton variant="outline" size="sm" loading={pending} onClick={save}>
                     <ShieldCheck /> Lưu &amp; tính lại
                   </MVButton>
-                  <MVButton size="sm" loading={pending} disabled={open > 0 || unsaved || job.checks?.tours.length === 0} onClick={() => run(() => importJobAction(job.id))}>
-                    <CheckCircle2 /> Nhập thành tour nháp
-                  </MVButton>
-                  {(open > 0 || unsaved) && <span className="text-xs text-muted-foreground">{unsaved ? 'Bấm "Lưu & tính lại" để lưu dấu đối chiếu.' : `Còn ${open} cờ chưa đánh dấu.`}</span>}
+                  {(open > 0 || unsaved || formDirty) && <span className="text-xs text-muted-foreground">{unsaved || formDirty ? 'Bấm "Lưu & tính lại" để lưu thay đổi.' : `Còn ${open} cờ chưa đánh dấu.`}</span>}
+                  <span className="text-xs text-muted-foreground">Nhập hoặc từ chối ở khung “Quyết định tour” của từng tour phía trên{decided ? ` (đã quyết định ${decided}/${tours.length})` : ''}.</span>
                 </div>
                 <div className="flex flex-wrap items-end gap-3 border-t border-border pt-4">
                   <label className="min-w-64 flex-1 space-y-1 text-sm">
-                    <span className="font-semibold">Lý do từ chối (bắt buộc)</span>
+                    <span className="font-semibold">{decided ? 'Từ chối các tour còn lại: lý do (bắt buộc)' : 'Từ chối cả file: lý do (bắt buộc)'}</span>
                     <input className={FIELD} value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} />
                   </label>
                   <MVButton variant="danger" size="sm" loading={pending} disabled={rejectNote.trim().length < REASON_MIN} onClick={() => run(() => rejectJobAction(job.id, rejectNote))}>
-                    <XCircle /> Từ chối
+                    <XCircle /> {decided ? 'Từ chối các tour còn lại' : 'Từ chối cả file'}
                   </MVButton>
-                  {canRetryNow && (
+                  {canRetryNow && decided === 0 && (
                     <MVButton variant="outline" size="sm" loading={pending} onClick={() => run(() => rerunJobAction(job.id))}>
                       <RotateCcw /> Cho AI đọc lại
                     </MVButton>
@@ -542,6 +638,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
               </Section>
             )}
             {result && <ResultBox result={result} pending={pending} onConfirm={() => run(() => rerunJobAction(job.id, { confirmCost: true }))} />}
+            {events.length > 0 && <EventLog events={events} names={names} />}
           </div>
           <SourcePanel job={job} query={query} setQuery={setQuery} />
         </div>

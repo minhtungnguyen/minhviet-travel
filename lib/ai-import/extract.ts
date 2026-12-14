@@ -14,6 +14,9 @@ import { htmlToPlainText } from '@/lib/ai-import/text'
  *   checked by eye.
  * - images (poster, photo of a price table): resized and sent as images.
  *   No text to check against: the reviewer compares with the picture.
+ * - .xlsx (Excel price tables): every visible sheet, merged cells resolved,
+ *   dates and money written out (lib/ai-import/xlsx.ts), sent as text, so
+ *   quotes are checked by code like a Word file.
  * - .txt / .csv: sent as text.
  */
 
@@ -21,11 +24,12 @@ export const AI_IMPORT_MAX_FILES = 5
 export const AI_IMPORT_MAX_FILE_MB = 20
 export const AI_IMPORT_MAX_TOTAL_MB = 24
 
-export type SourceKind = 'docx' | 'pdf' | 'image' | 'text'
+export type SourceKind = 'docx' | 'xlsx' | 'pdf' | 'image' | 'text'
 
 export function detectSourceKind(name: string, mime: string): SourceKind | null {
   const lower = name.toLowerCase()
   if (lower.endsWith('.docx') || mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return 'docx'
+  if (/\.xls[xm]$/.test(lower) || mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || mime === 'application/vnd.ms-excel.sheet.macroEnabled.12') return 'xlsx'
   if (lower.endsWith('.pdf') || mime === 'application/pdf') return 'pdf'
   if (/\.(jpe?g|png|webp|gif|heic|heif)$/.test(lower) || mime.startsWith('image/')) return 'image'
   if (/\.(txt|csv|md)$/.test(lower) || mime.startsWith('text/')) return 'text'
@@ -65,11 +69,17 @@ async function imageToJpeg(buffer: Buffer): Promise<Buffer> {
 
 export async function prepareSource(file: { name: string; mime: string; data: Buffer }): Promise<PreparedSource> {
   const kind = detectSourceKind(file.name, file.mime)
-  if (!kind) throw new Error(`Chưa đọc được loại file "${file.name}" (nhận .docx, .pdf, ảnh JPG/PNG/WebP, .txt).`)
+  if (!kind) throw new Error(`Chưa đọc được loại file "${file.name}" (nhận .docx, .xlsx, .pdf, ảnh JPG/PNG/WebP, .txt).`)
   const title = `=== FILE: ${file.name} ===`
   if (kind === 'docx') {
     const text = await docxToText(file.data)
     if (!text) throw new Error(`File "${file.name}" không có chữ (có thể chỉ chứa ảnh). Hãy xuất ra PDF rồi tải lại.`)
+    return { name: file.name, kind, text, blocks: [{ type: 'text', text: `${title}\n${text}` }] }
+  }
+  if (kind === 'xlsx') {
+    const { xlsxToText } = await import('@/lib/ai-import/xlsx')
+    const text = await xlsxToText(file.data)
+    if (!text) throw new Error(`File Excel "${file.name}" không có ô nào có chữ (các sheet trống hoặc đều bị ẩn).`)
     return { name: file.name, kind, text, blocks: [{ type: 'text', text: `${title}\n${text}` }] }
   }
   if (kind === 'text') {

@@ -11,6 +11,7 @@ import { safeStorageName } from '@/lib/ai-import/text'
 import { AI_IMPORT_MAX_FILES, AI_IMPORT_MAX_FILE_MB, AI_IMPORT_MAX_TOTAL_MB, detectSourceKind } from '@/lib/ai-import/extract'
 import { aiImportConfigured } from '@/lib/ai-import/claude'
 import { breakerState, budgetState, failStaleJobs, findDuplicateFiles, processJob, storeSourceFile } from '@/lib/ai-import/jobs'
+import { logEvent } from '@/lib/ai-import/items'
 import { aiErrorHint } from '@/lib/ai-import/errors'
 import { DA_NANG_MARKUP } from '@/lib/ai-import/group-tours/checks'
 import { jobOptionsSchema, type SourceFileRef } from '@/lib/ai-import/job-model'
@@ -47,7 +48,7 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
   let total = 0
   for (const file of files) {
     total += file.size
-    if (!detectSourceKind(file.name, file.type)) throw AppError.validation(`Chưa đọc được loại file "${file.name}". Nhận .docx, .pdf, ảnh JPG/PNG/WebP, .txt. File .doc cũ: mở bằng Word rồi lưu lại thành .docx.`)
+    if (!detectSourceKind(file.name, file.type)) throw AppError.validation(`Chưa đọc được loại file "${file.name}". Nhận .docx, .xlsx, .pdf, ảnh JPG/PNG/WebP, .txt. File .doc / .xls cũ: mở bằng Word / Excel rồi lưu lại thành .docx / .xlsx.`)
     if (file.size > AI_IMPORT_MAX_FILE_MB * 1024 * 1024) throw AppError.validation(`File "${file.name}" lớn hơn ${AI_IMPORT_MAX_FILE_MB}MB.`)
   }
   if (total > AI_IMPORT_MAX_TOTAL_MB * 1024 * 1024) throw AppError.validation(`Tổng dung lượng vượt ${AI_IMPORT_MAX_TOTAL_MB}MB.`)
@@ -110,6 +111,8 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
     source: 'admin-ui',
     reason: `${duplicates.length ? 'ĐỌC LẠI FILE TRÙNG (người duyệt xác nhận). ' : ''}${refs.map((r) => r.name).join(', ')}`.slice(0, 500),
   })
+
+  await logEvent(client as never, { jobId, step: 'upload', detail: { files: refs.length, ...(duplicates.length ? { reason: 'File trùng, người duyệt xác nhận đọc lại' } : {}) } })
 
   after(() => processJob(jobId))
   return ok({ id: jobId }, requestId)

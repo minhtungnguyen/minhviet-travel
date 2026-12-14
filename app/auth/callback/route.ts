@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import type { NextRequest } from 'next/server'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { safeRedirectPath } from '@/shared/http/safe-redirect'
+import { relativeRedirect } from '@/shared/http/relative-redirect'
 
 /**
  * PKCE code-exchange landing point for every Supabase Auth email link
@@ -11,7 +12,7 @@ import { safeRedirectPath } from '@/shared/http/safe-redirect'
  * §4). Centralizing the exchange here means no page has to duplicate it.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl
+  const { searchParams } = request.nextUrl
   const code = searchParams.get('code')
   const next = safeRedirectPath(searchParams.get('next'), '/reset-password')
 
@@ -19,9 +20,9 @@ export async function GET(request: NextRequest) {
     const supabase = await getServerSupabaseClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
-      return NextResponse.redirect(new URL(next, origin))
+      return relativeRedirect(next)
     }
   }
 
-  return NextResponse.redirect(new URL('/login?error=link_expired', origin))
+  return relativeRedirect('/login?error=link_expired')
 }

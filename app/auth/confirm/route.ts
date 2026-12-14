@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import type { NextRequest } from 'next/server'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { safeRedirectPath } from '@/shared/http/safe-redirect'
+import { relativeRedirect } from '@/shared/http/relative-redirect'
 
 /**
  * Landing point for the one-time links an admin creates on the "Nhân
@@ -12,7 +13,7 @@ import { safeRedirectPath } from '@/shared/http/safe-redirect'
 const ALLOWED_TYPES = new Set(['invite', 'recovery'])
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl
+  const { searchParams } = request.nextUrl
   const tokenHash = searchParams.get('token_hash')
   const type = searchParams.get('type')
   const next = safeRedirectPath(searchParams.get('next'), '/reset-password')
@@ -22,9 +23,9 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as 'invite' | 'recovery' })
     if (!error) {
       const target = next.startsWith('/reset-password') ? next : '/reset-password'
-      return NextResponse.redirect(new URL(target, origin))
+      return relativeRedirect(target)
     }
   }
 
-  return NextResponse.redirect(new URL('/login?error=link_expired', origin))
+  return relativeRedirect('/login?error=link_expired')
 }

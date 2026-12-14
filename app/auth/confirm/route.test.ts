@@ -9,7 +9,8 @@ vi.mock('@/shared/supabase/server-client', () => ({
 import { GET } from '@/app/auth/confirm/route'
 
 const call = (qs: string) => GET(new NextRequest(`https://minhviettravel.com/auth/confirm?${qs}`))
-const location = (res: Response) => new URL(res.headers.get('location')!)
+// Location is relative on purpose; resolve it the way a browser would.
+const location = (res: Response) => new URL(res.headers.get('location')!, 'https://minhviettravel.com')
 
 describe('/auth/confirm (one-time staff links)', () => {
   beforeEach(() => verifyOtp.mockReset())
@@ -44,5 +45,14 @@ describe('/auth/confirm (one-time staff links)', () => {
     const res = await call('token_hash=used&type=invite')
     expect(location(res).pathname).toBe('/login')
     expect(location(res).searchParams.get('error')).toBe('link_expired')
+  })
+
+  it('never sends the person to localhost when the server sits behind nginx', async () => {
+    verifyOtp.mockResolvedValue({ error: null })
+    // `next start` on the VPS sees itself as localhost:3000; the redirect must not leak that.
+    const res = await GET(new NextRequest('https://localhost:3000/auth/confirm?token_hash=abc&type=invite&next=%2Freset-password%3Flan-dau%3D1'))
+    const raw = res.headers.get('location')!
+    expect(raw).toBe('/reset-password?lan-dau=1')
+    expect(raw).not.toContain('localhost')
   })
 })

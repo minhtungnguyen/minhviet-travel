@@ -14,6 +14,7 @@ import {
   type CheckOptions,
   type SourceText,
   percentOf,
+  AGE_AT_DEPARTURE_RULE,
 } from '@/lib/ai-import/group-tours/checks'
 import { bestMatch, compareWithExisting } from '@/lib/ai-import/group-tours/compare'
 import { summarizeAccuracy } from '@/lib/ai-import/group-tours/accuracy'
@@ -240,7 +241,8 @@ describe('checkExtraction', () => {
     const d = result.file.tours[0].departures[0]
     expect(d.priceChild).toBe(14_841_000)
     expect(d.priceInfant).toBe(4_123_000)
-    expect(result.file.tours[0].childPolicy?.some((line) => line.includes('ngày khởi hành'))).toBe(true)
+    expect(result.file.tours[0].childPolicy).toContain(AGE_AT_DEPARTURE_RULE)
+    expect(AGE_AT_DEPARTURE_RULE).toMatch(/^Tuổi của trẻ được tính theo ngày khởi hành của đoàn, không phải ngày đặt tour\. Ví dụ:/)
     expect(result.flags.filter((f) => f.level === 'red')).toHaveLength(0)
     expect(percentOf(13_990_000, 20)).toBe(2_798_000)
     expect(percentOf(12_345_678, 90)).toBe(11_112_000)

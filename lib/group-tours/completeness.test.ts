@@ -11,7 +11,7 @@ const full: CompletenessInput = {
   itinerary: [1, 2, 3, 4],
   includes: ['Vé máy bay'],
   excludes: ['Tiền tip'],
-  childPolicy: ['Độ tuổi của trẻ em và em bé tính theo ngày khởi hành.'],
+  childPolicy: ['Tuổi của trẻ được tính theo ngày khởi hành của đoàn, không phải ngày đặt tour.'],
   notes: ['Visa: miễn visa Hồng Kông 14 ngày'],
   cancellationPolicy: ['Hủy trước 30 ngày mất cọc'],
   gallery: [1, 2, 3, 4, 5, 6],

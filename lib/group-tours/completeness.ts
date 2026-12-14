@@ -79,7 +79,7 @@ export function tourCompleteness(tour: CompletenessInput, today: string): Comple
       ok: (upcoming.length > 0 || Boolean(rec)) && priced,
       hint: upcoming.length || rec ? (priced ? undefined : 'chưa có giá người lớn') : 'chưa có ngày nào sắp tới',
     },
-    { key: 'child', label: 'Giá trẻ em, em bé và mốc tuổi', ok: childPriced && ageRule, hint: !childPriced ? 'chưa có giá trẻ em / em bé' : ageRule ? undefined : 'thiếu câu "tuổi tính theo ngày khởi hành"' },
+    { key: 'child', label: 'Giá trẻ em, em bé và mốc tuổi', ok: childPriced && ageRule, hint: !childPriced ? 'chưa có giá trẻ em / em bé' : ageRule ? undefined : 'thiếu câu giải thích tuổi của trẻ tính theo ngày khởi hành của đoàn (không phải ngày đặt tour)' },
     {
       key: 'transport',
       label: 'Phương tiện (máy bay, ô tô...), khách sạn',

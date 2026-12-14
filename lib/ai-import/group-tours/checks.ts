@@ -343,9 +343,12 @@ function checkPercents(tour: AiTour, index: number, corpus: Corpus, flags: Impor
 // ---------------------------------------------------------------------------
 // Owner rules for tour ghép (14/12/2026), applied by code
 
-/** "Độ tuổi … tính theo ngày khởi hành": added to every tour's child policy. */
+/**
+ * Added to every tour's child policy (owner 14/12/2026: plain words + an
+ * example so a customer understands it). Staff can still edit it per tour.
+ */
 export const AGE_AT_DEPARTURE_RULE =
-  'Độ tuổi của trẻ em và em bé tính theo ngày khởi hành, không theo ngày đặt tour (ví dụ: bé dưới 2 tuổi lúc đặt nhưng đủ 2 tuổi vào ngày đi thì áp giá trẻ em).'
+  'Tuổi của trẻ được tính theo ngày khởi hành của đoàn, không phải ngày đặt tour. Ví dụ: bé chưa đủ 2 tuổi khi đặt nhưng đã tròn 2 tuổi vào ngày đi thì áp giá trẻ em.'
 
 /** Child / infant price from a percentage of the adult price, rounded UP to 1.000đ (owner 14/12/2026). */
 export function percentOf(adult: number, percent: number): number {

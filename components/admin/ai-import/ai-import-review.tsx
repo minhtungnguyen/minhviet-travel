@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { tourCompleteness } from '@/lib/group-tours/completeness'
 import { todayInVietnam } from '@/lib/group-tours/derive'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
+import { GROUP_TOUR_RULES_SUMMARY, GROUP_TOUR_RULES_UPDATED_AT, readBeforeRules } from '@/lib/ai-import/group-tours/rules-version'
 
 const MODE_LABELS: Record<string, string> = { FLIGHT: 'Máy bay', BUS: 'Ô tô', TRAIN: 'Tàu hỏa', CRUISE: 'Tàu thủy' }
 
@@ -308,6 +309,9 @@ function ResultBox({ result, pending, onConfirm }: { result: AiImportActionResul
   return <p className={cn('rounded-lg p-3 text-sm', result.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800')}>{result.message}</p>
 }
 
+const vnTime = (iso: string) =>
+  new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+
 export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline }: Props) {
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -372,6 +376,23 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
       </div>
 
       {pipeline && <PipelineCard view={pipeline} className="max-w-3xl" />}
+
+      {job.status === 'ready' && canApprove && readBeforeRules(job.finishedAt) && (
+        <div className="max-w-3xl space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p>
+            <b>Bản nháp này đọc theo quy tắc cũ.</b> AI đọc lúc {vnTime(job.finishedAt)}, trước khi quy tắc mới có hiệu lực ({vnTime(GROUP_TOUR_RULES_UPDATED_AT)}):{' '}
+            {GROUP_TOUR_RULES_SUMMARY}. Nên cho AI đọc lại trước khi duyệt
+            {job.costUsd > 0 && job.attempts > 0 ? `, tốn khoảng ${(job.costUsd / job.attempts).toFixed(3)} USD` : ''}. Bản nháp hiện tại sẽ được thay bằng kết quả mới.
+          </p>
+          {canRetryNow ? (
+            <MVButton size="sm" loading={pending} onClick={() => run(() => rerunJobAction(job.id, { confirmCost: true }))}>
+              <RotateCcw /> Chạy lại theo quy tắc mới
+            </MVButton>
+          ) : (
+            <p className="text-xs font-semibold">Tạm chưa chạy lại được: {pausedReason}</p>
+          )}
+        </div>
+      )}
 
       {busy && (
         <p className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
@@ -513,7 +534,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                     <XCircle /> Từ chối
                   </MVButton>
                   {canRetryNow && (
-                    <MVButton variant="ghost" size="sm" loading={pending} onClick={() => run(() => rerunJobAction(job.id))}>
+                    <MVButton variant="outline" size="sm" loading={pending} onClick={() => run(() => rerunJobAction(job.id))}>
                       <RotateCcw /> Cho AI đọc lại
                     </MVButton>
                   )}

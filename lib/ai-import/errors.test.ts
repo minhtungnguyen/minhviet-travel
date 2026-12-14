@@ -114,9 +114,11 @@ describe('plain JSON answer from Claude', () => {
 
   it('the tour schema can be written into the prompt as JSON Schema', async () => {
     const { z } = await import('zod')
-    const { aiExtractionSchema } = await import('@/lib/ai-import/group-tours/ai-schema')
-    const text = JSON.stringify(z.toJSONSchema(aiExtractionSchema))
+    const { aiExtractionPromptSchema } = await import('@/lib/ai-import/group-tours/ai-schema')
+    const text = JSON.stringify(z.toJSONSchema(aiExtractionPromptSchema))
     expect(text).toContain('priceQuote')
+    // Photos are chosen by staff, never asked from the AI.
+    expect(text).not.toContain('"gallery"')
     expect(text.length).toBeLessThan(20000)
   })
 

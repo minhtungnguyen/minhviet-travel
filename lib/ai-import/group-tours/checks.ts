@@ -209,6 +209,7 @@ export function publicTexts(tour: AiTour): PublicText[] {
   for (const key of ['highlights', 'includes', 'excludes', 'childPolicy', 'notes', 'cancellationPolicy'] as const) {
     tour[key].forEach((line, i) => push(`${key}[${i + 1}]`, line))
   }
+  tour.gallery?.forEach((img, i) => push(`Ảnh ${i + 1}: mô tả`, img.alt))
   push('spec: mua sắm', tour.spec?.shoppingNote ?? null)
   push('spec: tip', tour.spec?.tipNote ?? null)
   tour.spec?.shoppingPlaces?.forEach((p, i) => push(`spec: điểm mua sắm ${i + 1}`, p.name))
@@ -229,6 +230,34 @@ export function publicTexts(tour: AiTour): PublicText[] {
     push(`Giá theo hạng ${i + 1}`, o.label)
     push(`Giá theo hạng ${i + 1}: ghi chú`, o.note)
   })
+  return out
+}
+
+/**
+ * Tour photos must come from our own Thư viện ảnh (media-public bucket) or a
+ * site path, never a supplier's or a stranger's link.
+ */
+export function isLibraryImage(src: string): boolean {
+  const value = src.trim()
+  if (value.startsWith('/') && !value.startsWith('//')) return true
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.pathname.startsWith('/storage/v1/object/public/media-public/')
+  } catch {
+    return false
+  }
+}
+
+/** Staff-chosen photos that may go on the tour: library images only, alt filled, no duplicates. */
+export function importGallery(tour: AiTour): { src: string; alt: string }[] {
+  const seen = new Set<string>()
+  const out: { src: string; alt: string }[] = []
+  for (const img of tour.gallery ?? []) {
+    const src = img.src.trim()
+    if (!isLibraryImage(src) || seen.has(src)) continue
+    seen.add(src)
+    out.push({ src, alt: img.alt.trim() || tour.name })
+  }
   return out
 }
 
@@ -483,7 +512,7 @@ export function toImportTour(tour: AiTour, options: CheckOptions): Record<string
     tour.supplierMentions.length ? `Nhà cung cấp trong file: ${tour.supplierMentions.join(', ')}.` : '',
     tour.uncertainties.length ? `AI chưa chắc: ${tour.uncertainties.join(' | ')}` : '',
   ].filter(Boolean)
-  const rest = omit(tour, ['priceKind', 'supplierMentions', 'uncertainties', 'departures', 'recurrence', 'priceOptions', 'childPercent', 'infantPercent', 'percentQuote', 'spec'])
+  const rest = omit(tour, ['priceKind', 'supplierMentions', 'uncertainties', 'departures', 'recurrence', 'priceOptions', 'childPercent', 'infantPercent', 'percentQuote', 'spec', 'gallery'])
   return stripNulls({
     ...rest,
     // Kept on the tour too (migration 0052): the website prints the % rule; dates above already carry the prices.
@@ -495,7 +524,7 @@ export function toImportTour(tour: AiTour, options: CheckOptions): Record<string
     departures,
     recurrence,
     priceOptions,
-    gallery: [],
+    gallery: importGallery(tour),
     internalNote: notes.join('\n').slice(0, 4000),
     sourceRef: `AI Import · ${options.fileNames.join(', ')}`.slice(0, 300),
   })
@@ -535,6 +564,9 @@ export function checkExtraction(extraction: AiExtraction, sources: SourceText[],
     checkDates(tour, index, options.today, flags)
     checkShape(tour, index, flags)
     scanPublicText(tour, index, options.hiddenNames, flags)
+    tour.gallery?.forEach((img, i) => {
+      if (!isLibraryImage(img.src)) flags.push({ level: 'red', kind: 'leak', tour: index, field: `Ảnh ${i + 1}`, message: 'Ảnh không lấy từ Thư viện ảnh: chọn lại trong Thư viện (hoặc tải ảnh lên Thư viện) rồi lưu' })
+    })
     if (tour.priceKind === 'PARTNER' && options.markup.mode === 'none') {
       flags.push({ level: 'red', kind: 'leak', tour: index, field: 'Giá', message: 'File là giá đối tác nhưng chưa chọn mức cộng lời: chọn mức cộng rồi bấm "Tính lại"' })
     }

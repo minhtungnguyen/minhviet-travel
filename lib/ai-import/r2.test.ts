@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkExtraction, flagKind, isTickable, type CheckOptions, type ExistingTourRef, type ImportFlag, type SourceText } from '@/lib/ai-import/group-tours/checks'
+import { checkExtraction, importGallery, isLibraryImage, flagKind, isTickable, type CheckOptions, type ExistingTourRef, type ImportFlag, type SourceText } from '@/lib/ai-import/group-tours/checks'
 import type { AiTour } from '@/lib/ai-import/group-tours/ai-schema'
 import { tourGate, writeModeFor } from '@/lib/ai-import/group-tours/decide'
 import { verifyImportedTour } from '@/lib/ai-import/group-tours/verify'
@@ -148,8 +148,8 @@ describe('tourGate: what may be done with one tour', () => {
     const after = tourGate({ index: 0, flags: clean.flags, acknowledged: ackAll(clean.flags), tour: cleanTour, match: null, today: '2026-12-14' })
     expect(after.draft.ok).toBe(true)
     if (before.openTicks.length) expect(before.draft.ok).toBe(false)
-    // No photos, no cancellation terms in the fake file: listed as missing, publishing needs "Chấp nhận thiếu".
-    expect(after.missing.some((m) => m.startsWith('Ảnh'))).toBe(true)
+    // Supplier files never carry photos (staff add them on the review page): photos are not "missing from the file".
+    expect(after.missing.some((m) => m.startsWith('Ảnh'))).toBe(false)
     expect(after.publish.ok).toBe(true)
   })
 
@@ -233,5 +233,31 @@ describe('R2 helpers', () => {
     expect(html).toContain('Đài Loan &lt;5N4Đ&gt; (ĐÃ ĐĂNG)')
     expect(html).toContain('https://minhviettravel.com/admin/tour-ghep/t1')
     expect(html).toContain('https://minhviettravel.com/admin/nhap-ai/j1')
+  })
+})
+
+describe('Ảnh tour chọn ở màn hình duyệt (owner 14/12/2026)', () => {
+  const LIB = 'https://abc.supabase.co/storage/v1/object/public/media-public/hk/victoria.webp'
+
+  it('accepts only Thư viện ảnh links or site paths', () => {
+    expect(isLibraryImage(LIB)).toBe(true)
+    expect(isLibraryImage('/images/tour-ghep/hk.jpg')).toBe(true)
+    expect(isLibraryImage('//evil.example/a.jpg')).toBe(false)
+    expect(isLibraryImage('https://ncc-travel.vn/anh.jpg')).toBe(false)
+    expect(isLibraryImage('http://abc.supabase.co/storage/v1/object/public/media-public/a.webp')).toBe(false)
+    expect(isLibraryImage('https://abc.supabase.co/storage/v1/object/public/media-private/a.webp')).toBe(false)
+  })
+
+  it('carries chosen photos into the imported tour, drops outside links and duplicates, fills empty captions', () => {
+    const t = tour({ gallery: [{ src: LIB, alt: '' }, { src: LIB, alt: 'trùng' }, { src: 'https://ncc-travel.vn/anh.jpg', alt: 'x' }] })
+    expect(importGallery(t)).toEqual([{ src: LIB, alt: t.name }])
+    const r = run(t)
+    expect(parsed(r.rawTours[0])?.gallery).toEqual([{ src: LIB, alt: t.name }])
+    expect(r.flags.some((f) => f.field === 'Ảnh 3' && flagKind(f) === 'leak')).toBe(true)
+  })
+
+  it('scans photo captions like other public text', () => {
+    const r = run(tour({ gallery: [{ src: LIB, alt: 'Gọi 0912 345 678' }] }))
+    expect(r.flags.some((f) => f.field === 'Ảnh 1: mô tả' && flagKind(f) === 'leak')).toBe(true)
   })
 })

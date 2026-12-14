@@ -13,7 +13,7 @@ import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { GROUP_TOUR_IMPORT_FORMAT } from '@/lib/group-tours/import-format'
 import { slugify } from '@/lib/group-tours/slugify'
 import { aiExtractionSchema } from '@/lib/ai-import/group-tours/ai-schema'
-import { DA_NANG_MARKUP, countFlags, type MarkupRule } from '@/lib/ai-import/group-tours/checks'
+import { DA_NANG_MARKUP, countFlags, isTickable, type MarkupRule } from '@/lib/ai-import/group-tours/checks'
 import { breakerState, budgetState, existingTourRefs, getJob, processJob, runChecks } from '@/lib/ai-import/jobs'
 import { checkClaudeConnection } from '@/lib/ai-import/claude'
 import { AI_ERROR_LABEL, aiErrorHint, canRetryAfter } from '@/lib/ai-import/errors'
@@ -202,7 +202,11 @@ export async function saveReviewAction(id: string, input: ReviewInput): Promise<
     const c = countFlags(checks.flags)
     await logEvent(client, { jobId: id, step: 'review', outcome: c.red ? 'warning' : 'ok', detail: { tours: checks.rawTours.length, red: c.red, yellow: c.yellow } })
     refresh(id)
-    return { ok: true, message: `Đã tính lại: ${c.red} cờ đỏ, ${c.yellow} cờ vàng.` }
+    // Owner 14/12/2026: "10 cờ vàng" after ticking all of them read as "nothing changed". Say how many are still open.
+    const ticked = new Set(options.acknowledged)
+    const open = checks.flags.filter((f) => isTickable(f) && !ticked.has(flagKey(f))).length
+    const leftWord = open > 0 ? `còn ${open} cờ chưa đánh dấu` : c.red > 0 ? 'cờ vàng đã đối chiếu hết, còn cờ đỏ phải sửa' : 'đã đối chiếu hết, có thể bấm nhập ở khung “Quyết định tour”'
+    return { ok: true, message: `Đã lưu và tính lại: ${c.red} cờ đỏ, ${c.yellow} cờ vàng (${leftWord}).` }
   } catch (error) {
     return failure(error)
   }

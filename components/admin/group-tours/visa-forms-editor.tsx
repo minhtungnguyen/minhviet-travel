@@ -128,7 +128,7 @@ export function VisaFormsEditor({
           <div className="text-sm font-medium">File khách tải về (tối đa 10 MB, tối đa 10 file)</div>
           <p className="text-xs text-muted-foreground">Tờ khai cho khách điền (vd tờ khai thông tin visa đoàn) bắt buộc là file Word để khách gõ trực tiếp. File PDF chỉ dùng cho tài liệu hướng dẫn để đọc.</p>
           {value.downloadForms.map((f, i) => (
-            <div key={f.url} className="grid items-center gap-2 sm:grid-cols-[auto_190px_1fr_auto_auto]">
+            <div key={f.url} className="grid items-center gap-2 sm:grid-cols-[auto_240px_1fr_auto_auto]">
               <FileText className="h-5 w-5 text-primary" />
               <select
                 className={INPUT}

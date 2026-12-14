@@ -62,8 +62,8 @@ where r.key = 'ADMIN' and p.key <> all(array[
   -- Sensitive keys from seeds/0031 stay off ADMIN even if this file re-runs later.
   'finance.cost.read', 'finance.cost.update', 'quote.discount.approve',
   'customer.export', 'campaign.send', 'integration.manage',
-         -- Giá vốn tour ghép (seeds/0052): only SUPER_ADMIN, CEO, CHIEF_ACCOUNTANT, ACCOUNTANT.
-         'group_tour.cost.read', 'group_tour.cost.update'
+  -- Giá vốn tour ghép (seeds/0052): only SUPER_ADMIN, CEO, CHIEF_ACCOUNTANT, ACCOUNTANT.
+  'group_tour.cost.read', 'group_tour.cost.update'
 ])
 on conflict do nothing;
 

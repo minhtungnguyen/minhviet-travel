@@ -92,3 +92,28 @@ export async function suggestInternalCodeAction(
     return { ok: false, message: toMessage(error) }
   }
 }
+
+/** Bước D1: nhóm cùng hành trình (Đồng ý / Bỏ qua gợi ý, thêm, tách, nhãn khuyên chọn). */
+export type CompareGroupOp =
+  | { op: 'join'; id: string; otherId: string }
+  | { op: 'skip'; id: string; otherId: string }
+  | { op: 'leave'; id: string }
+  | { op: 'recommend'; id: string; reason: string | null }
+
+export async function compareGroupAction(input: CompareGroupOp): Promise<GroupTourActionResult> {
+  try {
+    const actor = await resolveActor()
+    const service = await getService()
+    const requestId = newRequestId()
+    if (input.op === 'join') await service.joinGroup(actor, input.id, input.otherId, requestId)
+    else if (input.op === 'skip') await service.skipSuggestion(actor, input.id, input.otherId, requestId)
+    else if (input.op === 'leave') await service.leaveGroup(actor, input.id, requestId)
+    else await service.setRecommended(actor, input.id, input.reason, requestId)
+    revalidatePublic()
+    revalidatePath('/admin/tour-ghep/goi-y-gom-nhom')
+    revalidatePath(`/admin/tour-ghep/${input.id}`)
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, message: toMessage(error) }
+  }
+}

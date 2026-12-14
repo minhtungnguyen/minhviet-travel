@@ -31,7 +31,7 @@ export async function GroupTourQuoteForm({
   return (
     <section id="bao-gia" className="scroll-mt-28 border-t border-mv-border-soft bg-gradient-mv-consultation py-14 lg:py-20">
       <div className="container-mv">
-        <SectionHeading eyebrow="Nhận báo giá" title={title} description={text} onDark align="center" className="mx-auto max-w-xl" />
+        <SectionHeading eyebrow="Nhận báo giá" title={title} description={text} align="center" className="mx-auto max-w-xl" />
         <div className="mx-auto mt-10 max-w-xl">
           <GroupTourQuoteTabs
             content={finalCta}

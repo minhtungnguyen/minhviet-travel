@@ -8,6 +8,7 @@ import {
   type GroupTourDeparture,
   type GroupTourInput,
   type GroupTourMarket,
+  type TourSpec,
 } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
@@ -363,6 +364,18 @@ export class GroupTourRepository {
     const { error } = await this.writeRow({ ...toTourRow(input), updated_by: userId }, (row) =>
       this.db.from('group_tours').update(row).eq('id', id),
     )
+    if (error) this.fail(error, 'GroupTour')
+  }
+
+  /**
+   * Bước D1: only "nhóm cùng hành trình" and the spec card, so the group
+   * panel never overwrites the rest of a tour another person is editing.
+   */
+  async updateCompare(id: string, patch: { compareGroup?: string | null; spec?: TourSpec }, userId: string) {
+    const row: Record<string, unknown> = { updated_by: userId }
+    if (patch.compareGroup !== undefined) row.compare_group = patch.compareGroup
+    if (patch.spec !== undefined) row.spec = patch.spec
+    const { error } = await this.db.from('group_tours').update(row).eq('id', id)
     if (error) this.fail(error, 'GroupTour')
   }
 

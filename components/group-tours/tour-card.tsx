@@ -23,7 +23,20 @@ const FALLBACK_IMAGE = '/images/combo/airplane-window.jpg'
  * Plain component (no hooks) so both server sections and the client
  * listing can render it.
  */
-export function TourCard({ tour, priority = false, className }: { tour: TourCardModel; priority?: boolean; className?: string }) {
+/** Only the client listing passes this: the "So sánh" tick under the price (bước D1). */
+export type TourCardCompare = { checked: boolean; disabled: boolean; onToggle: () => void }
+
+export function TourCard({
+  tour,
+  priority = false,
+  className,
+  compare,
+}: {
+  tour: TourCardModel
+  priority?: boolean
+  className?: string
+  compare?: TourCardCompare
+}) {
   const next = tour.departures.slice(0, 4)
   const more = tour.departures.length - next.length
   const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
@@ -140,6 +153,24 @@ export function TourCard({ tour, priority = false, className }: { tour: TourCard
             Xem lịch
           </Link>
         </div>
+        {compare && (
+          <label
+            className={cn(
+              'mt-3 flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ring-1 transition-colors',
+              compare.checked ? 'bg-mv-ice-blue text-mv-royal ring-mv-journey-blue' : 'text-mv-deep-navy ring-mv-border-soft hover:bg-mv-cream',
+              compare.disabled && !compare.checked && 'cursor-not-allowed opacity-50',
+            )}
+          >
+            <input
+              type="checkbox"
+              className="size-4 accent-mv-journey-blue"
+              checked={compare.checked}
+              disabled={compare.disabled && !compare.checked}
+              onChange={compare.onToggle}
+            />
+            {compare.checked ? 'Đã chọn để so sánh' : 'So sánh'}
+          </label>
+        )}
       </div>
     </article>
   )

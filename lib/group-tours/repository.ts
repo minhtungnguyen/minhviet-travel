@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 import { groupToursSeed } from '@/lib/group-tours/group-tours-seed'
+import { publicSpec } from '@/lib/group-tours/compare'
 
 /**
  * The one seam the public tour ghép pages and homepage sections read from.
@@ -45,7 +46,8 @@ async function fromDatabase(market: GroupTourMarket): Promise<GroupTourData | nu
       .is('deleted_at', null)
       .maybeSingle()
     if (error || !website) return null
-    const tours = await new GroupTourRepository(client).listPublished(website.id as string, market)
+    // Staff-only keys of the spec card (gợi ý gom nhóm đã bỏ qua) never reach the page.
+    const tours = (await new GroupTourRepository(client).listPublished(website.id as string, market)).map(publicSpec)
     return { market, source: 'database', tours }
   } catch (error) {
     // Most likely migration 0031 is not applied on this database yet.

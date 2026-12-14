@@ -8,6 +8,8 @@ import { groupTourInputSchema, type GroupTourInput, type GroupTourMarket } from 
 import { mergeDepartures, type CsvDepartureRow, type ImportFile } from '@/lib/group-tours/import-format'
 import { slugify } from '@/lib/group-tours/slugify'
 import { nextInternalCode } from '@/lib/group-tours/pricing'
+import { groupMembers, proposeGroupKey } from '@/lib/group-tours/compare'
+import type { TourSpec } from '@/modules/group-tours/schemas/group-tour.schema'
 
 const SUPPLIER_READERS = ['supplier.read', 'supplier.manage']
 
@@ -74,6 +76,13 @@ export class GroupTourService {
     const touchesLive = input.status === 'PUBLISHED' || existing?.status === 'PUBLISHED'
     if (touchesLive && !hasPermission(actor, 'group_tour.publish')) throw AppError.forbidden(PUBLISH_DENIED)
 
+    // Nhóm cùng hành trình, "Bỏ qua" và nhãn khuyên chọn belong to the group panel
+    // (bước D1); the tour form keeps what the panel saved, even from an older copy.
+    if (existing) {
+      input.compareGroup = existing.compareGroup
+      input.spec = withPanelKeys(input.spec, existing.spec)
+    }
+
     const itemId = await this.write(actor, id, input)
     await this.auditLogger({
       actorUserId: actor.userId,
@@ -86,6 +95,88 @@ export class GroupTourService {
       source: 'admin-ui',
     })
     return itemId
+  }
+
+  // Bước D1: nhóm cùng hành trình -------------------------------------------------
+
+  private async loadForGroup(actor: ActorContext, id: string) {
+    const tour = await this.repository.findById(id)
+    if (!tour) throw AppError.notFound('GroupTour', id)
+    await this.checkWebsiteAccess(actor, tour.websiteId)
+    if (tour.status === 'PUBLISHED' && !hasPermission(actor, 'group_tour.publish')) throw AppError.forbidden(PUBLISH_DENIED)
+    return tour
+  }
+
+  private async auditGroup(actor: ActorContext, tour: { id: string; websiteId: string }, reason: string, requestId: string) {
+    await this.auditLogger({
+      actorUserId: actor.userId,
+      organizationId: actor.organizationId,
+      websiteId: tour.websiteId,
+      action: 'group_tour.compare_updated',
+      entityType: 'group_tour',
+      entityId: tour.id,
+      requestId,
+      source: 'admin-ui',
+      reason,
+    })
+  }
+
+  /** "Đồng ý" on a suggestion, or "Thêm vào nhóm" by hand: both tours end up in one group. */
+  async joinGroup(actor: ActorContext, id: string, otherId: string, requestId: string) {
+    requirePermission(actor, 'group_tour.manage')
+    if (id === otherId) throw AppError.validation('Chọn một tour khác để gom nhóm')
+    const [tour, other] = [await this.loadForGroup(actor, id), await this.loadForGroup(actor, otherId)]
+    if (tour.websiteId !== other.websiteId || tour.market !== other.market) throw AppError.validation('Chỉ gom tour cùng website và cùng loại (quốc tế hoặc trong nước)')
+    const all = await this.repository.listAll(tour.websiteId)
+    const key = proposeGroupKey(tour, other, all.map((t) => t.compareGroup).filter((k): k is string => Boolean(k)))
+    // Leaving an old group also drops its "khuyên chọn" label, so one group never has two.
+    for (const t of [tour, other]) {
+      if (t.compareGroup === key) continue
+      await this.repository.updateCompare(t.id, { compareGroup: key, spec: dropKey(t.spec, 'recommendedReason') }, actor.userId)
+    }
+    await this.auditGroup(actor, tour, `join ${key} with ${other.id}`, requestId)
+    return key
+  }
+
+  /** "Bỏ qua": remembered on this tour so the pair is not suggested again. */
+  async skipSuggestion(actor: ActorContext, id: string, otherId: string, requestId: string) {
+    requirePermission(actor, 'group_tour.manage')
+    const tour = await this.loadForGroup(actor, id)
+    const skip = [...new Set([...(tour.spec?.compareSkip ?? []), otherId])].slice(-100)
+    await this.repository.updateCompare(id, { spec: { ...(tour.spec ?? {}), compareSkip: skip } }, actor.userId)
+    await this.auditGroup(actor, tour, `skip ${otherId}`, requestId)
+  }
+
+  /** "Tách khỏi nhóm". */
+  async leaveGroup(actor: ActorContext, id: string, requestId: string) {
+    requirePermission(actor, 'group_tour.manage')
+    const tour = await this.loadForGroup(actor, id)
+    if (!tour.compareGroup) return
+    await this.repository.updateCompare(id, { compareGroup: null, spec: dropKey(tour.spec, 'recommendedReason') }, actor.userId)
+    await this.auditGroup(actor, tour, `leave ${tour.compareGroup}`, requestId)
+  }
+
+  /**
+   * "Minh Việt khuyên chọn": exactly one tour per group, always with a reason.
+   * reason null = bỏ nhãn. Setting it moves the label off the other tours of the group.
+   */
+  async setRecommended(actor: ActorContext, id: string, reason: string | null, requestId: string) {
+    requirePermission(actor, 'group_tour.manage')
+    const tour = await this.loadForGroup(actor, id)
+    const text = reason?.trim() ?? ''
+    if (reason !== null) {
+      if (!tour.compareGroup) throw AppError.validation('Tour cần ở trong một nhóm cùng hành trình trước khi gắn nhãn khuyên chọn')
+      if (text.length < 5 || text.length > 160) throw AppError.validation('Ghi lý do khuyên chọn từ 5 đến 160 ký tự, vd "Cân bằng giá và số điểm, không ghé mua sắm"')
+      const others = groupMembers(tour, await this.repository.listAll(tour.websiteId)).filter((t) => t.id !== id && t.spec?.recommendedReason)
+      for (const other of others) {
+        await this.loadForGroup(actor, other.id)
+        await this.repository.updateCompare(other.id, { spec: dropKey(other.spec, 'recommendedReason') }, actor.userId)
+      }
+      await this.repository.updateCompare(id, { spec: { ...(tour.spec ?? {}), recommendedReason: text } }, actor.userId)
+    } else {
+      await this.repository.updateCompare(id, { spec: dropKey(tour.spec, 'recommendedReason') }, actor.userId)
+    }
+    await this.auditGroup(actor, tour, reason === null ? 'recommended off' : 'recommended on', requestId)
   }
 
   /**
@@ -229,3 +320,20 @@ export class GroupTourService {
     return summary
   }
 }
+
+const PANEL_KEYS = ['compareSkip', 'recommendedReason'] as const
+
+function dropKey(spec: TourSpec | undefined, key: keyof TourSpec): TourSpec {
+  const next = { ...(spec ?? {}) }
+  delete next[key]
+  return next
+}
+
+/** The spec card from the form, with the group panel's keys taken from what is saved. */
+export function withPanelKeys(fromForm: TourSpec | undefined, saved: TourSpec | undefined): TourSpec | undefined {
+  const next: TourSpec = { ...(fromForm ?? {}) }
+  for (const key of PANEL_KEYS) delete next[key]
+  for (const key of PANEL_KEYS) if (saved?.[key] !== undefined) (next as Record<string, unknown>)[key] = saved[key]
+  return Object.keys(next).length || fromForm ? next : undefined
+}
+

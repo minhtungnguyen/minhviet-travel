@@ -8,6 +8,9 @@ import type { GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.s
 /** Fired by the departure calendar when a visitor picks a date. */
 export const DEPARTURE_PICKED_EVENT = 'group-tour:departure-picked'
 export type DeparturePickedDetail = { label: string }
+/** Fired by "Tư vấn cho tôi chọn" under a compare table (bước D1). */
+export const COMPARE_ADVICE_EVENT = 'group-tour:compare-advice'
+export type CompareAdviceDetail = { tours: string[] }
 
 export function GroupTourQuoteTabs({
   content,
@@ -23,19 +26,36 @@ export function GroupTourQuoteTabs({
   tourName?: string
 }) {
   const [departure, setDeparture] = useState<string>()
+  const [comparing, setComparing] = useState<string[]>([])
 
   useEffect(() => {
     const onPick = (event: Event) => setDeparture((event as CustomEvent<DeparturePickedDetail>).detail.label)
+    const onAdvice = (event: Event) => setComparing((event as CustomEvent<CompareAdviceDetail>).detail.tours.slice(0, 4))
     window.addEventListener(DEPARTURE_PICKED_EVENT, onPick)
-    return () => window.removeEventListener(DEPARTURE_PICKED_EVENT, onPick)
+    window.addEventListener(COMPARE_ADVICE_EVENT, onAdvice)
+    return () => {
+      window.removeEventListener(DEPARTURE_PICKED_EVENT, onPick)
+      window.removeEventListener(COMPARE_ADVICE_EVENT, onAdvice)
+    }
   }, [])
 
-  const context = [tourName && `Tour: ${tourName}`, departure && `Ngày khởi hành: ${departure}`].filter(Boolean).join(' | ')
+  const context = [
+    tourName && `Tour: ${tourName}`,
+    departure && `Ngày khởi hành: ${departure}`,
+    comparing.length > 1 && `Đang phân vân giữa: ${comparing.join(' / ')}`,
+  ]
+    .filter(Boolean)
+    .join(' | ')
 
   return (
     <div>
+      {comparing.length > 1 && (
+        <p className="mb-4 rounded-2xl bg-white px-4 py-3 text-center text-sm font-semibold text-mv-deep-navy ring-1 ring-mv-border-soft">
+          Bạn đang phân vân giữa: {comparing.join(', ')}. Ghi thêm nhu cầu (đi với ai, thích nghỉ ngơi hay đi nhiều điểm), Minh Việt sẽ tư vấn tour hợp nhất.
+        </p>
+      )}
       {departure && (
-        <p className="mb-4 rounded-2xl bg-white/10 px-4 py-3 text-center text-sm font-semibold text-white ring-1 ring-white/25">
+        <p className="mb-4 rounded-2xl bg-white px-4 py-3 text-center text-sm font-semibold text-mv-deep-navy ring-1 ring-mv-border-soft">
           Ngày bạn chọn: {departure}
         </p>
       )}

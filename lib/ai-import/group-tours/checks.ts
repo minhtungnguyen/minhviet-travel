@@ -182,6 +182,7 @@ export function publicTexts(tour: AiTour): PublicText[] {
   }
   push('spec: mua sắm', tour.spec?.shoppingNote ?? null)
   push('spec: tip', tour.spec?.tipNote ?? null)
+  tour.spec?.shoppingPlaces?.forEach((p, i) => push(`spec: điểm mua sắm ${i + 1}`, p.name))
   tour.spec?.hotels.forEach((h, i) => push(`spec: khách sạn ${i + 1}`, h.name))
   tour.itinerary.forEach((day) => {
     day.sights?.forEach((sight, i) => push(`Ngày ${day.day}: điểm ${i + 1}`, sight.name))
@@ -385,8 +386,13 @@ function toSpec(spec: AiTour['spec']) {
     freeSessions: spec.freeSessions,
     directFlight: spec.directFlight,
     tipNote: spec.tipNote?.trim() || null,
+    tipIncluded: spec.tipIncluded ?? null,
+    shoppingPlaces: (spec.shoppingPlaces ?? [])
+      .filter((p) => p.name.trim())
+      .slice(0, 20)
+      .map((p) => ({ name: p.name.trim(), day: p.day && p.day >= 1 && p.day <= 60 ? p.day : null })),
   }) as Record<string, unknown>
-  for (const key of ['hotels', 'specialtyMeals']) if (Array.isArray(out[key]) && !(out[key] as unknown[]).length) delete out[key]
+  for (const key of ['hotels', 'specialtyMeals', 'shoppingPlaces']) if (Array.isArray(out[key]) && !(out[key] as unknown[]).length) delete out[key]
   return Object.keys(out).length ? out : null
 }
 

@@ -27,6 +27,7 @@ export const GA4_EVENTS = [
   'newsletter_signup',
   'view_item',
   'search',
+  'compare_tours',
 ] as const
 export type Ga4EventName = (typeof GA4_EVENTS)[number]
 
@@ -42,6 +43,8 @@ const ALLOWED_PARAMS: Record<Ga4EventName, readonly string[]> = {
   newsletter_signup: ['form_id', 'page_path'],
   view_item: ['content_type', 'item_id', 'item_name', 'item_category', 'page_path'],
   search: ['search_term', 'search_area', 'page_path'],
+  /** Bước D1: compare_action = view_table | pick | open_page | ask_advice; item_id = slugs joined by ",". */
+  compare_tours: ['compare_action', 'item_count', 'item_id', 'content_type', 'page_path'],
 }
 
 /** Every parameter name any event uses (also the Data Layer Variables to create in GTM). */

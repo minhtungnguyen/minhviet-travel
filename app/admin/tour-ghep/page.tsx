@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ExternalLink, Plus, Sparkles, Upload } from 'lucide-react'
+import { ExternalLink, Layers, Plus, Sparkles, Upload } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { loadGroupTourAdmin, isMissingTable } from '@/app/admin/tour-ghep/load'
 import { formatDate, formatMillions, GROUP_TOUR_PATHS, recurrenceLabel, todayInVietnam, tourPriceFrom, upcomingDepartures } from '@/lib/group-tours/derive'
 import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
+import { pendingSuggestions } from '@/lib/group-tours/compare'
 
 export const metadata: Metadata = { title: 'Tour ghép | Minh Việt Travel Admin' }
 
@@ -41,6 +42,7 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
   // Same shared AI Import queue as AI Hub › Nhập bằng AI — a shortcut, not a second engine.
   const canAiImport = hasPermission(actor, 'ai_import.run')
   const today = todayInVietnam()
+  const suggestionCount = pendingSuggestions(tours).length
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -65,6 +67,13 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
             )}
             {canManage && (
               <>
+                <Link
+                  href={`/admin/tour-ghep/goi-y-gom-nhom?market=${market}`}
+                  title="Các tour hệ thống thấy giống hành trình, chờ bấm Đồng ý hoặc Bỏ qua"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-sky-300 bg-sky-50 px-4 text-sm font-semibold text-sky-900 hover:bg-sky-100"
+                >
+                  <Layers className="size-4" /> Gợi ý gom nhóm{suggestionCount > 0 && <span className="rounded-full bg-sky-600 px-2 text-xs text-white">{suggestionCount}</span>}
+                </Link>
                 <Link
                   href="/admin/tour-ghep/nhap"
                   title="Nhập hoặc xuất nhiều tour bằng file JSON theo định dạng minhviet.group-tours.v1"

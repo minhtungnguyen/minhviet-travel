@@ -21,8 +21,10 @@ export type AiImportItem = {
   index: number
   tourName: string
   status: AiItemStatus
-  writeMode: WriteMode | null
+  writeMode: WriteMode | 'fill_existing' | null
   targetTourId: string | null
+  /** Hotel jobs (migration 0055): the hotel written or filled. */
+  targetShowroomItemId: string | null
   publishRequested: boolean
   published: boolean
   acceptedIncomplete: boolean
@@ -36,8 +38,11 @@ export type AiImportItem = {
   updatedAt: string
 }
 
-export const AI_ITEM_COLUMNS =
+/** Before migration 0055 the hotel column does not exist: lists fall back to this one. */
+export const AI_ITEM_COLUMNS_R2 =
   'id, item_index, tour_name, status, write_mode, target_tour_id, publish_requested, published, accepted_incomplete, missing_items, verify_status, verification, note, error, reviewed_by, reviewed_at, updated_at'
+export const AI_ITEM_COLUMNS =
+  'id, item_index, tour_name, status, write_mode, target_tour_id, target_showroom_item_id, publish_requested, published, accepted_incomplete, missing_items, verify_status, verification, note, error, reviewed_by, reviewed_at, updated_at'
 
 const s = (v: unknown) => (typeof v === 'string' ? v : '')
 
@@ -49,8 +54,9 @@ export function rowToItem(r: Record<string, unknown>): AiImportItem | null {
     index: typeof r.item_index === 'number' ? r.item_index : Number(r.item_index),
     tourName: s(r.tour_name),
     status,
-    writeMode: (s(r.write_mode) || null) as WriteMode | null,
+    writeMode: (s(r.write_mode) || null) as WriteMode | 'fill_existing' | null,
     targetTourId: s(r.target_tour_id) || null,
+    targetShowroomItemId: s(r.target_showroom_item_id) || null,
     publishRequested: r.publish_requested === true,
     published: r.published === true,
     acceptedIncomplete: r.accepted_incomplete === true,
@@ -118,6 +124,7 @@ export function describeEvent(e: AiImportEvent): string {
   const parts: string[] = []
   if (typeof d.files === 'number') parts.push(`${d.files} file`)
   if (typeof d.tours === 'number') parts.push(`${d.tours} tour`)
+  if (typeof d.hotels === 'number') parts.push(`${d.hotels} khách sạn`)
   if (typeof d.red === 'number' || typeof d.yellow === 'number') parts.push(`${Number(d.red ?? 0)} cờ đỏ, ${Number(d.yellow ?? 0)} cờ vàng`)
   if (typeof d.mode === 'string') parts.push(String(d.mode))
   if (typeof d.missing === 'number' && d.missing > 0) parts.push(`thiếu ${d.missing} mục`)

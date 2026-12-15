@@ -15,6 +15,11 @@ import { loadAiImportPipelineView } from '@/lib/pipelines/load-views'
 import { listEvents, listItems } from '@/lib/ai-import/items'
 import { tourGate } from '@/lib/ai-import/group-tours/decide'
 import { vietnamToday } from '@/lib/ai-import/job-model'
+import { compareFields, hotelLikeOf } from '@/lib/ai-import/hotels/fields'
+import type { HotelReviewItem } from '@/components/admin/ai-import/hotel-import-review'
+import { loadHotelSupplierPicks, loadShowroomAdmin } from '@/app/admin/showroom/load'
+import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
+import { cmsWebsiteId } from '@/lib/cms/page-content'
 
 export const metadata: Metadata = { title: 'Duyệt bản nháp AI | Minh Việt Travel Admin' }
 export const dynamic = 'force-dynamic'
@@ -84,6 +89,50 @@ export default async function AiImportJobPage({ params, searchParams }: { params
   // The job was read through the session client (RLS), so its step history may be shown.
   const pipeline = await loadAiImportPipelineView(actor, job)
 
+  // Khách sạn & Resort (migration 0055).
+  let hotel: Parameters<typeof AiImportReview>[0]['hotel']
+  if (job.productType === 'hotel' && job.hotelChecks) {
+    let hotels: ShowroomItem[] = []
+    let areas: ShowroomArea[] = []
+    if (hasPermission(actor, 'showroom.read')) {
+      const { service } = await loadShowroomAdmin()
+      ;({ items: hotels, areas } = await service.listForAdmin(actor, cmsWebsiteId(), 'HOTEL').catch(() => ({ items: [] as ShowroomItem[], areas: [] as ShowroomArea[] })))
+    }
+    const picks = await loadHotelSupplierPicks(actor, cmsWebsiteId())
+    const extraction = job.hotelReviewed ?? job.hotelExtraction
+    // Column check: the hotel link of a decision exists only after SQL 0055.
+    const probe = await client.from('ai_import_items').select('target_showroom_item_id').limit(1)
+    const items: HotelReviewItem[] = job.hotelChecks.rawItems.map((raw, index) => {
+      const chosen = query[`so-voi-${index}`]
+      const targetId = chosen === 'moi' ? null : chosen || raw.match?.id || null
+      const targetItem = targetId ? hotels.find((h) => h.id === targetId) ?? null : null
+      return {
+        index,
+        raw,
+        ai: extraction?.hotels[index] ?? null,
+        target: targetItem ? { id: targetItem.id, name: targetItem.name, status: targetItem.status } : null,
+        compareNew: compareFields(raw.draft, null),
+        compareTarget: targetItem ? compareFields(raw.draft, hotelLikeOf(targetItem)) : null,
+        item: r2.items.find((i) => i.index === index) ?? null,
+      }
+    })
+    hotel = {
+      items,
+      hotelOptions: hotels.map((h) => ({ id: h.id, name: h.name, status: h.status, hasSupplier: Boolean(h.supplierId) })),
+      areas: areas.map((a) => ({ id: a.id, name: a.name, region: a.region })),
+      suppliers: picks.suppliers.filter((s) => s.status !== 'INACTIVE').map((s) => ({ id: s.id, code: s.code, name: s.name })),
+      rights: {
+        editable: canApprove && job.status === 'ready',
+        ready: r2.ready && !probe.error,
+        blockedSelf: job.createdBy === actor.userId && !hasPermission(actor, 'ai_import.self_approve'),
+        canWriteHotel: hasPermission(actor, 'showroom.manage'),
+        canEditLive: hasPermission(actor, 'showroom.publish'),
+        canPickSupplier: picks.canPickSupplier,
+        canCreateSupplier: hasPermission(actor, 'supplier.manage'),
+      },
+    }
+  }
+
   return (
     <AiImportReview
       pipeline={pipeline}
@@ -100,6 +149,7 @@ export default async function AiImportJobPage({ params, searchParams }: { params
       canSelfApprove={hasPermission(actor, 'ai_import.self_approve')}
       events={events}
       names={names}
+      hotel={hotel}
     />
   )
 }

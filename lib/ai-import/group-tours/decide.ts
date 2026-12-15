@@ -46,8 +46,9 @@ export function writeModeFor(match: ExistingTourRef | null): WriteMode {
   return match.status === 'DRAFT' ? 'update_draft' : 'draft_beside_published'
 }
 
-export const WRITE_MODE_LABEL: Record<WriteMode, string> = {
-  create_draft: 'tạo tour nháp mới',
+export const WRITE_MODE_LABEL: Record<WriteMode | 'fill_existing', string> = {
+  create_draft: 'tạo bản nháp mới',
+  fill_existing: 'điền vào khách sạn có sẵn',
   update_draft: 'cập nhật bản nháp cùng mã',
   draft_beside_published: 'tạo bản nháp mới bên cạnh tour đang hiển thị (tour đó không bị sửa)',
 }

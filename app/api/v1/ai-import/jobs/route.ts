@@ -14,6 +14,7 @@ import { breakerState, budgetState, failStaleJobs, findDuplicateFiles, processJo
 import { logEvent } from '@/lib/ai-import/items'
 import { aiErrorHint } from '@/lib/ai-import/errors'
 import { DA_NANG_MARKUP } from '@/lib/ai-import/group-tours/checks'
+import { checkWebsiteUrl } from '@/lib/ai-import/hotels/url-guard'
 import { jobOptionsSchema, type SourceFileRef } from '@/lib/ai-import/job-model'
 
 // Files are read and Claude is called after the response (next/server `after`).
@@ -21,7 +22,8 @@ export const runtime = 'nodejs'
 export const maxDuration = 600
 
 /**
- * POST multipart/form-data: files (1–5), marketHint, staffNote, hiddenNames,
+ * POST multipart/form-data: productType (group_tour | hotel), files (1–5; a hotel may
+ * send only websiteUrl), websiteUrl (hotels), marketHint, staffNote, hiddenNames,
  * markupMode (none | fixed | da_nang), markupAmount, confirmDuplicate ("1"
  * = an approver chose to read a file again that an earlier job already holds).
  * Creates the job and starts reading in the background; the Admin page polls the job.
@@ -42,8 +44,16 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
   await failStaleJobs().catch(() => undefined)
 
   const form = await req.formData()
+  const productType = String(form.get('productType') ?? 'group_tour') === 'hotel' ? 'hotel' : 'group_tour'
+  // Owner Q1 15/12/2026: hotels may add the hotel's official page (fetched later by the server, after a safety check).
+  let websiteUrl: string | undefined
+  if (productType === 'hotel' && String(form.get('websiteUrl') ?? '').trim()) {
+    const checked = checkWebsiteUrl(String(form.get('websiteUrl')))
+    if (!checked.ok) throw AppError.validation(`Link trang web: ${checked.reason}`)
+    websiteUrl = checked.url.toString().slice(0, 500)
+  }
   const files = form.getAll('files').filter((f): f is File => typeof f === 'object' && f !== null && 'arrayBuffer' in f && (f as File).size > 0)
-  if (files.length === 0) throw AppError.validation('Chọn ít nhất một file.')
+  if (files.length === 0 && !websiteUrl) throw AppError.validation(productType === 'hotel' ? 'Chọn ít nhất một file hoặc dán link trang web chính thức của khách sạn.' : 'Chọn ít nhất một file.')
   if (files.length > AI_IMPORT_MAX_FILES) throw AppError.validation(`Tối đa ${AI_IMPORT_MAX_FILES} file mỗi lần (cùng một tour).`)
   let total = 0
   for (const file of files) {
@@ -78,16 +88,18 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
       .map((s) => s.trim())
       .filter(Boolean)
       .slice(0, 30),
-    markup: markupMode === 'fixed' && markupAmount > 0 ? { mode: 'fixed', amount: markupAmount } : markupMode === 'da_nang' ? DA_NANG_MARKUP : { mode: 'none' },
+    markup: productType === 'hotel' ? { mode: 'none' } : markupMode === 'fixed' && markupAmount > 0 ? { mode: 'fixed', amount: markupAmount } : markupMode === 'da_nang' ? DA_NANG_MARKUP : { mode: 'none' },
+    websiteUrl,
   })
   if (!parsedOptions.success) throw AppError.validation('Thông tin kèm theo chưa hợp lệ.')
 
   const client = await getServerSupabaseClient()
   const { data: created, error } = await client
     .from('ai_import_jobs' as never)
-    .insert({ website_id: cmsWebsiteId(), product_type: 'group_tour', options: parsedOptions.data } as never)
+    .insert({ website_id: cmsWebsiteId(), product_type: productType, options: parsedOptions.data } as never)
     .select('id')
     .single()
+  if (error && productType === 'hotel' && /product_type/.test(error.message)) throw AppError.conflict('Nhập khách sạn bằng AI chưa bật: cần chạy SQL 0055 trên máy chủ. Báo người quản trị.')
   if (error || !created) throw new AppError('INTERNAL_ERROR', `Không tạo được việc nhập: ${error?.message ?? ''}`)
   const jobId = (created as { id: string }).id
 
@@ -109,7 +121,7 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
     entityId: jobId,
     requestId,
     source: 'admin-ui',
-    reason: `${duplicates.length ? 'ĐỌC LẠI FILE TRÙNG (người duyệt xác nhận). ' : ''}${refs.map((r) => r.name).join(', ')}`.slice(0, 500),
+    reason: `${productType === 'hotel' ? 'Khách sạn: ' : ''}${duplicates.length ? 'ĐỌC LẠI FILE TRÙNG (người duyệt xác nhận). ' : ''}${[...refs.map((r) => r.name), websiteUrl].filter(Boolean).join(', ')}`.slice(0, 500),
   })
 
   await logEvent(client as never, { jobId, step: 'upload', detail: { files: refs.length, ...(duplicates.length ? { reason: 'File trùng, người duyệt xác nhận đọc lại' } : {}) } })

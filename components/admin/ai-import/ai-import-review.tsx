@@ -17,6 +17,7 @@ import { countFlags, flagKind, isTickable, type FlagKind, type ImportFlag } from
 import type { TourGate } from '@/lib/ai-import/group-tours/decide'
 import { AI_EVENT_STEP_LABEL, describeEvent, type AiImportEvent, type AiImportItem } from '@/lib/ai-import/item-model'
 import { TourDecision, type DecisionRights } from '@/components/admin/ai-import/tour-decision'
+import { HotelImportReview, type HotelReviewItem, type HotelReviewRights } from '@/components/admin/ai-import/hotel-import-review'
 import { ExtractionForm, updateTour } from '@/components/admin/ai-import/extraction-form'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
 import type { GroupTourImage } from '@/modules/group-tours/schemas/group-tour.schema'
@@ -68,6 +69,14 @@ type Props = {
   events: AiImportEvent[]
   /** actor id → display name, for the step log. */
   names: Record<string, string>
+  /** Khách sạn & Resort jobs (migration 0055). */
+  hotel?: {
+    items: HotelReviewItem[]
+    hotelOptions: { id: string; name: string; status: string; hasSupplier: boolean }[]
+    areas: { id: string; name: string; region?: string }[]
+    suppliers: { id: string; code: string; name: string }[]
+    rights: HotelReviewRights
+  }
 }
 
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
@@ -360,7 +369,7 @@ function ResultBox({ result, pending, onConfirm }: { result: AiImportActionResul
 }
 
 /** "Nhật ký các bước" (ai_import_events): upload, AI read, checks, each decision, publish, post-import check. */
-function EventLog({ events, names }: { events: AiImportEvent[]; names: Record<string, string> }) {
+function EventLog({ events, names, itemWord = 'tour' }: { events: AiImportEvent[]; names: Record<string, string>; itemWord?: string }) {
   return (
     <Section title="Nhật ký các bước">
       <ol className="space-y-1.5 text-sm">
@@ -369,7 +378,7 @@ function EventLog({ events, names }: { events: AiImportEvent[]; names: Record<st
             <span className="w-32 shrink-0 text-xs tabular-nums text-muted-foreground">{vnTime(e.createdAt)}</span>
             <span className={cn('font-semibold', OUTCOME_STYLE[e.outcome])}>
               {AI_EVENT_STEP_LABEL[e.step]}
-              {e.itemIndex !== null && ` · tour ${e.itemIndex + 1}`}
+              {e.itemIndex !== null && ` · ${itemWord} ${e.itemIndex + 1}`}
               {e.outcome === 'failed' ? ' (lỗi)' : e.outcome === 'warning' ? ' (cần xem)' : ''}
             </span>
             <span className="text-muted-foreground">{describeEvent(e)}</span>
@@ -384,7 +393,8 @@ function EventLog({ events, names }: { events: AiImportEvent[]; names: Record<st
 const vnTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
 
-export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names }: Props) {
+export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names, hotel }: Props) {
+  const isHotel = job.productType === 'hotel'
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [pending, startTransition] = useTransition()
@@ -451,7 +461,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           <ArrowLeft className="size-4" /> Danh sách nhập bằng AI
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-2xl font-bold text-foreground">Bản nháp AI</h1>
+          <h1 className="font-display text-2xl font-bold text-foreground">{isHotel ? 'Bản nháp AI: Khách sạn & Resort' : 'Bản nháp AI'}</h1>
           <JobStatusBadge status={job.status} errorCategory={job.errorInfo?.category} />
         </div>
         <p className="text-xs text-muted-foreground">
@@ -464,7 +474,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
 
       {pipeline && <PipelineCard view={pipeline} className="max-w-3xl" />}
 
-      {job.status === 'ready' && canApprove && readBeforeRules(job.finishedAt) && (
+      {!isHotel && job.status === 'ready' && canApprove && readBeforeRules(job.finishedAt) && (
         <div className="max-w-3xl space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <p>
             <b>Bản nháp này đọc theo quy tắc cũ.</b> AI đọc lúc {vnTime(job.finishedAt)}, trước khi quy tắc mới có hiệu lực ({vnTime(GROUP_TOUR_RULES_UPDATED_AT)}):{' '}
@@ -483,7 +493,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
 
       {busy && (
         <p className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
-          <Sparkles className="size-5" /> AI đang đọc file. Thường mất 1–3 phút, trang tự cập nhật.
+          <Sparkles className="size-5" /> AI đang đọc {isHotel && job.options.websiteUrl ? 'file và trang web khách sạn' : 'file'}. Thường mất 1–3 phút, trang tự cập nhật.
         </p>
       )}
       {job.status === 'failed' && (
@@ -507,10 +517,26 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
             ) : (
               <p className="text-xs font-semibold">Tạm chưa chạy lại được: {pausedReason}</p>
             ))}
-          {result && !job.extraction && <ResultBox result={result} pending={pending} onConfirm={() => run(() => rerunJobAction(job.id, { confirmCost: true }))} />}
+          {result && !job.extraction && !job.hotelExtraction && <ResultBox result={result} pending={pending} onConfirm={() => run(() => rerunJobAction(job.id, { confirmCost: true }))} />}
         </div>
       )}
-      {job.status === 'imported' && (
+      {job.status === 'imported' && isHotel && (
+        <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <p className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="size-5" /> Đã xong việc nhập. Mở khách sạn để chọn ảnh, đọc lại phần AI viết rồi bấm Đăng.
+          </p>
+          <ul className="list-disc pl-6">
+            {job.importedTourIds.map((hid) => (
+              <li key={hid}>
+                <Link href={`/admin/showroom/${hid}`} className="font-semibold underline">
+                  Mở khách sạn {hid.slice(0, 8)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {job.status === 'imported' && !isHotel && (
         <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
           <p className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="size-5" /> Đã xong việc nhập. Tour nhập nháp: mở để thêm ảnh, xem lại rồi bấm Đăng. Kết quả từng tour ở khung “Quyết định tour”.
@@ -528,11 +554,21 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
       )}
       {job.status === 'rejected' && (
         <p className="rounded-xl border border-border bg-secondary/50 p-4 text-sm">
-          Đã từ chối{job.reviewNote ? `: ${job.reviewNote}` : '.'} Không có tour nào được tạo.
+          Đã từ chối{job.reviewNote ? `: ${job.reviewNote}` : '.'} Không có {isHotel ? 'khách sạn' : 'tour'} nào được ghi.
         </p>
       )}
 
-      {job.extraction && (
+      {isHotel && job.hotelExtraction && hotel && (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-6">
+            <HotelImportReview job={job} {...hotel} pending={pending} run={run} onFind={setQuery} />
+            {result && <ResultBox result={result} pending={pending} onConfirm={() => run(() => rerunJobAction(job.id, { confirmCost: true }))} />}
+            {events.length > 0 && <EventLog events={events} names={names} itemWord="khách sạn" />}
+          </div>
+          <SourcePanel job={job} query={query} setQuery={setQuery} />
+        </div>
+      )}
+      {!isHotel && job.extraction && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="space-y-6">
             <Section title={`Cờ kiểm tra: ${counts.red} đỏ · ${counts.yellow} vàng · ${counts.info} thông tin`}>
@@ -681,7 +717,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           <SourcePanel job={job} query={query} setQuery={setQuery} />
         </div>
       )}
-      {!job.extraction && job.sourceFiles.length > 0 && !busy && <SourcePanel job={job} query={query} setQuery={setQuery} />}
+      {!job.extraction && !job.hotelExtraction && job.sourceFiles.length > 0 && !busy && <SourcePanel job={job} query={query} setQuery={setQuery} />}
     </div>
   )
 }

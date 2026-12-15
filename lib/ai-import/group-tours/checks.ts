@@ -173,13 +173,13 @@ export function dateInQuote(isoDate: string, quote: string): boolean {
 // ---------------------------------------------------------------------------
 // Public text: what must never reach customers
 
-const PHONE = /(?:\+?84|\b0)(?:[\s.-]?\d){8,10}\b/g
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
-const LINK = /\b(?:https?:\/\/|www\.)\S+|\b[\w-]+\.(?:com|vn|net|org|com\.vn)\b/gi
+export const PHONE = /(?:\+?84|\b0)(?:[\s.-]?\d){8,10}\b/g
+export const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
+export const LINK = /\b(?:https?:\/\/|www\.)\S+|\b[\w-]+\.(?:com|vn|net|org|com\.vn)\b/gi
 /** Minh Việt's own contacts may appear. */
-const OWN_CONTACTS = ['0934368132', '0906001359', 'minhviettravel.com', 'minhvietbooking.com', 'vevuichoi.vn']
+export const OWN_CONTACTS = ['0934368132', '0906001359', 'minhviettravel.com', 'minhvietbooking.com', 'vevuichoi.vn']
 
-const BLOCKED_WORDS: { word: string; level: FlagLevel; why: string }[] = [
+export const BLOCKED_WORDS: { word: string; level: FlagLevel; why: string }[] = [
   { word: 'land tour', level: 'red', why: 'thuật ngữ nội bộ, không hiển thị cho khách' },
   { word: 'giá đối tác', level: 'red', why: 'không công bố giá đối tác' },
   { word: 'giá net', level: 'red', why: 'không công bố giá net' },

@@ -3,6 +3,8 @@ import { aiExtractionSchema, type AiExtraction } from '@/lib/ai-import/group-tou
 import type { ImportFlag, SourceText, TourMatch } from '@/lib/ai-import/group-tours/checks'
 import type { ImportTour } from '@/lib/group-tours/import-format'
 import { decodeJobError, type ClassifiedAiError } from '@/lib/ai-import/errors'
+import { aiHotelExtractionSchema, type AiHotelExtraction } from '@/lib/ai-import/hotels/ai-schema'
+import type { HotelChecks } from '@/lib/ai-import/hotels/checks'
 
 /** Shapes of one ai_import_jobs row as the app uses it (client-safe: no server imports). */
 
@@ -18,6 +20,11 @@ export const AI_JOB_STATUS_LABEL: Record<AiJobStatus, string> = {
   rejected: 'Đã từ chối',
 }
 
+/** What one job reads: tour ghép (R1/R2) or Khách sạn & Resort (migration 0055). */
+export const AI_PRODUCT_TYPES = ['group_tour', 'hotel'] as const
+export type AiProductType = (typeof AI_PRODUCT_TYPES)[number]
+export const AI_PRODUCT_LABEL: Record<AiProductType, string> = { group_tour: 'Tour ghép', hotel: 'Khách sạn & Resort' }
+
 export const markupRuleSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('none') }),
   z.object({ mode: z.literal('fixed'), amount: z.number().int().min(0).max(100_000_000) }),
@@ -31,6 +38,8 @@ export const jobOptionsSchema = z.object({
   markup: markupRuleSchema.default({ mode: 'none' }),
   /** Flag keys the reviewer ticked "đã đối chiếu". */
   acknowledged: z.array(z.string().max(600)).max(500).default([]),
+  /** Hotels (owner Q1 15/12/2026): the hotel's official page, read with the files. */
+  websiteUrl: z.string().max(500).optional(),
 })
 export type JobOptions = z.infer<typeof jobOptionsSchema>
 
@@ -48,6 +57,7 @@ export type JobChecks = {
 
 export type AiImportJob = {
   id: string
+  productType: AiProductType
   status: AiJobStatus
   sourceFiles: SourceFileRef[]
   options: JobOptions
@@ -55,6 +65,10 @@ export type AiImportJob = {
   extraction: AiExtraction | null
   reviewedExtraction: AiExtraction | null
   checks: JobChecks | null
+  /** Hotel jobs only (tour fields above stay null). */
+  hotelExtraction: AiHotelExtraction | null
+  hotelReviewed: AiHotelExtraction | null
+  hotelChecks: HotelChecks | null
   model: string
   inputTokens: number
   outputTokens: number
@@ -76,7 +90,7 @@ export type AiImportJob = {
 }
 
 export const AI_JOB_COLUMNS =
-  'id, status, source_files, options, source_texts, extraction, reviewed_extraction, checks, model, input_tokens, output_tokens, cost_usd, attempts, error, created_by, created_at, updated_at, started_at, finished_at, reviewed_by, reviewed_at, review_note, imported_tour_ids'
+  'id, product_type, status, source_files, options, source_texts, extraction, reviewed_extraction, checks, model, input_tokens, output_tokens, cost_usd, attempts, error, created_by, created_at, updated_at, started_at, finished_at, reviewed_by, reviewed_at, review_note, imported_tour_ids'
 
 const s = (v: unknown) => (typeof v === 'string' ? v : '')
 const n = (v: unknown) => (typeof v === 'number' ? v : typeof v === 'string' && v !== '' ? Number(v) : 0)
@@ -89,18 +103,27 @@ export function rowToJob(r: Record<string, unknown>): AiImportJob | null {
   const status = r.status as AiJobStatus
   if (!AI_JOB_STATUSES.includes(status)) return null
   const options = jobOptionsSchema.safeParse(r.options ?? {})
-  const extraction = r.extraction ? aiExtractionSchema.safeParse(r.extraction) : null
-  const reviewed = r.reviewed_extraction ? aiExtractionSchema.safeParse(r.reviewed_extraction) : null
+  const productType: AiProductType = r.product_type === 'hotel' ? 'hotel' : 'group_tour'
+  const isHotel = productType === 'hotel'
+  const extraction = r.extraction && !isHotel ? aiExtractionSchema.safeParse(r.extraction) : null
+  const reviewed = r.reviewed_extraction && !isHotel ? aiExtractionSchema.safeParse(r.reviewed_extraction) : null
+  const hotelExtraction = r.extraction && isHotel ? aiHotelExtractionSchema.safeParse(r.extraction) : null
+  const hotelReviewed = r.reviewed_extraction && isHotel ? aiHotelExtractionSchema.safeParse(r.reviewed_extraction) : null
+  const checks = r.checks && typeof r.checks === 'object' ? r.checks : null
   const errorInfo = decodeJobError(s(r.error))
   return {
     id: s(r.id),
+    productType,
     status,
     sourceFiles: Array.isArray(r.source_files) ? (r.source_files as SourceFileRef[]) : [],
     options: options.success ? options.data : { hiddenNames: [], markup: { mode: 'none' }, acknowledged: [] },
     sourceTexts: Array.isArray(r.source_texts) ? (r.source_texts as SourceText[]) : [],
     extraction: extraction?.success ? extraction.data : null,
     reviewedExtraction: reviewed?.success ? reviewed.data : null,
-    checks: r.checks && typeof r.checks === 'object' ? (r.checks as JobChecks) : null,
+    checks: checks && !isHotel ? (checks as JobChecks) : null,
+    hotelExtraction: hotelExtraction?.success ? hotelExtraction.data : null,
+    hotelReviewed: hotelReviewed?.success ? hotelReviewed.data : null,
+    hotelChecks: checks && isHotel ? (checks as HotelChecks) : null,
     model: s(r.model),
     inputTokens: n(r.input_tokens),
     outputTokens: n(r.output_tokens),

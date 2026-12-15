@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, ImagePlus, Star, Trash2 } from 'lucide-react'
 import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
 import type { MediaImageOption } from '@/app/admin/noi-dung/media-actions'
 import type { GroupTourImage } from '@/modules/group-tours/schemas/group-tour.schema'
-import { GALLERY_MAX, galleryAdvice } from '@/lib/group-tours/gallery-rules'
+import { GALLERY_MAX, galleryAdvice, type GalleryAdvice } from '@/lib/group-tours/gallery-rules'
 import { cn } from '@/lib/utils'
 
 /**
@@ -14,27 +14,42 @@ import { cn } from '@/lib/utils'
  * Too few photos only warns. The old "one link per line" text stays
  * available under "Sửa dạng chữ" for pasting many links at once.
  */
-export function GalleryEditor({
+export function GalleryEditor<T extends { src: string; alt: string } = GroupTourImage>({
   images,
   onChange,
   text,
   onTextChange,
+  adviceFor = galleryAdvice,
+  toImage,
+  max = GALLERY_MAX + 5,
+  captionPlaceholder = 'Mô tả ngắn, ví dụ: Cảng Victoria về đêm',
+  disabled = false,
 }: {
-  images: GroupTourImage[]
-  onChange: (images: GroupTourImage[]) => void
+  images: T[]
+  onChange: (images: T[]) => void
   /** Optional "one link per line" text mode (tour edit page only). */
   text?: string
   onTextChange?: (text: string) => void
+  /** Photo-count advice; tours use 6–10 (owner 14/12), showroom passes its own. */
+  adviceFor?: (count: number) => GalleryAdvice
+  /** Builds a new entry from a Library pick (extra fields such as `illustrative`). */
+  toImage?: (src: string, alt: string) => T
+  max?: number
+  captionPlaceholder?: string
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const advice = galleryAdvice(images.length)
+  const advice = adviceFor(images.length)
 
   const add = (options: MediaImageOption[]) => {
     const known = new Set(images.map((i) => i.src))
     const fresh = options
       .filter((o) => !known.has(o.url))
-      .map((o) => ({ src: o.url, alt: o.alt || o.name.replace(/\.[a-z0-9]+$/i, '') || 'Ảnh tour' }))
-    onChange([...images, ...fresh].slice(0, GALLERY_MAX + 5))
+      .map((o) => {
+        const alt = o.alt || o.name.replace(/\.[a-z0-9]+$/i, '') || 'Ảnh'
+        return toImage ? toImage(o.url, alt) : ({ src: o.url, alt } as T)
+      })
+    onChange([...images, ...fresh].slice(0, max))
     setOpen(false)
   }
   const move = (from: number, to: number) => {
@@ -44,14 +59,16 @@ export function GalleryEditor({
     next.splice(to, 0, item)
     onChange(next)
   }
-  const patch = (index: number, value: Partial<GroupTourImage>) => onChange(images.map((img, i) => (i === index ? { ...img, ...value } : img)))
+  const patch = (index: number, value: Partial<T>) => onChange(images.map((img, i) => (i === index ? { ...img, ...value } : img)))
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3 py-1.5 text-sm font-semibold text-white">
-          <ImagePlus className="size-4" /> Thêm ảnh từ Thư viện
-        </button>
+        {!disabled && (
+          <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3 py-1.5 text-sm font-semibold text-white">
+            <ImagePlus className="size-4" /> Tải ảnh lên / chọn từ Thư viện
+          </button>
+        )}
         <span
           className={cn(
             'rounded-full px-2.5 py-0.5 text-xs font-semibold',
@@ -84,10 +101,11 @@ export function GalleryEditor({
                   aria-label={`Mô tả ảnh ${i + 1}`}
                   className="w-full rounded-lg border border-border bg-background px-2 py-1 text-sm"
                   value={img.alt}
-                  placeholder="Mô tả ngắn, ví dụ: Cảng Victoria về đêm"
-                  onChange={(e) => patch(i, { alt: e.target.value })}
+                  placeholder={captionPlaceholder}
+                  disabled={disabled}
+                  onChange={(e) => patch(i, { alt: e.target.value } as Partial<T>)}
                 />
-                <div className="flex items-center gap-1">
+                <div className={cn('flex items-center gap-1', disabled && 'hidden')}>
                   <button type="button" aria-label="Đưa lên trước" disabled={i === 0} onClick={() => move(i, i - 1)} className="rounded-md border border-border p-1 disabled:opacity-40">
                     <ArrowUp className="size-4" />
                   </button>
@@ -112,7 +130,7 @@ export function GalleryEditor({
       {onTextChange && (
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer">Sửa dạng chữ (mỗi dòng: Link ảnh | Mô tả | Nguồn)</summary>
-          <textarea rows={5} className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-xs" value={text ?? ''} onChange={(e) => onTextChange(e.target.value)} />
+          <textarea rows={5} className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-xs" value={text ?? ''} disabled={disabled} onChange={(e) => onTextChange(e.target.value)} />
         </details>
       )}
       {open && <LibraryDialog onPick={(o) => add([o])} onPickMany={add} onClose={() => setOpen(false)} />}

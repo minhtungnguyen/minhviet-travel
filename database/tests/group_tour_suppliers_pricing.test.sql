@@ -119,7 +119,8 @@ select from pg_temp.check_sql('product adds a supplier', 'authenticated', '52525
 select from pg_temp.check_sql('accountant reads suppliers', 'authenticated', '52525252-0000-4000-8000-000000000002', 'select full_name from suppliers', true);
 select from pg_temp.check_sql('accountant cannot add a supplier', 'authenticated', '52525252-0000-4000-8000-000000000002',
   $q$insert into suppliers (website_id, code, full_name) values ('00000000-0000-4000-8000-000000000003', 'QQQ', 'X')$q$, false);
-select from pg_temp.check_sql('sales manager cannot read suppliers', 'authenticated', '52525252-0000-4000-8000-000000000004', 'select full_name from suppliers', false);
+-- seeds/0054 (owner 15/12): trưởng phòng Kinh doanh xem hồ sơ NCC + giá TA, nên thấy tên NCC.
+select from pg_temp.check_sql('sales manager reads suppliers (hồ sơ NCC)', 'authenticated', '52525252-0000-4000-8000-000000000004', 'select full_name from suppliers', true);
 select from pg_temp.check_sql('code used in a tour code cannot change', 'authenticated', '52525252-0000-4000-8000-000000000003',
   $q$update suppliers set code = 'DSX' where code = 'DSV'$q$, false);
 select from pg_temp.check_sql('unused code can change', 'authenticated', '52525252-0000-4000-8000-000000000003',

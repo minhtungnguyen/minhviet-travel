@@ -16,6 +16,11 @@ describe('permission catalog', () => {
     expect(keys.filter((k) => !PERMISSION_META[k]?.sensitive)).toEqual([])
   })
 
+  it('labels the permissions of seed 0054 (hồ sơ nhà cung cấp, giá TA)', () => {
+    expect(['supplier.docs.read', 'supplier.rates.read', 'supplier.docs.manage'].filter((k) => !PERMISSION_META[k])).toEqual([])
+    expect(PERMISSION_META['supplier.rates.read'].sensitive).toBe(true)
+  })
+
   it('labels the permissions of seed 0051 (AI Import R2) as sensitive', () => {
     const keys = ['ai_import.accept_incomplete', 'ai_import.self_approve']
     expect(keys.filter((k) => !PERMISSION_META[k]?.sensitive)).toEqual([])

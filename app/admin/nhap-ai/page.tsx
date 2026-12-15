@@ -4,8 +4,9 @@ import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { AiImportListView } from '@/components/admin/ai-import/ai-import-list-view'
-import { breakerState, budgetState, failStaleJobs, listJobs } from '@/lib/ai-import/jobs'
+import { breakerState, budgetState, failStaleJobs, hasLegacySourceFiles, listJobs } from '@/lib/ai-import/jobs'
 import { aiImportConfigured, aiImportModel } from '@/lib/ai-import/claude'
+import { MoveLegacyFilesCard } from '@/components/admin/ai-import/move-legacy-files-card'
 
 export const metadata: Metadata = { title: 'Nhập bằng AI | Minh Việt Travel Admin' }
 export const dynamic = 'force-dynamic'
@@ -24,16 +25,20 @@ export default async function AiImportPage() {
   }
   const budget = first.ready ? await budgetState() : { spent: 0, budget: 0, left: 0, exhausted: false }
   const breaker = first.ready ? await breakerState() : { open: false, error: null, since: '' }
+  const showMove = first.ready && hasPermission(actor, 'role.manage') && (await hasLegacySourceFiles())
   return (
-    <AiImportListView
-      ready={first.ready}
-      configured={aiImportConfigured()}
-      model={aiImportModel()}
-      budget={budget}
-      breaker={breaker}
-      jobs={jobs}
-      canRun={canRun}
-      canApprove={canApprove}
-    />
+    <>
+      {showMove && <MoveLegacyFilesCard />}
+      <AiImportListView
+        ready={first.ready}
+        configured={aiImportConfigured()}
+        model={aiImportModel()}
+        budget={budget}
+        breaker={breaker}
+        jobs={jobs}
+        canRun={canRun}
+        canApprove={canApprove}
+      />
+    </>
   )
 }

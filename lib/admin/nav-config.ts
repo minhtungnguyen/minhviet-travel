@@ -167,7 +167,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Quy trình mẫu', group: 'operations', href: '/admin/quy-trinh', icon: 'workflows', permission: null, comingSoon: true },
   { label: 'Mẫu văn bản', group: 'operations', href: '/admin/mau-van-ban', icon: 'templates', permission: null, comingSoon: true },
   { label: 'Điều hành đoàn', group: 'operations', href: '/admin/dieu-hanh', icon: 'tourOps', permission: null, comingSoon: true },
-  { label: 'Nhà cung cấp', group: 'operations', href: '/admin/nha-cung-cap', icon: 'suppliers', permission: 'supplier.read' },
+  { label: 'Nhà cung cấp', group: 'operations', href: '/admin/nha-cung-cap', icon: 'suppliers', permission: ['supplier.read', 'supplier.manage', 'supplier.docs.read', 'supplier.rates.read', 'supplier.docs.manage'] },
 
   { label: 'Tour ghép', group: 'catalog', href: '/admin/tour-ghep', icon: 'groupTours', permission: 'group_tour.read' },
   { label: 'Du thuyền & Khách sạn', group: 'catalog', href: '/admin/showroom', icon: 'showroom', permission: 'showroom.read' },

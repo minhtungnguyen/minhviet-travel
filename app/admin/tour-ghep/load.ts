@@ -34,11 +34,14 @@ export async function loadTourFormExtras(actor: ActorContext, websiteId: string)
   const repository = new GroupTourRepository(supabase)
   const pricingReady = await repository.pricingColumnsReady()
   const visaReady = pricingReady && (await repository.visaColumnsReady())
-  const canPickSupplier = pricingReady && SupplierService.canRead(actor)
+  // Picking a supplier for a tour needs supplier.read / supplier.manage (DB guard, policies/0034);
+  // the hồ sơ permissions of seed 0054 only show the supplier list.
+  const canPickSupplier = pricingReady && SupplierService.canPick(actor)
   let suppliers: SupplierOption[] = []
   if (canPickSupplier) {
     const list = (await new SupplierRepository(supabase).list(websiteId)) ?? []
-    suppliers = list.map((s) => ({ id: s.id, code: s.code, fullName: s.fullName, status: s.status }))
+    // "DSV · Di Sản Việt" everywhere (chuẩn hóa 15/12/2026): the picker shows code · this name.
+    suppliers = list.map((s) => ({ id: s.id, code: s.code, fullName: s.shortName || s.fullName, status: s.status }))
   }
   return { pricingReady, visaReady, canPickSupplier, suppliers }
 }

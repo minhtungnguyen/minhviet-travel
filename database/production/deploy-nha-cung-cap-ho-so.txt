@@ -1,0 +1,44 @@
+Nhà cung cấp chuẩn hóa + hồ sơ tài liệu + kho file khóa (PR 1 của "Khách sạn & Resort", owner duyệt 15/12/2026)
+=============================================================================================================
+
+Nội dung SQL (chỉ THÊM, không xóa gì):
+  database/migrations/0054_supplier_documents_hotel_spec.sql
+  database/policies/0036_supplier_documents_hotel_spec_policies.sql
+  database/seeds/0054_supplier_documents_hotel_spec.sql
+  (+ supplier.rates.read thêm vào danh sách cấm của ADMIN trong policies/0007 và seeds/0003,
+   chỉ có tác dụng khi các file đó chạy lại; seed 0054 tự dọn nếu ADMIN lỡ có quyền.)
+
+Thứ tự trên production (Supabase SQL Editor, mỗi file một lần Run, chạy lại an toàn):
+  1. 1-migration-0054.sql       (migration + dòng schema_migrations 20261215090001)
+  2. 2-quyen-policies-0036.sql  (RLS + trigger + dòng schema_migrations 20261215090002)
+  3. 3-seed-0054.sql            (3 quyền mới theo vai trò, tên ngắn DSV, loại hình/sao 3 khách sạn)
+  4. 4-kiem-tra.sql             (chỉ đọc, gửi kết quả cho Claude kiểm)
+  Bộ file dán: /mnt/project-files/thiet-ke-nhap-ai-khach-san/sql-pr1-nha-cung-cap/
+  Đã thử trên DB dựng từ main: chạy 2 lần, test RLS 49/49 đạt, quay lui (file 9) rồi chạy lại đều được.
+
+Merge: SAU khi SQL đã chạy và Claude kiểm production. Code chịu được khi SQL chưa chạy
+(trang báo "cần chạy SQL 0054", các trường mới không lưu, file AI Import mới vẫn lưu kho cũ),
+nhưng nên chạy SQL trước.
+
+Sau khi merge + deploy:
+  - SUPER_ADMIN vào Admin → Nhập bằng AI, bấm "Chuyển file cũ sang kho khóa" (2 file trên prod
+    15/12). Mỗi file: sao chép → so kích thước + sha256 → mới xóa bản cũ. Thẻ tự ẩn khi kho cũ hết file.
+  - Nhà cung cấp → sửa DSV nếu cần (tên ngắn đã điền "Di Sản Việt").
+
+Thay đổi hành vi cần biết:
+  - Người có supplier.docs.read (SALES, CSKH, MARKETING, CONTENT_EDITOR...) nay THẤY danh sách
+    nhà cung cấp (tên, liên hệ) và hồ sơ chung (link Drive, khuyến mại, tài liệu giới thiệu).
+    Không thấy dòng nào của ngăn khóa (giá TA, chính sách, hợp đồng), kể cả tên file.
+  - ADMIN không còn gán được vai trò BOOKING cho người khác (BOOKING có supplier.rates.read mà
+    ADMIN không có, quy tắc "không cấp quyền mạnh hơn mình"). SUPER_ADMIN vẫn gán được.
+  - Kho supplier-private không có chính sách storage nào: chỉ máy chủ mở, link tạm 5 phút,
+    mỗi lần mở file ngăn khóa ghi audit_logs (action supplier.document.file_opened).
+
+Kiểm tra production sau khi dán: chạy 4-kiem-tra.sql, mong đợi
+  bảng 1 · cột suppliers 5 · cột showroom_items 6 · kho riêng tư true · policy 3 · storage policy 0 ·
+  vai trò xem giá TA = ACCOUNTANT, BOOKING, CEO, CHIEF_ACCOUNTANT, MANAGER, PRODUCT, SALES_MANAGER,
+  SUPER_ADMIN (vai trò chưa có trên prod thì không hiện) · ADMIN 0 · anon supplier_id false · anon spec true ·
+  DSV "Di Sản Việt" · Flamingo, Vinpearl RESORT/5/SUPPLIER, Sapa Highland RESORT/-/UNVERIFIED · schema_migrations 2.
+
+Quay lui: 9-quay-lui.sql (gỡ quyền → trigger/policy → cột/bảng; kho chỉ xóa khi rỗng).
+  Nếu đã chuyển file AI Import sang kho khóa thì KHÔNG quay lui khi chưa chuyển file về.

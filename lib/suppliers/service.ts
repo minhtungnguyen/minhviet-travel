@@ -4,6 +4,14 @@ import type { AuditLogger } from '@/modules/audit/domain/types'
 import { supplierInputSchema } from '@/lib/suppliers/schema'
 import type { SupplierRepository } from '@/lib/suppliers/repository'
 
+export const SUPPLIER_VIEW_PERMISSIONS = [
+  'supplier.read',
+  'supplier.manage',
+  'supplier.docs.read',
+  'supplier.rates.read',
+  'supplier.docs.manage',
+] as const
+
 const NOT_READY = 'Danh sách nhà cung cấp chưa bật: cần chạy migration 0052 trên database.'
 
 /**
@@ -17,7 +25,13 @@ export class SupplierService {
     private readonly auditLogger: AuditLogger,
   ) {}
 
+  /** Any supplier permission shows the list (policies/0036: hồ sơ NCC users see supplier names too). */
   static canRead(actor: ActorContext) {
+    return SUPPLIER_VIEW_PERMISSIONS.some((key) => hasPermission(actor, key))
+  }
+
+  /** May set the supplier of a tour / hotel (DB guards in policies/0034 and 0036). */
+  static canPick(actor: ActorContext) {
     return hasPermission(actor, 'supplier.read') || hasPermission(actor, 'supplier.manage')
   }
 
@@ -25,8 +39,8 @@ export class SupplierService {
     if (!SupplierService.canRead(actor)) throw AppError.forbidden('Bạn chưa có quyền xem nhà cung cấp (supplier.read).')
     const suppliers = await this.repository.list(websiteId)
     if (!suppliers) return null
-    const counts = await this.repository.tourCounts(websiteId)
-    return suppliers.map((s) => ({ ...s, tourCount: counts.get(s.id) ?? 0 }))
+    const [tours, hotels] = await Promise.all([this.repository.tourCounts(websiteId), this.repository.showroomCounts(websiteId)])
+    return suppliers.map((s) => ({ ...s, tourCount: tours.get(s.id) ?? 0, hotelCount: hotels.get(s.id) ?? 0 }))
   }
 
   async save(actor: ActorContext, websiteId: string, id: string | null, raw: unknown, requestId: string) {

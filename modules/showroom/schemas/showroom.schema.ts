@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PROPERTY_TYPES, STAR_BASES, hotelSpecSchema } from '@/lib/showroom/hotel-spec'
 
 /**
  * One contract for both showrooms (Du thuyền + Khách sạn). The same shape
@@ -105,6 +106,14 @@ export const showroomItemSchema = z.object({
   seoTitle: z.string().trim().optional(),
   seoDescription: z.string().trim().optional(),
   updatedAt: z.string().optional(),
+  // Thẻ thông số khách sạn (migration 0054). Hotels only; cruises leave them empty.
+  propertyType: z.enum(PROPERTY_TYPES).optional(),
+  starRating: z.number().int().min(1).max(5).optional(),
+  starBasis: z.enum(STAR_BASES).optional(),
+  spec: hotelSpecSchema.default(() => hotelSpecSchema.parse({})),
+  /** Staff only (no anon grant): main supplier + internal code KS_<KÝ HIỆU>_001. */
+  supplierId: z.string().uuid().optional(),
+  internalCode: z.string().regex(/^(KS|DT)_[A-Z0-9]{2,10}_[0-9]{3,4}$/).optional(),
 })
 export type ShowroomItem = z.infer<typeof showroomItemSchema>
 

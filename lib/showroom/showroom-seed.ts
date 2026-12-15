@@ -1,4 +1,5 @@
 import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
+import { emptyHotelSpec, type HotelSpec } from '@/lib/showroom/hotel-spec'
 
 /**
  * Starter data for the showroom, researched 2026-11-29 from public pages
@@ -178,7 +179,7 @@ const vinpearl = (file: string, alt: string) => ({
 
 const HALORA_CATALOGUE = { label: 'Catalogue Halora Holdings (bản 20/11/2026)', url: 'https://www.haloraholdings.com' }
 
-export const showroomItemsSeed: ShowroomItem[] = [
+const rawItemsSeed: (Omit<ShowroomItem, 'spec'> & { spec?: HotelSpec })[] = [
   // ---------------------------------------------------------------- Cruises
   // Ambassador fleet (APC Group). Facts from ambassadorcruise.com, read
   // 2026-11-29. Photos are served from the supplier's site (approved by the person, who
@@ -985,3 +986,6 @@ export const showroomItemsSeed: ShowroomItem[] = [
       'Vinpearl Resort & Spa Hạ Long trên đảo Rều: 384 phòng hướng biển, bể bơi 1.200 m², 8 sảnh hội nghị hơn 1.700 khách. Nhận báo giá nghỉ dưỡng và MICE từ Minh Việt Travel.',
   },
 ]
+
+/** Code fallback items; the hotel spec (migration 0054) stays empty until filled in Admin. */
+export const showroomItemsSeed: ShowroomItem[] = rawItemsSeed.map((item) => ({ ...item, spec: item.spec ?? emptyHotelSpec() }))

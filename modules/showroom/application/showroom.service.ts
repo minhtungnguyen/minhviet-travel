@@ -10,6 +10,19 @@ import {
   showroomItemInputSchema,
   type ShowroomKind,
 } from '@/modules/showroom/schemas/showroom.schema'
+import { findMoneyText } from '@/lib/showroom/hotel-spec'
+import { SupplierService } from '@/lib/suppliers/service'
+
+/** Next free KS_<KÝ HIỆU>_NNN from the codes already used. */
+export function nextHotelCode(supplierCode: string, usedCodes: string[]) {
+  const prefix = `KS_${supplierCode}_`
+  const max = usedCodes
+    .filter((code) => code.startsWith(prefix))
+    .map((code) => Number(code.slice(prefix.length)))
+    .filter((n) => Number.isInteger(n))
+    .reduce((a, b) => Math.max(a, b), 0)
+  return `${prefix}${String(max + 1).padStart(3, '0')}`
+}
 
 /**
  * Admin-side rules for the showroom. The database enforces the same rules
@@ -52,13 +65,49 @@ export class ShowroomService {
     const existing = id ? await this.repository.findById(id) : null
     if (id && !existing) throw AppError.notFound('ShowroomItem', id)
 
+    if (input.kind === 'HOTEL') {
+      // Rates never reach the web: 3 TA contracts forbid publishing them (design §8, "lộ giá").
+      const money = findMoneyText(input.spec)
+      if (money) {
+        throw new AppError('VALIDATION_ERROR', `Thẻ thông số có số tiền ("${money.text.slice(0, 80)}" ở ${money.path}). Web không ghi giá: viết chữ, ví dụ "Có phụ thu, Minh Việt báo kèm giá".`)
+      }
+      if (input.starRating && !input.starBasis) input.starBasis = 'UNVERIFIED'
+      if (!input.starRating) input.starBasis = undefined
+      if (input.status === 'PUBLISHED' && !input.propertyType) {
+        throw new AppError('VALIDATION_ERROR', 'Chọn Loại hình (khách sạn, resort, bungalow, homestay...) trước khi đăng.')
+      }
+    } else {
+      input.propertyType = undefined
+      input.starRating = undefined
+      input.starBasis = undefined
+    }
+
+    // Supplier + internal code: only people who may pick a supplier (DB guard, policies/0036).
+    // Others keep whatever is saved: the columns are left out of the write.
+    const writeSupplier = SupplierService.canPick(actor)
+    if (writeSupplier) {
+      if (existing?.internalCode) {
+        input.internalCode = existing.internalCode
+        if (input.supplierId !== existing.supplierId) {
+          throw new AppError('VALIDATION_ERROR', `Khách sạn đã có mã ${existing.internalCode} theo nhà cung cấp chính, không đổi nhà cung cấp chính được.`)
+        }
+      } else if (input.supplierId && input.kind === 'HOTEL') {
+        const code = await this.repository.supplierCode(input.websiteId, input.supplierId)
+        if (!code) throw new AppError('VALIDATION_ERROR', 'Nhà cung cấp không thuộc website này.')
+        input.internalCode = nextHotelCode(code, await this.repository.usedInternalCodes(input.websiteId, `KS_${code}_`))
+      } else {
+        input.internalCode = undefined
+      }
+    }
+
     const touchesLive = input.status === 'PUBLISHED' || existing?.status === 'PUBLISHED'
     if (touchesLive && !hasPermission(actor, 'showroom.publish')) {
       throw AppError.forbidden('Bạn chưa có quyền đăng hoặc sửa mục đang hiển thị (showroom.publish). Hãy lưu nháp và nhờ quản lý duyệt.')
     }
 
-    const itemId = id ?? (await this.repository.create(input, actor.userId))
-    if (id) await this.repository.update(id, input, actor.userId)
+    const options = { supplier: writeSupplier }
+    const itemId = id ?? (await this.repository.create(input, actor.userId, options))
+    if (id) await this.repository.update(id, input, actor.userId, options)
 
     await this.auditLogger({
       actorUserId: actor.userId,

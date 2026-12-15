@@ -20,6 +20,9 @@ import { SHOWROOM_THEME, type ShowroomTheme } from '@/lib/showroom/showroom-them
 import { cn } from '@/lib/utils'
 import { PromoSlot } from '@/components/promo/promo-slot'
 import { MascotHeading } from '@/components/mascot/mascot-heading'
+import { HotelFilterPanel } from '@/components/showroom/hotel-filter-panel'
+import { hotelFilterData, hotelFilterGroups } from '@/lib/showroom/hotel-spec'
+import { HOTEL_SPEC_CMS_KEY } from '@/lib/showroom/hotel-spec-content'
 
 const realPhoto = (item: ShowroomItem) => item.gallery.find((image) => !image.illustrative)
 
@@ -29,7 +32,7 @@ async function AreaSection({ group, basePath, noun, theme }: { group: ShowroomAr
   const bannerItem = group.items.find(realPhoto) ?? group.items[0]
   const bannerSrc = group.area.coverImage ?? ((bannerItem && realPhoto(bannerItem)) ?? bannerItem?.gallery[0])?.src
   return (
-    <section id={group.area.slug} className="scroll-mt-36">
+    <section id={group.area.slug} className="scroll-mt-36" data-area-section="">
       <div className="relative isolate overflow-hidden rounded-3xl bg-mv-deep-navy">
         {bannerSrc && (
           <Image src={bannerSrc} alt="" fill sizes="(min-width: 1280px) 1200px, 100vw" className="-z-10 object-cover" />
@@ -45,7 +48,9 @@ async function AreaSection({ group, basePath, noun, theme }: { group: ShowroomAr
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {group.items.map((item) => (
-          <ShowroomCard key={item.id} item={item} href={`${basePath}/${item.slug}`} areaName={group.area.name} popularity={tags[productTagKey(showroomProductType(item.kind), item.slug)]} />
+          <div key={item.id} className="h-full" {...(item.kind === 'HOTEL' ? hotelFilterData(item) : {})}>
+            <ShowroomCard item={item} href={`${basePath}/${item.slug}`} areaName={group.area.name} popularity={tags[productTagKey(showroomProductType(item.kind), item.slug)]} />
+          </div>
         ))}
       </div>
     </section>
@@ -306,12 +311,22 @@ function NotFoundNote({ kind, noun }: { kind: ShowroomKind; noun: string }) {
 async function HotelListing() {
   const kind: ShowroomKind = 'HOTEL'
   const config = SHOWROOM_CONFIG[kind]
-  const data = await getShowroom(kind)
+  const [data, hotelContent] = await Promise.all([getShowroom(kind), getCmsPageContent(HOTEL_SPEC_CMS_KEY)])
   const areaGroups = groupByArea(data)
   const regionGroups = groupByRegion(data)
   const theme = SHOWROOM_THEME[kind]
   const editorial = SHOWROOM_EDITORIAL[kind]
   const listedItems = areaGroups.flatMap((group) => group.items)
+  const f = hotelContent.filters
+  const filterGroups = hotelFilterGroups(listedItems, {
+    beach: f.facetBeach,
+    pool: f.facetPool,
+    meeting200: f.facetMeeting,
+    kidsClub: f.facetKids,
+    airportTransfer: f.facetAirport,
+  })
+  // Worth showing once the spec cards are filled: at least one group with a real choice.
+  const showFilters = listedItems.length > 1 && Object.values(filterGroups).some((options) => options.length > 0)
 
   return (
     <SiteChrome>
@@ -345,8 +360,11 @@ async function HotelListing() {
             </div>
           )}
 
+          {showFilters && <HotelFilterPanel groups={filterGroups} text={f} containerId="danh-sach-khach-san" />}
+
+          <div id="danh-sach-khach-san" className="flex flex-col gap-16 lg:gap-20">
           {regionGroups.map((region) => (
-            <div key={region.region} className="flex flex-col gap-12">
+            <div key={region.region} className="flex flex-col gap-12" data-region="">
               <h2 className="flex items-center gap-4 font-display text-sm font-semibold tracking-[0.18em] text-[#a57a2c] uppercase">
                 {region.region}
                 <span className="h-px flex-1 bg-gold/40" />
@@ -356,6 +374,7 @@ async function HotelListing() {
               ))}
             </div>
           ))}
+          </div>
 
           <ShowroomAudiences editorial={editorial} items={listedItems} basePath={config.basePath} />
           <ShowroomSteps editorial={editorial} />

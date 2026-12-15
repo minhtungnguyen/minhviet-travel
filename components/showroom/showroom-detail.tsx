@@ -10,6 +10,19 @@ import { ShowroomConsultationForm } from '@/components/showroom/showroom-consult
 import { ShowroomItemJsonLd } from '@/components/showroom/showroom-json-ld'
 import type { ShowroomKindConfig } from '@/lib/showroom/showroom-config'
 import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
+import type { HotelSpecContent } from '@/lib/showroom/hotel-spec-content'
+import {
+  HotelDiningAndPools,
+  HotelHeadBadges,
+  HotelHighlights,
+  HotelHomestay,
+  HotelLocation,
+  HotelMeeting,
+  HotelPolicies,
+  HotelRooms,
+  HotelSpecTiles,
+} from '@/components/showroom/hotel-spec-sections'
+import { specTiles } from '@/lib/showroom/hotel-spec'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -27,6 +40,7 @@ export function ShowroomDetail({
   area,
   related,
   tags = {},
+  hotelContent,
 }: {
   config: ShowroomKindConfig
   item: ShowroomItem
@@ -34,7 +48,13 @@ export function ShowroomDetail({
   related: ShowroomItem[]
   /** Real-data tags (migrations/0070). */
   tags?: PublicProductTags
+  /** Hotels: fixed text of the spec card (Admin → Nội dung trang → Khách sạn: thẻ thông số). */
+  hotelContent?: HotelSpecContent
 }) {
+  const hotel = config.kind === 'HOTEL' && hotelContent ? hotelContent : null
+  // Once the spec card has most of its tiles, the old free-text "Thông số nhanh" would repeat them.
+  // Below 4 tiles (e.g. only "Resort 5 sao" set by seed 0054) the old facts stay.
+  const showLegacyFacts = item.facts.length > 0 && !(hotel && specTiles(item, item.spec, hotel.tiles).length >= 4)
   const tagOf = (slug: string) => tags[productTagKey(showroomProductType(item.kind), slug)]
   const popularity = tagOf(item.slug)
   const paragraphs = (item.description ?? '').split(/\n\s*\n/).filter(Boolean)
@@ -60,8 +80,10 @@ export function ShowroomDetail({
           </nav>
 
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            {item.classLabel && (
-              <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-[#8a6420]">{item.classLabel}</span>
+            {hotel ? (
+              <HotelHeadBadges item={item} fallbackLabel={item.classLabel} />
+            ) : (
+              item.classLabel && <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-[#8a6420]">{item.classLabel}</span>
             )}
             {area && (
               <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-medium text-mv-journey-blue shadow-sm">
@@ -91,7 +113,10 @@ export function ShowroomDetail({
               ))}
             </section>
 
-            {item.facts.length > 0 && (
+            {hotel && <HotelSpecTiles item={item} content={hotel} />}
+            {hotel && <HotelHighlights spec={item.spec} content={hotel} />}
+
+            {showLegacyFacts && (
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {item.facts.map((fact) => (
                   <div key={fact.label} className="rounded-xl border border-mv-border-soft bg-mv-ice-blue/60 p-4">
@@ -114,7 +139,10 @@ export function ShowroomDetail({
               </Section>
             )}
 
-            {item.roomTypes.length > 0 && (
+            {hotel && <HotelRooms spec={item.spec} content={hotel} />}
+            {hotel && <HotelDiningAndPools spec={item.spec} content={hotel} />}
+
+            {item.roomTypes.length > 0 && !(hotel && item.spec.rooms.length > 0) && (
               <Section title={config.roomTypesTitle}>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {item.roomTypes.map((room) => (
@@ -151,7 +179,12 @@ export function ShowroomDetail({
               </Section>
             )}
 
-            {(item.location.address || item.location.departure) && (
+            {hotel && <HotelLocation item={item} content={hotel} />}
+            {hotel && <HotelPolicies spec={item.spec} content={hotel} />}
+            {hotel && <HotelMeeting spec={item.spec} content={hotel} />}
+            {hotel && <HotelHomestay item={item} content={hotel} />}
+
+            {!hotel && (item.location.address || item.location.departure) && (
               <Section title={config.kind === 'CRUISE' ? 'Bến khởi hành' : 'Vị trí và di chuyển'}>
                 <div className="space-y-3 rounded-xl bg-mv-ice-blue p-5 text-foreground/85">
                   {item.location.address && (

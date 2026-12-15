@@ -1,6 +1,23 @@
 import { ORGANIZATION_NAME, ORGANIZATION_PHONE, SITE_URL } from '@/constants/seo'
 import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
 import type { ShowroomKindConfig } from '@/lib/showroom/showroom-config'
+import { AMENITY_LABELS, visibleStars } from '@/lib/showroom/hotel-spec'
+
+/** Stars for Google: from the spec card when it is filled (only with a source), else the old class label. */
+function hotelStars(item: ShowroomItem): string | null {
+  if (item.propertyType || item.starBasis || item.starRating) {
+    const stars = visibleStars(item)
+    return stars ? String(stars) : null
+  }
+  return (item.classLabel ?? '').match(/(\d)\s*sao/i)?.[1] ?? null
+}
+
+function hotelType(item: ShowroomItem) {
+  if (item.propertyType === 'RESORT') return 'Resort'
+  if (item.propertyType === 'HOTEL') return 'Hotel'
+  if (item.propertyType) return item.propertyType === 'APARTMENT' ? 'Accommodation' : 'LodgingBusiness'
+  return /resort/i.test(item.classLabel ?? item.name) ? 'Resort' : 'Hotel'
+}
 
 /**
  * Structured data for the showroom. Kept next to the showroom components
@@ -69,12 +86,15 @@ export function ShowroomItemJsonLd({
 }) {
   const url = `${SITE_URL}${config.basePath}/${item.slug}`
   const images = item.gallery.filter((image) => !image.illustrative).map((image) => abs(image.src))
-  const amenityFeature = item.amenities.map((name) => ({ '@type': 'LocationFeatureSpecification', name, value: true }))
+  const amenityNames = [...new Set([...(item.spec?.amenityKeys ?? []).map((key) => AMENITY_LABELS[key]), ...item.amenities])]
+  const amenityFeature = amenityNames.map((name) => ({ '@type': 'LocationFeatureSpecification', name, value: true }))
+  const stars = config.kind === 'HOTEL' ? hotelStars(item) : null
+  const policies = item.spec?.policies
 
   const entity =
     config.kind === 'HOTEL'
       ? {
-          '@type': /resort/i.test(item.classLabel ?? item.name) ? 'Resort' : 'Hotel',
+          '@type': hotelType(item),
           '@id': `${url}#hotel`,
           name: item.name,
           description: item.summary,
@@ -83,9 +103,11 @@ export function ShowroomItemJsonLd({
           ...(item.location.address
             ? { address: { '@type': 'PostalAddress', streetAddress: item.location.address, addressCountry: 'VN' } }
             : {}),
-          ...(/(\d)\s*sao/i.test(item.classLabel ?? '')
-            ? { starRating: { '@type': 'Rating', ratingValue: (item.classLabel ?? '').match(/(\d)\s*sao/i)?.[1] } }
-            : {}),
+          ...(stars ? { starRating: { '@type': 'Rating', ratingValue: stars } } : {}),
+          ...(policies?.checkIn ? { checkinTime: policies.checkIn } : {}),
+          ...(policies?.checkOut ? { checkoutTime: policies.checkOut } : {}),
+          ...(item.spec?.totalRooms ? { numberOfRooms: item.spec.totalRooms } : {}),
+          ...(item.spec?.amenityKeys.includes('PETS') ? { petsAllowed: true } : {}),
           amenityFeature,
         }
       : {

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ExternalLink, Plus } from 'lucide-react'
+import { ExternalLink, Plus, Sparkles } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { ShowroomAreaForm } from '@/components/admin/showroom/showroom-area-form'
@@ -48,14 +48,24 @@ export default async function AdminShowroomPage({ searchParams }: { searchParams
             Mỗi mục là một trang trưng bày trên website, không có giá. Chọn &quot;Đang hiển thị&quot; là khách thấy ngay.
           </p>
         </div>
-        {canManage && !setupMissing && (
-          <Link
-            href={`/admin/showroom/new?kind=${kind}`}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep"
-          >
-            <Plus className="size-4" /> Thêm {config.noun}
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {kind === 'HOTEL' && !setupMissing && (hasPermission(actor, 'ai_import.run') || hasPermission(actor, 'ai_import.approve')) && (
+            <Link
+              href="/admin/nhap-ai?loai=hotel"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:border-primary"
+            >
+              <Sparkles className="size-4 text-mv-journey-blue" /> Nhập bằng AI
+            </Link>
+          )}
+          {canManage && !setupMissing && (
+            <Link
+              href={`/admin/showroom/new?kind=${kind}`}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep"
+            >
+              <Plus className="size-4" /> Thêm {config.noun}
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="inline-flex rounded-full bg-secondary p-1 text-sm">

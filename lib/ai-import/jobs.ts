@@ -4,7 +4,11 @@ import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { prepareSource, type PreparedSource } from '@/lib/ai-import/extract'
-import { AiImportError, aiImportBudgetUsd, costUsd, extractGroupTours, type Usage } from '@/lib/ai-import/claude'
+import { AiImportError, aiImportBudgetUsd, costUsd, extractGroupTours, extractHotels, type Usage } from '@/lib/ai-import/claude'
+import { checkHotelExtraction, type HotelChecks } from '@/lib/ai-import/hotels/checks'
+import type { AiHotelExtraction } from '@/lib/ai-import/hotels/ai-schema'
+import { hotelRefs } from '@/lib/ai-import/hotels/refs'
+import { fetchHotelPage } from '@/lib/ai-import/hotels/web-page'
 import { checkExtraction, type ExistingTourRef } from '@/lib/ai-import/group-tours/checks'
 import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import { AI_JOB_COLUMNS, rowToJob, vietnamMonthStart, vietnamToday, type AiImportJob, type JobChecks, type JobOptions } from '@/lib/ai-import/job-model'
@@ -212,6 +216,21 @@ export function runChecks(extraction: AiExtraction, sources: SourceText[], exist
   return { flags: result.flags, matches: result.matches, quoteCheck: result.quoteCheck, tours: result.file.tours, rawTours: result.rawTours, checkedAt: new Date().toISOString() }
 }
 
+/** Hotel checks (pure checks + the hotels / areas / suppliers they compare with). */
+export async function runHotelChecks(
+  extraction: AiHotelExtraction,
+  sources: SourceText[],
+  options: JobOptions,
+  website: HotelChecks['website'] = null,
+): Promise<HotelChecks> {
+  const refs = await hotelRefs(cmsWebsiteId())
+  const result = checkHotelExtraction(extraction, sources, refs, { today: vietnamToday(), hiddenNames: options.hiddenNames })
+  const flags = website && !website.ok
+    ? [{ level: 'yellow' as const, kind: 'check' as const, tour: null, field: 'Trang web chính thức', message: `Không đọc được ${website.url}: ${website.reason ?? 'lỗi'}. AI chỉ đọc các file.` }, ...result.flags]
+    : result.flags
+  return { ...result, flags, website, checkedAt: new Date().toISOString() }
+}
+
 function usageColumns(usage?: Usage) {
   return usage
     ? { input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cache_read_tokens: usage.cacheReadTokens, cache_write_tokens: usage.cacheWriteTokens }
@@ -254,6 +273,39 @@ export async function processJob(jobId: string): Promise<void> {
         // Wrong type, Word file with only pictures, broken image: the file is the problem, not the system.
         throw new AiImportError('document', 'unreadable_file', cause instanceof Error ? cause.message : `Không đọc được file "${ref.name}".`)
       }
+    }
+    if (job.productType === 'hotel') {
+      // Owner Q1 15/12/2026: the hotel's official page is read with the files (fetched here, never by the browser).
+      const page = job.options.websiteUrl ? await fetchHotelPage(job.options.websiteUrl) : null
+      if (!prepared.length && !(page && page.ok)) {
+        throw new AiImportError('document', 'unreadable_file', page && !page.ok ? `Không đọc được trang ${page.url}: ${page.reason}` : 'Không có file hay trang web nào để đọc.')
+      }
+      const result = await extractHotels({ sources: prepared, today: vietnamToday(), staffNote: job.options.staffNote, website: page ? { url: page.url, text: page.ok ? page.text : null } : null })
+      spentUsage = result.usage
+      const sourceTexts: SourceText[] = prepared.map((p) => ({ name: p.name, kind: p.kind, text: p.text }))
+      if (page?.ok) sourceTexts.push({ name: `Trang web: ${page.url}`, kind: 'text', text: page.text })
+      const checks = await runHotelChecks(result.extraction, sourceTexts, job.options, page ? { url: page.url, ok: page.ok, reason: page.ok ? undefined : page.reason } : null)
+      const { error } = await db
+        .from('ai_import_jobs')
+        .update({
+          status: 'ready',
+          extraction: result.extraction,
+          reviewed_extraction: null,
+          source_texts: sourceTexts,
+          checks,
+          model: result.fallbackUsed ? `${result.model} (dự phòng)` : result.model,
+          ...usageColumns(result.usage),
+          cost_usd: Number((job.costUsd + result.costUsd).toFixed(4)),
+          finished_at: new Date().toISOString(),
+          error: null,
+        })
+        .eq('id', jobId)
+      if (error) throw new AiImportError('system', 'db_write', `Không lưu được kết quả: ${error.message}`)
+      const red = checks.flags.filter((f) => f.level === 'red').length
+      const yellow = checks.flags.filter((f) => f.level === 'yellow').length
+      await logWorkerEvent({ jobId, step: 'read', detail: { files: prepared.length, hotels: result.extraction.hotels.length, model: result.model }, costUsd: Number(result.costUsd.toFixed(4)) })
+      await logWorkerEvent({ jobId, step: 'checks', outcome: red ? 'warning' : 'ok', detail: { hotels: checks.rawItems.length, red, yellow } })
+      return
     }
     const result = await extractGroupTours({ sources: prepared, today: vietnamToday(), marketHint: job.options.marketHint, staffNote: job.options.staffNote })
     spentUsage = result.usage

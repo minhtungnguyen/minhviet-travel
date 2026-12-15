@@ -11,7 +11,8 @@ import { MoveLegacyFilesCard } from '@/components/admin/ai-import/move-legacy-fi
 export const metadata: Metadata = { title: 'Nhập bằng AI | Minh Việt Travel Admin' }
 export const dynamic = 'force-dynamic'
 
-export default async function AiImportPage() {
+export default async function AiImportPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const query = await searchParams
   const actor = await resolveActor()
   const canRun = hasPermission(actor, 'ai_import.run')
   const canApprove = hasPermission(actor, 'ai_import.approve')
@@ -38,6 +39,7 @@ export default async function AiImportPage() {
         jobs={jobs}
         canRun={canRun}
         canApprove={canApprove}
+        defaultType={query.loai === 'hotel' ? 'hotel' : 'group_tour'}
       />
     </>
   )

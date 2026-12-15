@@ -3,6 +3,8 @@ import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { aiExtractionPromptSchema, aiExtractionSchema, type AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import { GROUP_TOUR_SYSTEM_PROMPT, groupTourUserMessage } from '@/lib/ai-import/group-tours/prompt'
+import { HOTEL_IMPORT_FORMAT, aiHotelExtractionSchema, type AiHotelExtraction } from '@/lib/ai-import/hotels/ai-schema'
+import { HOTEL_SYSTEM_PROMPT, hotelUserMessage } from '@/lib/ai-import/hotels/prompt'
 import type { PreparedSource } from '@/lib/ai-import/extract'
 import { extractJsonObject, sortBadRequest } from '@/lib/ai-import/json-reply'
 import type { AiErrorCategory, AiErrorCode, ClassifiedAiError } from '@/lib/ai-import/errors'
@@ -116,20 +118,13 @@ export async function checkClaudeConnection(): Promise<{ ok: true; model: string
 const ANSWER_FORMAT = `Khuôn JSON phải trả về (JSON Schema). Mọi khóa đều phải có mặt; không biết thì ghi null (hoặc [] với mảng). Chỉ trả về một đối tượng JSON, không bọc trong \`\`\`, không thêm chữ nào khác:
 ${JSON.stringify(z.toJSONSchema(aiExtractionPromptSchema))}`
 
-/** Reads the files with Claude and returns the structured draft (not yet checked). */
-export async function extractGroupTours(input: {
-  sources: PreparedSource[]
-  today: string
-  marketHint?: string
-  staffNote?: string
-}): Promise<ExtractionResult> {
+type RawResult = { answer: unknown; model: string; usage: Usage; fallbackUsed: boolean }
+
+/** One streamed call: system prompt (cached) + the files + a short user message. Returns the parsed JSON. */
+async function callClaude(system: string, content: Anthropic.Beta.BetaContentBlockParam[], refusedMessage: string): Promise<RawResult> {
   if (!aiImportConfigured()) throw new AiImportError('config', 'key_missing', 'Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY). Xem hướng dẫn cài khóa.')
   const client = new Anthropic({ maxRetries: 2, timeout: 10 * 60 * 1000 })
   const model = aiImportModel()
-  const content: Anthropic.Beta.BetaContentBlockParam[] = [
-    ...input.sources.flatMap((s) => s.blocks),
-    { type: 'text', text: groupTourUserMessage({ today: input.today, marketHint: input.marketHint, staffNote: input.staffNote, fileNames: input.sources.map((s) => s.name) }) },
-  ]
   let message
   try {
     // Streaming: a long Word file can produce a large answer; streaming avoids HTTP timeouts.
@@ -139,7 +134,7 @@ export async function extractGroupTours(input: {
       betas: ['server-side-fallback-2026-07-01'],
       // If a safety classifier wrongly declines a travel brochure, the API retries on its recommended model.
       fallbacks: 'default',
-      system: [{ type: 'text', text: `${GROUP_TOUR_SYSTEM_PROMPT}\n\n${ANSWER_FORMAT}`, cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
       output_config: { effort: (process.env.AI_IMPORT_EFFORT as 'low' | 'medium' | 'high' | undefined) || 'high' },
       messages: [{ role: 'user', content }],
     })
@@ -154,13 +149,53 @@ export async function extractGroupTours(input: {
     cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
   }
   const fallbackUsed = (message.usage.iterations ?? []).some((entry) => entry.type === 'fallback_message')
-  const servedBy = message.model || model
-  if (message.stop_reason === 'refusal') throw new AiImportError('document', 'refused', 'Claude từ chối đọc file này. Hãy kiểm tra file có đúng là chương trình tour không.', usage)
-  if (message.stop_reason === 'max_tokens') throw new AiImportError('document', 'too_long', 'File quá dài, câu trả lời bị cắt. Hãy tách file thành từng chương trình rồi tải lại.', usage)
+  if (message.stop_reason === 'refusal') throw new AiImportError('document', 'refused', refusedMessage, usage)
+  if (message.stop_reason === 'max_tokens') throw new AiImportError('document', 'too_long', 'File quá dài, câu trả lời bị cắt. Hãy tách file thành từng phần rồi tải lại.', usage)
   const answer = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
-  const parsed = aiExtractionSchema.safeParse(extractJsonObject(answer))
-  if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', usage)
+  return { answer: extractJsonObject(answer), model: message.model || model, usage, fallbackUsed }
+}
+
+/** Reads the files with Claude and returns the structured draft (not yet checked). */
+export async function extractGroupTours(input: {
+  sources: PreparedSource[]
+  today: string
+  marketHint?: string
+  staffNote?: string
+}): Promise<ExtractionResult> {
+  const content: Anthropic.Beta.BetaContentBlockParam[] = [
+    ...input.sources.flatMap((s) => s.blocks),
+    { type: 'text', text: groupTourUserMessage({ today: input.today, marketHint: input.marketHint, staffNote: input.staffNote, fileNames: input.sources.map((s) => s.name) }) },
+  ]
+  const raw = await callClaude(`${GROUP_TOUR_SYSTEM_PROMPT}\n\n${ANSWER_FORMAT}`, content, 'Claude từ chối đọc file này. Hãy kiểm tra file có đúng là chương trình tour không.')
+  const parsed = aiExtractionSchema.safeParse(raw.answer)
+  if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', raw.usage)
   // Photos are chosen by staff only: whatever the AI wrote there is dropped.
   const extraction: AiExtraction = { ...parsed.data, tours: parsed.data.tours.map((tour) => ({ ...tour, gallery: undefined })) }
-  return { extraction, model: servedBy, usage, costUsd: costUsd(servedBy, usage), fallbackUsed }
+  return { extraction, model: raw.model, usage: raw.usage, costUsd: costUsd(raw.model, raw.usage), fallbackUsed: raw.fallbackUsed }
+}
+
+const HOTEL_ANSWER_FORMAT = `Khuôn JSON phải trả về (JSON Schema). Mọi khóa đều phải có mặt; không biết thì ghi null (hoặc [] với mảng). Chỉ trả về một đối tượng JSON, không bọc trong \`\`\`, không thêm chữ nào khác:
+${JSON.stringify(z.toJSONSchema(aiHotelExtractionSchema))}`
+
+export type HotelExtractionResult = { extraction: AiHotelExtraction; model: string; usage: Usage; costUsd: number; fallbackUsed: boolean }
+
+/** Khách sạn & Resort: reads the files (+ the official page text) into hotel spec drafts. */
+export async function extractHotels(input: {
+  sources: PreparedSource[]
+  today: string
+  staffNote?: string
+  website?: { url: string; text: string | null } | null
+}): Promise<HotelExtractionResult> {
+  const content: Anthropic.Beta.BetaContentBlockParam[] = [
+    ...input.sources.flatMap((s) => s.blocks),
+    ...(input.website?.text ? [{ type: 'text' as const, text: `=== TRANG WEB CHÍNH THỨC: ${input.website.url} ===\n${input.website.text}` }] : []),
+    {
+      type: 'text',
+      text: hotelUserMessage({ today: input.today, staffNote: input.staffNote, fileNames: input.sources.map((s) => s.name), websiteUrl: input.website?.url ?? null, websiteRead: Boolean(input.website?.text) }),
+    },
+  ]
+  const raw = await callClaude(`${HOTEL_SYSTEM_PROMPT}\n\n${HOTEL_ANSWER_FORMAT}`, content, 'Claude từ chối đọc tài liệu này. Hãy kiểm tra file có đúng là tài liệu khách sạn không.')
+  const parsed = aiHotelExtractionSchema.safeParse(raw.answer)
+  if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', raw.usage)
+  return { extraction: { ...parsed.data, format: HOTEL_IMPORT_FORMAT }, model: raw.model, usage: raw.usage, costUsd: costUsd(raw.model, raw.usage), fallbackUsed: raw.fallbackUsed }
 }

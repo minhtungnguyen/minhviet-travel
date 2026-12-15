@@ -4,6 +4,7 @@ import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import {
   AI_EVENT_COLUMNS,
   AI_ITEM_COLUMNS,
+  AI_ITEM_COLUMNS_R2,
   isMissingR2Table,
   rowToEvent,
   rowToItem,
@@ -23,12 +24,15 @@ import {
  */
 
 export async function listItems(client: SupabaseClient, jobId: string): Promise<{ ready: boolean; items: AiImportItem[] }> {
-  const { data, error } = await client.from('ai_import_items').select(AI_ITEM_COLUMNS).eq('job_id', jobId).order('item_index')
+  const read = (columns: string) => client.from('ai_import_items').select(columns).eq('job_id', jobId).order('item_index')
+  let { data, error } = await read(AI_ITEM_COLUMNS)
+  // 42703: migration 0055 (hotel column) not applied yet; tours keep working.
+  if (error?.code === '42703') ({ data, error } = await read(AI_ITEM_COLUMNS_R2))
   if (error) {
     if (isMissingR2Table(error)) return { ready: false, items: [] }
     throw new Error(error.message)
   }
-  return { ready: true, items: ((data ?? []) as Record<string, unknown>[]).map(rowToItem).filter((i): i is AiImportItem => i !== null) }
+  return { ready: true, items: ((data ?? []) as unknown as Record<string, unknown>[]).map(rowToItem).filter((i): i is AiImportItem => i !== null) }
 }
 
 export async function listEvents(client: SupabaseClient, jobId: string): Promise<AiImportEvent[]> {

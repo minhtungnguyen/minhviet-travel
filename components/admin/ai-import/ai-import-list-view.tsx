@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import { AlertTriangle, CheckCircle2, FileText, KeyRound, PauseCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FileText, Globe, KeyRound, PauseCircle } from 'lucide-react'
 import { ConnectionCheckButton } from '@/components/admin/ai-import/connection-check-button'
 import { AiImportUploadForm } from '@/components/admin/ai-import/ai-import-upload-form'
 import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
 import { countFlags } from '@/lib/ai-import/group-tours/checks'
-import type { AiImportJob } from '@/lib/ai-import/job-model'
+import { AI_PRODUCT_LABEL, type AiImportJob } from '@/lib/ai-import/job-model'
 import { aiErrorHint, type ClassifiedAiError } from '@/lib/ai-import/errors'
 
 type Props = {
@@ -18,11 +18,13 @@ type Props = {
   jobs: AiImportJob[]
   canRun: boolean
   canApprove: boolean
+  /** ?loai=hotel from the hotel list's "Nhập bằng AI" button. */
+  defaultType?: 'group_tour' | 'hotel'
 }
 
 const time = (iso: string) => (iso ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '')
 
-export function AiImportListView({ ready, configured, model, budget, breaker, jobs, canRun, canApprove }: Props) {
+export function AiImportListView({ ready, configured, model, budget, breaker, jobs, canRun, canApprove, defaultType = 'group_tour' }: Props) {
   const busy = jobs.some((j) => j.status === 'queued' || j.status === 'processing')
   const waiting = jobs.filter((j) => j.status === 'ready').length
   return (
@@ -71,7 +73,7 @@ export function AiImportListView({ ready, configured, model, budget, breaker, jo
               </div>
             </div>
           )}
-          {canRun && configured && !budget.exhausted && !breaker.open && <AiImportUploadForm canApprove={canApprove} />}
+          {canRun && configured && !budget.exhausted && !breaker.open && <AiImportUploadForm canApprove={canApprove} defaultType={defaultType} />}
           {budget.exhausted && (
             <p className="flex gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
               <AlertTriangle className="size-5 shrink-0" /> Đã dùng hết hạn mức AI tháng này. Việc mới sẽ mở lại đầu tháng sau, hoặc khi chủ dự án nâng hạn mức.
@@ -103,12 +105,25 @@ export function AiImportListView({ ready, configured, model, budget, breaker, jo
                 </thead>
                 <tbody className="divide-y divide-border">
                   {jobs.map((job) => {
-                    const c = job.checks ? countFlags(job.checks.flags) : null
-                    const names = (job.reviewedExtraction ?? job.extraction)?.tours.map((t) => t.name) ?? []
+                    const flags = job.checks?.flags ?? job.hotelChecks?.flags
+                    const c = flags ? countFlags(flags) : null
+                    const names =
+                      job.productType === 'hotel'
+                        ? ((job.hotelReviewed ?? job.hotelExtraction)?.hotels.map((h) => h.name) ?? [])
+                        : ((job.reviewedExtraction ?? job.extraction)?.tours.map((t) => t.name) ?? [])
                     return (
                       <tr key={job.id} className="align-top">
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{time(job.createdAt)}</td>
                         <td className="px-4 py-3">
+                          <span className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${job.productType === 'hotel' ? 'bg-teal-100 text-teal-800' : 'bg-sky-100 text-sky-800'}`}>
+                            {AI_PRODUCT_LABEL[job.productType]}
+                          </span>
+                          {job.options.websiteUrl && (
+                            <p className="flex items-center gap-1.5 text-foreground">
+                              <Globe className="size-3.5 shrink-0 text-muted-foreground" />
+                              <span className="line-clamp-1 break-all">{job.options.websiteUrl}</span>
+                            </p>
+                          )}
                           {job.sourceFiles.map((f) => (
                             <p key={f.path} className="flex items-center gap-1.5 text-foreground">
                               <FileText className="size-3.5 shrink-0 text-muted-foreground" />

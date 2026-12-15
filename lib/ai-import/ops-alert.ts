@@ -49,7 +49,7 @@ export function buildAiImportAlertTelegram(
  * database is behind the code, or a merge into an older draft.
  */
 export function buildVerifyMismatchTelegram(
-  input: { jobId: string; tourId: string; tourName: string; published: boolean; mismatches: { field: string; expected: string; got: string }[] },
+  input: { jobId: string; tourId: string; tourName: string; published: boolean; mismatches: { field: string; expected: string; got: string }[]; kind?: 'tour' | 'hotel' },
   adminBaseUrl: string,
 ): string {
   const base = adminBaseUrl.replace(/\/$/, '')
@@ -59,10 +59,10 @@ export function buildVerifyMismatchTelegram(
   const more = input.mismatches.length > 5 ? `… và ${input.mismatches.length - 5} chỗ khác` : ''
   return [
     '🔎 <b>[NHẬP BẰNG AI - LỆCH SAU KHI NHẬP]</b>',
-    `Tour: ${escapeTelegramHtml(input.tourName.slice(0, 120))}${input.published ? ' (ĐÃ ĐĂNG)' : ' (nháp)'}`,
+    `${input.kind === 'hotel' ? 'Khách sạn' : 'Tour'}: ${escapeTelegramHtml(input.tourName.slice(0, 120))}${input.published ? ' (ĐÃ ĐĂNG)' : ' (nháp)'}`,
     ...lines,
     more,
-    `🔗 Tour: ${base}/admin/tour-ghep/${input.tourId}`,
+    input.kind === 'hotel' ? `🔗 Khách sạn: ${base}/admin/showroom/${input.tourId}` : `🔗 Tour: ${base}/admin/tour-ghep/${input.tourId}`,
     `🔗 Bản nháp AI: ${base}/admin/nhap-ai/${input.jobId}`,
   ]
     .filter(Boolean)

@@ -49,6 +49,13 @@ import { getServiceRoleEnv } from '@/shared/env'
  *      step (sent for review / returned) of the items in "Việc của tôi".
  *      Called only after the items themselves were read through the
  *      session client (RLS + permission checked).
+ *   7. The locked bucket `supplier-private` (migration 0054, owner
+ *      15/12/2026): lib/suppliers/documents/files.ts (supplier rate sheets,
+ *      contracts, brochures) and lib/ai-import/source-storage.ts (original
+ *      AI Import files). The bucket has NO storage policy for signed-in
+ *      roles on purpose; the server uploads / signs 5-minute links only
+ *      after the permission check and after the document row was read
+ *      through the session client (RLS policies/0036).
  *
  * Never use this client for an ordinary authenticated user's own action —
  * that goes through `getServerSupabaseClient()` so RLS remains the actual

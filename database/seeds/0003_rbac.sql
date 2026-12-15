@@ -65,7 +65,9 @@ where r.key = 'ADMIN' and p.key <> all(array[
   -- Giá vốn tour ghép (seeds/0052): only SUPER_ADMIN, CEO, CHIEF_ACCOUNTANT, ACCOUNTANT.
   'group_tour.cost.read', 'group_tour.cost.update',
   -- AI Import R2 (seeds/0051): đăng ngay khi thiếu thông tin / tự duyệt file mình tải lên.
-  'ai_import.accept_incomplete', 'ai_import.self_approve'
+  'ai_import.accept_incomplete', 'ai_import.self_approve',
+  -- Ngăn khóa nhà cung cấp (seeds/0054): giá TA, chính sách bán hàng, hợp đồng.
+  'supplier.rates.read'
 ])
 on conflict do nothing;
 

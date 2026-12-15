@@ -142,10 +142,11 @@ end $$;
 do $$
 declare k text;
 begin
-  foreach k in array array['SALES','BOOKING','OPERATION','MARKETING','VIEWER','CUSTOMER_CARE','TOUR_GUIDE','CONTENT_EDITOR','CONTENT_WRITER'] loop
+  foreach k in array array['SALES','OPERATION','MARKETING','VIEWER','CUSTOMER_CARE','TOUR_GUIDE','CONTENT_EDITOR','CONTENT_WRITER'] loop
     if not pg_temp.grant_ok('33333333-3333-4333-8333-000000000010', k) then raise exception 'FAIL ADMIN cannot grant %', k; end if;
   end loop;
-  foreach k in array array['CEO','MANAGER','SALES_MANAGER','OPS_MANAGER','PRODUCT','CHIEF_ACCOUNTANT','ACCOUNTANT','SUPER_ADMIN'] loop
+  -- BOOKING holds supplier.rates.read (seeds/0054, giá TA) which ADMIN lacks: only SUPER_ADMIN grants it.
+  foreach k in array array['CEO','MANAGER','SALES_MANAGER','OPS_MANAGER','PRODUCT','CHIEF_ACCOUNTANT','ACCOUNTANT','BOOKING','SUPER_ADMIN'] loop
     if pg_temp.grant_ok('33333333-3333-4333-8333-000000000010', k) then raise exception 'FAIL ADMIN can grant %', k; end if;
     if k <> 'SUPER_ADMIN' and not pg_temp.grant_ok('33333333-3333-4333-8333-000000000011', k) then raise exception 'FAIL SUPER_ADMIN cannot grant %', k; end if;
   end loop;

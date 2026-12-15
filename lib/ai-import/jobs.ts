@@ -13,6 +13,7 @@ import { decodeJobError, encodeJobError, opensBreaker, type ClassifiedAiError } 
 import { aiImportAlertKind, buildAiImportAlertTelegram } from '@/lib/ai-import/ops-alert'
 import { getOpsTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
 import { logWorkerEvent } from '@/lib/ai-import/items'
+import { AI_IMPORT_LEGACY_BUCKET, AI_IMPORT_PREFIX, downloadSource, moveLegacySources, signSource, uploadSource, type MoveReport, type StorageLike } from '@/lib/ai-import/source-storage'
 
 /**
  * Server side of AI Import.
@@ -29,13 +30,15 @@ import { logWorkerEvent } from '@/lib/ai-import/items'
  * 0046) stay the real gate.
  */
 
-export const AI_IMPORT_BUCKET = 'media-private'
+export { AI_IMPORT_BUCKET } from '@/lib/ai-import/source-storage'
 /** A job "processing" for longer than this was cut off (deploy/restart) and can be re-run. */
 const STALE_MINUTES = 15
 
 function admin() {
   return getAdminSupabaseClient() as unknown as SupabaseClient
 }
+
+const storage = () => admin().storage as unknown as StorageLike
 
 export async function monthCostUsd(): Promise<number> {
   const { data, error } = await admin().from('ai_import_jobs').select('cost_usd').gte('created_at', vietnamMonthStart())
@@ -152,15 +155,45 @@ export async function findDuplicateFiles(websiteId: string, files: { name: strin
 
 export async function storeSourceFile(jobId: string, index: number, file: { name: string; mime: string; data: Buffer }, safeName: string) {
   const path = `ai-import/${jobId}/${String(index + 1).padStart(2, '0')}-${safeName}`
-  const { error } = await admin().storage.from(AI_IMPORT_BUCKET).upload(path, file.data, { contentType: file.mime || 'application/octet-stream', upsert: true })
-  if (error) throw new Error(`Không lưu được file "${file.name}": ${error.message}`)
+  try {
+    await uploadSource(storage(), path, file.data, file.mime)
+  } catch (cause) {
+    throw new Error(`Không lưu được file "${file.name}": ${cause instanceof Error ? cause.message : 'lỗi kho file'}`)
+  }
   return path
 }
 
 export async function signedSourceUrl(path: string) {
-  const { data, error } = await admin().storage.from(AI_IMPORT_BUCKET).createSignedUrl(path, 10 * 60)
-  if (error || !data) return null
-  return data.signedUrl
+  return signSource(storage(), path, 10 * 60)
+}
+
+/**
+ * Câu 14 (owner 15/12/2026): move the files of every earlier job from
+ * media-private to supplier-private (copy, check, then delete the old one).
+ * Caller checks the permission (SUPER_ADMIN / role.manage) first.
+ */
+/** true while the old bucket still holds AI Import files (shows the move card). */
+export async function hasLegacySourceFiles(): Promise<boolean> {
+  // Same scope as the move: folders of jobs that exist (a stray folder with no job never keeps the card up).
+  const { data, error } = await admin().storage.from(AI_IMPORT_LEGACY_BUCKET).list(AI_IMPORT_PREFIX, { limit: 1000 })
+  if (error || !data?.length) return false
+  const { data: jobs } = await admin().from('ai_import_jobs').select('id').in('id', data.map((f) => f.name).slice(0, 200))
+  return (jobs ?? []).length > 0
+}
+
+export async function moveLegacySourceFiles(): Promise<MoveReport> {
+  return moveLegacySources(storage(), async () => {
+    const { data, error } = await admin().from('ai_import_jobs').select('source_files')
+    if (error) throw new Error(error.message)
+    const paths = new Set<string>()
+    for (const row of (data ?? []) as { source_files: unknown }[]) {
+      for (const ref of Array.isArray(row.source_files) ? row.source_files : []) {
+        const path = (ref as { path?: unknown }).path
+        if (typeof path === 'string' && path.startsWith('ai-import/')) paths.add(path)
+      }
+    }
+    return [...paths]
+  })
 }
 
 export async function existingTourRefs(websiteId: string): Promise<ExistingTourRef[]> {
@@ -213,8 +246,8 @@ export async function processJob(jobId: string): Promise<void> {
     if (budget.exhausted) throw new AiImportError('config', 'budget_exhausted', `Đã dùng hết hạn mức AI tháng này (${budget.spent.toFixed(2)}/${budget.budget} USD). Tăng AI_IMPORT_MONTHLY_BUDGET_USD trên máy chủ nếu muốn dùng tiếp.`)
     const prepared: PreparedSource[] = []
     for (const ref of job.sourceFiles) {
-      const { data, error } = await db.storage.from(AI_IMPORT_BUCKET).download(ref.path)
-      if (error || !data) throw new AiImportError('system', 'storage', `Không đọc được file "${ref.name}" đã lưu.`)
+      const data = await downloadSource(db.storage as unknown as StorageLike, ref.path)
+      if (!data) throw new AiImportError('system', 'storage', `Không đọc được file "${ref.name}" đã lưu.`)
       try {
         prepared.push(await prepareSource({ name: ref.name, mime: ref.mime, data: Buffer.from(await data.arrayBuffer()) }))
       } catch (cause) {

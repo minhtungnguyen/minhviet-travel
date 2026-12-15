@@ -14,6 +14,7 @@ import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
 import type { MediaOption } from '@/app/admin/uu-dai/load'
 import { cn } from '@/lib/utils'
+import type { DealPrefill } from '@/lib/suppliers/documents/model'
 
 const INPUT = 'h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none focus:border-primary disabled:opacity-60'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-primary disabled:opacity-60'
@@ -72,6 +73,7 @@ export function DealForm({
   deal,
   media,
   can,
+  prefill,
 }: {
   websiteId: string
   categoryId: string
@@ -79,6 +81,8 @@ export function DealForm({
   deal?: Deal | null
   media: MediaOption[]
   can: { create: boolean; update: boolean; publish: boolean; delete: boolean }
+  /** New deal started from a supplier promotion (Nhà cung cấp → Hồ sơ → "Tạo bài Ưu đãi"). */
+  prefill?: DealPrefill | null
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -89,7 +93,7 @@ export function DealForm({
   const body = splitBody(article?.body ?? [])
 
   const [f, setF] = useState({
-    title: article?.title ?? '',
+    title: article?.title ?? prefill?.title ?? '',
     slug: article?.slug ?? '',
     excerpt: article?.excerpt ?? '',
     bodyText: body.text,
@@ -99,14 +103,14 @@ export function DealForm({
     group: (deal?.group ?? 'combo-le-tet') as DealGroup,
     badge: deal?.badge ?? '',
     tone: (deal?.tone ?? 'red') as DealTone,
-    startsAt: isoToVnLocal(deal?.startsAt),
-    endsAt: isoToVnLocal(deal?.endsAt),
-    travelPeriod: deal?.travelPeriod ?? '',
+    startsAt: deal ? isoToVnLocal(deal.startsAt) : prefill?.startsAt ?? '',
+    endsAt: deal ? isoToVnLocal(deal.endsAt) : prefill?.endsAt ?? '',
+    travelPeriod: deal?.travelPeriod ?? prefill?.travelPeriod ?? '',
     priceNote: deal?.priceNote ?? '',
     slotsNote: deal?.slotsNote ?? '',
     code: deal?.code ?? '',
     highlights: (deal?.highlights ?? []).join('\n'),
-    conditions: (deal?.conditions ?? []).join('\n'),
+    conditions: (deal?.conditions ?? prefill?.conditions ?? []).join('\n'),
     ctaLabel: deal?.ctaLabel ?? '',
     ctaHref: deal?.ctaHref ?? '',
     isSample: deal?.isSample ?? false,

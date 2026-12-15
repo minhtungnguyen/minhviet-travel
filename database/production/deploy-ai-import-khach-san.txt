@@ -1,0 +1,17 @@
+Nhập bằng AI cho Khách sạn & Resort (bước 3) — thứ tự lên production
+
+Điều kiện: đã có migration 0051 (AI Import R2) và 0054 (nhà cung cấp + thẻ khách sạn) trên production.
+Không có policies mới, không có seed mới, không có quyền mới (dùng lại ai_import.*, showroom.*, supplier.*).
+
+1. Dán file 1-migration-0055.sql vào Supabase SQL Editor → Run (an toàn khi chạy 2 lần).
+   Ghi schema_migrations version 20261215120001, name 0055_ai_import_hotels.
+2. Chạy 4-kiem-tra.sql: mọi dòng phải "OK".
+3. Merge PR (VPS tự deploy). Kiểm tra check-run Deploy VPS = success.
+
+Nếu merge trước khi chạy SQL: trang vẫn chạy; tải file khách sạn báo "cần chạy SQL 0055",
+tour ghép không bị ảnh hưởng.
+
+Quay lui: 9-quay-lui.sql (xóa việc nhập AI loại khách sạn, khôi phục 2 hàm guard của 0051;
+khách sạn đã tạo/điền vẫn giữ nguyên).
+
+Bản dán: /mnt/project-files/thiet-ke-nhap-ai-khach-san/sql-pr3-nhap-ai-khach-san/

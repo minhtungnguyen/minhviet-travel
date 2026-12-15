@@ -17,3 +17,13 @@ export function galleryAdvice(count: number): GalleryAdvice {
   if (count > GALLERY_RECOMMENDED_MAX) return { level: 'ok', message: `${count} ảnh (nên ${GALLERY_MIN}–${GALLERY_RECOMMENDED_MAX}; tối đa ${GALLERY_MAX}).` }
   return { level: 'ok', message: `${count} ảnh: đủ.` }
 }
+
+/** Hotels and cruises (design 15/12/2026 §3.9): 6–20 photos, fewer only warns. */
+export const SHOWROOM_GALLERY_MAX = 20
+
+export function showroomGalleryAdvice(count: number): GalleryAdvice {
+  if (count > SHOWROOM_GALLERY_MAX) return { level: 'error', message: `Tối đa ${SHOWROOM_GALLERY_MAX} ảnh: bỏ bớt ${count - SHOWROOM_GALLERY_MAX} ảnh.` }
+  if (count === 0) return { level: 'warn', message: `Chưa có ảnh. Nên có ${GALLERY_MIN}–${SHOWROOM_GALLERY_MAX} ảnh: toàn cảnh, phòng, hồ bơi, ăn uống, hội nghị.` }
+  if (count < GALLERY_MIN) return { level: 'warn', message: `Còn thiếu ${GALLERY_MIN - count} ảnh (nên có ${GALLERY_MIN}–${SHOWROOM_GALLERY_MAX}). Vẫn lưu và đăng được.` }
+  return { level: 'ok', message: `${count} ảnh: đủ.` }
+}

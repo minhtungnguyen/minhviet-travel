@@ -21,6 +21,8 @@ import {
   slugify,
 } from '@/lib/showroom/showroom-form-codec'
 import type { ShowroomArea, ShowroomItem, ShowroomKind, ShowroomStatus } from '@/modules/showroom/schemas/showroom.schema'
+import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
+import { SHOWROOM_GALLERY_MAX, showroomGalleryAdvice } from '@/lib/group-tours/gallery-rules'
 import { HotelSpecEditor, type HotelHeadlineForm, type SupplierPick } from '@/components/admin/showroom/hotel-spec-editor'
 import { formToSpecInput, specToForm, type HotelSpecForm } from '@/lib/showroom/hotel-spec-codec'
 import { emptyHotelSpec } from '@/lib/showroom/hotel-spec'
@@ -114,6 +116,8 @@ export function ShowroomItemForm({
     setSaved(false)
     setSpecState((prev) => ({ ...prev, ...patch }))
   }
+  // Photos as rows for the picker; `f.gallery` keeps the same list as text ("Sửa dạng chữ").
+  const [galleryImages, setGalleryImages] = useState(() => item?.gallery ?? [])
   const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) => {
     setSaved(false)
     setF((prev) => ({ ...prev, [key]: value }))
@@ -143,7 +147,11 @@ export function ShowroomItemForm({
       roomTypes: parseRoomTypes(f.roomTypes),
       itinerary: parseItinerary(f.itinerary),
       location: { address: opt(f.address), departure: opt(f.departure), mapUrl: opt(f.mapUrl) },
-      gallery: parseGallery(f.gallery, f.illustrative),
+      gallery: galleryImages.map((image) => ({
+        ...image,
+        alt: image.alt.trim() || f.name || 'Ảnh',
+        illustrative: f.illustrative,
+      })),
       sources: parseSources(f.sources),
       verificationNote: opt(f.verificationNote),
       isFeatured: f.isFeatured,
@@ -278,12 +286,29 @@ export function ShowroomItemForm({
         <Field label="Link Google Maps (không bắt buộc)">
           <input type="url" className={INPUT} {...text('mapUrl')} />
         </Field>
-        <Field
-          label="Ảnh"
-          hint="Mỗi dòng: Link ảnh | Mô tả ảnh | Nguồn ảnh. Tải ảnh lên mục Media rồi dán link. Ảnh đầu tiên là ảnh bìa. Chỉ dùng ảnh có quyền sử dụng (ảnh nhà cung cấp gửi hoặc ảnh tự chụp)."
-        >
-          <textarea rows={4} className={AREA} {...text('gallery')} />
-        </Field>
+        <div className="space-y-1.5">
+          <span className="text-sm font-medium text-foreground">Ảnh</span>
+          <GalleryEditor
+            images={galleryImages}
+            onChange={(images) => {
+              setGalleryImages(images)
+              set('gallery', formatGallery(images.map((image) => ({ ...image, alt: image.alt.replace(/\|/g, '/') }))))
+            }}
+            toImage={(src, alt) => ({ src, alt, illustrative: f.illustrative })}
+            text={f.gallery}
+            onTextChange={(value) => {
+              setGalleryImages(parseGallery(value, f.illustrative))
+              set('gallery', value)
+            }}
+            adviceFor={showroomGalleryAdvice}
+            max={SHOWROOM_GALLERY_MAX}
+            captionPlaceholder={isCruise ? 'Mô tả ngắn, ví dụ: Cabin hướng vịnh' : 'Mô tả ngắn, ví dụ: Hồ bơi vô cực nhìn ra thung lũng'}
+            disabled={readOnly}
+          />
+          <span className="block text-xs text-muted-foreground">
+            Bấm nút để tải ảnh từ máy lên (nhiều ảnh một lúc, kéo thả được) hoặc chọn ảnh đã có trong Thư viện. Ảnh đầu tiên là ảnh bìa. Chỉ dùng ảnh có quyền sử dụng (ảnh nhà cung cấp gửi hoặc ảnh tự chụp).
+          </span>
+        </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={f.illustrative} onChange={(e) => set('illustrative', e.target.checked)} disabled={readOnly} />
           Đây là ảnh minh họa khu vực, chưa phải ảnh chính thức (web sẽ ghi &quot;Ảnh minh họa&quot;)

@@ -8,6 +8,8 @@ import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
 import { TrackViewItem } from '@/components/analytics/track-view-item'
 import { TrackProductEngagement } from '@/components/analytics/track-product-engagement'
 import { getPublicProductTags } from '@/lib/product-tags/public'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { HOTEL_SPEC_CMS_KEY } from '@/lib/showroom/hotel-spec-content'
 
 const config = SHOWROOM_CONFIG.HOTEL
 
@@ -46,13 +48,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function HotelDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const [found, tags] = await Promise.all([getShowroomItem('HOTEL', slug), getPublicProductTags()])
+  const [found, tags, hotelContent] = await Promise.all([
+    getShowroomItem('HOTEL', slug),
+    getPublicProductTags(),
+    getCmsPageContent(HOTEL_SPEC_CMS_KEY),
+  ])
   if (!found) notFound()
   return (
     <>
       <TrackViewItem contentType="hotel" itemId={found.item.slug} itemName={found.item.name} />
       <TrackProductEngagement />
-      <ShowroomDetail config={config} item={found.item} area={found.area} related={found.related} tags={tags} />
+      <ShowroomDetail config={config} item={found.item} area={found.area} related={found.related} tags={tags} hotelContent={hotelContent} />
     </>
   )
 }

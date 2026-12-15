@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { ShowroomItemForm } from '@/components/admin/showroom/showroom-item-form'
-import { loadShowroomAdmin } from '@/app/admin/showroom/load'
+import { loadHotelSupplierPicks, loadShowroomAdmin } from '@/app/admin/showroom/load'
 
 export const metadata: Metadata = { title: 'Sửa mục showroom | Minh Việt Travel Admin' }
 
@@ -12,7 +12,10 @@ export default async function EditShowroomItemPage({ params }: { params: Promise
   if (!hasPermission(actor, 'showroom.read')) return <AdminUnauthorized />
   const { service } = await loadShowroomAdmin()
   const item = await service.getForAdmin(actor, id)
-  const { areas } = await service.listForAdmin(actor, item.websiteId, item.kind)
+  const [{ areas }, picks] = await Promise.all([
+    service.listForAdmin(actor, item.websiteId, item.kind),
+    item.kind === 'HOTEL' ? loadHotelSupplierPicks(actor, item.websiteId) : Promise.resolve({ canPickSupplier: false, suppliers: [] }),
+  ])
   return (
     <ShowroomItemForm
       websiteId={item.websiteId}
@@ -21,6 +24,8 @@ export default async function EditShowroomItemPage({ params }: { params: Promise
       item={item}
       canManage={hasPermission(actor, 'showroom.manage')}
       canPublish={hasPermission(actor, 'showroom.publish')}
+      suppliers={picks.suppliers}
+      canPickSupplier={picks.canPickSupplier}
     />
   )
 }

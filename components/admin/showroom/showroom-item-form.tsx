@@ -21,6 +21,9 @@ import {
   slugify,
 } from '@/lib/showroom/showroom-form-codec'
 import type { ShowroomArea, ShowroomItem, ShowroomKind, ShowroomStatus } from '@/modules/showroom/schemas/showroom.schema'
+import { HotelSpecEditor, type HotelHeadlineForm, type SupplierPick } from '@/components/admin/showroom/hotel-spec-editor'
+import { formToSpecInput, specToForm, type HotelSpecForm } from '@/lib/showroom/hotel-spec-codec'
+import { emptyHotelSpec } from '@/lib/showroom/hotel-spec'
 
 const INPUT = 'h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none focus:border-primary'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3.5 py-2.5 font-mono text-[13px] leading-relaxed outline-none focus:border-primary'
@@ -47,6 +50,8 @@ export function ShowroomItemForm({
   item,
   canManage = true,
   canPublish,
+  suppliers = [],
+  canPickSupplier = false,
 }: {
   websiteId: string
   kind: ShowroomKind
@@ -54,6 +59,9 @@ export function ShowroomItemForm({
   item?: ShowroomItem
   canManage?: boolean
   canPublish: boolean
+  /** Hotels: suppliers the person may pick (supplier.read), for the internal code. */
+  suppliers?: SupplierPick[]
+  canPickSupplier?: boolean
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -91,6 +99,21 @@ export function ShowroomItemForm({
     seoTitle: item?.seoTitle ?? '',
     seoDescription: item?.seoDescription ?? '',
   })
+  const [head, setHeadState] = useState<HotelHeadlineForm>({
+    propertyType: item?.propertyType ?? '',
+    starRating: item?.starRating ? String(item.starRating) : '',
+    starBasis: item?.starBasis ?? '',
+    supplierId: item?.supplierId ?? '',
+  })
+  const [spec, setSpecState] = useState<HotelSpecForm>(() => specToForm(item?.spec ?? emptyHotelSpec()))
+  const setHead = (patch: Partial<HotelHeadlineForm>) => {
+    setSaved(false)
+    setHeadState((prev) => ({ ...prev, ...patch }))
+  }
+  const setSpec = (patch: Partial<HotelSpecForm>) => {
+    setSaved(false)
+    setSpecState((prev) => ({ ...prev, ...patch }))
+  }
   const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) => {
     setSaved(false)
     setF((prev) => ({ ...prev, [key]: value }))
@@ -128,6 +151,15 @@ export function ShowroomItemForm({
       status: f.status,
       seoTitle: opt(f.seoTitle),
       seoDescription: opt(f.seoDescription),
+      ...(isCruise
+        ? {}
+        : {
+            propertyType: head.propertyType || undefined,
+            starRating: head.starRating ? Number(head.starRating) : undefined,
+            starBasis: head.starRating ? head.starBasis || undefined : undefined,
+            spec: formToSpecInput(spec),
+            supplierId: head.supplierId || undefined,
+          }),
     }
     startTransition(async () => {
       const result = await saveShowroomItemAction(item?.id ?? null, payload)
@@ -189,7 +221,7 @@ export function ShowroomItemForm({
               ))}
             </select>
           </Field>
-          <Field label="Hạng (nhãn)" hint={isCruise ? 'VD: Du thuyền 5 sao, Du thuyền ngày' : 'VD: Resort 5 sao, Khách sạn 4 sao'}>
+          <Field label="Hạng (nhãn)" hint={isCruise ? 'VD: Du thuyền 5 sao, Du thuyền ngày' : 'Đã chọn Loại hình thì web tự ghi "Resort 5 sao" theo loại hình + sao có nguồn; ô này chỉ dùng khi chưa chọn.'}>
             <input className={INPUT} {...text('classLabel')} />
           </Field>
         </div>
@@ -206,7 +238,7 @@ export function ShowroomItemForm({
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <h2 className="font-display text-base font-semibold">Thông số, tiện ích, {isCruise ? 'cabin, lịch trình' : 'hạng phòng'}</h2>
-        <Field label="Thông số nhanh" hint="Mỗi dòng: Nhãn: Giá trị. VD: Số cabin: 46">
+        <Field label="Thông số nhanh" hint={isCruise ? 'Mỗi dòng: Nhãn: Giá trị. VD: Số cabin: 46' : 'Mỗi dòng: Nhãn: Giá trị. Khi thẻ thông số bên dưới đã có số phòng, giờ nhận phòng..., web hiện các ô tự sinh và ẩn ô này (khi có từ 4 ô trở lên).'}>
           <textarea rows={4} className={AREA} {...text('facts')} />
         </Field>
         <Field label="Tiện ích" hint="Mỗi dòng một tiện ích.">
@@ -219,6 +251,19 @@ export function ShowroomItemForm({
           <textarea rows={4} className={AREA} {...text('itinerary')} />
         </Field>
       </section>
+
+      {!isCruise && (
+        <HotelSpecEditor
+          head={head}
+          setHead={setHead}
+          spec={spec}
+          setSpec={setSpec}
+          readOnly={readOnly}
+          suppliers={suppliers}
+          canPickSupplier={canPickSupplier}
+          internalCode={item?.internalCode}
+        />
+      )}
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <h2 className="font-display text-base font-semibold">Vị trí và ảnh</h2>

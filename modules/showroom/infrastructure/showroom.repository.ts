@@ -11,6 +11,7 @@ import {
   type ShowroomItemInput,
   type ShowroomKind,
 } from '@/modules/showroom/schemas/showroom.schema'
+import { parseHotelSpec } from '@/lib/showroom/hotel-spec'
 
 /**
  * `showroom_items` / `showroom_areas` (database/migrations/0022_showroom.sql)
@@ -23,9 +24,18 @@ import {
 type UntypedClient = SupabaseClient
 
 /** Public columns only: `verification_note` is not granted to anon. */
-const PUBLIC_ITEM_COLUMNS =
+const LEGACY_PUBLIC_COLUMNS =
   'id, kind, area_id, slug, name, tagline, summary, description, class_label, facts, amenities, room_types, itinerary, location, gallery, sources, is_featured, position, status, seo_title, seo_description, updated_at'
-const STAFF_ITEM_COLUMNS = `${PUBLIC_ITEM_COLUMNS}, verification_note`
+/** Thẻ thông số (migration 0054): granted to anon. supplier_id / internal_code are NOT (staff only). */
+const PUBLIC_ITEM_COLUMNS = `${LEGACY_PUBLIC_COLUMNS}, property_type, star_rating, star_basis, spec`
+const LEGACY_STAFF_COLUMNS = `${LEGACY_PUBLIC_COLUMNS}, verification_note`
+const STAFF_ITEM_COLUMNS = `${PUBLIC_ITEM_COLUMNS}, verification_note, supplier_id, internal_code`
+
+/** 42703 = column does not exist; PGRST204 = not in the schema cache: SQL 0054 not run on this database. */
+export function isMissingSpecColumn(error: { code?: string; message?: string } | null | undefined) {
+  if (!error) return false
+  return error.code === '42703' || error.code === 'PGRST204' || /property_type|star_rating|star_basis|internal_code|supplier_id|\bspec\b/.test(error.message ?? '') && /does not exist|schema cache/i.test(error.message ?? '')
+}
 const AREA_COLUMNS = 'id, kind, slug, name, region, description, cover_image, position'
 
 type Row = Record<string, unknown>
@@ -57,6 +67,12 @@ export function mapItemRow(row: Row): ShowroomItem | null {
     seoTitle: orUndefined(row.seo_title),
     seoDescription: orUndefined(row.seo_description),
     updatedAt: orUndefined(row.updated_at),
+    propertyType: orUndefined(row.property_type),
+    starRating: orUndefined(row.star_rating),
+    starBasis: orUndefined(row.star_basis),
+    spec: parseHotelSpec(row.spec),
+    supplierId: orUndefined(row.supplier_id),
+    internalCode: orUndefined(row.internal_code),
   })
   if (!parsed.success) {
     console.error('[showroom] skipped an invalid item row', row.id, parsed.error.issues.slice(0, 3))
@@ -79,8 +95,25 @@ export function mapAreaRow(row: Row): ShowroomArea | null {
   return parsed.success ? parsed.data : null
 }
 
-function toItemRow(input: ShowroomItemInput) {
+export interface ItemWriteOptions {
+  /** The person may set supplier_id / internal_code (supplier.read, DB guard in policies/0036). */
+  supplier: boolean
+}
+
+function toItemRow(input: ShowroomItemInput, options: ItemWriteOptions) {
+  const hotel =
+    input.kind === 'HOTEL'
+      ? {
+          property_type: input.propertyType ?? null,
+          star_rating: input.starRating ?? null,
+          star_basis: input.starBasis ?? null,
+          spec: input.spec,
+        }
+      : {}
+  const supplier = options.supplier && input.kind === 'HOTEL' ? { supplier_id: input.supplierId ?? null, internal_code: input.internalCode ?? null } : {}
   return {
+    ...hotel,
+    ...supplier,
     website_id: input.websiteId,
     kind: input.kind,
     area_id: input.areaId,
@@ -119,17 +152,33 @@ export class ShowroomRepository {
     throw mapDatabaseError(error, context)
   }
 
+  /**
+   * Runs a select with the 0054 columns, and again without them when that
+   * SQL is not on this database yet (the page keeps working, minus the spec).
+   */
+  private async selectItems(
+    columns: string,
+    legacyColumns: string,
+    build: (select: string) => PromiseLike<{ data: unknown; error: PostgrestError | null }>,
+  ) {
+    const first = await build(columns)
+    if (!isMissingSpecColumn(first.error)) return first
+    return build(legacyColumns)
+  }
+
   /** Public site: published items + active areas for one website. RLS already hides the rest. */
   async listPublished(websiteId: string, kind: ShowroomKind) {
     const [items, areas] = await Promise.all([
-      this.db
-        .from('showroom_items')
-        .select(PUBLIC_ITEM_COLUMNS)
-        .eq('website_id', websiteId)
-        .eq('kind', kind)
-        .eq('status', 'PUBLISHED')
-        .is('deleted_at', null)
-        .order('position'),
+      this.selectItems(PUBLIC_ITEM_COLUMNS, LEGACY_PUBLIC_COLUMNS, (columns) =>
+        this.db
+          .from('showroom_items')
+          .select(columns)
+          .eq('website_id', websiteId)
+          .eq('kind', kind)
+          .eq('status', 'PUBLISHED')
+          .is('deleted_at', null)
+          .order('position'),
+      ),
       this.db
         .from('showroom_areas')
         .select(AREA_COLUMNS)
@@ -147,13 +196,9 @@ export class ShowroomRepository {
   }
 
   async listAll(websiteId: string, kind: ShowroomKind) {
-    const { data, error } = await this.db
-      .from('showroom_items')
-      .select(STAFF_ITEM_COLUMNS)
-      .eq('website_id', websiteId)
-      .eq('kind', kind)
-      .is('deleted_at', null)
-      .order('position')
+    const { data, error } = await this.selectItems(STAFF_ITEM_COLUMNS, LEGACY_STAFF_COLUMNS, (columns) =>
+      this.db.from('showroom_items').select(columns).eq('website_id', websiteId).eq('kind', kind).is('deleted_at', null).order('position'),
+    )
     if (error) this.fail(error, 'ShowroomItem')
     return compact((data as Row[]).map(mapItemRow))
   }
@@ -167,34 +212,56 @@ export class ShowroomRepository {
   }
 
   async findById(id: string) {
-    const { data, error } = await this.db
-      .from('showroom_items')
-      .select(`${STAFF_ITEM_COLUMNS}, website_id`)
-      .eq('id', id)
-      .is('deleted_at', null)
-      .maybeSingle()
+    const { data, error } = await this.selectItems(`${STAFF_ITEM_COLUMNS}, website_id`, `${LEGACY_STAFF_COLUMNS}, website_id`, (columns) =>
+      this.db.from('showroom_items').select(columns).eq('id', id).is('deleted_at', null).maybeSingle(),
+    )
     if (error) this.fail(error, 'ShowroomItem')
     if (!data) return null
     const item = mapItemRow(data as Row)
     return item ? { ...item, websiteId: (data as Row).website_id as string } : null
   }
 
-  async create(input: ShowroomItemInput, userId: string) {
+  private failWrite(error: PostgrestError): never {
+    if (isMissingSpecColumn(error)) {
+      throw new Error('Cơ sở dữ liệu chưa có thẻ thông số khách sạn (chưa chạy SQL 0054). Báo quản trị viên.')
+    }
+    this.fail(error, 'ShowroomItem')
+  }
+
+  async create(input: ShowroomItemInput, userId: string, options: ItemWriteOptions) {
     const { data, error } = await this.db
       .from('showroom_items')
-      .insert({ ...toItemRow(input), created_by: userId, updated_by: userId })
+      .insert({ ...toItemRow(input, options), created_by: userId, updated_by: userId })
       .select('id')
       .single()
-    if (error) this.fail(error, 'ShowroomItem')
+    if (error) this.failWrite(error)
     return (data as Row).id as string
   }
 
-  async update(id: string, input: ShowroomItemInput, userId: string) {
+  async update(id: string, input: ShowroomItemInput, userId: string, options: ItemWriteOptions) {
     const { error } = await this.db
       .from('showroom_items')
-      .update({ ...toItemRow(input), updated_by: userId })
+      .update({ ...toItemRow(input, options), updated_by: userId })
       .eq('id', id)
+    if (error) this.failWrite(error)
+  }
+
+  /** Ký hiệu of a supplier on this website, or null. */
+  async supplierCode(websiteId: string, supplierId: string) {
+    const { data, error } = await this.db.from('suppliers').select('code').eq('id', supplierId).eq('website_id', websiteId).maybeSingle()
+    if (error) this.fail(error, 'Supplier')
+    return ((data as Row | null)?.code as string | undefined) ?? null
+  }
+
+  /** Internal codes already used with this prefix (deleted items included: a code is never reused). */
+  async usedInternalCodes(websiteId: string, prefix: string) {
+    const { data, error } = await this.db
+      .from('showroom_items')
+      .select('internal_code')
+      .eq('website_id', websiteId)
+      .like('internal_code', `${prefix}%`)
     if (error) this.fail(error, 'ShowroomItem')
+    return ((data as Row[] | null) ?? []).map((row) => row.internal_code as string)
   }
 
   async softDelete(id: string, userId: string) {

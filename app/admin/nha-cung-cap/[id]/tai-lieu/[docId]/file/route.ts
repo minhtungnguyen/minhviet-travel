@@ -12,7 +12,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
     const { service, suppliers } = await supplierDocContext()
     const supplier = await suppliers.findById(id)
     if (!supplier) return new NextResponse('Không tìm thấy nhà cung cấp', { status: 404 })
-    const url = await service.openFile(actor, supplier.websiteId, docId, newRequestId())
+    const url = await service.openFile(actor, supplier.websiteId, supplier.id, docId, newRequestId())
     return NextResponse.redirect(url, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     if (error instanceof AppError && error.code === 'FORBIDDEN') return new NextResponse('Bạn chưa có quyền mở tài liệu này', { status: 403 })

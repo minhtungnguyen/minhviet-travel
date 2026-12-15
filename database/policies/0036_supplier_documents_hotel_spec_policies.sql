@@ -130,9 +130,17 @@ begin
        select 1 from showroom_items i where i.id = new.showroom_item_id and i.website_id = new.website_id) then
     raise exception 'Khách sạn không thuộc website này' using errcode = '23514';
   end if;
-  -- Files live under suppliers/<supplier_id>/ in bucket supplier-private.
-  if new.file_path is not null and new.file_path not like 'suppliers/' || new.supplier_id::text || '/%' then
-    raise exception 'Đường dẫn file phải nằm trong thư mục của nhà cung cấp' using errcode = '23514';
+  -- Files live under suppliers/<supplier_id>/locked/ (giá TA, chính sách, hợp đồng) or
+  -- suppliers/<supplier_id>/general/ in bucket supplier-private, so a general document can
+  -- never point at a locked file (independent review 15/12).
+  if new.file_path is not null and new.file_path not like ('suppliers/' || new.supplier_id::text
+       || case when supplier_doc_is_locked(new.kind) then '/locked/%' else '/general/%' end) then
+    raise exception 'Đường dẫn file không đúng thư mục của nhà cung cấp / loại tài liệu' using errcode = '23514';
+  end if;
+  -- A document with a file cannot cross between the locked drawer and the general one.
+  if tg_op = 'UPDATE' and old.file_path is not null
+     and supplier_doc_is_locked(old.kind) is distinct from supplier_doc_is_locked(new.kind) then
+    raise exception 'Tài liệu có file không chuyển được giữa ngăn khóa và hồ sơ chung; tạo tài liệu mới' using errcode = '23514';
   end if;
   if auth.uid() is not null then
     new.updated_by := auth.uid();

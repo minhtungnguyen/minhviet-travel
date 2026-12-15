@@ -43,13 +43,14 @@ join roles r on r.key = g.role_key
 join permissions p on p.key = any(g.perm_keys)
 on conflict do nothing;
 
--- Self-healing: the locked drawer stays with the eight roles even if an older
--- "ADMIN gets everything" seed re-ran before this one.
+-- Self-healing: ADMIN never holds the locked drawer, even if an older "ADMIN gets
+-- everything" seed re-ran before this one. Only ADMIN is cleaned, so a later grant to
+-- another role (owner: nhân viên SALES "phân cấp sau") survives a re-run.
 delete from role_permissions rp
 using roles r, permissions p
 where rp.role_id = r.id and rp.permission_id = p.id
   and p.key = 'supplier.rates.read'
-  and r.key not in ('SUPER_ADMIN', 'CEO', 'MANAGER', 'PRODUCT', 'SALES_MANAGER', 'BOOKING', 'CHIEF_ACCOUNTANT', 'ACCOUNTANT');
+  and r.key = 'ADMIN';
 
 -- Starting data (fills empty fields only) --------------------------------------
 -- DSV: tên ngắn chuẩn hóa (production 15/12 had it empty), mảng tour ghép.
@@ -60,7 +61,8 @@ update suppliers set service_types = array['GROUP_TOUR'] where code = 'DSV' and 
 -- liệu khách sạn; nơi "Chưa xác minh" không hiện sao.
 update showroom_items set property_type = 'RESORT'
 where kind = 'HOTEL' and property_type is null and class_label ilike 'resort%';
-update showroom_items set star_rating = 5, star_basis = 'SUPPLIER'
-where kind = 'HOTEL' and star_basis is null and class_label ~* '5 sao';
+-- "Chưa xác minh" first, so such a label never gets public stars.
 update showroom_items set property_type = coalesce(property_type, 'RESORT'), star_basis = 'UNVERIFIED'
 where kind = 'HOTEL' and star_basis is null and class_label ilike '%chưa xác minh%';
+update showroom_items set star_rating = 5, star_basis = 'SUPPLIER'
+where kind = 'HOTEL' and star_basis is null and class_label ~* '5 sao' and class_label !~* 'chưa xác minh';

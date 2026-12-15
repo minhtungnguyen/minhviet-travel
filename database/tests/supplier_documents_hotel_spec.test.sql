@@ -46,12 +46,12 @@ insert into showroom_items (id, website_id, kind, area_id, slug, name, summary, 
 insert into supplier_documents (id, website_id, supplier_id, showroom_item_id, kind, title, file_path, file_name, valid_from, valid_to) values
   ('60000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', '5d000000-0000-4000-8000-000000000001',
    '5f000000-0000-4000-8000-000000000001', 'TA_RATE', 'Giá TA 2027',
-   'suppliers/5d000000-0000-4000-8000-000000000001/gia-ta-2027.xlsx', 'gia-ta-2027.xlsx', '2027-01-01', '2027-12-31');
+   'suppliers/5d000000-0000-4000-8000-000000000001/locked/gia-ta-2027.xlsx', 'gia-ta-2027.xlsx', '2027-01-01', '2027-12-31');
 insert into supplier_documents (id, website_id, supplier_id, kind, title, links) values
   ('60000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', '5d000000-0000-4000-8000-000000000001',
    'PHOTO_LINK', 'Ảnh khách sạn', '[{"label":"Drive","url":"https://drive.google.com/drive/folders/gia"}]');
 insert into storage.objects (bucket_id, name) values
-  ('supplier-private', 'suppliers/5d000000-0000-4000-8000-000000000001/gia-ta-2027.xlsx'),
+  ('supplier-private', 'suppliers/5d000000-0000-4000-8000-000000000001/locked/gia-ta-2027.xlsx'),
   ('media-private', 'ai-import/gia.docx');
 
 create temp table results (label text, ok boolean, detail text);
@@ -122,7 +122,7 @@ do $$ begin
   begin
     insert into supplier_documents (website_id, supplier_id, kind, title, file_path, file_name) values
       ('00000000-0000-4000-8000-000000000003', '5d000000-0000-4000-8000-000000000001', 'TA_RATE', 'Sai thư mục',
-       'suppliers/5d000000-0000-4000-8000-000000000002/x.xlsx', 'x.xlsx');
+       'suppliers/5d000000-0000-4000-8000-000000000002/locked/x.xlsx', 'x.xlsx');
     insert into results values ('file outside supplier folder refused', false, 'inserted');
   exception when check_violation then insert into results values ('file outside supplier folder refused', true, 'check');
   end;
@@ -186,6 +186,17 @@ select from pg_temp.check_sql('product archives a TA rate', 'authenticated', '54
   $q$update supplier_documents set status = 'ARCHIVED' where id = '60000000-0000-4000-8000-000000000001'$q$, true);
 select from pg_temp.check_sql('product cannot move a document to another supplier', 'authenticated', '54545454-0000-4000-8000-000000000001',
   $q$update supplier_documents set supplier_id = '5d000000-0000-4000-8000-000000000002' where id = '60000000-0000-4000-8000-000000000002'$q$, false);
+select from pg_temp.check_sql('admin cannot point a Drive link at a locked file', 'authenticated', '54545454-0000-4000-8000-000000000003',
+  $q$update supplier_documents set file_path = 'suppliers/5d000000-0000-4000-8000-000000000001/locked/gia-ta-2027.xlsx', file_name = 'x.xlsx'
+     where id = '60000000-0000-4000-8000-000000000002'$q$, false);
+select from pg_temp.check_sql('admin cannot add a general file in the locked folder', 'authenticated', '54545454-0000-4000-8000-000000000003',
+  $q$insert into supplier_documents (website_id, supplier_id, kind, title, file_path, file_name)
+     values ('00000000-0000-4000-8000-000000000003', '5d000000-0000-4000-8000-000000000001', 'BROCHURE', 'Lén', 'suppliers/5d000000-0000-4000-8000-000000000001/locked/y.pdf', 'y.pdf')$q$, false);
+select from pg_temp.check_sql('product adds a brochure file in the general folder', 'authenticated', '54545454-0000-4000-8000-000000000001',
+  $q$insert into supplier_documents (website_id, supplier_id, kind, title, file_path, file_name)
+     values ('00000000-0000-4000-8000-000000000003', '5d000000-0000-4000-8000-000000000001', 'BROCHURE', 'Fact sheet', 'suppliers/5d000000-0000-4000-8000-000000000001/general/fs.pdf', 'fs.pdf')$q$, true);
+select from pg_temp.check_sql('a locked file cannot move to the general drawer', 'authenticated', '54545454-0000-4000-8000-000000000001',
+  $q$update supplier_documents set kind = 'OTHER' where id = '60000000-0000-4000-8000-000000000001'$q$, false);
 select from pg_temp.check_sql('nobody deletes documents', 'authenticated', '54545454-0000-4000-8000-000000000001',
   $q$delete from supplier_documents where id = '60000000-0000-4000-8000-000000000002'$q$, false);
 

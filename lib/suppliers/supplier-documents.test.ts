@@ -101,10 +101,11 @@ describe('hồ sơ nhà cung cấp: thời hạn và nhắc việc', () => {
     expect(linkName('https://drive.google.com/drive/folders/abc')).toBe('Thư mục Google Drive')
     expect(linkName('https://docs.google.com/document/d/x')).toBe('Google Docs')
     expect(linkName('https://x.vn', 'Ảnh phòng')).toBe('Ảnh phòng')
-    const path = supplierFilePath(SUP, 'Bảng giá TA 2027 (Đặc biệt).xlsx', new Date('2027-01-02T00:00:00Z'))
-    expect(path.startsWith(`suppliers/${SUP}/20270102-`)).toBe(true)
+    const path = supplierFilePath(SUP, 'TA_RATE', 'Bảng giá TA 2027 (Đặc biệt).xlsx', new Date('2027-01-02T00:00:00Z'))
+    expect(path.startsWith(`suppliers/${SUP}/locked/20270102-`)).toBe(true)
     expect(path.endsWith('Bang-gia-TA-2027-Dac-biet-.xlsx')).toBe(true)
-    expect(supplierFilePath(SUP, '../../etc/passwd')).not.toContain('/../')
+    expect(supplierFilePath(SUP, 'BROCHURE', 'a.pdf').startsWith(`suppliers/${SUP}/general/`)).toBe(true)
+    expect(supplierFilePath(SUP, 'OTHER', '../../etc/passwd')).not.toContain('/../')
   })
 
   it('carries only names, dates and conditions into a deal draft (never the promotion text)', () => {
@@ -174,7 +175,8 @@ describe('SupplierDocService', () => {
       'r',
     )
     expect(id).toBe('new-id')
-    expect(String(files.put.mock.calls[0][0]).startsWith(`suppliers/${SUP}/`)).toBe(true)
+    expect(String(files.put.mock.calls[0][0]).startsWith(`suppliers/${SUP}/locked/`)).toBe(true)
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ reason: 'TA_RATE file' })) // no locked file name in the log
     expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'supplier.document.created' }))
 
     const failing = new SupplierDocService(repo({ create: vi.fn(async () => { throw new Error('rls') }) }), files, audit)
@@ -194,16 +196,17 @@ describe('SupplierDocService', () => {
   it('logs every opened locked file, not the general ones', async () => {
     const audit = vi.fn(async () => undefined)
     const locked = doc({ id: 'ta', file: { name: 'gia.xlsx' } }) as SupplierDoc & { filePath: string; websiteId: string }
-    locked.filePath = `suppliers/${SUP}/gia.xlsx`
+    locked.filePath = `suppliers/${SUP}/locked/gia.xlsx`
     locked.websiteId = WEB
     const service = new SupplierDocService(repo({ findById: vi.fn(async () => locked) }), store(), audit)
-    expect(await service.openFile(actor(['supplier.rates.read']), WEB, 'ta', 'r')).toBe('https://signed')
-    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'supplier.document.file_opened', reason: 'TA_RATE gia.xlsx' }))
-    await expect(service.openFile(actor(['supplier.docs.read']), WEB, 'ta', 'r')).rejects.toThrow()
+    expect(await service.openFile(actor(['supplier.rates.read']), WEB, SUP, 'ta', 'r')).toBe('https://signed')
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'supplier.document.file_opened', reason: 'TA_RATE', entityId: 'ta' }))
+    await expect(service.openFile(actor(['supplier.docs.read']), WEB, SUP, 'ta', 'r')).rejects.toThrow()
+    await expect(service.openFile(actor(['supplier.rates.read']), WEB, 'another-supplier', 'ta', 'r')).rejects.toThrow()
 
     const general = { ...locked, kind: 'BROCHURE' as const }
     const audit2 = vi.fn(async () => undefined)
-    await new SupplierDocService(repo({ findById: vi.fn(async () => general) }), store(), audit2).openFile(actor(['supplier.docs.read']), WEB, 'b', 'r')
+    await new SupplierDocService(repo({ findById: vi.fn(async () => general) }), store(), audit2).openFile(actor(['supplier.docs.read']), WEB, SUP, 'b', 'r')
     expect(audit2).not.toHaveBeenCalled()
   })
 })

@@ -82,7 +82,7 @@ create table if not exists supplier_documents (
   content text check (content is null or length(content) <= 8000),
   -- [{ "label": "Ảnh phòng", "url": "https://drive.google.com/..." }], at most 10.
   links jsonb not null default '[]' check (jsonb_typeof(links) = 'array' and jsonb_array_length(links) <= 10),
-  -- One file per document, in bucket supplier-private under suppliers/<supplier_id>/.
+  -- One file per document, in bucket supplier-private under suppliers/<supplier_id>/locked|general/.
   file_path text check (file_path is null or (length(file_path) <= 500 and file_path !~ '\.\.')),
   file_name text check (file_name is null or length(file_name) <= 255),
   file_size bigint check (file_size is null or (file_size > 0 and file_size <= 26214400)),
@@ -110,6 +110,8 @@ create table if not exists supplier_documents (
 -- No deleted_at: documents are archived so the history of rates stays.
 create index if not exists supplier_documents_supplier_idx on supplier_documents(supplier_id, kind, status, valid_to);
 create index if not exists supplier_documents_item_idx on supplier_documents(showroom_item_id) where showroom_item_id is not null;
+-- One row per stored file (paths carry a random uuid).
+create unique index if not exists supplier_documents_file_path_uniq on supplier_documents(file_path) where file_path is not null;
 create index if not exists supplier_documents_expiry_idx on supplier_documents(website_id, valid_to) where status = 'ACTIVE' and valid_to is not null;
 drop trigger if exists supplier_documents_set_updated_at on supplier_documents;
 create trigger supplier_documents_set_updated_at before update on supplier_documents

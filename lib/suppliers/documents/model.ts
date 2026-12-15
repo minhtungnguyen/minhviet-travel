@@ -182,9 +182,9 @@ export function linkName(url: string, label?: string) {
 }
 
 /** Storage path inside bucket supplier-private (policies/0036 checks the prefix). */
-export function supplierFilePath(supplierId: string, fileName: string, now = new Date()) {
+export function supplierFilePath(supplierId: string, kind: SupplierDocKind, fileName: string, now = new Date()) {
   const stamp = now.toISOString().slice(0, 10).replace(/-/g, '')
-  const random = Math.random().toString(36).slice(2, 8)
+  const random = globalThis.crypto.randomUUID()
   const safe =
     fileName
       .normalize('NFD')
@@ -195,7 +195,7 @@ export function supplierFilePath(supplierId: string, fileName: string, now = new
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(-120) || 'file'
-  return `suppliers/${supplierId}/${stamp}-${random}-${safe}`
+  return `suppliers/${supplierId}/${isLockedKind(kind) ? 'locked' : 'general'}/${stamp}-${random}-${safe}`
 }
 
 /**

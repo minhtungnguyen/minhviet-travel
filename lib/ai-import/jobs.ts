@@ -174,8 +174,11 @@ export async function signedSourceUrl(path: string) {
  */
 /** true while the old bucket still holds AI Import files (shows the move card). */
 export async function hasLegacySourceFiles(): Promise<boolean> {
-  const { data, error } = await admin().storage.from(AI_IMPORT_LEGACY_BUCKET).list(AI_IMPORT_PREFIX, { limit: 1 })
-  return !error && (data ?? []).length > 0
+  // Same scope as the move: folders of jobs that exist (a stray folder with no job never keeps the card up).
+  const { data, error } = await admin().storage.from(AI_IMPORT_LEGACY_BUCKET).list(AI_IMPORT_PREFIX, { limit: 1000 })
+  if (error || !data?.length) return false
+  const { data: jobs } = await admin().from('ai_import_jobs').select('id').in('id', data.map((f) => f.name).slice(0, 200))
+  return (jobs ?? []).length > 0
 }
 
 export async function moveLegacySourceFiles(): Promise<MoveReport> {

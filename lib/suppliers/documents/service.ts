@@ -83,6 +83,9 @@ export class SupplierDocService {
     if (id && !existing) throw AppError.notFound('SupplierDocument', id)
     if (existing && (existing.websiteId !== websiteId || existing.supplierId !== supplierId)) throw AppError.forbidden()
     if (existing && isLockedKind(existing.kind) && !SupplierDocService.canReadLocked(actor)) throw AppError.forbidden()
+    if (existing?.file && !upload && isLockedKind(existing.kind) !== isLockedKind(input.kind)) {
+      throw AppError.validation('Tài liệu có file không chuyển được giữa ngăn khóa và hồ sơ chung. Hãy tạo tài liệu mới.')
+    }
 
     const hasFile = Boolean(upload) || Boolean(existing?.file)
     if (!input.content && input.links.length === 0 && !hasFile) {
@@ -95,7 +98,7 @@ export class SupplierDocService {
       if (upload.data.length === 0) throw AppError.validation('File rỗng.')
       if (upload.data.length > SUPPLIER_DOC_MAX_BYTES) throw AppError.validation('File quá 25 MB.')
       const mime = SUPPLIER_DOC_MIME[fileExtension(upload.name)]
-      stored = { path: supplierFilePath(supplierId, upload.name), name: upload.name.slice(-255), size: upload.data.length, mime, sha256: this.files.sha256(upload.data) }
+      stored = { path: supplierFilePath(supplierId, input.kind, upload.name), name: upload.name.slice(-255), size: upload.data.length, mime, sha256: this.files.sha256(upload.data) }
       await this.files.put(stored.path, upload.data, mime)
     }
 
@@ -123,7 +126,8 @@ export class SupplierDocService {
       entityId: savedId,
       requestId,
       source: 'admin-ui',
-      reason: `${input.kind}${stored ? ` file ${stored.name}` : ''}`,
+      // Locked file names stay out of audit_logs (ADMIN reads the log but not the drawer).
+      reason: `${input.kind}${stored && !isLockedKind(input.kind) ? ` file ${stored.name}` : stored ? ' file' : ''}`,
     })
     return savedId
   }
@@ -147,10 +151,12 @@ export class SupplierDocService {
   }
 
   /** A 5-minute link to the file; locked kinds are logged (owner 15/12: ai mở, lúc nào, file nào). */
-  async openFile(actor: ActorContext, websiteId: string, id: string, requestId: string) {
+  async openFile(actor: ActorContext, websiteId: string, supplierId: string, id: string, requestId: string) {
     if (!SupplierDocService.canRead(actor)) throw AppError.forbidden('Bạn chưa có quyền xem hồ sơ nhà cung cấp.')
     const doc = await this.repository.findById(id) // RLS: a locked row is invisible without rates.read
-    if (!doc || doc.websiteId !== websiteId || !doc.filePath || !doc.file) throw AppError.notFound('SupplierDocument', id)
+    if (!doc || doc.websiteId !== websiteId || doc.supplierId !== supplierId || !doc.filePath || !doc.file) {
+      throw AppError.notFound('SupplierDocument', id)
+    }
     const locked = isLockedKind(doc.kind)
     if (locked && !SupplierDocService.canReadLocked(actor)) throw AppError.forbidden()
     const url = await this.files.sign(doc.filePath, doc.file.name)
@@ -165,7 +171,7 @@ export class SupplierDocService {
         entityId: id,
         requestId,
         source: 'admin-ui',
-        reason: `${doc.kind} ${doc.file.name}`,
+        reason: doc.kind, // entityId = the document; never the file name (ADMIN reads audit_logs)
       })
     }
     return url

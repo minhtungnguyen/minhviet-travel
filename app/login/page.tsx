@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 const BANNERS = {
   expired: { type: 'error' as const, message: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' },
-  link_expired: { type: 'error' as const, message: 'Đường dẫn đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu lại.' },
+  link_expired: { type: 'error' as const, message: 'Link đã hết hạn hoặc đã được dùng. Nếu bạn là nhân viên mới, hãy nhờ người quản lý bấm "Tạo lại link mời" và gửi link mới.' },
   reset_success: { type: 'success' as const, message: 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập.' },
 }
 

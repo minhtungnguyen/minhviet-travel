@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Phone, Mail, MapPin, Clock } from 'lucide-react'
+import { Phone, Mail, MapPin, Clock, Building2, FileText } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { PageHero } from '@/components/site/page-hero'
 import { ContactForm } from '@/components/site/contact-form'
@@ -27,7 +27,9 @@ export default async function ContactPage() {
   const services = coreServices.groups.flatMap((g) => g.services).map((s) => ({ id: s.id, label: s.title }))
   const phones = [site.hotline, site.hotlineSecondary, site.landline].filter((p) => p !== null)
   const info = [
-    { icon: MapPin, label: 'Địa chỉ', value: site.address },
+    { icon: MapPin, label: site.company.headOfficeAddress ? 'Văn phòng giao dịch' : 'Địa chỉ', value: site.address },
+    ...(site.company.headOfficeAddress ? [{ icon: Building2, label: 'Trụ sở chính', value: site.company.headOfficeAddress }] : []),
+    ...(site.company.taxCode ? [{ icon: FileText, label: 'Mã số thuế', value: site.company.taxCode }] : []),
     { icon: Phone, label: `Hotline ${site.supportHours}`, value: phones.map((p) => p.display).join(' · ') },
     { icon: Mail, label: 'Email', value: site.email },
     ...(site.officeHours ? [{ icon: Clock, label: 'Giờ làm việc', value: site.officeHours }] : []),

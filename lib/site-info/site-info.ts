@@ -53,6 +53,10 @@ export interface CompanyFacts {
   capabilityProfileUrl: string
   /** Text on the download button. */
   capabilityProfileLabel: string
+  /** Registered head office, exactly as on the business registration certificate. Empty = not shown. */
+  headOfficeAddress: string
+  /** Tax code = business registration number (mã số doanh nghiệp). Empty = not shown. */
+  taxCode: string
 }
 
 export interface SiteInfo {
@@ -98,6 +102,8 @@ export const SITE_INFO_KEYS = {
   travelLicenseDate: 'company.travel_license_date',
   capabilityProfileUrl: 'company.capability_profile_url',
   capabilityProfileLabel: 'company.capability_profile_label',
+  headOfficeAddress: 'company.head_office_address',
+  taxCode: 'company.tax_code',
   hotline: 'company.hotline',
   hotlineSecondary: 'company.hotline_secondary',
   landline: 'company.landline',
@@ -233,6 +239,9 @@ export const SITE_INFO_FALLBACK: SiteInfo = {
     // Full company profile PDF shipped in public/ (Minh Việt's decision, 30/11/2026).
     capabilityProfileUrl: '/ho-so-nang-luc/ho-so-nang-luc-minh-viet-travel.pdf',
     capabilityProfileLabel: 'Tải hồ sơ năng lực',
+    // Giấy chứng nhận đăng ký doanh nghiệp, đăng ký thay đổi lần 4 ngày 22/09/2026.
+    headOfficeAddress: 'Số 3/39 Mỹ Thịnh, Phường Kiến An, Thành phố Hải Phòng',
+    taxCode: '0201320592',
   },
   hotline: phone(ORGANIZATION_PHONE_DISPLAY),
   hotlineSecondary: phone('0973 421 858'),
@@ -341,6 +350,8 @@ export function buildSiteInfo(
       travelLicenseDate: optionalText(K.travelLicenseDate, fallback.company.travelLicenseDate, isDayMonthYear),
       capabilityProfileUrl: optionalText(K.capabilityProfileUrl, fallback.company.capabilityProfileUrl, isPublicPdfUrl),
       capabilityProfileLabel: text(K.capabilityProfileLabel, fallback.company.capabilityProfileLabel),
+      headOfficeAddress: optionalText(K.headOfficeAddress, fallback.company.headOfficeAddress),
+      taxCode: optionalText(K.taxCode, fallback.company.taxCode, (v) => /^\d{10}(-\d{3})?$/.test(v)),
     },
     hotline: phone(text(K.hotline, fallback.hotline.display, isDialable)),
     hotlineSecondary: optionalPhone(K.hotlineSecondary, fallback.hotlineSecondary),

@@ -19,6 +19,9 @@ export const siteFooterSchema = z.object({
   brand: z.object({
     /** Shown after the legal name from Cài đặt. */
     tagline: z.string().trim().min(1).max(200),
+    /** Labels before the head office and tax code from Cài đặt → Công ty (hidden while those are empty). */
+    headOfficeLabel: label.default('Trụ sở chính'),
+    taxCodeLabel: label.default('Mã số thuế'),
   }),
   columns: z
     .array(z.object({ heading: label, links: z.array(z.object({ label, href })).min(1).max(12) }))
@@ -38,7 +41,11 @@ export const siteFooterSeed: SiteFooter = {
     title: 'Đăng ký nhận bản tin',
     description: 'Nhận ưu đãi & thông tin du lịch mới nhất từ Minh Việt Travel.',
   },
-  brand: { tagline: 'Đối tác tin cậy của doanh nghiệp và tổ chức.' },
+  brand: {
+    tagline: 'Đối tác tin cậy của doanh nghiệp và tổ chức.',
+    headOfficeLabel: 'Trụ sở chính',
+    taxCodeLabel: 'Mã số thuế',
+  },
   columns: [
     {
       // Mục 17: Đội ngũ and Tuyển dụng hide themselves while switched off.

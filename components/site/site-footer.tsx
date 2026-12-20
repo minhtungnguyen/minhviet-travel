@@ -51,6 +51,22 @@ export function SiteFooter() {
             <p className="mt-5 max-w-xs text-pretty text-sm leading-relaxed text-white/80">
               {info.legalName}. {footer.brand.tagline}
             </p>
+            {(info.company.headOfficeAddress || info.company.taxCode) && (
+              <dl className="mt-3 max-w-xs space-y-1 text-xs leading-relaxed text-white/70">
+                {info.company.headOfficeAddress && (
+                  <div>
+                    <dt className="inline">{footer.brand.headOfficeLabel}: </dt>
+                    <dd className="inline">{info.company.headOfficeAddress}</dd>
+                  </div>
+                )}
+                {info.company.taxCode && (
+                  <div>
+                    <dt className="inline">{footer.brand.taxCodeLabel}: </dt>
+                    <dd className="inline">{info.company.taxCode}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
             <div className="mt-6 flex gap-3">
               {socials.map(({ Icon, label, href }) => (
                 <a

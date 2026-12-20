@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/alt-text -- @react-pdf Image has no alt prop */
-import React from 'react'
+import React, { createContext, useContext } from 'react'
 import { Document, Image, Page, Path, StyleSheet, Svg, Text, View } from '@react-pdf/renderer'
 import type { ProgramModel } from '@/lib/group-tours/program/model'
 import { formatVnd } from '@/lib/group-tours/derive'
@@ -7,7 +7,8 @@ import { formatVnd } from '@/lib/group-tours/derive'
 export type ProgramImages = { logo: string; cover?: string; side: string[]; qrZalo?: string; qrTour: string }
 
 /** Mẫu B (đã chọn 20/12): phong cách "hồ sơ chương trình" theo file Word Bạch Đằng Giang (màu + bố cục), dữ liệu như mẫu A. */
-const C = {
+/** Màu theo logo (tour ghép quốc tế). */
+const BRAND = {
   indigo: '#182987',
   deep: '#0B3C78',
   gold: '#B8860B',
@@ -27,11 +28,36 @@ const C = {
   green: '#0F7B53',
   red: '#B42318',
 }
+type Theme = typeof BRAND
+/** Xanh lá bộ đội / lá cây (tour ghép trong nước). Giữ vàng làm màu nhấn, giá đỏ, khung bao gồm xanh/đỏ. */
+const GREEN: Theme = {
+  indigo: '#1F4D2B',
+  deep: '#2F6B3D',
+  gold: '#A67C00',
+  goldSoft: '#C9A24A',
+  pale: '#F1F7EC',
+  cream: '#FBF8EE',
+  gray: '#4B5563',
+  line: '#D5E2D0',
+  white: '#FFFFFF',
+  navy: '#14301D',
+  royal: '#2D6A3E',
+  royalSoft: '#4C8B5A',
+  goldPale: '#F6EFD2',
+  softBlue: '#D4E6D0',
+  mist: '#E8F3E4',
+  goldLight: '#E6CF84',
+  green: '#1B7F4B',
+  red: '#B42318',
+}
+const themeFor = (market: ProgramModel['market']): Theme => (market === 'DOMESTIC' ? GREEN : BRAND)
+const ThemeCtx = createContext<Theme>(BRAND)
 const H = { fontFamily: 'PJS', fontWeight: 800 as const, lineHeight: 1.2 }
-const s = StyleSheet.create({
-  page: { fontFamily: 'BVP', fontSize: 9.6, color: '#1F2937', paddingTop: 40, paddingBottom: 58, paddingHorizontal: 42, },
-  h: { ...H, fontSize: 12.5, color: C.indigo, marginTop: 14, marginBottom: 6 },
-})
+const makeStyles = (C: Theme) =>
+  StyleSheet.create({
+    page: { fontFamily: 'BVP', fontSize: 9.6, color: '#1F2937', paddingTop: 40, paddingBottom: 58, paddingHorizontal: 42 },
+    h: { ...H, fontSize: 12.5, color: C.indigo, marginTop: 14, marginBottom: 6 },
+  })
 const ICON = {
   gift: 'M20 12v9H4v-9 M2 7h20v5H2z M12 22V7 M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
   meal: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2 M7 2v20 M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7',
@@ -57,20 +83,23 @@ const SERVICE_ICONS = [
   ICON.bus,
 ]
 
-function Ico({ d, color = C.indigo, size = 12 }: { d: string; color?: string; size?: number }) {
+function Ico({ d, color, size = 12 }: { d: string; color?: string; size?: number }) {
+  const C = useContext(ThemeCtx)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={d} stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={d} stroke={color ?? C.indigo} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   )
 }
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 const GIFT = 'M20 12v9H4v-9 M2 7h20v5H2z M12 22V7 M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z'
 
-function Dot({ color = C.gold }: { color?: string }) {
-  return <View style={{ width: 4.5, height: 4.5, borderRadius: 3, backgroundColor: color, marginTop: 5, marginRight: 7 }} />
+function Dot({ color }: { color?: string }) {
+  const C = useContext(ThemeCtx)
+  return <View style={{ width: 4.5, height: 4.5, borderRadius: 3, backgroundColor: color ?? C.gold, marginTop: 5, marginRight: 7 }} />
 }
 function Item({ lead, text, color }: { lead?: string; text: string; color?: string }) {
+  const C = useContext(ThemeCtx)
   return (
     <View style={{ flexDirection: 'row', marginBottom: 3.5 }} wrap={false}>
       <Dot color={color} />
@@ -84,6 +113,7 @@ function Item({ lead, text, color }: { lead?: string; text: string; color?: stri
 
 /** Tiêu đề mục: biểu tượng tròn. */
 function Sec({ t, icon, minAhead = 70 }: { t: string; icon: string; minAhead?: number }) {
+  const C = useContext(ThemeCtx)
   return (
     <View minPresenceAhead={minAhead} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, marginBottom: 8 }}>
       <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.goldPale, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.goldSoft, marginRight: 8 }}>
@@ -96,9 +126,12 @@ function Sec({ t, icon, minAhead = 70 }: { t: string; icon: string; minAhead?: n
 }
 
 export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImages }) {
+  const C = themeFor(m.market)
+  const s = makeStyles(C)
   const info = m.facts.map((f) => [f.label, f.value] as const)
   return (
     <Document title={`Chương trình tour ${m.name}`} author={m.site.legalName} creator={m.site.legalName} producer={m.site.website}>
+      <ThemeCtx.Provider value={C}>
       <Page size="A4" style={s.page}>
         {/* Footer sáng: nền kem, viền vàng, chữ chàm */}
         <View fixed style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 36, backgroundColor: C.cream, borderTopWidth: 2, borderTopColor: C.goldSoft, paddingHorizontal: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -358,6 +391,7 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
           <Text style={{ fontSize: 8.4, color: C.indigo, fontWeight: 600 }} render={({ pageNumber, totalPages }) => `Trang ${pageNumber}/${totalPages}`} />
         </View>
       </Page>
+      </ThemeCtx.Provider>
     </Document>
   )
 }

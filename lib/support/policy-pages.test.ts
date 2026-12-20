@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { POLICY_PAGES, isPolicyLive, parsePolicyBody, policyPageSchema } from '@/lib/support/policy-pages'
-import { siteFooterSchema, siteFooterSeed, visibleFooterColumns } from '@/lib/site-footer/site-footer'
+import { siteFooterSchema, siteFooterSeed, stackFooterColumns, visibleFooterColumns } from '@/lib/site-footer/site-footer'
 import { faqHubContentSchema, faqHubContentSeed } from '@/lib/support/faq-hub-content'
 import { contactPageContentSchema, contactPageContentSeed } from '@/lib/contact/contact-page-content'
 
@@ -48,6 +48,12 @@ describe('footer support pages (brief mục 12)', () => {
     expect(policy.links).toHaveLength(6)
     expect(policy.links.map((l) => l.href)).not.toContain('/chinh-sach-gia')
     expect(visibleFooterColumns([{ heading: 'X', links: [{ label: 'a', href: '/dieu-khoan#muc-1' }] }], new Set(['/dieu-khoan']))).toEqual([])
+  })
+
+  it('stacks Hỗ trợ under Về chúng tôi so the row keeps 3 link columns', () => {
+    const stacks = stackFooterColumns(siteFooterSchema.parse(siteFooterSeed).columns)
+    expect(stacks.map((s) => s.map((c) => c.heading))).toEqual([['Về chúng tôi', 'Hỗ trợ'], ['Dịch vụ'], ['Chính sách']])
+    expect(stackFooterColumns([{ heading: 'A', stackUnderPrevious: true }])).toEqual([[{ heading: 'A', stackUnderPrevious: true }]])
   })
 
   it('footer has no dead English placeholder links left', () => {

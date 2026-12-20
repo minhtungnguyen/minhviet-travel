@@ -26,7 +26,14 @@ export const siteFooterSchema = z.object({
     officeLabel: label.default('Văn phòng giao dịch'),
   }),
   columns: z
-    .array(z.object({ heading: label, links: z.array(z.object({ label, href })).min(1).max(12) }))
+    .array(
+      z.object({
+        heading: label,
+        links: z.array(z.object({ label, href })).min(1).max(12),
+        // Bật để cột này nằm ngay dưới cột trước nó (cùng một cột dọc), giữ hàng ngang ít cột.
+        stackUnderPrevious: z.boolean().optional(),
+      }),
+    )
     .min(1)
     .max(4),
   contact: z.object({ heading: label, channelsHeading: label }),
@@ -75,6 +82,15 @@ export const siteFooterSeed: SiteFooter = {
       ],
     },
     {
+      heading: 'Hỗ trợ',
+      stackUnderPrevious: true,
+      links: [
+        { label: 'Câu hỏi thường gặp', href: '/hoi-dap' },
+        { label: 'Điều khoản & điều kiện', href: '/dieu-khoan' },
+        { label: 'Liên hệ', href: '/contact' },
+      ],
+    },
+    {
       heading: 'Dịch vụ',
       // Mục 13: same names and order as the homepage service grid.
       links: [
@@ -89,14 +105,6 @@ export const siteFooterSeed: SiteFooter = {
         { label: 'Visa', href: '/visa' },
         { label: 'Bảo hiểm du lịch', href: '/insurance' },
         { label: 'Thuê xe', href: '/car-rental' },
-      ],
-    },
-    {
-      heading: 'Hỗ trợ',
-      links: [
-        { label: 'Câu hỏi thường gặp', href: '/hoi-dap' },
-        { label: 'Điều khoản & điều kiện', href: '/dieu-khoan' },
-        { label: 'Liên hệ', href: '/contact' },
       ],
     },
     {
@@ -135,4 +143,18 @@ export function visibleFooterColumns(columns: SiteFooter['columns'], hiddenPaths
   return columns
     .map((col) => ({ ...col, links: col.links.filter((l) => !isHidden(l.href)) }))
     .filter((col) => col.links.length > 0)
+}
+
+/**
+ * Groups visible columns into the vertical stacks drawn side by side: a
+ * column marked stackUnderPrevious goes under the one before it.
+ */
+export function stackFooterColumns<T extends { stackUnderPrevious?: boolean }>(columns: T[]): T[][] {
+  const stacks: T[][] = []
+  for (const col of columns) {
+    const last = stacks[stacks.length - 1]
+    if (col.stackUnderPrevious && last) last.push(col)
+    else stacks.push([col])
+  }
+  return stacks
 }

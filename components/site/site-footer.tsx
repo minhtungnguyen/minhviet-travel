@@ -10,12 +10,12 @@ import { ConnectChannels } from '@/components/site/connect-channels'
 import { NewsletterForm } from '@/components/homepage/newsletter-form'
 import { useSiteFooter } from '@/components/site/site-footer-provider'
 import { ConsentSettingsLink } from '@/components/consent/consent-provider'
-import { visibleFooterColumns } from '@/lib/site-footer/site-footer'
+import { stackFooterColumns, visibleFooterColumns } from '@/lib/site-footer/site-footer'
 
 export function SiteFooter() {
   const info = useSiteInfo()
   const footer = useSiteFooter()
-  const footerCols = visibleFooterColumns(footer.columns, new Set(footer.hiddenPaths))
+  const footerStacks = stackFooterColumns(visibleFooterColumns(footer.columns, new Set(footer.hiddenPaths)))
   const socials = [
     { Icon: FacebookIcon, label: 'Facebook Minh Việt Travel', href: info.facebookUrl },
     { Icon: YoutubeIcon, label: 'YouTube Minh Việt Travel', href: info.youtubeUrl },
@@ -85,24 +85,28 @@ export function SiteFooter() {
 
           {/* Link columns (Admin → Nội dung trang → Chân trang). Two per
               row on phones so the footer is not one long list. */}
-          <div className={cn('grid grid-cols-2 gap-x-6 gap-y-9', footerCols.length >= 3 && 'sm:grid-cols-3', footerCols.length >= 4 && 'sm:grid-cols-4')}>
-          {footerCols.map((col) => (
-            <div key={col.heading}>
-              <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-mv-sky-cyan">
-                {col.heading}
-              </h3>
-              <ul className="mt-4 space-y-2.5">
-                {col.links.map((link) => (
-                  <li key={`${link.label}-${link.href}`}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-white/80 transition-colors duration-mv-fast hover:text-mv-sky-cyan"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+          <div className={cn('grid grid-cols-2 gap-x-6 gap-y-9', footerStacks.length >= 3 && 'sm:grid-cols-3', footerStacks.length >= 4 && 'sm:grid-cols-4')}>
+          {footerStacks.map((stack) => (
+            <div key={stack[0].heading} className="space-y-8">
+              {stack.map((col) => (
+                <div key={col.heading}>
+                  <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-mv-sky-cyan">
+                    {col.heading}
+                  </h3>
+                  <ul className="mt-4 space-y-2.5">
+                    {col.links.map((link) => (
+                      <li key={`${link.label}-${link.href}`}>
+                        <Link
+                          href={link.href}
+                          className="text-sm text-white/80 transition-colors duration-mv-fast hover:text-mv-sky-cyan"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           ))}
           </div>

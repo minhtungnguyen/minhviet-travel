@@ -113,6 +113,7 @@ const LABELS: Record<string, string> = {
   accountLinkLabel: 'Chữ link Tài khoản doanh nghiệp',
   // Chân trang + trang Hỗ trợ (brief mục 12)
   published: 'Hiện trên website (chỉ bật khi đã có bản chính thức được duyệt)',
+  stackUnderPrevious: 'Đặt ngay dưới cột phía trên (cùng một cột dọc)',
   sections: 'Các mục (mỗi mục: tiêu đề + nội dung; dòng bắt đầu bằng "- " là gạch đầu dòng)',
   effectiveNote: 'Dòng hiệu lực (vd. Có hiệu lực từ 01/01/2027)',
   contactNote: 'Câu nhắc liên hệ cuối trang',

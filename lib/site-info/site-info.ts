@@ -86,6 +86,8 @@ export interface SiteInfo {
   stats: SiteStats
   /** Sentence next to the "Đồng ý nhận tin" box on every public form (Admin → Cài đặt → Yêu cầu tư vấn). */
   consentMarketingText: string
+  /** Ảnh chia sẻ mặc định (Zalo/Facebook) cho trang không có ảnh riêng. Rỗng = dùng thẻ thương hiệu tự vẽ. */
+  defaultOgImage: string
 }
 
 /** Setting key → where it lands in `SiteInfo`. Keep in sync with database/seeds/0016_site_info_settings.sql. */
@@ -106,6 +108,7 @@ export const SITE_INFO_KEYS = {
   websiteDisplay: 'company.website_display',
   supportHours: 'website.support_hours',
   officeHours: 'company.office_hours',
+  defaultOgImage: 'seo.default_og_image',
   zaloChatUrl: 'company.social_zalo',
   zaloGroupUrl: 'company.zalo_group_url',
   zaloOaUrl: 'company.zalo_oa_url',
@@ -252,6 +255,7 @@ export const SITE_INFO_FALLBACK: SiteInfo = {
   areaServed: ['Hải Phòng', 'Duyên hải Bắc Bộ', 'Việt Nam'],
   channels: CONNECT_CHANNELS.map((c) => ({ ...c })),
   stats: { enterpriseClients: 50, travelersThousands: 10, partners: 150 },
+  defaultOgImage: '',
   consentMarketingText: 'Tôi đồng ý nhận thông tin ưu đãi và tour mới từ Minh Việt Travel qua email, Zalo hoặc điện thoại. Tôi có thể hủy bất cứ lúc nào.',
 }
 
@@ -376,6 +380,7 @@ export function buildSiteInfo(
       partners: count(K.partners, fallback.stats.partners),
     },
     consentMarketingText: text(K.consentMarketingText, fallback.consentMarketingText, (v) => v.length <= 500),
+    defaultOgImage: optionalText(K.defaultOgImage, fallback.defaultOgImage, (v) => isHttpUrl(v) || /^\/[^/\s]/.test(v)),
   }
   return { info, ignored }
 }

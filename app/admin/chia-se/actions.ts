@@ -24,6 +24,7 @@ import {
   type ShareChannel,
 } from '@/lib/share-kit/share-kit'
 import { shareKitClient } from '@/app/admin/chia-se/load'
+import { vnLocalToIso } from '@/lib/marketing/calendar'
 
 export type ShareKitActionResult = { ok: boolean; message: string }
 
@@ -150,4 +151,13 @@ export async function markShareKitPostSharedAction(id: string, postUrl: string) 
 
 export async function archiveShareKitPostAction(id: string) {
   return update(id, { status: 'archived' }, 'share_kit.archive', 'Đã chuyển vào lưu trữ.', 'any')
+}
+
+/** "Giờ hẹn đăng" (migration 0056): when staff plan to post it by hand. Empty clears it. */
+export async function scheduleShareKitPostAction(id: string, localTime: string) {
+  const trimmed = localTime.trim()
+  const at = trimmed ? vnLocalToIso(trimmed) : null
+  if (trimmed && !at) return { ok: false, message: 'Giờ hẹn không hợp lệ.' }
+  if (at && new Date(at).getTime() < Date.now() - 5 * 60_000) return { ok: false, message: 'Giờ hẹn đã qua, chọn giờ khác.' }
+  return update(id, { scheduled_at: at }, 'share_kit.schedule', at ? 'Đã lưu giờ hẹn đăng.' : 'Đã bỏ giờ hẹn.', 'any', at ?? undefined)
 }

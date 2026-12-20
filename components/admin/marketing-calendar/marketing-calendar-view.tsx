@@ -6,9 +6,10 @@ import { cn } from '@/lib/utils'
 const KIND_STYLE: Record<CalendarKind, string> = {
   web_scheduled: 'bg-sky-50 text-sky-900 ring-sky-200',
   web_published: 'bg-emerald-50 text-emerald-900 ring-emerald-200',
+  social_scheduled: 'bg-amber-50 text-amber-900 ring-amber-200',
   social_shared: 'bg-violet-50 text-violet-900 ring-violet-200',
 }
-const DOT: Record<CalendarKind, string> = { web_scheduled: 'bg-sky-500', web_published: 'bg-emerald-500', social_shared: 'bg-violet-500' }
+const DOT: Record<CalendarKind, string> = { web_scheduled: 'bg-sky-500', web_published: 'bg-emerald-500', social_scheduled: 'bg-amber-500', social_shared: 'bg-violet-500' }
 const WEEKDAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN']
 const MAX_PER_DAY = 4
 
@@ -65,7 +66,7 @@ export function MarketingCalendarView({ year, month, weeks, events, webWaiting, 
   const prev = shiftMonth(year, month, -1)
   const next = shiftMonth(year, month, 1)
   const counts = countByKind(events.filter((e) => vnDateKey(e.at).startsWith(`${monthParam(year, month)}-`)))
-  const kinds: CalendarKind[] = [...(sees.articles ? (['web_scheduled', 'web_published'] as const) : []), ...(sees.social ? (['social_shared'] as const) : [])]
+  const kinds: CalendarKind[] = [...(sees.articles ? (['web_scheduled', 'web_published'] as const) : []), ...(sees.social ? (['social_scheduled', 'social_shared'] as const) : [])]
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -146,7 +147,7 @@ export function MarketingCalendarView({ year, month, weeks, events, webWaiting, 
         {sees.social && <WaitingList title="Bài MXH đã duyệt, chờ đăng tay" items={socialWaiting} empty="Không có bài nào chờ đăng." />}
         {sees.articles && <WaitingList title="Bài web đã duyệt, chưa đăng" items={webWaiting} empty="Không có bài nào." />}
       </div>
-      <p className="text-xs text-muted-foreground">Giờ hẹn cho bài mạng xã hội và nhắc đăng qua Telegram đúng giờ sẽ có ở bước tiếp theo (Trợ lý truyền thông).</p>
+      <p className="text-xs text-muted-foreground">Bài mạng xã hội đã duyệt có thể đặt “Giờ hẹn đăng” trong Chia sẻ MXH; bài quá giờ mà chưa bấm “Đánh dấu đã đăng” hiện chữ “Trễ hẹn”.</p>
     </div>
   )
 }

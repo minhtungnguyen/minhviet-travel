@@ -7,11 +7,13 @@ import {
   markShareKitPostSharedAction,
   reviewShareKitPostAction,
   saveShareKitPostAction,
+  scheduleShareKitPostAction,
   submitShareKitPostAction,
   type ShareKitActionResult,
 } from '@/app/admin/chia-se/actions'
 import type { ShareKitPost } from '@/app/admin/chia-se/load'
 import { allowedActions, CHANNEL_SPECS, checkPost, CONTENT_TYPE_LABEL, SHARE_STATUS_LABEL, type ShareStatus } from '@/lib/share-kit/share-kit'
+import { isOverdue, isoToVnLocal } from '@/lib/marketing/calendar'
 import { cn } from '@/lib/utils'
 
 const CHANNEL_TONE = { facebook: 'bg-[#1877F2] text-white', zalo: 'bg-[#0068FF] text-white', tiktok: 'bg-black text-white' } as const
@@ -50,10 +52,12 @@ export function ShareKitPostCard({
   post,
   names,
   actor,
+  scheduleReady = false,
 }: {
   post: ShareKitPost
   names: Record<string, string>
   actor: { userId: string; canCreate: boolean; canApprove: boolean; isSuperAdmin: boolean }
+  scheduleReady?: boolean
 }) {
   const can = allowedActions(post, actor)
   const spec = CHANNEL_SPECS[post.channel]
@@ -62,6 +66,9 @@ export function ShareKitPostCard({
   const [campaign, setCampaign] = useState(post.utmCampaign)
   const [note, setNote] = useState('')
   const [postUrl, setPostUrl] = useState('')
+  const [schedule, setSchedule] = useState(isoToVnLocal(post.scheduledAt))
+  const canSchedule = scheduleReady && (actor.canCreate || actor.canApprove) && ['draft', 'pending', 'rejected', 'approved'].includes(post.status)
+  const overdue = post.status === 'approved' && isOverdue(post.scheduledAt, new Date())
   const [imageWidth, setImageWidth] = useState<number | undefined>()
   const [imageFailed, setImageFailed] = useState(false)
   const [result, setResult] = useState<ShareKitActionResult | null>(null)
@@ -179,6 +186,24 @@ export function ShareKitPostCard({
           post.status !== 'archived' && <span className="text-xs text-muted-foreground">Sao chép và tải ảnh mở sau khi bài được duyệt.</span>
         )}
 
+        {canSchedule && (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <label className="text-xs font-medium text-foreground" htmlFor={`hen-${post.id}`}>
+              Giờ hẹn đăng
+            </label>
+            <input
+              id={`hen-${post.id}`}
+              type="datetime-local"
+              value={schedule}
+              onChange={(e) => setSchedule(e.target.value)}
+              className="h-8 rounded-lg border border-border bg-background px-2 text-xs"
+            />
+            <button type="button" disabled={pending || schedule === isoToVnLocal(post.scheduledAt)} onClick={() => run(() => scheduleShareKitPostAction(post.id, schedule))} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50">
+              Lưu giờ
+            </button>
+            {overdue && <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">Trễ hẹn</span>}
+          </span>
+        )}
         {can.markShared && (
           <span className="ml-auto inline-flex flex-wrap items-center gap-2">
             <input value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="Link bài đã đăng (không bắt buộc)" className="h-8 w-56 rounded-lg border border-border bg-background px-2.5 text-xs" />

@@ -18,6 +18,8 @@ export const parseShareTab = (v: unknown, fallback: ShareTab): ShareTab => (SHAR
 
 type Props = {
   ready: boolean
+  /** Migration 0056 applied: show "Giờ hẹn đăng". */
+  scheduleReady?: boolean
   posts: ShareKitPost[]
   names: Record<string, string>
   tab: ShareTab
@@ -25,7 +27,7 @@ type Props = {
   actor: { userId: string; canCreate: boolean; canApprove: boolean; isSuperAdmin: boolean }
 }
 
-export function ShareKitView({ ready, posts, names, tab, sources, actor }: Props) {
+export function ShareKitView({ ready, scheduleReady = false, posts, names, tab, sources, actor }: Props) {
   const current = SHARE_TABS.find((t) => t.key === tab)!
   const shown = posts.filter((p) => (current.statuses as readonly ShareStatus[]).includes(p.status))
   return (
@@ -67,7 +69,7 @@ export function ShareKitView({ ready, posts, names, tab, sources, actor }: Props
           ) : (
             <ul className="space-y-4">
               {shown.map((p) => (
-                <ShareKitPostCard key={`${p.id}-${p.updatedAt}`} post={p} names={names} actor={actor} />
+                <ShareKitPostCard key={`${p.id}-${p.updatedAt}`} post={p} names={names} actor={actor} scheduleReady={scheduleReady} />
               ))}
             </ul>
           )}

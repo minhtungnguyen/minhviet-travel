@@ -41,9 +41,11 @@ describe('service catalog (brief mục 13)', () => {
     expect(bespoke.map((s) => s.title)).toEqual(['Tour đoàn', 'Sự kiện & MICE'])
   })
 
-  it('menu "Dịch vụ du lịch" shows exactly the homepage travel services', () => {
+  it('menu "Dịch vụ du lịch" shows the homepage travel services except Tour (own top menu)', () => {
     const menu = siteMenuSeed.main.items.find((i) => i.label === 'Dịch vụ du lịch')!
-    expect(menu.columns.flatMap((c) => c.links).map(key)).toEqual(travel.map(key))
+    // Work order mục I: /tours is the top "Tour" item; listing it again here duplicated "Xem tất cả tour".
+    expect(menu.columns.flatMap((c) => c.links).map(key)).toEqual(travel.filter((s) => s.href !== '/tours').map(key))
+    expect(siteMenuSeed.main.items.find((i) => i.label === 'Tour')!.href).toBe('/tours')
   })
 
   it('footer "Dịch vụ" shows every homepage service', () => {

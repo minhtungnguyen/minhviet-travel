@@ -85,21 +85,21 @@ export const siteMenuSeed: SiteMenu = {
         label: 'Tour',
         href: '/tours',
         highlight: true,
-        viewAllLabel: 'Xem tất cả tour',
+        viewAllLabel: 'Xem và so sánh 3 loại tour',
         columns: [
           {
-            heading: 'Tour thiết kế riêng',
+            heading: 'Tour ghép · có lịch khởi hành',
             links: [
-              { label: 'Tour thiết kế trọn gói', href: '/tour-thiet-ke', desc: 'Lịch trình riêng theo yêu cầu' },
-              { label: 'Tour doanh nghiệp', href: '/tour-doanh-nghiep', desc: 'Công tác, khảo sát, khen thưởng' },
-              { label: 'Tour gia đình', href: '/tour-gia-dinh', desc: 'Hành trình cho cả nhà' },
+              { label: 'Tour ghép quốc tế', href: '/tour-ghep-quoc-te', desc: 'Khởi hành cố định, ghép đoàn' },
+              { label: 'Tour ghép trong nước', href: '/tour-ghep-trong-nuoc', desc: 'Khởi hành hằng ngày, hằng tuần' },
             ],
           },
           {
-            heading: 'Tour ghép theo lịch',
+            heading: 'Tour đoàn thiết kế riêng',
             links: [
-              { label: 'Tour ghép trong nước', href: '/tour-ghep-trong-nuoc', desc: 'Khởi hành định kỳ khắp ba miền' },
-              { label: 'Tour ghép quốc tế', href: '/tour-ghep-quoc-te', desc: 'Khởi hành định kỳ, ghép đoàn' },
+              { label: 'Tour thiết kế trọn gói', href: '/tour-thiet-ke', desc: 'Ngày đi và lịch trình theo ý đoàn' },
+              { label: 'Tour doanh nghiệp', href: '/tour-doanh-nghiep', desc: 'Công tác, khảo sát, khen thưởng' },
+              { label: 'Tour gia đình', href: '/tour-gia-dinh', desc: 'Hành trình cho cả nhà' },
             ],
           },
         ],
@@ -137,7 +137,6 @@ export const siteMenuSeed: SiteMenu = {
             links: [
               { label: 'Vé máy bay', href: '/ve-may-bay' },
               { label: 'Du thuyền cao cấp', href: '/cruises' },
-              { label: 'Tour du lịch trong và ngoài nước', href: '/tours' },
               { label: 'Khách sạn & resort', href: '/hotels' },
               { label: 'Vé vui chơi giải trí', href: '/ve-vui-choi' },
               { label: 'Combo nghỉ dưỡng', href: '/combo' },

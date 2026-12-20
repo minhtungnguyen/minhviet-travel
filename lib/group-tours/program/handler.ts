@@ -25,6 +25,8 @@ export async function programPdfResponse(tour: GroupTour, options: { preview?: b
       texts: content.program,
       giftTexts: content.gifts,
       today: todayInVietnam(),
+      // Mã đầy đủ có ký hiệu NCC chỉ cho nhân viên xem trước, file khách tải không có.
+      internalCode: options.preview ? tour.internalCode : undefined,
     },
     { useCache: !options.preview },
   )

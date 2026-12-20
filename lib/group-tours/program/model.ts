@@ -39,6 +39,8 @@ export type ProgramModel = {
   name: string
   route?: string
   code?: string
+  /** Chỉ có ở bản xem trước nội bộ của nhân viên (có ký hiệu NCC). Không bao giờ vào file khách tải. */
+  internalCode?: string
   summary: string
   market: GroupTour['market']
   facts: ProgramFact[]
@@ -92,7 +94,7 @@ function dayLines(description: string): ProgramDay['lines'] {
 
 export function buildProgramModel(
   tour: GroupTour,
-  input: { today: string; site: ProgramSite; texts: GroupTourPageContent['program']; giftTexts: GroupTourPageContent['gifts'] },
+  input: { today: string; site: ProgramSite; texts: GroupTourPageContent['program']; giftTexts: GroupTourPageContent['gifts']; internalCode?: string },
 ): ProgramModel {
   const { today } = input
   const upcoming = upcomingDepartures(tour.departures, today)
@@ -139,6 +141,7 @@ export function buildProgramModel(
     name: tour.name,
     route: tour.route,
     code: tour.code,
+    internalCode: input.internalCode,
     summary: tour.summary,
     market: tour.market,
     facts: facts.slice(0, 6),

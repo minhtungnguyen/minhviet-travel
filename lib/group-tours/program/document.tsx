@@ -18,6 +18,9 @@ const C = {
   line: '#D9E2EC',
   white: '#FFFFFF',
   navy: '#0B2545',
+  royal: '#1E3FA8',
+  royalSoft: '#3552C4',
+  goldPale: '#FBF1D6',
   softBlue: '#C9D6EA',
   mist: '#EAF4FC',
   goldLight: '#E8C772',
@@ -44,6 +47,15 @@ const ICON = {
   doc: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8',
 }
+const SERVICE_ICONS = [
+  'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M2 12h20 M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z',
+  ICON.plane,
+  ICON.bed,
+  ICON.users,
+  ICON.doc,
+  ICON.bus,
+]
+
 function Ico({ d, color = C.indigo, size = 12 }: { d: string; color?: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -73,8 +85,8 @@ function Item({ lead, text, color }: { lead?: string; text: string; color?: stri
 function Sec({ t, icon, minAhead = 70 }: { t: string; icon: string; minAhead?: number }) {
   return (
     <View minPresenceAhead={minAhead} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, marginBottom: 8 }}>
-      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.indigo, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.goldSoft, marginRight: 8 }}>
-        <Ico d={icon} color={C.goldSoft} size={12} />
+      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.goldPale, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.goldSoft, marginRight: 8 }}>
+        <Ico d={icon} color={C.indigo} size={12} />
       </View>
       <Text style={{ ...H, fontSize: 13, color: C.indigo }}>{t.toUpperCase()}</Text>
       <View style={{ flex: 1, height: 1.5, backgroundColor: C.goldSoft, marginLeft: 8 }} />
@@ -87,14 +99,14 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
   return (
     <Document title={`Chương trình tour ${m.name}`} author={m.site.legalName} creator={m.site.legalName} producer={m.site.website}>
       <Page size="A4" style={s.page}>
-        {/* Footer kiểu A: dải xanh đậm + viền vàng */}
-        <View fixed style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 40, backgroundColor: C.navy, borderTopWidth: 2.5, borderTopColor: C.goldSoft, paddingHorizontal: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* Footer sáng: nền kem, viền vàng, chữ chàm */}
+        <View fixed style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 36, backgroundColor: C.cream, borderTopWidth: 2, borderTopColor: C.goldSoft, paddingHorizontal: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Ico d={ICON.phone} color={C.goldSoft} size={9} />
-            <Text style={{ fontSize: 9, color: C.white, fontWeight: 700, marginLeft: 4 }}>{m.site.hotline}</Text>
-            <Text style={{ fontSize: 7.6, color: C.softBlue, marginLeft: 10 }}>{m.site.website}</Text>
+            <Ico d={ICON.phone} color={C.gold} size={10} />
+            <Text style={{ fontSize: 9.4, color: C.indigo, fontWeight: 700, marginLeft: 4 }}>{m.site.hotline}</Text>
+            <Text style={{ fontSize: 8, color: C.gray, marginLeft: 12 }}>{m.site.website}</Text>
           </View>
-          <Text style={{ fontSize: 7.6, color: C.softBlue }} render={({ pageNumber, totalPages }) => `Trang ${pageNumber}/${totalPages}`} />
+          <Text style={{ fontSize: 8, color: C.gray }} render={({ pageNumber, totalPages }) => `Trang ${pageNumber}/${totalPages}`} />
         </View>
 
         {/* Letterhead */}
@@ -112,11 +124,15 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
         {/* Title box */}
         <View style={{ marginTop: 14, borderWidth: 1.2, borderColor: C.goldSoft, backgroundColor: C.pale, paddingVertical: 12, paddingHorizontal: 14, alignItems: 'center' }}>
           <Text style={{ fontSize: 8.5, fontWeight: 700, color: C.gold, letterSpacing: 0.6 }}>{m.texts.coverEyebrow} · {m.texts.marketLabel}</Text>
-          {m.code && (
+          {(m.internalCode || m.code) && (
             <View style={{ backgroundColor: C.indigo, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 2, marginTop: 5 }}>
-              <Text style={{ fontSize: 8.6, color: C.goldLight, fontWeight: 700, letterSpacing: 0.5 }}>MÃ TOUR: {m.code}</Text>
+              <Text style={{ fontSize: 8.6, color: C.goldLight, fontWeight: 700, letterSpacing: 0.5 }}>
+                MÃ TOUR: {m.internalCode ?? m.code}
+                {m.internalCode && m.code ? `  ·  Mã trên web: ${m.code}` : ''}
+              </Text>
             </View>
           )}
+          {m.internalCode && <Text style={{ fontSize: 6.8, color: C.red, marginTop: 2 }}>Bản xem trước nội bộ: mã có ký hiệu nhà cung cấp. File khách tải chỉ có mã trên web.</Text>}
           <Text style={{ ...H, fontSize: 18, color: C.indigo, textAlign: 'center', marginTop: 4 }}>{m.name.toUpperCase()}</Text>
           {m.route && <Text style={{ fontSize: 8.8, fontWeight: 700, color: C.deep, textAlign: 'center', marginTop: 3 }}>({m.route.toUpperCase()})</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 7 }}>
@@ -141,8 +157,8 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
         )}
 
         {/* Giá hero: nền xanh đậm, vòng tròn trang trí, giá lớn (học từ bìa mẫu A) */}
-        <View wrap={false} style={{ marginTop: 10, borderRadius: 10, backgroundColor: C.navy, borderWidth: 2, borderColor: C.goldSoft, padding: 14, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', right: -30, top: -40, width: 130, height: 130, borderRadius: 65, backgroundColor: C.indigo, opacity: 0.55 }} />
+        <View wrap={false} style={{ marginTop: 10, borderRadius: 10, backgroundColor: C.royal, borderWidth: 2, borderColor: C.goldSoft, padding: 14, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', right: -30, top: -40, width: 130, height: 130, borderRadius: 65, backgroundColor: C.royalSoft, opacity: 0.6 }} />
           <View style={{ position: 'absolute', right: 60, bottom: -50, width: 90, height: 90, borderRadius: 45, backgroundColor: C.goldSoft, opacity: 0.18 }} />
           <View style={{ flex: 1.2 }}>
             <Text style={{ fontSize: 8.4, color: C.goldLight, fontWeight: 700, letterSpacing: 1.4 }}>GIÁ TOUR TRỌN GÓI TỪ</Text>
@@ -273,7 +289,7 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
         )}
 
         {m.docs.length > 0 && (
-          <View wrap={false} style={{ marginTop: 12, backgroundColor: C.pale, borderLeftWidth: 4, borderLeftColor: C.indigo, padding: 10 }}>
+          <View style={{ marginTop: 6, backgroundColor: C.pale, borderLeftWidth: 4, borderLeftColor: C.indigo, padding: 10 }}>
             <Sec t={m.texts.docsTitle} icon={ICON.doc} />
             {m.docs.map((t, i) => (
               <View key={i} style={{ flexDirection: 'row', marginBottom: 4 }}>
@@ -295,8 +311,9 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
         )}
 
         {/* Chốt cuối kiểu A: khối xanh đậm nổi bật + 2 QR */}
-        <View wrap={false} style={{ marginTop: 18, borderRadius: 12, backgroundColor: C.navy, borderWidth: 2, borderColor: C.goldSoft, padding: 16, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', right: -25, top: -35, width: 120, height: 120, borderRadius: 60, backgroundColor: C.indigo, opacity: 0.5 }} />
+        <View wrap={false} style={{ marginTop: 10, borderRadius: 12, backgroundColor: C.royal, borderWidth: 2, borderColor: C.goldSoft, padding: 16, overflow: 'hidden' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ position: 'absolute', right: -25, top: -35, width: 120, height: 120, borderRadius: 60, backgroundColor: C.royalSoft, opacity: 0.6 }} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 8, color: C.goldLight, letterSpacing: 1.6, fontWeight: 700 }}>{m.texts.closingEyebrow}</Text>
             <Text style={{ ...H, fontSize: 17, color: C.white, marginTop: 3 }}>{m.texts.closingTitle}</Text>
@@ -314,6 +331,20 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
           <View style={{ alignItems: 'center', marginLeft: 12 }}>
             <View style={{ backgroundColor: C.white, borderRadius: 8, padding: 4 }}><Image src={img.qrTour} style={{ width: 66, height: 66 }} /></View>
             <Text style={{ fontSize: 7.4, color: C.white, marginTop: 3 }}>{m.texts.tourQrCaption}</Text>
+          </View>
+          </View>
+          <View style={{ marginTop: 12, paddingTop: 9, borderTopWidth: 1, borderTopColor: C.royalSoft }}>
+            <Text style={{ fontSize: 7.4, color: C.goldLight, fontWeight: 700, letterSpacing: 1.2, textAlign: 'center', marginBottom: 6 }}>{m.texts.servicesTitle.toUpperCase()}</Text>
+            <View style={{ flexDirection: 'row' }}>
+              {m.texts.services.map((label, i) => (
+                <View key={label} style={{ flex: 1, alignItems: 'center' }}>
+                  <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.goldPale, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ico d={SERVICE_ICONS[i] ?? ICON.star} color={C.indigo} size={12} />
+                  </View>
+                  <Text style={{ fontSize: 7, color: C.white, fontWeight: 600, textAlign: 'center', marginTop: 3 }}>{label}</Text>
+                </View>
+              ))}
+            </View>
           </View>
         </View>
         <Text style={{ fontSize: 7, color: C.gray, marginTop: 8, textAlign: 'center' }}>

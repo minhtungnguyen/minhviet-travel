@@ -21,6 +21,12 @@ describe('buildProgramModel (file chương trình tour)', () => {
     const json = JSON.stringify(build(secret))
     for (const leak of ['11111111-1111', 'DSV_TQ_001', 'GHI-CHU-NOI-BO', 'FILE-NCC-BI-MAT', 'xyz-skip']) expect(json).not.toContain(leak)
   })
+  it('carries the full internal code only when staff preview passes it', () => {
+    const t = { ...hk, internalCode: 'DSV_TQ_001' }
+    expect(build(t).internalCode).toBeUndefined()
+    const m = buildProgramModel(t, { today: '2026-12-15', site, texts: content.program, giftTexts: content.gifts, internalCode: t.internalCode })
+    expect(m.internalCode).toBe('DSV_TQ_001')
+  })
   it('prints gifts, meals, the day badge and future dates only', () => {
     const m = build(hk, '2027-02-01')
     expect(m.gifts).toEqual([expect.objectContaining({ kindLabel: 'Trải nghiệm', title: 'Du thuyền ngắm hoàng hôn vịnh Victoria', day: 2 })])

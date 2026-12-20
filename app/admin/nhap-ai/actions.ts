@@ -450,6 +450,13 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
       await closeJobIfDone(client, job, ctx.checks.rawTours.length)
       refresh(id)
       revalidatePath('/admin/tour-ghep')
+      // A published tour is a new public URL: refresh its listing pages and the sitemap now, not in an hour.
+      if (published) {
+        revalidatePath('/', 'page')
+        revalidatePath('/tour-ghep-quoc-te', 'layout')
+        revalidatePath('/tour-ghep-trong-nuoc', 'layout')
+        revalidatePath('/sitemap.xml')
+      }
       const parts = [
         published ? `Đã nhập và ĐĂNG tour "${tour.name}".` : `Đã nhập tour "${tour.name}" thành NHÁP (${WRITE_MODE_LABEL[gate.writeMode]}).`,
         publishError ? `Chưa đăng được: ${publishError}. Tour vẫn ở dạng nháp.` : '',

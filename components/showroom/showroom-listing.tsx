@@ -324,7 +324,7 @@ async function HotelListing() {
     meeting200: f.facetMeeting,
     kidsClub: f.facetKids,
     airportTransfer: f.facetAirport,
-  })
+  }, f.starsUnverified)
   // Worth showing once the spec cards are filled: at least one group with a real choice.
   const showFilters = listedItems.length > 1 && Object.values(filterGroups).some((options) => options.length > 0)
 
@@ -350,7 +350,6 @@ async function HotelListing() {
       <div className="bg-white py-14 lg:py-20">
         <div className="container-mv flex flex-col gap-16 lg:gap-20">
           <ShowroomGuide editorial={editorial} availableAreas={new Set(areaGroups.map((group) => group.area.slug))} />
-          <PhotoStrip items={listedItems} basePath={config.basePath} kind={kind} theme={theme} />
           {areaGroups.length === 0 && (
             <div className="rounded-2xl border border-dashed border-mv-border-soft p-10 text-center">
               <Building2 className="mx-auto size-8 text-mv-journey-blue" />
@@ -375,6 +374,9 @@ async function HotelListing() {
             </div>
           ))}
           </div>
+
+          {/* Audit 20/12 (mục G): filter and list come first, so a phone visitor reaches them without scrolling past the photos. */}
+          <PhotoStrip items={listedItems} basePath={config.basePath} kind={kind} theme={theme} />
 
           <ShowroomAudiences editorial={editorial} items={listedItems} basePath={config.basePath} />
           <ShowroomSteps editorial={editorial} />

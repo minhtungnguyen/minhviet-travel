@@ -29,6 +29,12 @@ describe('buildLeadTelegramMessage', () => {
     expect(text).not.toContain('<A>')
   })
 
+  it('prints the hotel stay on one line', () => {
+    const text = buildLeadTelegramMessage({ ...lead, stayCheckIn: '2027-01-12', stayCheckOut: '2027-01-14', stayRooms: '2', stayAdults: '4' })
+    expect(text).toContain('🏨 Lưu trú: nhận 12/01/2027 · trả 14/01/2027 (2 đêm) · 2 phòng · 4 người lớn')
+    expect(buildLeadTelegramMessage(lead)).not.toContain('Lưu trú')
+  })
+
   it('prints the picked label and the group details', () => {
     const text = buildLeadTelegramMessage({
       ...lead,

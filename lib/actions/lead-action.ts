@@ -36,12 +36,26 @@ const FAILURE_MESSAGE =
 
 /** Per-IP send limit for this Node process (lib/leads/spam-guard.ts). */
 const ipLimiter = createRateLimiter()
-const VISITOR_TEXT_KEYS = ['fullName', 'organization', 'message', 'groupSize', 'guestType', 'eventGuestCount', 'eventDate', 'eventLocation', 'eventBudget'] as const
+const VISITOR_TEXT_KEYS = ['fullName', 'organization', 'message', 'groupSize', 'guestType', 'eventGuestCount', 'eventDate', 'eventLocation', 'eventBudget', 'stayCheckIn', 'stayCheckOut', 'stayChildAges'] as const
 
 function textOrUndefined(value: FormDataEntryValue | null, max: number): string | undefined {
   if (typeof value !== 'string') return undefined
   const v = value.replace(/\s+/g, ' ').trim()
   return v ? v.slice(0, max) : undefined
+}
+
+/** "2027-01-12" from a date box; anything else is dropped. */
+function isoDateOrUndefined(value: FormDataEntryValue | null): string | undefined {
+  const v = textOrUndefined(value, 10)
+  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined
+}
+
+/** Whole number 0…max from a number box, as text ("2"); anything else is dropped. */
+function countOrUndefined(value: FormDataEntryValue | null, max: number): string | undefined {
+  const v = textOrUndefined(value, 6)
+  if (!v || !/^\d+$/.test(v)) return undefined
+  const n = Number(v)
+  return n <= max ? String(n) : undefined
 }
 
 function httpUrlOrUndefined(value: FormDataEntryValue | null): string | undefined {
@@ -114,6 +128,14 @@ export async function submitLeadAction(
     groupSize: textOrUndefined(formData.get('groupSize'), 120),
     guestType: textOrUndefined(formData.get('guestType'), 120),
     extraInterests: textOrUndefined(formData.get('extraInterests'), 300),
+    // Hotel quote (audit 20/12, mục G): stay dates, rooms and guests. Kept in
+    // the lead's payload JSON like the MICE fields above (no new column).
+    stayCheckIn: isoDateOrUndefined(formData.get('stayCheckIn')),
+    stayCheckOut: isoDateOrUndefined(formData.get('stayCheckOut')),
+    stayRooms: countOrUndefined(formData.get('stayRooms'), 200),
+    stayAdults: countOrUndefined(formData.get('stayAdults'), 1000),
+    stayChildren: countOrUndefined(formData.get('stayChildren'), 500),
+    stayChildAges: textOrUndefined(formData.get('stayChildAges'), 120),
     // Added by useLeadForm in the browser (never typed by the visitor):
     // the page they were on and where they came from. Length-capped and
     // schema-checked because a bot can post anything here.

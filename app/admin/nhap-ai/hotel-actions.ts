@@ -353,7 +353,9 @@ export async function importHotelAction(id: string, index: number, decision: Hot
       await closeHotelJobIfDone(client, job, checks.rawItems.length)
       refresh(id)
       revalidatePath('/admin/showroom')
-      revalidatePath('/hotels')
+      revalidatePath('/hotels', 'layout')
+      // Same as Admin → Showroom saves: a hotel shown on the web must reach the sitemap without the 1-hour wait.
+      revalidatePath('/sitemap.xml')
       return {
         ok: true,
         message: [

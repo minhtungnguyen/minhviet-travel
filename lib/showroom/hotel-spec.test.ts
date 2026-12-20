@@ -103,13 +103,18 @@ describe('hotel spec: suggestions and filters', () => {
     ]
     expect(hotelFilterData(items[0])).toMatchObject({ 'data-type': 'RESORT', 'data-stars': '5', 'data-suit': 'FAMILY MICE' })
     expect(hotelFilterData(items[0])['data-facets']).toBe('beach pool meeting200 kidsClub airportTransfer')
-    expect(hotelFilterData(items[1])['data-stars']).toBe('')
+    expect(hotelFilterData(items[1])['data-stars']).toBe('unverified')
     const groups = hotelFilterGroups(items, { beach: 'b', pool: 'p', meeting200: 'm', kidsClub: 'k', airportTransfer: 'a' })
     expect(groups.types).toEqual([
       { value: 'RESORT', label: 'Resort', count: 2 },
       { value: 'HOMESTAY', label: 'Homestay', count: 1 },
     ])
-    expect(groups.stars).toEqual([{ value: '5', label: '5 sao', count: 1 }])
+    // Star options add up to the total: 1 shown 5-star + 2 without a shown rating.
+    expect(groups.stars).toEqual([
+      { value: '5', label: '5 sao', count: 1 },
+      { value: 'unverified', label: 'Chưa xác minh hạng sao', count: 2 },
+    ])
+    expect(hotelFilterGroups(items, { beach: 'b', pool: 'p', meeting200: 'm', kidsClub: 'k', airportTransfer: 'a' }, 'Chưa có hạng sao').stars[1].label).toBe('Chưa có hạng sao')
     expect(groups.suitable.map((o) => o.value)).toEqual(['FAMILY', 'MICE', 'FRIENDS'])
     expect(cardFactsLine(spec)).toBe('384 phòng · Có bãi biển riêng')
   })

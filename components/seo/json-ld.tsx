@@ -2,8 +2,6 @@ import { SITE_URL, ORGANIZATION_BRAND_NAME } from '@/constants/seo'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { buildTravelAgencySchema, travelAgencyRef } from '@/lib/seo/organization-schema'
 import type { HomepageContent, JourneyContent } from '@/types/homepage'
-import type { Tour } from '@/lib/site-data'
-import type { AvailabilityStatus } from '@/types/cms'
 import { buildTourCardViewModel } from '@/lib/tours/availability'
 import type { TourAvailabilityStatus } from '@/types/tour-availability'
 import type { FlightAirport, FlightDetail, FlightHomeContent } from '@/types/flight'
@@ -77,58 +75,6 @@ export async function HomepageJsonLd({ content }: { content: HomepageContent }) 
   )
 }
 
-function parsePriceToNumber(price: string | undefined): number {
-  return Number((price ?? '').replace(/[^\d]/g, '')) || 0
-}
-
-/**
- * Structured data for a single tour's detail page. Separate from
- * `HomepageJsonLd` — the homepage's `@graph` covers the Organization once
- * plus its featured-journeys ItemList; a tour page needs its own
- * standalone TouristTrip + Offer describing that specific product.
- */
-export async function TourDetailJsonLd({
-  tour,
-  images,
-  availability,
-}: {
-  tour: Tour
-  images: string[]
-  availability: AvailabilityStatus
-}) {
-  const site = await getSiteInfo()
-  const organization = buildTravelAgencySchema(site)
-
-  const trip = {
-    '@context': 'https://schema.org',
-    '@type': 'TouristTrip',
-    name: tour.title,
-    description: tour.departure ? `${tour.duration} · Khởi hành từ ${tour.departure}.` : `${tour.duration}.`,
-    touristType: tour.category,
-    image: images.map((src) => `${SITE_URL}${src}`),
-    url: `${SITE_URL}/tour/${tour.id}`,
-    provider: organization,
-    // No Offer without a confirmed public price (brief item 03).
-    ...(parsePriceToNumber(tour.price) > 0
-      ? {
-          offers: {
-            '@type': 'Offer',
-            priceCurrency: 'VND',
-            price: parsePriceToNumber(tour.price),
-            availability: availability === 'closed' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
-            url: `${SITE_URL}/tour/${tour.id}`,
-          },
-        }
-      : {}),
-  }
-
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(trip) }}
-    />
-  )
-}
 
 /**
  * Structured data for /ve-may-bay (EPIC-001 §6). Unlike the homepage's

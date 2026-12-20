@@ -93,6 +93,16 @@ const MOODS: Record<AudiencePageKey, Mood> = {
     iconBg: 'bg-mv-journey-blue/10 text-mv-journey-blue',
     chip: 'bg-white text-mv-deep-navy ring-mv-border-soft',
   },
+  'tour-hoc-sinh-sinh-vien': {
+    heroBg: 'bg-gradient-to-br from-emerald-50 via-white to-sky-50',
+    accentText: 'text-emerald-700',
+    eyebrowText: 'text-sky-700',
+    bar: 'bg-emerald-500',
+    button: 'bg-emerald-600 hover:bg-emerald-700',
+    softBg: 'bg-emerald-50/70',
+    iconBg: 'bg-emerald-100 text-emerald-700',
+    chip: 'bg-white text-mv-deep-navy ring-emerald-200',
+  },
   'tour-gia-dinh': {
     heroBg: 'bg-gradient-to-br from-orange-50 via-white to-sky-50',
     accentText: 'text-orange-600',
@@ -119,6 +129,7 @@ const MOODS: Record<AudiencePageKey, Mood> = {
 /** Lead routing tags so sales can see which page a request came from. */
 const LEAD_TAGS: Record<AudiencePageKey, { source: string; landingIntent: string; serviceType: string }> = {
   'tour-doanh-nghiep': { source: 'TOUR_DOANH_NGHIEP', landingIntent: 'CORPORATE_TOUR', serviceType: 'GROUP_TOUR' },
+  'tour-hoc-sinh-sinh-vien': { source: 'TOUR_HOC_SINH_SINH_VIEN', landingIntent: 'STUDENT_TOUR', serviceType: 'GROUP_TOUR' },
   'tour-gia-dinh': { source: 'TOUR_GIA_DINH', landingIntent: 'FAMILY_TOUR', serviceType: 'PRIVATE_TOUR' },
   'team-building': { source: 'TEAM_BUILDING', landingIntent: 'TEAM_BUILDING', serviceType: 'EVENT' },
 }

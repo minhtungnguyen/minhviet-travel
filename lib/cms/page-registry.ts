@@ -11,6 +11,7 @@ import { GROUP_TOUR_CMS_PAGES } from '@/lib/group-tours/cms-content'
 import { AUDIENCE_CMS_PAGES } from '@/lib/audience-tours/cms-pages'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
+import { toursHubContentSchema, toursHubContentSeed, toursHubSectionLabels } from '@/lib/tours-hub/tours-hub-content'
 import { customTourContentSchema, customTourContentSeed, customTourSectionLabels } from '@/lib/custom-tour/custom-tour-content'
 import { micePageContentSchema, micePageContentSeed, miceSectionLabels } from '@/lib/mice/mice-page-content'
 import { capabilityProfileContentSchema, capabilityProfileContentSeed } from '@/lib/capability-profile/capability-profile-content'
@@ -237,6 +238,16 @@ export const CMS_PAGES = {
     schema: micePageContentSchema,
     seed: micePageContentSeed,
     sectionLabels: miceSectionLabels,
+  }),
+  // Work order 13/12 mục I: /tours = cổng chọn 3 loại tour.
+  tours: definePage({
+    key: 'tours',
+    label: 'Tour (cổng chọn loại tour)',
+    path: '/tours',
+    pageType: 'LANDING_PAGE',
+    schema: toursHubContentSchema,
+    seed: toursHubContentSeed,
+    sectionLabels: toursHubSectionLabels,
   }),
   'tour-thiet-ke': definePage({
     key: 'tour-thiet-ke',

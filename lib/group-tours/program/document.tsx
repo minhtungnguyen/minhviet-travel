@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/alt-text -- @react-pdf Image has no alt prop */
-import React, { createContext, useContext } from 'react'
+import React from 'react'
 import { Document, Image, Page, Path, StyleSheet, Svg, Text, View } from '@react-pdf/renderer'
 import type { ProgramModel } from '@/lib/group-tours/program/model'
 import { formatVnd } from '@/lib/group-tours/derive'
@@ -51,7 +51,6 @@ const GREEN: Theme = {
   red: '#B42318',
 }
 const themeFor = (market: ProgramModel['market']): Theme => (market === 'DOMESTIC' ? GREEN : BRAND)
-const ThemeCtx = createContext<Theme>(BRAND)
 const H = { fontFamily: 'PJS', fontWeight: 800 as const, lineHeight: 1.2 }
 const makeStyles = (C: Theme) =>
   StyleSheet.create({
@@ -83,8 +82,7 @@ const SERVICE_ICONS = [
   ICON.bus,
 ]
 
-function Ico({ d, color, size = 12 }: { d: string; color?: string; size?: number }) {
-  const C = useContext(ThemeCtx)
+function Ico({ C, d, color, size = 12 }: { C: Theme; d: string; color?: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d={d} stroke={color ?? C.indigo} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -94,15 +92,13 @@ function Ico({ d, color, size = 12 }: { d: string; color?: string; size?: number
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 const GIFT = 'M20 12v9H4v-9 M2 7h20v5H2z M12 22V7 M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z'
 
-function Dot({ color }: { color?: string }) {
-  const C = useContext(ThemeCtx)
+function Dot({ C, color }: { C: Theme; color?: string }) {
   return <View style={{ width: 4.5, height: 4.5, borderRadius: 3, backgroundColor: color ?? C.gold, marginTop: 5, marginRight: 7 }} />
 }
-function Item({ lead, text, color }: { lead?: string; text: string; color?: string }) {
-  const C = useContext(ThemeCtx)
+function Item({ C, lead, text, color }: { C: Theme; lead?: string; text: string; color?: string }) {
   return (
     <View style={{ flexDirection: 'row', marginBottom: 3.5 }} wrap={false}>
-      <Dot color={color} />
+      <Dot C={C} color={color} />
       <Text style={{ flex: 1 }}>
         {lead ? <Text style={{ fontWeight: 700, color: C.indigo }}>{lead} </Text> : null}
         {text}
@@ -112,12 +108,11 @@ function Item({ lead, text, color }: { lead?: string; text: string; color?: stri
 }
 
 /** Tiêu đề mục: biểu tượng tròn. */
-function Sec({ t, icon, minAhead = 70 }: { t: string; icon: string; minAhead?: number }) {
-  const C = useContext(ThemeCtx)
+function Sec({ C, t, icon, minAhead = 70 }: { C: Theme; t: string; icon: string; minAhead?: number }) {
   return (
     <View minPresenceAhead={minAhead} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, marginBottom: 8 }}>
       <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.goldPale, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.goldSoft, marginRight: 8 }}>
-        <Ico d={icon} color={C.indigo} size={12} />
+        <Ico C={C} d={icon} color={C.indigo} size={12} />
       </View>
       <Text style={{ ...H, fontSize: 13, color: C.indigo }}>{t.toUpperCase()}</Text>
       <View style={{ flex: 1, height: 1.5, backgroundColor: C.goldSoft, marginLeft: 8 }} />
@@ -131,12 +126,11 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
   const info = m.facts.map((f) => [f.label, f.value] as const)
   return (
     <Document title={`Chương trình tour ${m.name}`} author={m.site.legalName} creator={m.site.legalName} producer={m.site.website}>
-      <ThemeCtx.Provider value={C}>
       <Page size="A4" style={s.page}>
         {/* Footer sáng: nền kem, viền vàng, chữ chàm */}
         <View fixed style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 36, backgroundColor: C.cream, borderTopWidth: 2, borderTopColor: C.goldSoft, paddingHorizontal: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Ico d={ICON.phone} color={C.gold} size={10} />
+            <Ico C={C} d={ICON.phone} color={C.gold} size={10} />
             <Text style={{ fontSize: 9.4, color: C.indigo, fontWeight: 700, marginLeft: 4 }}>{m.site.hotline}</Text>
             <Text style={{ fontSize: 8, color: C.gray, marginLeft: 12 }}>{m.site.website}</Text>
           </View>
@@ -231,7 +225,7 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
               <Text style={{ ...H, fontSize: 11.5, color: C.gold }}>{m.giftTexts.title.toUpperCase()}</Text>
               <Text style={{ fontSize: 7.6, color: C.gray, marginBottom: 3 }}>{m.giftTexts.note}</Text>
               {m.gifts.map((g, i) => (
-                <Item key={i} lead={`${g.kindLabel}${g.day ? ` (ngày ${g.day})` : ''}: ${g.title}.`} text={g.text ?? ''} />
+                <Item C={C} key={i} lead={`${g.kindLabel}${g.day ? ` (ngày ${g.day})` : ''}: ${g.title}.`} text={g.text ?? ''} />
               ))}
             </View>
           </View>
@@ -239,12 +233,12 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
 
         {m.highlights.length > 0 && (
           <View wrap={false}>
-            <Sec t="Điểm nhấn đặc sắc của hành trình" icon={ICON.star} />
-            {m.highlights.map((h, i) => <Item key={i} text={h} />)}
+            <Sec C={C} t="Điểm nhấn đặc sắc của hành trình" icon={ICON.star} />
+            {m.highlights.map((h, i) => <Item C={C} key={i} text={h} />)}
           </View>
         )}
 
-        {m.itinerary.length > 0 && <Sec t="Lịch trình chi tiết" icon={ICON.pin} minAhead={90} />}
+        {m.itinerary.length > 0 && <Sec C={C} t="Lịch trình chi tiết" icon={ICON.pin} minAhead={90} />}
         {m.itinerary.map((d) => {
           const meals = [d.meals.breakfast && 'Sáng', d.meals.lunch && 'Trưa', d.meals.dinner && 'Tối'].filter(Boolean).join(', ')
           return (
@@ -261,7 +255,7 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
                 )}
               </View>
               <View style={{ paddingTop: 5, paddingLeft: 2 }}>
-                {d.lines.map((l, k) => <Item key={k} text={l.text} color={l.bullet ? C.goldSoft : C.gold} />)}
+                {d.lines.map((l, k) => <Item C={C} key={k} text={l.text} color={l.bullet ? C.goldSoft : C.gold} />)}
                 {d.overnight && <Text style={{ fontSize: 8.6, color: C.deep, fontWeight: 600, marginLeft: 11 }}>Nghỉ đêm: {d.overnight}</Text>}
               </View>
             </View>
@@ -270,8 +264,8 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
 
         {/* Prices */}
         <View wrap={false}>
-          <Sec t="Lịch khởi hành và giá tour" icon={ICON.clock} />
-          {m.recurrence && <Item lead={`${m.recurrence.label}:`} text={`${m.recurrence.priceAdult ? `người lớn ${formatVnd(m.recurrence.priceAdult)}` : 'liên hệ báo giá'}${m.recurrence.note ? `. ${m.recurrence.note}` : ''}`} />}
+          <Sec C={C} t="Lịch khởi hành và giá tour" icon={ICON.clock} />
+          {m.recurrence && <Item C={C} lead={`${m.recurrence.label}:`} text={`${m.recurrence.priceAdult ? `người lớn ${formatVnd(m.recurrence.priceAdult)}` : 'liên hệ báo giá'}${m.recurrence.note ? `. ${m.recurrence.note}` : ''}`} />}
           {m.departures.length > 0 && (
             <View style={{ borderWidth: 1, borderColor: C.line }}>
               <View style={{ flexDirection: 'row', backgroundColor: C.indigo }}>
@@ -296,21 +290,21 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
         {/* Includes table */}
         {(m.includes.length > 0 || m.excludes.length > 0) && (
           <View>
-            <Sec t="Dịch vụ bao gồm và không bao gồm" icon={ICON.check} minAhead={90} />
+            <Sec C={C} t="Dịch vụ bao gồm và không bao gồm" icon={ICON.check} minAhead={90} />
             <View style={{ flexDirection: 'row' }} wrap={false}>
               <View style={{ flex: 1.2, marginRight: 10, backgroundColor: '#EEF8F3', borderRadius: 10, borderWidth: 1.2, borderColor: C.green, padding: 11 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 7 }}>
-                  <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginRight: 7 }}><Ico d={ICON.check} color={C.white} size={11} /></View>
+                  <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginRight: 7 }}><Ico C={C} d={ICON.check} color={C.white} size={11} /></View>
                   <Text style={{ ...H, fontSize: 12.5, color: C.green }}>Giá tour bao gồm</Text>
                 </View>
-                {m.includes.map((t, i) => <Item key={i} text={t} color={C.green} />)}
+                {m.includes.map((t, i) => <Item C={C} key={i} text={t} color={C.green} />)}
               </View>
               <View style={{ flex: 1, backgroundColor: '#FDF1F1', borderRadius: 10, borderWidth: 1.2, borderColor: C.red, padding: 11 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 7 }}>
-                  <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', marginRight: 7 }}><Ico d={ICON.x} color={C.white} size={11} /></View>
+                  <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', marginRight: 7 }}><Ico C={C} d={ICON.x} color={C.white} size={11} /></View>
                   <Text style={{ ...H, fontSize: 12.5, color: C.red }}>Không bao gồm</Text>
                 </View>
-                {m.excludes.map((t, i) => <Item key={i} text={t} color={C.red} />)}
+                {m.excludes.map((t, i) => <Item C={C} key={i} text={t} color={C.red} />)}
               </View>
             </View>
           </View>
@@ -318,14 +312,14 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
 
         {m.childLines.length > 0 && (
           <View wrap={false}>
-            <Sec t="Quy định trẻ em" icon={ICON.users} />
-            {m.childLines.map((t, i) => <Item key={i} text={t} />)}
+            <Sec C={C} t="Quy định trẻ em" icon={ICON.users} />
+            {m.childLines.map((t, i) => <Item C={C} key={i} text={t} />)}
           </View>
         )}
 
         {m.docs.length > 0 && (
           <View style={{ marginTop: 6, backgroundColor: C.pale, borderLeftWidth: 4, borderLeftColor: C.indigo, padding: 10 }}>
-            <Sec t={m.texts.docsTitle} icon={ICON.doc} />
+            <Sec C={C} t={m.texts.docsTitle} icon={ICON.doc} />
             {m.docs.map((t, i) => (
               <View key={i} style={{ flexDirection: 'row', marginBottom: 4 }}>
                 <View style={{ width: 10, height: 10, borderWidth: 1.1, borderColor: C.indigo, marginRight: 7, marginTop: 2, backgroundColor: C.white }} />
@@ -338,10 +332,10 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
 
         {(m.notes.length > 0 || m.shopping.length > 0 || m.tips.length > 0 || m.cancellation.length > 0) && (
           <View>
-            <Sec t="Lưu ý và điều kiện" icon={ICON.doc} />
-            {[...m.shopping, ...m.tips, ...m.notes].map((t, i) => <Item key={i} text={t} />)}
+            <Sec C={C} t="Lưu ý và điều kiện" icon={ICON.doc} />
+            {[...m.shopping, ...m.tips, ...m.notes].map((t, i) => <Item C={C} key={i} text={t} />)}
             {m.cancellation.length > 0 && <Text style={{ fontWeight: 700, color: C.indigo, marginTop: 4, marginBottom: 2 }}>Điều kiện hủy, đổi tour</Text>}
-            {m.cancellation.map((t, i) => <Item key={`c${i}`} text={t} color={C.gray} />)}
+            {m.cancellation.map((t, i) => <Item C={C} key={`c${i}`} text={t} color={C.gray} />)}
           </View>
         )}
 
@@ -374,7 +368,7 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
               {m.texts.services.map((label, i) => (
                 <View key={label} style={{ flex: 1, alignItems: 'center' }}>
                   <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.goldPale, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ico d={SERVICE_ICONS[i] ?? ICON.star} color={C.indigo} size={12} />
+                    <Ico C={C} d={SERVICE_ICONS[i] ?? ICON.star} color={C.indigo} size={12} />
                   </View>
                   <Text style={{ fontSize: 7, color: C.white, fontWeight: 600, textAlign: 'center', marginTop: 3 }}>{label}</Text>
                 </View>
@@ -391,7 +385,6 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
           <Text style={{ fontSize: 8.4, color: C.indigo, fontWeight: 600 }} render={({ pageNumber, totalPages }) => `Trang ${pageNumber}/${totalPages}`} />
         </View>
       </Page>
-      </ThemeCtx.Provider>
     </Document>
   )
 }

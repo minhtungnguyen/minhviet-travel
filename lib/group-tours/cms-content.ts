@@ -99,7 +99,7 @@ const programText = (marketLabel: string): GroupTourPageContent['program'] => ({
   zaloCaption: 'Quét mã để chat Zalo với tư vấn viên',
   tourQrCaption: 'Xem tour online',
   servicesTitle: 'Minh Việt Travel còn phục vụ bạn',
-  services: ['Tour ghép quốc tế', 'Vé máy bay', 'Khách sạn · Resort', 'Tour đoàn · MICE', 'Vé khu vui chơi', 'Visa · Giấy tờ', 'Thuê xe du lịch'],
+  services: ['Tour ghép trong nước & quốc tế', 'Vé máy bay', 'Khách sạn · Resort', 'Tour đoàn · MICE', 'Vé khu vui chơi', 'Visa · Giấy tờ', 'Thuê xe du lịch'],
   disclaimer: 'Thứ tự tham quan có thể thay đổi theo thực tế nhưng vẫn đủ các điểm trong chương trình. Giá và chỗ trống cập nhật tại website.',
 })
 

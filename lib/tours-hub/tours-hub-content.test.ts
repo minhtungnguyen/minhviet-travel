@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toursHubContentSchema, toursHubContentSeed } from '@/lib/tours-hub/tours-hub-content'
 import { CMS_PAGES } from '@/lib/cms/page-registry'
+import { siteMenuSeed } from '@/lib/site-menu/site-menu'
 
 describe('/tours cổng chọn loại tour (work order mục I)', () => {
   it('seed is valid and registered in CMS as key `tours`', () => {
@@ -16,8 +17,12 @@ describe('/tours cổng chọn loại tour (work order mục I)', () => {
       'Tour đoàn thiết kế riêng',
     ])
     expect(toursHubContentSeed.compare.columns).toEqual([g.international.title, g.domestic.title, g.custom.title])
-    expect(g.custom.cta.href).toBe('/tour-thiet-ke')
-    expect(g.custom.secondaryCta.href).toBe('/mice')
+  })
+
+  it('lists the same group-tour audiences, in the same order, as menu Tour → Tour đoàn thiết kế riêng', () => {
+    const tour = siteMenuSeed.main.items.find((i) => i.label === 'Tour')!
+    const col = tour.columns.find((c) => c.heading === toursHubContentSeed.groups.custom.title)!
+    expect(toursHubContentSeed.topics.items.map((t) => `${t.title} → ${t.href}`)).toEqual(col.links.map((l) => `${l.label} → ${l.href}`))
   })
 
   it('never says "cao cấp"', () => {

@@ -188,7 +188,7 @@ export function ToursHubTopics({ content }: { content: ToursHubContent['topics']
     <section id="chu-de-tour-doan" className="section-py-lg scroll-mt-20 bg-gradient-to-b from-orange-50/70 to-mv-cream/40">
       <div className="container-mv">
         <SectionHeading eyebrow={content.eyebrow} title={content.title} description={content.description} />
-        <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5">
+        <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
           {content.items.map((item) => {
             const inner = (
               <>
@@ -210,7 +210,10 @@ export function ToursHubTopics({ content }: { content: ToursHubContent['topics']
                     </span>
                   )}
                 </div>
-                <p className="flex-1 p-3 text-xs leading-relaxed text-mv-slate sm:p-4 sm:text-sm">{item.description}</p>
+                <p className="flex flex-1 items-start justify-between gap-2 p-3 text-xs leading-relaxed text-mv-slate sm:p-4 sm:text-sm">
+                  {item.description}
+                  {item.href && <ArrowRight className="mt-0.5 size-4 shrink-0 text-orange-600" />}
+                </p>
               </>
             )
             const cls = 'group flex flex-col overflow-hidden rounded-2xl bg-white shadow-md ring-1 ring-orange-100'
@@ -225,6 +228,24 @@ export function ToursHubTopics({ content }: { content: ToursHubContent['topics']
             )
           })}
         </div>
+        {content.chipGroups.length > 0 && (
+          <div className="mt-8 flex flex-col gap-3 rounded-2xl bg-white/80 p-4 ring-1 ring-orange-100 sm:p-5">
+            {content.chipGroups.map((group) => (
+              <div key={group.label} className="flex flex-wrap items-center gap-2">
+                <span className="mr-1 w-full text-xs font-bold uppercase tracking-[0.14em] text-orange-700 sm:w-36">{group.label}</span>
+                {group.links.map((l) => (
+                  <Link
+                    key={l.label}
+                    href={l.href}
+                    className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3.5 py-1.5 text-sm font-semibold text-mv-deep-navy ring-1 ring-orange-200 hover:bg-orange-100"
+                  >
+                    {l.label} <ChevronRight className="size-3.5 text-orange-600" />
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

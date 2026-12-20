@@ -58,7 +58,10 @@ export const toursHubContentSchema = z.object({
     eyebrow: text(60),
     title: text(160),
     description: optionalText(500),
-    /** Chủ đề trong nhóm Tour đoàn thiết kế riêng. Để trống đường dẫn = "Sắp có". */
+    /**
+     * Đối tượng trong nhóm Tour đoàn thiết kế riêng, CÙNG thứ tự và tên với
+     * menu Tour → "Tour đoàn thiết kế riêng". Để trống đường dẫn = "Sắp có".
+     */
     items: z
       .array(
         z.object({
@@ -69,8 +72,12 @@ export const toursHubContentSchema = z.object({
         }),
       )
       .min(1)
-      .max(12),
+      .max(8),
     comingSoonLabel: text(30),
+    /** Hàng nhãn nhỏ dưới thẻ: theo dịp (lễ đầu năm, hè, biển), sự kiện công ty (MICE, Team Building). */
+    chipGroups: z
+      .array(z.object({ label: text(40), links: z.array(link).min(1).max(8) }))
+      .max(3),
   }),
   upcoming: z.object({
     eyebrow: text(60),
@@ -153,58 +160,63 @@ export const toursHubContentSeed: ToursHubContent = {
       badge: 'Lịch đi theo ý đoàn',
       title: 'Tour đoàn thiết kế riêng',
       description:
-        'Cho công ty, trường học, hội nhóm. Chúng tôi gửi chương trình mẫu, rồi chỉnh điểm đến, ngày đi, khách sạn và ngân sách theo đoàn.',
-      points: ['Đoàn từ 20 khách trở lên', 'Không có lịch cố định, ngày đi do đoàn chọn', 'Báo giá riêng cho từng đoàn'],
+        'Chúng tôi gửi chương trình mẫu, rồi chỉnh điểm đến, ngày đi, khách sạn và ngân sách theo đoàn. Chỉ có nội dung chương trình, không có lịch khởi hành sẵn.',
+      points: ['Doanh nghiệp, trường học, gia đình, hội nhóm', 'Không có lịch cố định, ngày đi do đoàn chọn', 'Báo giá riêng cho từng đoàn'],
       image: { src: '/images/team-building/flycam-xep-chu-bai-bien.webp', alt: 'Đoàn doanh nghiệp xếp chữ trên bãi biển' },
-      cta: { label: 'Xem tour thiết kế riêng', href: '/tour-thiet-ke' },
-      secondaryCta: { label: 'Sự kiện & MICE', href: '/mice' },
+      cta: { label: 'Chọn loại đoàn', href: '#chu-de-tour-doan' },
+      secondaryCta: { label: 'Gửi yêu cầu', href: '/tour-thiet-ke#custom-tour-form' },
     },
     tourCountLabel: 'tour đang mở bán',
     nextDepartureLabel: 'Gần nhất',
   },
   topics: {
     eyebrow: 'Tour đoàn thiết kế riêng',
-    title: 'Đoàn của bạn đi vì dịp gì?',
-    description: 'Mỗi chủ đề có chương trình mẫu để tham khảo. Ngày đi, số ngày và ngân sách đều chỉnh theo đoàn.',
+    title: 'Đoàn của bạn là ai?',
+    description: 'Chọn đúng loại đoàn để xem chương trình mẫu. Ngày đi, số ngày và ngân sách đều chỉnh theo đoàn.',
     items: [
       {
-        title: 'Hướng nghiệp học sinh, sinh viên',
-        description: 'Tham quan doanh nghiệp, trải nghiệm nghề, an toàn cho đoàn trường.',
-        image: { src: '/images/thuc-te/hop-van-phong.webp', alt: 'Buổi giới thiệu tại văn phòng doanh nghiệp' },
-        href: '',
-      },
-      {
-        title: 'Tour lễ đầu năm',
-        description: 'Du xuân, lễ chùa đầu năm, gặp mặt kết nối cho cả đoàn.',
-        image: { src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', alt: 'Đoàn du xuân đầu năm' },
-        href: '/tour-thiet-ke',
-      },
-      {
-        title: 'Du lịch hè',
-        description: 'Nghỉ hè cho cán bộ nhân viên và gia đình, trong nước hoặc nước ngoài.',
-        image: { src: '/images/team-building/anh-doan-bai-bien-cat-ba.webp', alt: 'Đoàn nghỉ hè trên bãi biển Cát Bà' },
+        title: 'Tour doanh nghiệp',
+        description: 'Du lịch công ty, khen thưởng, khảo sát, kết hợp gala và team building.',
+        image: { src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', alt: 'Đoàn doanh nghiệp du xuân, kết nối đầu năm' },
         href: '/tour-doanh-nghiep',
       },
       {
-        title: 'Tour biển',
-        description: 'Hạ Long, Cát Bà, Quy Nhơn, Phú Quốc… kết hợp nghỉ dưỡng và gala.',
+        title: 'Tour học sinh, sinh viên',
+        description: 'Trải nghiệm, hướng nghiệp, dã ngoại kỹ năng theo kế hoạch của nhà trường.',
+        image: { src: '/images/thuc-te/hop-van-phong.webp', alt: 'Buổi giới thiệu tại văn phòng doanh nghiệp' },
+        href: '/tour-hoc-sinh-sinh-vien',
+      },
+      {
+        title: 'Tour gia đình',
+        description: 'Một hoặc nhiều gia đình đi chung, nhịp đi vừa sức ông bà và trẻ nhỏ.',
+        image: { src: '/images/ho-so-nang-luc/gia-dinh-1.webp', alt: 'Các gia đình chụp ảnh trong chuyến đi' },
+        href: '/tour-gia-dinh',
+      },
+      {
+        title: 'Tour thiết kế trọn gói',
+        description: 'Hội nhóm, hiệp hội, đoàn khác: gửi yêu cầu, nhận lịch trình riêng.',
         image: { src: '/images/team-building/flycam-vong-tron-bai-bien.webp', alt: 'Đoàn khách trên bãi biển nhìn từ trên cao' },
         href: '/tour-thiet-ke',
       },
-      {
-        title: 'MICE & sự kiện',
-        description: 'Hội nghị, khen thưởng, gala dinner kết hợp tham quan.',
-        image: { src: '/images/thuc-te/tiep-dai-su-quan-argentina.webp', alt: 'Sự kiện tiếp đón đối tác' },
-        href: '/mice',
-      },
-      {
-        title: 'Team Building',
-        description: 'Trò chơi trên bãi biển, sân cỏ, trong nhà, có quay flycam.',
-        image: { src: '/images/team-building/cong-cau-vong-bai-bien.webp', alt: 'Cổng cầu vồng team building trên bãi biển' },
-        href: '/team-building',
-      },
     ],
     comingSoonLabel: 'Sắp có chương trình mẫu',
+    chipGroups: [
+      {
+        label: 'Theo dịp',
+        links: [
+          { label: 'Tour lễ đầu năm', href: '/tour-thiet-ke#custom-tour-form' },
+          { label: 'Du lịch hè', href: '/tour-thiet-ke#custom-tour-form' },
+          { label: 'Tour biển', href: '/tour-thiet-ke#custom-tour-form' },
+        ],
+      },
+      {
+        label: 'Sự kiện công ty',
+        links: [
+          { label: 'MICE & sự kiện', href: '/mice' },
+          { label: 'Team Building', href: '/team-building' },
+        ],
+      },
+    ],
   },
   upcoming: {
     eyebrow: 'Tour ghép',

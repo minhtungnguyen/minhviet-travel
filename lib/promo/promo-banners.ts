@@ -139,6 +139,7 @@ export const TARGETABLE_PAGES: { path: string; label: string }[] = [
   { path: '/tour-ghep-quoc-te', label: 'Tour ghép quốc tế' },
   { path: '/tour-ghep-trong-nuoc', label: 'Tour ghép trong nước' },
   { path: '/tour-doanh-nghiep', label: 'Tour doanh nghiệp' },
+  { path: '/tour-hoc-sinh-sinh-vien', label: 'Tour học sinh, sinh viên' },
   { path: '/tour-gia-dinh', label: 'Tour gia đình' },
   { path: '/team-building', label: 'Team building' },
   { path: '/car-rental', label: 'Thuê xe' },

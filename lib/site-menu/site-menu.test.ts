@@ -49,9 +49,10 @@ describe('site menu seed', () => {
     expect(tour?.columns.flatMap((c) => c.links.map((l) => l.label))).toEqual([
       'Tour ghép quốc tế',
       'Tour ghép trong nước',
-      'Tour thiết kế trọn gói',
       'Tour doanh nghiệp',
+      'Tour học sinh, sinh viên',
       'Tour gia đình',
+      'Tour thiết kế trọn gói',
     ])
   })
 

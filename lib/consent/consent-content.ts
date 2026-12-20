@@ -43,7 +43,7 @@ export const consentContentSeed: ConsentContent = {
   settings: { showBar: true },
   bar: {
     title: 'Bạn có đồng ý dùng cookie?',
-    message: 'Cookie giúp Minh Việt biết trang nào hữu ích để làm web tốt hơn. Cookie không đọc tài khoản, mật khẩu hay thông tin ngân hàng của bạn.',
+    message: 'Minh Việt Travel dùng cookie để đo lượt truy cập và cải thiện website, giúp bạn tìm tour, khách sạn nhanh hơn. Bạn có thể đồng ý hoặc từ chối, và đổi lại bất cứ lúc nào ở cuối trang.',
     acceptLabel: 'Đồng ý',
     rejectLabel: 'Từ chối',
     policyLabel: 'Xem chính sách quyền riêng tư',

@@ -1,35 +1,34 @@
-import { Document, Image, Page, Path, Rect, StyleSheet, Svg, Text, View } from '@react-pdf/renderer'
+/* eslint-disable jsx-a11y/alt-text -- @react-pdf Image has no alt prop */
+import React from 'react'
+import { Document, Image, Page, Path, StyleSheet, Svg, Text, View } from '@react-pdf/renderer'
 import type { ProgramModel } from '@/lib/group-tours/program/model'
 import { formatVnd } from '@/lib/group-tours/derive'
 
-/**
- * "Chương trình tour chi tiết" theo mẫu Minh Việt Travel (owner duyệt 14/12/2026):
- * bìa ảnh lớn + logo, ô thông số, khung vàng Quà tặng đặc biệt, bảng ngày đi và
- * giá, lịch trình từng ngày (Sáng/Trưa/Tối), bao gồm / không bao gồm, giấy tờ
- * cần chuẩn bị có ô đánh dấu, khối liên hệ có mã QR. Fonts: Be Vietnam Pro +
- * Plus Jakarta Sans (OFL, assets/fonts/program-pdf).
- */
-
-export const C = {
-  navy: '#071D3A',
-  royal: '#1E4FA8',
-  cyan: '#1EA8E9',
-  gold: '#D4A55A',
-  goldDeep: '#A87A2F',
-  goldLight: '#F3E3BF',
-  cream: '#FBF6EC',
-  mist: '#EAF4FC',
-  ink: '#1F2937',
-  muted: '#6B7280',
-  line: '#E5E7EB',
-  green: '#0F9D6B',
-  red: '#D64545',
-  white: '#FFFFFF',
-  softBlue: '#C9D6EA',
-}
-
 export type ProgramImages = { logo: string; cover?: string; side: string[]; qrZalo?: string; qrTour: string }
 
+/** Mẫu B (đã chọn 20/12): phong cách "hồ sơ chương trình" theo file Word Bạch Đằng Giang (màu + bố cục), dữ liệu như mẫu A. */
+const C = {
+  indigo: '#182987',
+  deep: '#0B3C78',
+  gold: '#B8860B',
+  goldSoft: '#C89B3C',
+  pale: '#F4F8FB',
+  cream: '#FDF9F0',
+  gray: '#4B5563',
+  line: '#D9E2EC',
+  white: '#FFFFFF',
+  navy: '#0B2545',
+  softBlue: '#C9D6EA',
+  mist: '#EAF4FC',
+  goldLight: '#E8C772',
+  green: '#0F7B53',
+  red: '#B42318',
+}
+const H = { fontFamily: 'PJS', fontWeight: 800 as const, lineHeight: 1.2 }
+const s = StyleSheet.create({
+  page: { fontFamily: 'BVP', fontSize: 9.6, color: '#1F2937', paddingTop: 40, paddingBottom: 58, paddingHorizontal: 42, lineHeight: 1.5 },
+  h: { ...H, fontSize: 12.5, color: C.indigo, marginTop: 14, marginBottom: 6 },
+})
 const ICON = {
   gift: 'M20 12v9H4v-9 M2 7h20v5H2z M12 22V7 M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
   meal: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2 M7 2v20 M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7',
@@ -45,512 +44,282 @@ const ICON = {
   doc: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8',
 }
-
-const H = { fontFamily: 'PJS', fontWeight: 800 as const, lineHeight: 1.2 }
-
-const s = StyleSheet.create({
-  page: { fontFamily: 'BVP', fontSize: 9.5, color: C.ink, paddingTop: 62, paddingBottom: 60, paddingHorizontal: 36, lineHeight: 1.45 },
-  h2: { ...H, fontSize: 16, color: C.navy },
-  eyebrow: { fontSize: 7.5, letterSpacing: 1.6, color: C.goldDeep, fontWeight: 700 },
-})
-
-function Ico({ d, color = C.royal, size = 12 }: { d: string; color?: string; size?: number }) {
+function Ico({ d, color = C.indigo, size = 12 }: { d: string; color?: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d={d} stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   )
 }
-
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
-const WEEKDAY = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
-const weekday = (iso: string) => WEEKDAY[new Date(`${iso}T00:00:00Z`).getUTCDay()]
+const GIFT = 'M20 12v9H4v-9 M2 7h20v5H2z M12 22V7 M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z'
 
-function Header({ m, img }: { m: ProgramModel; img: ProgramImages }) {
-  return (
-    <View fixed style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 46, paddingHorizontal: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Image src={img.logo} style={{ height: 26 }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', maxWidth: 380 }}>
-        <Text style={{ fontSize: 7.5, color: C.muted, marginRight: 8 }}>{m.name}</Text>
-        {m.code && (
-          <View style={{ backgroundColor: C.navy, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>
-            <Text style={{ fontSize: 7, color: C.white, fontWeight: 700 }}>{m.code}</Text>
-          </View>
-        )}
-      </View>
-      <View style={{ position: 'absolute', left: 36, right: 36, bottom: 0, height: 2, flexDirection: 'row' }}>
-        <View style={{ flex: 3, backgroundColor: C.royal }} />
-        <View style={{ flex: 1, backgroundColor: C.gold }} />
-      </View>
-    </View>
-  )
+function Dot({ color = C.gold }: { color?: string }) {
+  return <View style={{ width: 4.5, height: 4.5, borderRadius: 3, backgroundColor: color, marginTop: 5, marginRight: 7 }} />
 }
-
-function Footer({ m }: { m: ProgramModel }) {
+function Item({ lead, text, color }: { lead?: string; text: string; color?: string }) {
   return (
-    <>
-      <Text fixed style={{ position: 'absolute', bottom: 44, right: 36, fontSize: 7, color: C.muted }} render={({ pageNumber, totalPages }) => `Trang ${pageNumber}/${totalPages}`} />
-      <View fixed style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 38, backgroundColor: C.navy, paddingHorizontal: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontSize: 7, color: C.softBlue, maxWidth: 330 }}>{m.site.address}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Ico d={ICON.phone} color={C.gold} size={9} />
-          <Text style={{ fontSize: 8.5, color: C.white, fontWeight: 700, marginLeft: 4, marginRight: 10 }}>{m.site.hotline}</Text>
-          <Text style={{ fontSize: 7.5, color: C.softBlue }}>{m.site.website}</Text>
-        </View>
-      </View>
-    </>
-  )
-}
-
-function SectionTitle({ eyebrow, title, icon }: { eyebrow: string; title: string; icon?: string }) {
-  return (
-    <View style={{ marginBottom: 10 }} minPresenceAhead={90}>
-      <Text style={s.eyebrow}>{eyebrow.toUpperCase()}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-        {icon && (
-          <View style={{ marginRight: 6 }}>
-            <Ico d={icon} size={15} />
-          </View>
-        )}
-        <Text style={s.h2}>{title}</Text>
-      </View>
-      <View style={{ width: 34, height: 3, backgroundColor: C.gold, borderRadius: 2, marginTop: 5 }} />
-    </View>
-  )
-}
-
-function Fact({ icon, label, value }: { icon: string; label: string; value: string }) {
-  return (
-    <View style={{ width: '31.5%', backgroundColor: C.white, borderRadius: 8, padding: 8, marginBottom: 7, borderWidth: 1, borderColor: C.line, flexDirection: 'row' }}>
-      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.mist, alignItems: 'center', justifyContent: 'center', marginRight: 7 }}>
-        <Ico d={icon} size={12} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 7, color: C.muted }}>{label}</Text>
-        <Text style={{ fontSize: 8.8, fontWeight: 700, color: C.navy }}>{value}</Text>
-      </View>
-    </View>
-  )
-}
-
-function MealDot({ on, label }: { on: boolean; label: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 6, backgroundColor: on ? '#FFF4DE' : '#F3F4F6', borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1.5 }}>
-      <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: on ? C.gold : C.white, borderWidth: on ? 0 : 0.8, borderColor: '#B0B5BD', marginRight: 3 }} />
-      <Text style={{ fontSize: 7, fontWeight: 700, color: on ? C.goldDeep : '#9CA3AF' }}>{label}</Text>
-    </View>
-  )
-}
-
-function GiftBox({ m, compact }: { m: ProgramModel; compact?: boolean }) {
-  return (
-    <View wrap={false} style={{ borderRadius: 10, backgroundColor: C.cream, borderWidth: 1.2, borderColor: C.gold, padding: compact ? 10 : 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
-          <Ico d={ICON.gift} color={C.white} size={14} />
-        </View>
-        <View>
-          <Text style={{ ...H, fontSize: compact ? 11 : 13, color: C.goldDeep }}>{m.giftTexts.title}</Text>
-          <Text style={{ fontSize: 7, color: C.muted }}>{m.giftTexts.note}</Text>
-        </View>
-      </View>
-      {(compact ? m.gifts.slice(0, 3) : m.gifts).map((g, i) => (
-        <View key={i} style={{ flexDirection: 'row', marginTop: 4 }}>
-          <View style={{ backgroundColor: C.navy, borderRadius: 3, paddingHorizontal: 5, paddingVertical: 1.5, marginRight: 6, alignSelf: 'flex-start' }}>
-            <Text style={{ fontSize: 6.5, color: C.gold, fontWeight: 700 }}>{g.kindLabel.toUpperCase()}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 9.5, fontWeight: 700, color: C.navy }}>
-              {g.title}
-              {!compact && g.day ? <Text style={{ fontSize: 8, color: C.royal, fontWeight: 600 }}>{`  ·  Ngày ${g.day}`}</Text> : null}
-            </Text>
-            {!compact && g.text && <Text style={{ fontSize: 8.5 }}>{g.text}</Text>}
-          </View>
-        </View>
-      ))}
-    </View>
-  )
-}
-
-function Bullets({ items, icon, color }: { items: string[]; icon: string; color: string }) {
-  return (
-    <View>
-      {items.map((t, i) => (
-        <View key={i} style={{ flexDirection: 'row', marginBottom: 4 }} wrap={false}>
-          <View style={{ marginTop: 2, marginRight: 6 }}>
-            <Ico d={icon} color={color} size={9} />
-          </View>
-          <Text style={{ flex: 1, fontSize: 8.8 }}>{t}</Text>
-        </View>
-      ))}
-    </View>
-  )
-}
-
-const FACT_ICON: Record<ProgramModel['facts'][number]['icon'], string> = {
-  clock: ICON.clock,
-  plane: ICON.plane,
-  bus: ICON.bus,
-  bed: ICON.bed,
-  meal: ICON.meal,
-  pin: ICON.pin,
-  users: ICON.users,
-}
-
-function Cover({ m, img }: { m: ProgramModel; img: ProgramImages }) {
-  const dates = m.departures.filter((d) => !d.full).slice(0, 6)
-  const HERO = 470
-  return (
-    <Page size="A4" style={{ fontFamily: 'BVP', backgroundColor: C.white }}>
-      <View style={{ height: HERO, position: 'relative', backgroundColor: C.royal }}>
-        {img.cover && <Image src={img.cover} style={{ width: '100%', height: HERO, objectFit: 'cover' }} />}
-        <Svg width={595} height={HERO} style={{ position: 'absolute', top: 0, left: 0 }}>
-          <Rect x={0} y={HERO - 220} width={595} height={220} fill={C.navy} opacity={0.55} />
-          <Rect x={0} y={HERO - 110} width={595} height={110} fill={C.navy} opacity={0.5} />
-        </Svg>
-        <View style={{ position: 'absolute', top: 26, left: 32, backgroundColor: C.white, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
-          <Image src={img.logo} style={{ height: 40 }} />
-        </View>
-        <View style={{ position: 'absolute', top: 34, right: 32, backgroundColor: C.gold, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}>
-          <Text style={{ fontSize: 8, fontWeight: 700, color: C.navy, letterSpacing: 1.2 }}>{m.texts.marketLabel}</Text>
-        </View>
-        <View style={{ position: 'absolute', left: 32, right: 32, bottom: 22 }}>
-          <Text style={{ fontSize: 8.5, letterSpacing: 2, color: C.gold, fontWeight: 700 }}>{m.texts.coverEyebrow}</Text>
-          <Text style={{ ...H, fontSize: m.name.length > 48 ? 22 : 28, color: C.white, marginTop: 4 }}>{m.name}</Text>
-          {m.route && <Text style={{ fontSize: 9.5, color: '#DCE6F5', marginTop: 6 }}>{m.route}</Text>}
-        </View>
-      </View>
-      <View style={{ height: 4, flexDirection: 'row' }}>
-        <View style={{ flex: 3, backgroundColor: C.cyan }} />
-        <View style={{ flex: 1, backgroundColor: C.gold }} />
-      </View>
-      <View style={{ paddingHorizontal: 32, paddingTop: 16, paddingBottom: 14, flexGrow: 1 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          {m.facts.map((f) => (
-            <Fact key={f.label} icon={FACT_ICON[f.icon]} label={f.label} value={f.value} />
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', marginTop: 6 }}>
-          {m.gifts.length > 0 ? (
-            <View style={{ flex: 1.25, marginRight: 12 }}>
-              <GiftBox m={m} compact />
-            </View>
-          ) : (
-            <View style={{ flex: 1.25, marginRight: 12, borderRadius: 10, backgroundColor: C.mist, padding: 12 }}>
-              <Text style={{ fontSize: 9, color: C.navy }}>{m.summary}</Text>
-            </View>
-          )}
-          <View style={{ flex: 1, borderRadius: 10, backgroundColor: C.royal, padding: 12 }}>
-            {m.priceFrom ? (
-              <>
-                <Text style={{ fontSize: 7.5, color: C.softBlue }}>Giá trọn gói từ</Text>
-                <Text style={{ ...H, fontSize: 21, color: C.white }}>{formatVnd(m.priceFrom)}</Text>
-                <Text style={{ fontSize: 7.5, color: C.softBlue, marginBottom: 6 }}>/ khách người lớn</Text>
-              </>
-            ) : (
-              <Text style={{ ...H, fontSize: 15, color: C.white, marginBottom: 6 }}>Liên hệ báo giá</Text>
-            )}
-            <Text style={{ fontSize: 7.5, color: C.gold, fontWeight: 700 }}>KHỞI HÀNH</Text>
-            <Text style={{ fontSize: 8.5, color: C.white, fontWeight: 600 }}>
-              {m.recurrence ? m.recurrence.label : dates.length ? dates.map((d) => dmy(d.date).slice(0, 5)).join(' · ') : 'Liên hệ để nhận lịch mới'}
-            </Text>
-          </View>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 'auto', paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
-          {img.qrZalo && <Image src={img.qrZalo} style={{ width: 52, height: 52, marginRight: 8 }} />}
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 8, fontWeight: 700, color: C.navy }}>{img.qrZalo ? m.texts.zaloCaption : m.site.legalName}</Text>
-            {img.qrZalo && <Text style={{ fontSize: 7.5, color: C.muted }}>{m.site.legalName}</Text>}
-            <Text style={{ fontSize: 7.5, color: C.muted }}>{m.site.address}</Text>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ fontSize: 7, color: C.muted }}>Hotline</Text>
-            <Text style={{ ...H, fontSize: 15, color: C.royal }}>{m.site.hotline}</Text>
-            <Text style={{ fontSize: 7.5, color: C.goldDeep }}>{m.site.website}</Text>
-          </View>
-        </View>
-      </View>
-    </Page>
-  )
-}
-
-function PriceTable({ m }: { m: ProgramModel }) {
-  if (m.departures.length === 0 && m.priceOptions.length === 0 && !m.recurrence) {
-    return <Text style={{ fontSize: 9 }}>Lịch khởi hành mới đang cập nhật. Gọi hotline {m.site.hotline} để nhận lịch và giá.</Text>
-  }
-  return (
-    <View>
-      {m.recurrence && (
-        <View style={{ backgroundColor: '#EEF8F3', borderRadius: 8, padding: 8, marginBottom: 6 }}>
-          <Text style={{ fontSize: 9, fontWeight: 700, color: C.green }}>{m.recurrence.label}</Text>
-          {m.recurrence.priceAdult ? <Text style={{ fontSize: 8.5 }}>Giá người lớn {formatVnd(m.recurrence.priceAdult)}</Text> : null}
-          {m.recurrence.note ? <Text style={{ fontSize: 7.5, color: C.muted }}>{m.recurrence.note}</Text> : null}
-        </View>
-      )}
-      {m.departures.length > 0 && (
-        <View style={{ borderRadius: 8, borderWidth: 1, borderColor: C.line }}>
-          <View style={{ flexDirection: 'row', backgroundColor: C.navy, paddingVertical: 5, paddingHorizontal: 8, borderTopLeftRadius: 7, borderTopRightRadius: 7 }}>
-            <Text style={{ flex: 1.3, fontSize: 7.5, color: C.white, fontWeight: 700 }}>Ngày đi – về</Text>
-            <Text style={{ flex: 1, fontSize: 7.5, color: C.white, fontWeight: 700, textAlign: 'right' }}>Người lớn</Text>
-            <Text style={{ flex: 1, fontSize: 7.5, color: C.white, fontWeight: 700, textAlign: 'right' }}>Trẻ em</Text>
-          </View>
-          {m.departures.map((d, i) => (
-            <View key={d.date} wrap={false} style={{ flexDirection: 'row', paddingVertical: 4.5, paddingHorizontal: 8, backgroundColor: i % 2 ? C.mist : C.white }}>
-              <View style={{ flex: 1.3 }}>
-                <Text style={{ fontSize: 8.5, fontWeight: 700, color: d.full ? C.muted : C.navy }}>
-                  {weekday(d.date)}, {dmy(d.date)}
-                  {d.full ? ' (hết chỗ)' : ''}
-                </Text>
-                {(d.returnDate || d.note) && (
-                  <Text style={{ fontSize: 6.8, color: C.muted }}>{[d.returnDate ? `về ${dmy(d.returnDate)}` : '', d.note ?? ''].filter(Boolean).join(' · ')}</Text>
-                )}
-              </View>
-              <Text style={{ flex: 1, fontSize: 8.5, fontWeight: 700, color: C.royal, textAlign: 'right' }}>{d.priceAdult ? formatVnd(d.priceAdult) : 'Liên hệ'}</Text>
-              <Text style={{ flex: 1, fontSize: 8.5, textAlign: 'right' }}>{d.priceChild ? formatVnd(d.priceChild) : '—'}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-      {m.moreDepartures > 0 && <Text style={{ fontSize: 7.5, color: C.muted, marginTop: 3 }}>Và {m.moreDepartures} ngày khởi hành khác, xem trên website.</Text>}
-      {m.priceOptions.length > 0 && (
-        <View style={{ marginTop: 6 }}>
-          {m.priceOptions.map((o) => (
-            <View key={o.label} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3, borderBottomWidth: 0.5, borderBottomColor: C.line }}>
-              <Text style={{ fontSize: 8.5, flex: 1 }}>{o.label}</Text>
-              <Text style={{ fontSize: 8.5, fontWeight: 700, color: C.royal }}>{o.priceAdult ? formatVnd(o.priceAdult) : 'Liên hệ'}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-      {m.priceNotes.map((n) => (
-        <Text key={n} style={{ fontSize: 7.5, color: C.muted, marginTop: 4 }}>
-          {n}
-        </Text>
-      ))}
-    </View>
-  )
-}
-
-function Body({ m, img }: { m: ProgramModel; img: ProgramImages }) {
-  const hasTransport = m.transportLegs.length > 0 || Boolean(m.transportNote) || Boolean(m.hotelNote)
-  return (
-    <Page size="A4" style={s.page}>
-      <Header m={m} img={img} />
-      <Footer m={m} />
-
-      {m.highlights.length > 0 && (
-        <View style={{ marginBottom: 14 }}>
-          <SectionTitle eyebrow="Vì sao nên chọn" title="Điểm nhấn hành trình" icon={ICON.star} />
-          <View style={{ flexDirection: 'row' }}>
-            <View style={{ flex: 1, marginRight: img.side.length ? 14 : 0 }}>
-              {m.highlights.map((h, i) => (
-                <View key={i} style={{ flexDirection: 'row', marginBottom: 5 }}>
-                  <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: C.goldLight, alignItems: 'center', justifyContent: 'center', marginRight: 7 }}>
-                    <Text style={{ fontSize: 7.5, fontWeight: 700, color: C.goldDeep }}>{i + 1}</Text>
-                  </View>
-                  <Text style={{ flex: 1, fontSize: 9 }}>{h}</Text>
-                </View>
-              ))}
-            </View>
-            {img.side.length > 0 && (
-              <View style={{ width: 200 }}>
-                {img.side.map((src, i) => (
-                  <Image key={i} src={src} style={{ width: 200, height: 100, objectFit: 'cover', borderRadius: 8, marginBottom: 6 }} />
-                ))}
-              </View>
-            )}
-          </View>
-        </View>
-      )}
-
-      <View style={{ flexDirection: 'row' }}>
-        {hasTransport && (
-          <View style={{ flex: 1, marginRight: 12 }}>
-            <SectionTitle eyebrow="Di chuyển và lưu trú" title={m.transportLegs.length ? 'Chuyến đi dự kiến' : 'Di chuyển, khách sạn'} icon={ICON.plane} />
-            {m.transportLegs.map((l, i) => (
-              <View key={i} wrap={false} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.mist, borderRadius: 8, padding: 8, marginBottom: 6 }}>
-                {l.code && (
-                  <View style={{ backgroundColor: C.royal, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2, marginRight: 8 }}>
-                    <Text style={{ fontSize: 8, color: C.white, fontWeight: 700 }}>{l.code}</Text>
-                  </View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 8.5, fontWeight: 700, color: C.navy }}>{[l.from, l.to].filter(Boolean).join('  –  ')}</Text>
-                  {(l.note || l.time) && <Text style={{ fontSize: 7.5, color: C.muted }}>{[l.note, l.time].filter(Boolean).join(' · ')}</Text>}
-                </View>
-              </View>
-            ))}
-            {m.transportNote && <Text style={{ fontSize: 7.8, color: C.muted, marginBottom: 3 }}>{m.transportNote}</Text>}
-            {m.hotelNote && <Text style={{ fontSize: 7.8, color: C.muted }}>{m.hotelNote}</Text>}
-          </View>
-        )}
-        <View style={{ flex: 1.1 }}>
-          <SectionTitle eyebrow="Lịch khởi hành" title="Ngày đi và giá" icon={ICON.clock} />
-          <PriceTable m={m} />
-        </View>
-      </View>
-
-      {m.gifts.length > 0 && (
-        <View style={{ marginTop: 16 }}>
-          <GiftBox m={m} />
-        </View>
-      )}
-
-      {m.itinerary.length > 0 && (
-        <View break>
-          <SectionTitle eyebrow="Ngày theo ngày" title="Lịch trình chi tiết" icon={ICON.pin} />
-        </View>
-      )}
-      {m.itinerary.map((d, i) => (
-        <View key={`${d.day}-${i}`} style={{ flexDirection: 'row', marginBottom: 2 }} wrap={d.lines.length > 14}>
-          <View style={{ width: 46, alignItems: 'center' }}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.royal, alignItems: 'center', justifyContent: 'center', borderWidth: 2.5, borderColor: C.goldLight }}>
-              <Text style={{ fontSize: 6, color: C.softBlue, fontWeight: 700, marginBottom: -2 }}>NGÀY</Text>
-              <Text style={{ ...H, fontSize: 15, color: C.white }}>{d.day}</Text>
-            </View>
-            {i < m.itinerary.length - 1 && <View style={{ width: 2, flexGrow: 1, backgroundColor: C.goldLight, marginTop: 2 }} />}
-          </View>
-          <View style={{ flex: 1, marginLeft: 8, paddingBottom: 12 }}>
-            <Text style={{ ...H, fontSize: 11.5, color: C.navy, marginTop: 2 }}>{d.title}</Text>
-            {(d.meals.raw || d.gift) && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, marginBottom: 5 }}>
-                {d.meals.raw && (
-                  <>
-                    <Ico d={ICON.meal} color={C.goldDeep} size={9} />
-                    <View style={{ width: 4 }} />
-                    {d.meals.planeOnly ? (
-                      <Text style={{ fontSize: 7, color: C.muted }}>{d.meals.raw}</Text>
-                    ) : (
-                      <>
-                        <MealDot on={d.meals.breakfast} label="Sáng" />
-                        <MealDot on={d.meals.lunch} label="Trưa" />
-                        <MealDot on={d.meals.dinner} label="Tối" />
-                      </>
-                    )}
-                  </>
-                )}
-                {d.gift && (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.gold, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1.5, marginLeft: 4 }}>
-                    <Ico d={ICON.gift} color={C.white} size={8} />
-                    <Text style={{ fontSize: 7, color: C.white, fontWeight: 700, marginLeft: 3 }}>{m.giftTexts.dayBadge}</Text>
-                  </View>
-                )}
-              </View>
-            )}
-            {d.lines.map((line, k) =>
-              line.bullet ? (
-                <View key={k} style={{ flexDirection: 'row', marginLeft: 4, marginBottom: 1.5 }}>
-                  <Text style={{ color: C.gold, marginRight: 5 }}>•</Text>
-                  <Text style={{ flex: 1, fontSize: 9 }}>{line.text}</Text>
-                </View>
-              ) : (
-                <Text key={k} style={{ fontSize: 9, marginBottom: 2 }}>
-                  {line.text}
-                </Text>
-              ),
-            )}
-            {d.overnight && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3 }}>
-                <Ico d={ICON.bed} size={9} />
-                <Text style={{ fontSize: 8, color: C.royal, marginLeft: 4, fontWeight: 600 }}>Nghỉ đêm: {d.overnight}</Text>
-              </View>
-            )}
-          </View>
-        </View>
-      ))}
-
-      {(m.includes.length > 0 || m.excludes.length > 0) && (
-        <View style={{ flexDirection: 'row', marginTop: 8 }} wrap={false}>
-          <View style={{ flex: 1, marginRight: 12, backgroundColor: '#EEF8F3', borderRadius: 10, padding: 12 }}>
-            <Text style={{ ...H, fontSize: 12, color: C.green, marginBottom: 6 }}>Giá tour bao gồm</Text>
-            <Bullets items={m.includes} icon={ICON.check} color={C.green} />
-          </View>
-          <View style={{ flex: 1, backgroundColor: '#FDF1F1', borderRadius: 10, padding: 12 }}>
-            <Text style={{ ...H, fontSize: 12, color: C.red, marginBottom: 6 }}>Không bao gồm</Text>
-            <Bullets items={m.excludes} icon={ICON.x} color={C.red} />
-          </View>
-        </View>
-      )}
-
-      {m.childLines.length > 0 && (
-        <View style={{ marginTop: 16 }} wrap={m.childLines.length > 10}>
-          <SectionTitle eyebrow="Trẻ em" title="Giá và quy định trẻ em" icon={ICON.users} />
-          <Bullets items={m.childLines} icon={ICON.check} color={C.royal} />
-        </View>
-      )}
-
-      {m.docs.length > 0 && (
-        <View style={{ marginTop: 14, backgroundColor: C.mist, borderRadius: 10, padding: 14, borderLeftWidth: 4, borderLeftColor: C.royal }} wrap={false}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-            <Ico d={ICON.doc} size={15} />
-            <Text style={{ ...H, fontSize: 13, color: C.navy, marginLeft: 6 }}>{m.texts.docsTitle}</Text>
-          </View>
-          {m.docs.map((t, i) => (
-            <View key={i} style={{ flexDirection: 'row', marginBottom: 5 }}>
-              <View style={{ width: 11, height: 11, borderWidth: 1.2, borderColor: C.royal, borderRadius: 2, marginRight: 7, marginTop: 1, backgroundColor: C.white }} />
-              <Text style={{ flex: 1, fontSize: 9 }}>{t}</Text>
-            </View>
-          ))}
-          <Text style={{ fontSize: 7.5, color: C.muted, marginTop: 2 }}>{m.texts.docsNote}</Text>
-        </View>
-      )}
-
-      {(m.shopping.length > 0 || m.tips.length > 0) && (
-        <View style={{ marginTop: 14 }} wrap={false}>
-          <SectionTitle eyebrow="Chi phí ngoài giá" title="Mua sắm và tiền tip" icon={ICON.doc} />
-          <Bullets items={[...m.shopping, ...m.tips]} icon={ICON.check} color={C.goldDeep} />
-        </View>
-      )}
-
-      {m.notes.length > 0 && (
-        <View style={{ marginTop: 14 }}>
-          <SectionTitle eyebrow="Cần biết trước khi đi" title="Lưu ý" icon={ICON.doc} />
-          <Bullets items={m.notes} icon={ICON.check} color={C.goldDeep} />
-        </View>
-      )}
-      {m.cancellation.length > 0 && (
-        <View style={{ marginTop: 10 }} wrap={false}>
-          <SectionTitle eyebrow="Điều kiện" title="Hủy, đổi tour" icon={ICON.doc} />
-          <Bullets items={m.cancellation} icon={ICON.check} color={C.muted} />
-        </View>
-      )}
-
-      <View wrap={false} style={{ marginTop: 16, borderRadius: 12, backgroundColor: C.navy, padding: 16, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 7.5, color: C.gold, letterSpacing: 1.5, fontWeight: 700 }}>{m.texts.closingEyebrow}</Text>
-          <Text style={{ ...H, fontSize: 16, color: C.white, marginTop: 2 }}>{m.texts.closingTitle}</Text>
-          <Text style={{ fontSize: 8, color: C.softBlue, marginTop: 4 }}>{m.site.legalName}</Text>
-          <Text style={{ fontSize: 8, color: C.softBlue }}>{m.site.address}</Text>
-          <Text style={{ fontSize: 8, color: C.softBlue }}>{[m.site.email, m.site.website].filter(Boolean).join(' · ')}</Text>
-          <Text style={{ ...H, fontSize: 18, color: C.gold, marginTop: 6 }}>Hotline {m.site.hotline}</Text>
-        </View>
-        {img.qrZalo && (
-          <View style={{ alignItems: 'center', marginLeft: 10 }}>
-            <View style={{ backgroundColor: C.white, borderRadius: 8, padding: 4 }}>
-              <Image src={img.qrZalo} style={{ width: 64, height: 64 }} />
-            </View>
-            <Text style={{ fontSize: 7, color: C.white, marginTop: 3 }}>Zalo</Text>
-          </View>
-        )}
-        <View style={{ alignItems: 'center', marginLeft: 10 }}>
-          <View style={{ backgroundColor: C.white, borderRadius: 8, padding: 4 }}>
-            <Image src={img.qrTour} style={{ width: 64, height: 64 }} />
-          </View>
-          <Text style={{ fontSize: 7, color: C.white, marginTop: 3 }}>{m.texts.tourQrCaption}</Text>
-        </View>
-      </View>
-      <Text style={{ fontSize: 7, color: C.muted, marginTop: 8, textAlign: 'center' }}>
-        {m.texts.disclaimer} Bản in ngày {dmy(m.printedOn)}.
+    <View style={{ flexDirection: 'row', marginBottom: 3.5 }} wrap={false}>
+      <Dot color={color} />
+      <Text style={{ flex: 1 }}>
+        {lead ? <Text style={{ fontWeight: 700, color: C.indigo }}>{lead} </Text> : null}
+        {text}
       </Text>
-    </Page>
+    </View>
+  )
+}
+
+/** Tiêu đề mục: biểu tượng tròn. */
+function Sec({ t, icon, minAhead = 70 }: { t: string; icon: string; minAhead?: number }) {
+  return (
+    <View minPresenceAhead={minAhead} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, marginBottom: 8 }}>
+      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.indigo, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.goldSoft, marginRight: 8 }}>
+        <Ico d={icon} color={C.goldSoft} size={12} />
+      </View>
+      <Text style={{ ...H, fontSize: 13, color: C.indigo }}>{t.toUpperCase()}</Text>
+      <View style={{ flex: 1, height: 1.5, backgroundColor: C.goldSoft, marginLeft: 8 }} />
+    </View>
   )
 }
 
 export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImages }) {
+  const info = m.facts.map((f) => [f.label, f.value] as const)
   return (
     <Document title={`Chương trình tour ${m.name}`} author={m.site.legalName} creator={m.site.legalName} producer={m.site.website}>
-      <Cover m={m} img={img} />
-      <Body m={m} img={img} />
+      <Page size="A4" style={s.page}>
+        {/* Footer kiểu A: dải xanh đậm + viền vàng */}
+        <View fixed style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 40, backgroundColor: C.navy, borderTopWidth: 2.5, borderTopColor: C.goldSoft, paddingHorizontal: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Ico d={ICON.phone} color={C.goldSoft} size={9} />
+            <Text style={{ fontSize: 9, color: C.white, fontWeight: 700, marginLeft: 4 }}>{m.site.hotline}</Text>
+            <Text style={{ fontSize: 7.6, color: C.softBlue, marginLeft: 10 }}>{m.site.website}</Text>
+          </View>
+          <Text style={{ fontSize: 7.6, color: C.softBlue }} render={({ pageNumber, totalPages }) => `Trang ${pageNumber}/${totalPages}`} />
+        </View>
+
+        {/* Letterhead */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: 10, borderBottomWidth: 1.5, borderBottomColor: C.goldSoft }}>
+          <Image src={img.logo} style={{ width: 150 }} />
+          <View style={{ flex: 1, alignItems: 'center', marginLeft: 14 }}>
+            <Text style={{ ...H, fontSize: 10.5, color: C.indigo, textAlign: 'center' }}>{m.site.legalName.toUpperCase()}</Text>
+            <Text style={{ fontSize: 8, color: C.gray, textAlign: 'center', marginTop: 2 }}>Trụ sở: {m.site.address}</Text>
+            <Text style={{ fontSize: 8, textAlign: 'center' }}>
+              <Text style={{ fontWeight: 700, color: C.indigo }}>Website: </Text>{m.site.website}  |  <Text style={{ fontWeight: 700, color: C.indigo }}>Hotline: </Text><Text style={{ fontWeight: 700, color: C.gold }}>{m.site.hotline}</Text>
+            </Text>
+          </View>
+        </View>
+
+        {/* Title box */}
+        <View style={{ marginTop: 14, borderWidth: 1.2, borderColor: C.goldSoft, backgroundColor: C.pale, paddingVertical: 12, paddingHorizontal: 14, alignItems: 'center' }}>
+          <Text style={{ fontSize: 8.5, fontWeight: 700, color: C.gold, letterSpacing: 0.6 }}>{m.texts.coverEyebrow} · {m.texts.marketLabel}</Text>
+          {m.code && (
+            <View style={{ backgroundColor: C.indigo, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 2, marginTop: 5 }}>
+              <Text style={{ fontSize: 8.6, color: C.goldLight, fontWeight: 700, letterSpacing: 0.5 }}>MÃ TOUR: {m.code}</Text>
+            </View>
+          )}
+          <Text style={{ ...H, fontSize: 18, color: C.indigo, textAlign: 'center', marginTop: 4 }}>{m.name.toUpperCase()}</Text>
+          {m.route && <Text style={{ fontSize: 8.8, fontWeight: 700, color: C.deep, textAlign: 'center', marginTop: 3 }}>({m.route.toUpperCase()})</Text>}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 7 }}>
+            {info.map(([k, v], i) => (
+              <Text key={k} style={{ fontSize: 8.4, marginHorizontal: 3, marginBottom: 2 }}>
+                <Text style={{ fontWeight: 700, color: C.indigo }}>{k}: </Text>
+                {v}
+                {i < info.length - 1 ? <Text style={{ color: C.goldSoft }}>   |</Text> : null}
+              </Text>
+            ))}
+          </View>
+        </View>
+
+        {/* Photo strip */}
+        {img.cover && (
+          <View style={{ flexDirection: 'row', marginTop: 10, height: 120 }}>
+            <Image src={img.cover} style={{ flex: 2, height: 120, objectFit: 'cover', marginRight: img.side.length ? 5 : 0 }} />
+            {img.side.map((src, i) => (
+              <Image key={i} src={src} style={{ flex: 1, height: 120, objectFit: 'cover', marginLeft: i ? 5 : 0 }} />
+            ))}
+          </View>
+        )}
+
+        {/* Giá hero: nền xanh đậm, vòng tròn trang trí, giá lớn (học từ bìa mẫu A) */}
+        <View wrap={false} style={{ marginTop: 10, borderRadius: 10, backgroundColor: C.navy, borderWidth: 2, borderColor: C.goldSoft, padding: 14, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', right: -30, top: -40, width: 130, height: 130, borderRadius: 65, backgroundColor: C.indigo, opacity: 0.55 }} />
+          <View style={{ position: 'absolute', right: 60, bottom: -50, width: 90, height: 90, borderRadius: 45, backgroundColor: C.goldSoft, opacity: 0.18 }} />
+          <View style={{ flex: 1.2 }}>
+            <Text style={{ fontSize: 8.4, color: C.goldLight, fontWeight: 700, letterSpacing: 1.4 }}>GIÁ TOUR TRỌN GÓI TỪ</Text>
+            {m.priceFrom ? (
+              <Text style={{ ...H, fontSize: 30, color: C.white, marginTop: 2 }}>{formatVnd(m.priceFrom)}</Text>
+            ) : (
+              <Text style={{ ...H, fontSize: 22, color: C.white, marginTop: 2 }}>Liên hệ báo giá</Text>
+            )}
+            {m.priceFrom ? <Text style={{ fontSize: 9, color: C.softBlue }}>/ khách người lớn</Text> : null}
+          </View>
+          <View style={{ flex: 1, borderLeftWidth: 1, borderLeftColor: C.goldSoft, paddingLeft: 14 }}>
+            <Text style={{ fontSize: 8.4, color: C.goldLight, fontWeight: 700, letterSpacing: 1.4 }}>KHỞI HÀNH</Text>
+            <Text style={{ fontSize: 10, color: C.white, fontWeight: 700, marginTop: 3 }}>
+              {m.recurrence ? m.recurrence.label : m.departures.length ? m.departures.slice(0, 4).map((d) => dmy(d.date).slice(0, 5)).join(' · ') : 'Liên hệ để nhận lịch mới'}
+            </Text>
+            <Text style={{ fontSize: 7.6, color: C.softBlue, marginTop: 3 }}>Giá và chỗ trống cập nhật tại website</Text>
+          </View>
+        </View>
+
+        {/* Product summary */}
+        <View style={{ marginTop: 10, backgroundColor: C.cream, borderWidth: 1, borderColor: '#EAD9B0', padding: 10 }}>
+          <Text>
+            <Text style={{ fontWeight: 700, color: C.gold }}>GIỚI THIỆU CHƯƠNG TRÌNH: </Text>
+            {m.summary}
+          </Text>
+        </View>
+
+        {/* Gifts */}
+        {m.gifts.length > 0 && (
+          <View wrap={false} style={{ marginTop: 10, borderWidth: 1.2, borderColor: C.gold, borderStyle: 'dashed', padding: 10, flexDirection: 'row' }}>
+            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+              <Svg width={18} height={18} viewBox="0 0 24 24"><Path d={GIFT} stroke={C.white} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ ...H, fontSize: 11.5, color: C.gold }}>{m.giftTexts.title.toUpperCase()}</Text>
+              <Text style={{ fontSize: 7.6, color: C.gray, marginBottom: 3 }}>{m.giftTexts.note}</Text>
+              {m.gifts.map((g, i) => (
+                <Item key={i} lead={`${g.kindLabel}${g.day ? ` (ngày ${g.day})` : ''}: ${g.title}.`} text={g.text ?? ''} />
+              ))}
+            </View>
+          </View>
+        )}
+
+        {m.highlights.length > 0 && (
+          <View>
+            <Sec t="Điểm nhấn đặc sắc của hành trình" icon={ICON.star} />
+            {m.highlights.map((h, i) => <Item key={i} text={h} />)}
+          </View>
+        )}
+
+        {m.itinerary.length > 0 && <Sec t="Lịch trình chi tiết" icon={ICON.pin} minAhead={90} />}
+        {m.itinerary.map((d) => {
+          const meals = [d.meals.breakfast && 'Sáng', d.meals.lunch && 'Trưa', d.meals.dinner && 'Tối'].filter(Boolean).join(', ')
+          return (
+            <View key={d.day} style={{ marginBottom: 8 }}>
+              <View wrap={false} minPresenceAhead={50} style={{ backgroundColor: C.indigo, paddingVertical: 5, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ flex: 1, color: C.white, fontWeight: 700, fontSize: 9.6 }}>
+                  NGÀY {String(d.day).padStart(2, '0')}: {d.title.toUpperCase()}
+                  {meals ? ` (${meals})` : d.meals.planeOnly ? ' (Ăn trên máy bay)' : ''}
+                </Text>
+                {d.gift && (
+                  <View style={{ backgroundColor: C.gold, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 1.5 }}>
+                    <Text style={{ fontSize: 7, color: C.white, fontWeight: 700 }}>{m.giftTexts.dayBadge}</Text>
+                  </View>
+                )}
+              </View>
+              <View style={{ paddingTop: 5, paddingLeft: 2 }}>
+                {d.lines.map((l, k) => <Item key={k} text={l.text} color={l.bullet ? C.goldSoft : C.gold} />)}
+                {d.overnight && <Text style={{ fontSize: 8.6, color: C.deep, fontWeight: 600, marginLeft: 11 }}>Nghỉ đêm: {d.overnight}</Text>}
+              </View>
+            </View>
+          )
+        })}
+
+        {/* Prices */}
+        <View wrap={false}>
+          <Sec t="Lịch khởi hành và giá tour" icon={ICON.clock} />
+          {m.recurrence && <Item lead={`${m.recurrence.label}:`} text={`${m.recurrence.priceAdult ? `người lớn ${formatVnd(m.recurrence.priceAdult)}` : 'liên hệ báo giá'}${m.recurrence.note ? `. ${m.recurrence.note}` : ''}`} />}
+          {m.departures.length > 0 && (
+            <View style={{ borderWidth: 1, borderColor: C.line }}>
+              <View style={{ flexDirection: 'row', backgroundColor: C.indigo }}>
+                {['Ngày khởi hành', 'Ngày về', 'Người lớn', 'Trẻ em', 'Ghi chú'].map((t, i) => (
+                  <Text key={t} style={{ flex: i === 4 ? 1.6 : 1, color: C.white, fontWeight: 700, fontSize: 8.2, padding: 6 }}>{t}</Text>
+                ))}
+              </View>
+              {m.departures.map((d, i) => (
+                <View key={d.date} style={{ flexDirection: 'row', backgroundColor: i % 2 ? C.pale : C.white, borderTopWidth: 0.5, borderTopColor: C.line }}>
+                  <Text style={{ flex: 1, padding: 5, fontWeight: 700, color: C.indigo, fontSize: 9.6 }}>{dmy(d.date)}</Text>
+                  <Text style={{ flex: 1, padding: 5, fontSize: 9.6 }}>{d.returnDate ? dmy(d.returnDate) : ''}</Text>
+                  <Text style={{ flex: 1, padding: 5, fontFamily: 'PJS', fontWeight: 800, color: C.red, fontSize: 11, backgroundColor: C.cream }}>{d.priceAdult ? formatVnd(d.priceAdult) : 'Liên hệ'}</Text>
+                  <Text style={{ flex: 1, padding: 5, fontSize: 9.6, fontWeight: 700, color: C.deep }}>{d.priceChild ? formatVnd(d.priceChild) : ''}</Text>
+                  <Text style={{ flex: 1.6, padding: 5, fontSize: 7.6, color: C.gray }}>{d.full ? 'Hết chỗ' : d.note ?? ''}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          {m.priceNotes.map((t) => <Text key={t} style={{ fontSize: 8, color: C.gray, marginTop: 3 }}>{t}</Text>)}
+        </View>
+
+        {/* Includes table */}
+        {(m.includes.length > 0 || m.excludes.length > 0) && (
+          <View>
+            <Sec t="Dịch vụ bao gồm và không bao gồm" icon={ICON.check} minAhead={90} />
+            <View style={{ flexDirection: 'row' }} wrap={false}>
+              <View style={{ flex: 1.2, marginRight: 10, backgroundColor: '#EEF8F3', borderRadius: 10, borderWidth: 1.2, borderColor: C.green, padding: 11 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 7 }}>
+                  <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginRight: 7 }}><Ico d={ICON.check} color={C.white} size={11} /></View>
+                  <Text style={{ ...H, fontSize: 12.5, color: C.green }}>Giá tour bao gồm</Text>
+                </View>
+                {m.includes.map((t, i) => <Item key={i} text={t} color={C.green} />)}
+              </View>
+              <View style={{ flex: 1, backgroundColor: '#FDF1F1', borderRadius: 10, borderWidth: 1.2, borderColor: C.red, padding: 11 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 7 }}>
+                  <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', marginRight: 7 }}><Ico d={ICON.x} color={C.white} size={11} /></View>
+                  <Text style={{ ...H, fontSize: 12.5, color: C.red }}>Không bao gồm</Text>
+                </View>
+                {m.excludes.map((t, i) => <Item key={i} text={t} color={C.red} />)}
+              </View>
+            </View>
+          </View>
+        )}
+
+        {m.childLines.length > 0 && (
+          <View wrap={false}>
+            <Sec t="Quy định trẻ em" icon={ICON.users} />
+            {m.childLines.map((t, i) => <Item key={i} text={t} />)}
+          </View>
+        )}
+
+        {m.docs.length > 0 && (
+          <View wrap={false} style={{ marginTop: 12, backgroundColor: C.pale, borderLeftWidth: 4, borderLeftColor: C.indigo, padding: 10 }}>
+            <Sec t={m.texts.docsTitle} icon={ICON.doc} />
+            {m.docs.map((t, i) => (
+              <View key={i} style={{ flexDirection: 'row', marginBottom: 4 }}>
+                <View style={{ width: 10, height: 10, borderWidth: 1.1, borderColor: C.indigo, marginRight: 7, marginTop: 2, backgroundColor: C.white }} />
+                <Text style={{ flex: 1 }}>{t}</Text>
+              </View>
+            ))}
+            <Text style={{ fontSize: 7.6, color: C.gray }}>{m.texts.docsNote}</Text>
+          </View>
+        )}
+
+        {(m.notes.length > 0 || m.shopping.length > 0 || m.tips.length > 0 || m.cancellation.length > 0) && (
+          <View>
+            <Sec t="Lưu ý và điều kiện" icon={ICON.doc} />
+            {[...m.shopping, ...m.tips, ...m.notes].map((t, i) => <Item key={i} text={t} />)}
+            {m.cancellation.length > 0 && <Text style={{ fontWeight: 700, color: C.indigo, marginTop: 4, marginBottom: 2 }}>Điều kiện hủy, đổi tour</Text>}
+            {m.cancellation.map((t, i) => <Item key={`c${i}`} text={t} color={C.gray} />)}
+          </View>
+        )}
+
+        {/* Chốt cuối kiểu A: khối xanh đậm nổi bật + 2 QR */}
+        <View wrap={false} style={{ marginTop: 18, borderRadius: 12, backgroundColor: C.navy, borderWidth: 2, borderColor: C.goldSoft, padding: 16, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', right: -25, top: -35, width: 120, height: 120, borderRadius: 60, backgroundColor: C.indigo, opacity: 0.5 }} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 8, color: C.goldLight, letterSpacing: 1.6, fontWeight: 700 }}>{m.texts.closingEyebrow}</Text>
+            <Text style={{ ...H, fontSize: 17, color: C.white, marginTop: 3 }}>{m.texts.closingTitle}</Text>
+            <Text style={{ fontSize: 8.2, color: C.softBlue, marginTop: 5 }}>{m.site.legalName}</Text>
+            <Text style={{ fontSize: 8.2, color: C.softBlue }}>{m.site.address}</Text>
+            <Text style={{ fontSize: 8.2, color: C.softBlue }}>{[m.site.email, m.site.website].filter(Boolean).join(' · ')}</Text>
+            <Text style={{ ...H, fontSize: 20, color: C.goldLight, marginTop: 6 }}>Hotline {m.site.hotline}</Text>
+          </View>
+          {img.qrZalo && (
+            <View style={{ alignItems: 'center', marginLeft: 12 }}>
+              <View style={{ backgroundColor: C.white, borderRadius: 8, padding: 4 }}><Image src={img.qrZalo} style={{ width: 66, height: 66 }} /></View>
+              <Text style={{ fontSize: 7.4, color: C.white, marginTop: 3 }}>{m.texts.zaloCaption}</Text>
+            </View>
+          )}
+          <View style={{ alignItems: 'center', marginLeft: 12 }}>
+            <View style={{ backgroundColor: C.white, borderRadius: 8, padding: 4 }}><Image src={img.qrTour} style={{ width: 66, height: 66 }} /></View>
+            <Text style={{ fontSize: 7.4, color: C.white, marginTop: 3 }}>{m.texts.tourQrCaption}</Text>
+          </View>
+        </View>
+        <Text style={{ fontSize: 7, color: C.gray, marginTop: 8, textAlign: 'center' }}>
+          {m.texts.disclaimer} Bản in ngày {dmy(m.printedOn)}.
+        </Text>
+      </Page>
     </Document>
   )
 }

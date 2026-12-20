@@ -115,7 +115,12 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-3 text-sm text-white/85">
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-mv-sky-cyan" />
-                {info.address}
+                <span>
+                  {info.company.headOfficeAddress && (
+                    <span className="block text-xs text-white/60">{footer.brand.officeLabel}</span>
+                  )}
+                  {info.address}
+                </span>
               </li>
               <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <Phone className="size-4 shrink-0 text-mv-sky-cyan" />

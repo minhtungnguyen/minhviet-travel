@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, ArrowLeft, CheckCircle2, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowLeft, CheckCircle2, FileText, Plus, Trash2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { deleteGroupTourAction, saveGroupTourAction } from '@/app/admin/tour-ghep/actions'
 import {
@@ -26,6 +26,7 @@ import { tourCompleteness } from '@/lib/group-tours/completeness'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
 import { VisaFormsEditor, toVisaFormsValue, visaFormsPayload, type VisaFormsValue } from '@/components/admin/group-tours/visa-forms-editor'
 import { countMeals } from '@/lib/group-tours/meals'
+import { programPreviewPath } from '@/lib/group-tours/program/paths'
 import { SpecCardEditor, specCardPayload, toSpecCardForm, type SpecCardForm } from '@/components/admin/group-tours/spec-card-editor'
 import { PricingPolicyEditor, pricingPolicyPayload, toPricingPolicyForm, type PricingPolicyForm, type SupplierOption } from '@/components/admin/group-tours/pricing-policy-editor'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
@@ -443,6 +444,17 @@ export function GroupTourForm({
         {tour?.status === 'PUBLISHED' && (
           <a href={`${basePath}/${tour.slug}`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
             Xem trên website
+          </a>
+        )}
+        {tour && (
+          <a
+            href={programPreviewPath(tour.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-3 inline-flex items-center gap-1 text-sm font-semibold text-amber-800 hover:underline"
+            title="File PDF theo mẫu Minh Việt, dựng từ dữ liệu đã lưu (lưu trước rồi bấm để thấy bản mới)"
+          >
+            <FileText className="size-4" /> Xem trước file chương trình (PDF)
           </a>
         )}
         {lockedLive && (

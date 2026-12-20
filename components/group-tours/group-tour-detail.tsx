@@ -3,9 +3,10 @@ import { groupTourProductType, productTagKey } from '@/lib/product-tags/product-
 import { PopularityNote } from '@/components/product-tags/popularity-badge'
 import Link from 'next/link'
 import { describeGroupDiscount, effectiveKidPrices, kidPolicyLines } from '@/lib/group-tours/pricing'
-import { Check, Clock3, Download, Gift, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, UtensilsCrossed, X } from 'lucide-react'
+import { Check, Clock3, Download, FileText, Gift, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, UtensilsCrossed, X } from 'lucide-react'
 import { mainMealsOf } from '@/lib/group-tours/meals'
 import { TourGifts } from '@/components/group-tours/tour-gifts'
+import { programPdfPath } from '@/lib/group-tours/program/paths'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { PageComments } from '@/components/comments/page-comments'
@@ -386,10 +387,23 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
             )}
             <ListBlock title="Trẻ em" items={[...kidPolicyLines(tour), ...tour.childPolicy]} />
             <ListBlock title="Lưu ý" items={tour.notes} />
-            {(tour.visaInfo || tour.passportSample || (tour.downloadForms?.length ?? 0) > 0) && (
-              <section className="rounded-3xl border border-border bg-white p-6 md:p-8">
-                <h2 className="font-display text-xl font-bold text-mv-deep-navy">Visa và giấy tờ</h2>
-                <div className="mt-4 grid gap-6 md:grid-cols-[1fr_auto]">
+            <section id="chuong-trinh-giay-to" className="scroll-mt-28 rounded-3xl border border-border bg-white p-6 md:p-8">
+              <h2 className="font-display text-xl font-bold text-mv-deep-navy">{content.program.sectionTitle}</h2>
+              <div className="mt-4 flex flex-col gap-4 rounded-2xl bg-gradient-to-r from-mv-ice-blue to-mv-cream p-4 sm:flex-row sm:items-center">
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-mv-royal text-white shadow-md">
+                  <FileText className="size-7" />
+                </span>
+                <p className="flex-1 text-sm leading-relaxed text-foreground/85">{content.program.sectionText}</p>
+                <a
+                  href={programPdfPath(tour)}
+                  download
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-mv-gold px-5 py-2.5 text-sm font-bold text-mv-deep-navy shadow-sm transition-colors hover:bg-mv-gold-light"
+                >
+                  <Download className="size-4" /> {content.program.downloadLabel}
+                </a>
+              </div>
+              {(tour.visaInfo || tour.passportSample || (tour.downloadForms?.length ?? 0) > 0) && (
+                <div className="mt-5 grid gap-6 md:grid-cols-[1fr_auto]">
                   <div className="space-y-4">
                     {tour.visaInfo && (
                       <ul className="space-y-2 text-sm leading-relaxed text-foreground/85">
@@ -431,8 +445,8 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                     </figure>
                   )}
                 </div>
-              </section>
-            )}
+              )}
+            </section>
             <ListBlock title="Điều kiện hủy, đổi" items={tour.cancellationPolicy} />
 
             <PageComments path={path} title={tour.name} />

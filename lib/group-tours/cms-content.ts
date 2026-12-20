@@ -48,6 +48,23 @@ export const groupTourPageSchema = z.object({
     mealsLabel: z.string().min(1),
     kinds: z.object({ MEAL: z.string().min(1), SHOW: z.string().min(1), EXPERIENCE: z.string().min(1), OTHER: z.string().min(1) }),
   }),
+  /** File "Chương trình tour chi tiết" (PDF theo mẫu Minh Việt) và mục tải về trên trang chi tiết. */
+  program: z.object({
+    sectionTitle: z.string().min(1),
+    sectionText: z.string().min(1),
+    downloadLabel: z.string().min(1),
+    coverEyebrow: z.string().min(1),
+    marketLabel: z.string().min(1),
+    docsTitle: z.string().min(1),
+    docsNote: z.string().min(1),
+    closingEyebrow: z.string().min(1),
+    closingTitle: z.string().min(1),
+    zaloCaption: z.string().min(1),
+    tourQrCaption: z.string().min(1),
+    servicesTitle: z.string().min(1),
+    services: z.array(z.string().min(1)).length(7),
+    disclaimer: z.string().min(1),
+  }),
 })
 
 export type GroupTourPageContent = z.infer<typeof groupTourPageSchema>
@@ -68,6 +85,23 @@ export const GROUP_TOUR_GIFT_LABELS: GroupTourPageContent['gifts'] = {
   mealsLabel: 'bữa chính',
   kinds: { MEAL: 'Bữa ăn', SHOW: 'Tiết mục nghệ thuật', EXPERIENCE: 'Trải nghiệm', OTHER: 'Quà tặng' },
 }
+
+const programText = (marketLabel: string): GroupTourPageContent['program'] => ({
+  sectionTitle: 'Chương trình tour chi tiết và giấy tờ cần chuẩn bị',
+  sectionText: 'Tải bản chương trình đầy đủ theo mẫu Minh Việt Travel: lịch trình từng ngày, bữa ăn, quà tặng, giá bao gồm và danh sách giấy tờ cần chuẩn bị. File luôn cập nhật theo lịch và giá mới nhất.',
+  downloadLabel: 'Tải chương trình tour (PDF)',
+  coverEyebrow: 'CHƯƠNG TRÌNH TOUR CHI TIẾT',
+  marketLabel,
+  docsTitle: 'Giấy tờ cần chuẩn bị',
+  docsNote: 'Đánh dấu từng mục khi đã chuẩn bị xong. Tờ khai (nếu có) tải tại trang tour trên website.',
+  closingEyebrow: 'ĐẶT CHỖ VÀ TƯ VẤN',
+  closingTitle: 'Giữ chỗ sớm để có giá tốt',
+  zaloCaption: 'Quét mã để chat Zalo với tư vấn viên',
+  tourQrCaption: 'Xem tour online',
+  servicesTitle: 'Minh Việt Travel còn phục vụ bạn',
+  services: ['Tour ghép trong nước & quốc tế', 'Vé máy bay nội địa & quốc tế', 'Khách sạn · Resort', 'Tour đoàn · MICE', 'Vé khu vui chơi', 'Visa · Giấy tờ', 'Thuê xe du lịch'],
+  disclaimer: 'Thứ tự tham quan có thể thay đổi theo thực tế nhưng vẫn đủ các điểm trong chương trình. Giá và chỗ trống cập nhật tại website.',
+})
 
 const sharedFaq = [
   {
@@ -130,6 +164,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
       note: 'Giá có thể thay đổi theo tỷ giá, giá vé máy bay và phụ thu lễ Tết tại thời điểm giữ chỗ.',
     },
     gifts: GROUP_TOUR_GIFT_LABELS,
+    program: programText('TOUR GHÉP QUỐC TẾ'),
     faq: [
       ...sharedFaq,
       {
@@ -180,6 +215,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
       note: 'Giá có thể thay đổi vào dịp lễ Tết và cuối tuần cao điểm.',
     },
     gifts: GROUP_TOUR_GIFT_LABELS,
+    program: programText('TOUR GHÉP TRONG NƯỚC'),
     faq: sharedFaq,
   },
 }
@@ -193,6 +229,7 @@ const sectionLabels = {
   quote: 'Hộp nhận báo giá (trang chi tiết)',
   faq: 'Hỏi đáp',
   gifts: 'Quà tặng đặc biệt và số bữa chính (chữ trên thẻ tour, trang chi tiết)',
+  program: 'File chương trình tour (PDF) và mục tải về',
 }
 
 /** Spread into `CMS_PAGES` in lib/cms/page-registry.ts. */

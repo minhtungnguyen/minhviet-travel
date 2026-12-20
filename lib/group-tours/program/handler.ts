@@ -20,7 +20,8 @@ export async function programPdfResponse(tour: GroupTour, options: { preview?: b
     {
       tour,
       tourUrl: `${SITE_URL}${GROUP_TOUR_PATHS[tour.market]}/${tour.slug}`,
-      zaloUrl: site.zaloChatUrl || undefined,
+      // Ưu tiên Zalo OA của công ty (Admin → Cài đặt), không có thì dùng Zalo tư vấn.
+      zaloUrl: site.channels.find((c) => c.id === 'zalo-oa')?.href || site.zaloChatUrl || undefined,
       site: { legalName: site.legalName, address: site.address, hotline: site.hotline.display, email: site.email, website: site.websiteDisplay },
       texts: content.program,
       giftTexts: content.gifts,

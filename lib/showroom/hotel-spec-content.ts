@@ -48,6 +48,7 @@ export const hotelSpecContentSchema = z.object({
     title: line,
     propertyType: line,
     stars: line,
+    starsUnverified: line,
     suitableFor: line,
     available: line,
     reset: line,
@@ -58,6 +59,17 @@ export const hotelSpecContentSchema = z.object({
     facetMeeting: line,
     facetKids: line,
     facetAirport: line,
+  }),
+  /** Stay boxes in the "Nhận báo giá" form on /hotels and each hotel page (audit 20/12, mục G). */
+  quoteForm: z.object({
+    title: line,
+    checkIn: line,
+    checkOut: line,
+    rooms: line,
+    adults: line,
+    children: line,
+    childAges: line,
+    childAgesPlaceholder: line,
   }),
 })
 export type HotelSpecContent = z.infer<typeof hotelSpecContentSchema>
@@ -98,6 +110,7 @@ export const hotelSpecContentSeed: HotelSpecContent = {
     title: 'Lọc nơi ở',
     propertyType: 'Loại hình',
     stars: 'Hạng sao',
+    starsUnverified: 'Chưa xác minh hạng sao',
     suitableFor: 'Phù hợp cho',
     available: 'Có sẵn',
     reset: 'Bỏ lọc',
@@ -109,6 +122,16 @@ export const hotelSpecContentSeed: HotelSpecContent = {
     facetKids: 'Câu lạc bộ trẻ em',
     facetAirport: 'Đưa đón sân bay',
   },
+  quoteForm: {
+    title: 'Thông tin lưu trú (không bắt buộc)',
+    checkIn: 'Ngày nhận phòng',
+    checkOut: 'Ngày trả phòng',
+    rooms: 'Số phòng',
+    adults: 'Người lớn',
+    children: 'Trẻ em',
+    childAges: 'Tuổi các bé',
+    childAgesPlaceholder: 'Ví dụ: 5 và 8 tuổi',
+  },
 }
 
 export const hotelSpecSectionLabels: Record<keyof HotelSpecContent, string> = {
@@ -116,4 +139,5 @@ export const hotelSpecSectionLabels: Record<keyof HotelSpecContent, string> = {
   sections: 'Tiêu đề các mục trên trang chi tiết',
   notes: 'Câu ghi chú (hủy phòng, trẻ em, cuối mục)',
   filters: 'Bộ lọc trên trang /hotels',
+  quoteForm: 'Ô lưu trú trong form Nhận báo giá (ngày, phòng, khách)',
 }

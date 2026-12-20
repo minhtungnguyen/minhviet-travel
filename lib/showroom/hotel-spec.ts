@@ -360,12 +360,16 @@ export interface FilterOption {
 
 type FilterItem = HotelHeadline & { spec: HotelSpec }
 
+/** Filter value of hotels whose star rating is not shown (none set, or no OFFICIAL/SUPPLIER source). */
+export const UNVERIFIED_STARS = 'unverified'
+
 /** Data attributes a card carries for the /hotels filter panel. */
 export function hotelFilterData(item: FilterItem) {
   return {
     'data-hotel-card': '',
     'data-type': item.propertyType ?? '',
-    'data-stars': String(visibleStars(item) ?? ''),
+    // No star shown on the web (no rating or no source) → "Chưa xác minh hạng sao" in the filter.
+    'data-stars': String(visibleStars(item) ?? UNVERIFIED_STARS),
     'data-suit': item.spec.suitableFor.join(' '),
     'data-facets': hotelFacets(item.spec).join(' '),
   }
@@ -375,7 +379,7 @@ export function hotelFilterData(item: FilterItem) {
  * Options of each filter group, with counts, from the listed hotels. An
  * option no hotel has is left out ("mục nào chưa có khách sạn thì tự ẩn").
  */
-export function hotelFilterGroups(items: FilterItem[], facetLabels: Record<HotelFacet, string>) {
+export function hotelFilterGroups(items: FilterItem[], facetLabels: Record<HotelFacet, string>, unverifiedStarsLabel = 'Chưa xác minh hạng sao') {
   const count = <T extends string>(values: T[], labels: Record<T, string>, order: readonly T[]): FilterOption[] =>
     order.flatMap((value) => {
       const n = values.filter((v) => v === value).length
@@ -387,6 +391,9 @@ export function hotelFilterGroups(items: FilterItem[], facetLabels: Record<Hotel
     return s ? [String(s) as '5' | '4' | '3' | '2' | '1'] : []
   })
   const stars = count(starValues, { '5': '5 sao', '4': '4 sao', '3': '3 sao', '2': '2 sao', '1': '1 sao' }, ['5', '4', '3', '2', '1'] as const)
+  // Audit 20/12: the star counts must add up to the total, so hotels without a shown rating get their own option.
+  const unverified = items.length - starValues.length
+  if (stars.length > 0 && unverified > 0) stars.push({ value: UNVERIFIED_STARS, label: unverifiedStarsLabel, count: unverified })
   const suitable = count(items.flatMap((i) => i.spec.suitableFor), SUITABLE_FOR_LABELS, SUITABLE_FOR)
   const facets = count(items.flatMap((i) => hotelFacets(i.spec)), facetLabels, HOTEL_FACETS)
   return { types, stars, suitable, facets }

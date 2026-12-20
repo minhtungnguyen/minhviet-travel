@@ -3,6 +3,7 @@
 import { Tabs, TabsList, TabsTab, TabsPanel } from '@/components/ui/tabs'
 import { OrganizationConsultationForm, IndividualConsultationForm } from '@/components/homepage/consultation-forms'
 import type { FinalCtaContent } from '@/types/homepage'
+import type { StayFieldsText } from '@/components/homepage/lead-form'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 
 /**
@@ -56,6 +57,8 @@ export function ConsultationTabs({
     showEventDetails?: boolean
     /** Forwarded straight to `LeadForm`'s own `aiContext` prop — e.g. the /insurance calculator's computed zone/plan/fee summary. */
     aiContext?: string
+    /** Hotel pages: stay boxes (dates, rooms, guests). */
+    stayFields?: StayFieldsText
   }
   /**
    * Homepage (brief items 08/09): each tab uses its own "Nhu cầu quan tâm"

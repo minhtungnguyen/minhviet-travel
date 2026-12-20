@@ -1,6 +1,6 @@
 import { channelLabel, type Attribution } from '@/lib/attribution/attribution'
 import type { LeadFormInput } from '@/lib/cms/schema'
-import { serviceInterestText } from '@/lib/leads/lead-email'
+import { serviceInterestText, staySummary } from '@/lib/leads/lead-email'
 
 /**
  * Telegram notifier, two groups sharing one bot.
@@ -117,6 +117,8 @@ export function buildLeadTelegramMessage(lead: LeadForTelegram): string {
     typeof lead.eventBudget === 'string' && lead.eventBudget ? `ngân sách ${lead.eventBudget}` : '',
   ].filter(Boolean)
   if (eventBits.length > 0) lines.push(`📅 Sự kiện: ${e(eventBits.join(' · '))}`)
+  const stay = staySummary(lead)
+  if (stay) lines.push(`🏨 Lưu trú: ${e(stay)}`)
 
   if (lead.message) {
     const message = lead.message.length > 600 ? `${lead.message.slice(0, 600)}…` : lead.message

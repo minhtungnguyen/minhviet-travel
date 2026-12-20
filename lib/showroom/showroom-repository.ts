@@ -1,4 +1,5 @@
 import 'server-only'
+import { withReadableAlts } from '@/lib/showroom/image-alt'
 import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { ShowroomRepository } from '@/modules/showroom/infrastructure/showroom.repository'
@@ -72,7 +73,9 @@ async function fromDatabase(kind: ShowroomKind): Promise<ShowroomData | null> {
 }
 
 export const getShowroom = cache(async (kind: ShowroomKind): Promise<ShowroomData> => {
-  return (await fromDatabase(kind)) ?? fromSeed(kind)
+  const data = (await fromDatabase(kind)) ?? fromSeed(kind)
+  // File-name alts ("IMG_9901") become "<tên> – ảnh N" on the web; Admin still shows what was stored.
+  return { ...data, items: data.items.map(withReadableAlts) }
 })
 
 export async function getShowroomItem(kind: ShowroomKind, slug: string) {

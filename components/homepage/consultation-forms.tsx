@@ -1,5 +1,5 @@
 import { Phone, MessageCircle } from 'lucide-react'
-import { LeadForm, type GroupProfileFields } from '@/components/homepage/lead-form'
+import { LeadForm, type GroupProfileFields, type StayFieldsText } from '@/components/homepage/lead-form'
 import type { FinalCtaContent } from '@/types/homepage'
 import { toTel } from '@/lib/site-info/site-info'
 
@@ -22,6 +22,8 @@ type FormPrefill = {
   showEventDetails?: boolean
   /** Forwarded straight to `LeadForm`'s own `aiContext` prop — e.g. the /insurance calculator's computed zone/plan/fee summary. */
   aiContext?: string
+  /** Hotel pages: stay boxes (dates, rooms, guests). */
+  stayFields?: StayFieldsText
 }
 
 function ConsultationFormPanel({

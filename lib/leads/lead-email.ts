@@ -26,6 +26,12 @@ export const LEAD_FIELD_LABELS: Record<string, string> = {
   eventDate: 'Ngày sự kiện',
   eventLocation: 'Địa điểm sự kiện',
   eventBudget: 'Ngân sách sự kiện',
+  stayCheckIn: 'Ngày nhận phòng',
+  stayCheckOut: 'Ngày trả phòng',
+  stayRooms: 'Số phòng',
+  stayAdults: 'Người lớn',
+  stayChildren: 'Trẻ em',
+  stayChildAges: 'Tuổi trẻ em',
   submittedAt: 'Thời điểm gửi',
   consentMarketing: 'Đồng ý nhận tin',
 }
@@ -41,6 +47,31 @@ export function serviceInterestText(lead: { serviceInterest: string; serviceInte
   return typeof lead.serviceInterestLabel === 'string' && lead.serviceInterestLabel ? lead.serviceInterestLabel : lead.serviceInterest
 }
 
+/** "2027-01-12" → "12/01/2027" (other text unchanged). */
+export function viDate(value: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : value
+}
+
+/** One line for sales: "nhận 12/01/2027 · trả 14/01/2027 (2 đêm) · 2 phòng · 4 người lớn · 2 trẻ em (5, 8 tuổi)". */
+export function staySummary(lead: Record<string, unknown>): string {
+  const text = (key: string) => (typeof lead[key] === 'string' ? (lead[key] as string) : '')
+  const checkIn = text('stayCheckIn')
+  const checkOut = text('stayCheckOut')
+  const nights = checkIn && checkOut ? Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000) : 0
+  const ages = text('stayChildAges')
+  return [
+    checkIn && `nhận ${viDate(checkIn)}`,
+    checkOut && `trả ${viDate(checkOut)}${nights > 0 ? ` (${nights} đêm)` : ''}`,
+    text('stayRooms') && `${text('stayRooms')} phòng`,
+    text('stayAdults') && `${text('stayAdults')} người lớn`,
+    text('stayChildren') && `${text('stayChildren')} trẻ em${ages ? ` (${ages})` : ''}`,
+    !text('stayChildren') && ages && `tuổi trẻ em: ${ages}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 export function formatLeadValue(key: string, value: unknown): string {
   if (key === 'intent' && typeof value === 'string') return INTENT_LABELS[value] ?? value
   if (key === 'attribution' && value && typeof value === 'object') {
@@ -50,6 +81,7 @@ export function formatLeadValue(key: string, value: unknown): string {
     return bits.join(' · ')
   }
   if (key === 'consentMarketing' && typeof value === 'boolean') return value ? 'Có' : 'Không'
+  if ((key === 'stayCheckIn' || key === 'stayCheckOut') && typeof value === 'string') return viDate(value)
   if (key === 'submittedAt' && typeof value === 'string') {
     return new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
   }

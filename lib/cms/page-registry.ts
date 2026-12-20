@@ -462,7 +462,7 @@ export const CMS_PAGES = {
   // Thẻ thông số khách sạn (15/12/2026): tile labels, section titles, notes, /hotels filters.
   [HOTEL_SPEC_CMS_KEY]: definePage({
     key: HOTEL_SPEC_CMS_KEY,
-    label: 'Khách sạn: thẻ thông số và bộ lọc',
+    label: 'Khách sạn: thẻ thông số, bộ lọc và form báo giá',
     path: '/hotels',
     pageType: 'SERVICE_HUB',
     schema: hotelSpecContentSchema,

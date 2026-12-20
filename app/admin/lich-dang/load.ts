@@ -2,7 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
-import { articleKind, type CalendarEvent } from '@/lib/marketing/calendar'
+import { articleKind, isOverdue, vnDateKey, vnTime, type CalendarEvent } from '@/lib/marketing/calendar'
 import { CHANNEL_SPECS, isShareChannel } from '@/lib/share-kit/share-kit'
 
 export type WaitingItem = { id: string; title: string; note: string; href: string; since: string }
@@ -57,24 +57,29 @@ export async function loadCalendar(range: { from: string; to: string }, now: Dat
   }
 
   if (opts.social) {
-    const { data, error } = await db
-      .from('share_kit_posts')
-      .select('id, channel, content_title, status, shared_at, reviewed_at, updated_at')
-      .eq('website_id', websiteId)
-      .in('status', ['approved', 'shared'])
-      .order('updated_at', { ascending: false })
-      .limit(500)
+    const base = 'id, channel, content_title, status, shared_at, reviewed_at, updated_at'
+    const query = (cols: string) =>
+      db.from('share_kit_posts').select(cols).eq('website_id', websiteId).in('status', ['approved', 'shared']).order('updated_at', { ascending: false }).limit(500)
+    // scheduled_at comes with migration 0056; before it is applied the page reads without it.
+    let { data, error } = await query(`${base}, scheduled_at`)
+    if (error && (error.code === '42703' || error.code === 'PGRST204' || /scheduled_at/.test(error.message))) ({ data, error } = await query(base))
     if (error) {
       if (error.code === '42P01' || error.code === 'PGRST205' || /share_kit_posts/.test(error.message)) shareKitReady = false
       else throw new Error(error.message)
     }
-    for (const r of (data ?? []) as { id: string; channel: string; content_title: string; status: string; shared_at: string | null; reviewed_at: string | null; updated_at: string }[]) {
+    type Row = { id: string; channel: string; content_title: string; status: string; shared_at: string | null; reviewed_at: string | null; updated_at: string; scheduled_at?: string | null }
+    for (const r of (data ?? []) as unknown as Row[]) {
       const channel = isShareChannel(r.channel) ? CHANNEL_SPECS[r.channel].label : r.channel
       if (r.status === 'shared' && r.shared_at && r.shared_at >= range.from && r.shared_at < range.to) {
         events.push({ id: `s-${r.id}`, kind: 'social_shared', title: r.content_title, channel, at: r.shared_at, href: '/admin/chia-se?tab=da-dang' })
       }
       if (r.status === 'approved') {
-        socialWaiting.push({ id: r.id, title: r.content_title, note: channel, href: '/admin/chia-se?tab=cho-dang', since: r.reviewed_at ?? r.updated_at })
+        const at = r.scheduled_at ?? ''
+        if (at && at >= range.from && at < range.to) {
+          events.push({ id: `h-${r.id}`, kind: 'social_scheduled', title: r.content_title, channel, at, href: '/admin/chia-se?tab=cho-dang' })
+        }
+        const note = !at ? channel : isOverdue(at, now) ? `${channel} · Trễ hẹn (${vnTime(at)} ${vnDateKey(at).slice(8)}/${vnDateKey(at).slice(5, 7)})` : `${channel} · hẹn ${vnTime(at)}`
+        socialWaiting.push({ id: r.id, title: r.content_title, note, href: '/admin/chia-se?tab=cho-dang', since: r.reviewed_at ?? r.updated_at })
       }
     }
     socialWaiting.sort((a, b) => a.since.localeCompare(b.since))

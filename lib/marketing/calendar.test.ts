@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { articleKind, buildMonthGrid, countByKind, gridRange, monthParam, parseMonth, shiftMonth, vnDateKey, vnTime, type CalendarEvent } from '@/lib/marketing/calendar'
+import { articleKind, buildMonthGrid, countByKind, gridRange, monthParam, parseMonth, shiftMonth, vnDateKey, vnTime, type CalendarEvent, vnLocalToIso, isoToVnLocal, isOverdue } from '@/lib/marketing/calendar'
 
 const ev = (id: string, at: string, kind: CalendarEvent['kind'] = 'web_published'): CalendarEvent => ({ id, kind, title: id, at, href: '/x' })
 
@@ -45,6 +45,16 @@ describe('Lịch đăng', () => {
     const now = new Date('2026-12-20T03:00:00Z')
     expect(articleKind('2026-12-21T01:00:00Z', now)).toBe('web_scheduled')
     expect(articleKind('2026-12-19T01:00:00Z', now)).toBe('web_published')
-    expect(countByKind([ev('1', 'x', 'web_scheduled'), ev('2', 'x', 'social_shared'), ev('3', 'x', 'social_shared')])).toEqual({ web_scheduled: 1, web_published: 0, social_shared: 2 })
+    expect(countByKind([ev('1', 'x', 'web_scheduled'), ev('2', 'x', 'social_shared'), ev('3', 'x', 'social_shared')])).toEqual({ web_scheduled: 1, web_published: 0, social_scheduled: 0, social_shared: 2 })
+  })
+
+  it('converts the datetime-local box to and from Vietnam time', () => {
+    expect(vnLocalToIso('2026-12-24T09:30')).toBe('2026-12-24T02:30:00.000Z')
+    expect(vnLocalToIso('2026-12-24T03:00')).toBe('2026-12-23T20:00:00.000Z')
+    expect(vnLocalToIso('2026-02-30T09:00')).toBeNull()
+    expect(vnLocalToIso('')).toBeNull()
+    expect(isoToVnLocal('2026-12-23T20:00:00.000Z')).toBe('2026-12-24T03:00')
+    expect(isOverdue('2026-12-24T02:30:00.000Z', new Date('2026-12-24T03:00:00Z'))).toBe(true)
+    expect(isOverdue('', new Date())).toBe(false)
   })
 })

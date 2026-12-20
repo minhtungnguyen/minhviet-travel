@@ -13,7 +13,7 @@ export default async function AdminShareKitPage({ searchParams }: { searchParams
   const canCreate = hasPermission(actor, 'share_kit.create')
   const canApprove = hasPermission(actor, 'share_kit.approve')
   if (!canCreate && !canApprove) return <AdminUnauthorized />
-  const { ready, posts } = await listShareKitPosts()
+  const { ready, scheduleReady, posts } = await listShareKitPosts()
   const [names, sources] = await Promise.all([
     listStaffNames(posts.flatMap((p) => [p.createdBy, p.reviewedBy, p.sharedBy])),
     canCreate ? listShareSources() : Promise.resolve({ article: [], group_tour: [], deal: [] }),
@@ -23,6 +23,7 @@ export default async function AdminShareKitPage({ searchParams }: { searchParams
   return (
     <ShareKitView
       ready={ready}
+      scheduleReady={scheduleReady}
       posts={posts}
       names={names}
       tab={tab}

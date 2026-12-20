@@ -8,7 +8,7 @@
  * day it goes out, coloured by whether it is still waiting or already out.
  */
 
-export type CalendarKind = 'web_scheduled' | 'web_published' | 'social_shared'
+export type CalendarKind = 'web_scheduled' | 'web_published' | 'social_scheduled' | 'social_shared'
 
 export type CalendarEvent = {
   id: string
@@ -33,6 +33,7 @@ export type CalendarDay = {
 export const CALENDAR_KIND_LABEL: Record<CalendarKind, string> = {
   web_scheduled: 'Web · hẹn giờ',
   web_published: 'Web · đã đăng',
+  social_scheduled: 'MXH · hẹn đăng',
   social_shared: 'MXH · đã đăng',
 }
 
@@ -108,7 +109,7 @@ export function articleKind(publishedAt: string, now: Date): CalendarKind {
 
 /** Count per kind for the legend. */
 export function countByKind(events: CalendarEvent[]): Record<CalendarKind, number> {
-  const out: Record<CalendarKind, number> = { web_scheduled: 0, web_published: 0, social_shared: 0 }
+  const out: Record<CalendarKind, number> = { web_scheduled: 0, web_published: 0, social_scheduled: 0, social_shared: 0 }
   for (const e of events) out[e.kind] += 1
   return out
 }
@@ -118,3 +119,24 @@ export function vnTime(iso: string): string {
   const d = new Date(new Date(iso).getTime() + VN_OFFSET_MS)
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`
 }
+
+/** "2026-12-24T09:30" typed in a datetime-local box (Vietnam time) → ISO instant; null when empty or invalid. */
+export function vnLocalToIso(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value.trim())
+  if (!m) return null
+  const [y, mo, d, h, mi] = m.slice(1).map(Number)
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null
+  const t = Date.UTC(y, mo - 1, d, h, mi) - VN_OFFSET_MS
+  const back = new Date(t + VN_OFFSET_MS)
+  if (back.getUTCDate() !== d) return null
+  return new Date(t).toISOString()
+}
+
+/** ISO instant → "2026-12-24T09:30" for a datetime-local box, in Vietnam time. */
+export function isoToVnLocal(iso: string): string {
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return ''
+  return `${vnDateKey(iso)}T${vnTime(iso)}`
+}
+
+/** An approved social post whose time has passed and is still not marked "Đã đăng". */
+export const isOverdue = (scheduledAt: string, now: Date) => Boolean(scheduledAt) && new Date(scheduledAt).getTime() < now.getTime()

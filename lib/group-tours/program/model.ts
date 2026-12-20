@@ -115,7 +115,7 @@ export function buildProgramModel(
     firstMode
       ? { icon: firstMode === 'FLIGHT' ? 'plane' : 'bus', label: tour.spec?.directFlight ? 'Bay thẳng' : 'Phương tiện', value: tour.carrier ?? TRANSPORT_LABELS[firstMode] }
       : null,
-    hotel ? { icon: 'bed' as const, label: 'Khách sạn', value: hotel } : null,
+    hotel ? { icon: 'bed' as const, label: 'Khách sạn', value: hotel.replace(/^Khách sạn /, '').replace('★', ' sao') } : null,
     meals ? { icon: 'meal' as const, label: 'Ăn uống', value: meals } : null,
     tour.departureCities.length ? { icon: 'pin' as const, label: 'Khởi hành từ', value: tour.departureCities.join(', ') } : null,
     tour.groupSizeNote && tour.groupSizeNote.length <= 60 ? { icon: 'users' as const, label: 'Đoàn', value: tour.groupSizeNote } : null,

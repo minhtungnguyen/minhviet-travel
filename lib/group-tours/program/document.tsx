@@ -135,7 +135,7 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
           )}
           {m.internalCode && <Text style={{ fontSize: 6.8, color: C.red, marginTop: 2 }}>Bản xem trước nội bộ: mã có ký hiệu nhà cung cấp. File khách tải chỉ có mã trên web.</Text>}
           <Text style={{ ...H, fontSize: 18, color: C.indigo, textAlign: 'center', marginTop: 4 }}>{m.name.toUpperCase()}</Text>
-          {m.route && <Text style={{ fontSize: 8.8, fontWeight: 700, color: C.deep, textAlign: 'center', marginTop: 3 }}>({m.route.toUpperCase()})</Text>}
+          {m.route && <Text style={{ fontSize: 9, fontWeight: 600, color: C.deep, textAlign: 'center', marginTop: 3 }}>({m.route})</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 7 }}>
             {info.map(([k, v], i) => (
               <Text key={k} style={{ fontSize: 8.4, marginHorizontal: 3, marginBottom: 2 }}>
@@ -204,7 +204,7 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
         )}
 
         {m.highlights.length > 0 && (
-          <View>
+          <View wrap={false}>
             <Sec t="Điểm nhấn đặc sắc của hành trình" icon={ICON.star} />
             {m.highlights.map((h, i) => <Item key={i} text={h} />)}
           </View>

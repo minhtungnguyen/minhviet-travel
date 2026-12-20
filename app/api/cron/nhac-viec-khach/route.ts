@@ -16,7 +16,8 @@ import {
   type ReminderLead,
 } from '@/lib/leads/lead-reminders'
 import { buildWorkflowDigestTelegram } from '@/lib/my-work/workflow-digest'
-import { isOverdue, sortWork, stepDue, type MyWorkItem } from '@/lib/my-work/my-work'
+import { endOfVnDay, isOverdue, sortWork, stepDue, type MyWorkItem } from '@/lib/my-work/my-work'
+import { CHANNEL_SPECS, isShareChannel } from '@/lib/share-kit/share-kit'
 import { readLatestStepActions } from '@/modules/pipelines/infrastructure/pipeline-history'
 
 export const dynamic = 'force-dynamic'
@@ -197,9 +198,49 @@ async function workflowDigest(admin: SupabaseClient, websiteId: string, now: Dat
       const dueAt = stepDue(j.finished_at ?? j.updated_at)
       return { id: j.id, title: files[0]?.name ?? 'Việc nhập bằng AI', href: '', dueAt, overdue: isOverdue(dueAt, now) }
     })
+    // AI Truyền thông PR1: approved Share Kit posts nobody has posted yet, and
+    // articles whose future "Ngày đăng" is today (they go live by themselves).
+    const { data: social } = await admin
+      .from('share_kit_posts')
+      .select('id, channel, content_title, reviewed_at, updated_at')
+      .eq('website_id', websiteId)
+      .eq('status', 'approved')
+      .order('reviewed_at', { ascending: true })
+      .limit(200)
+    const socialReady = ((social ?? []) as { id: string; channel: string; content_title: string; reviewed_at: string | null; updated_at: string }[]).map((p) => {
+      const dueAt = stepDue(p.reviewed_at ?? p.updated_at)
+      const channel = isShareChannel(p.channel) ? CHANNEL_SPECS[p.channel].label : p.channel
+      return { id: p.id, title: `${channel}: ${p.content_title}`, href: '', dueAt, overdue: isOverdue(dueAt, now) }
+    })
+    const { data: upcoming } = await admin
+      .from('content_articles')
+      .select('id, title, published_at')
+      .eq('website_id', websiteId)
+      .eq('status', 'PUBLISHED')
+      .is('deleted_at', null)
+      .gt('published_at', now.toISOString())
+      .lte('published_at', endOfVnDay(now).toISOString())
+      .order('published_at', { ascending: true })
+      .limit(50)
+    const vnTime = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
+    const scheduledToday = ((upcoming ?? []) as { id: string; title: string; published_at: string }[]).map((a) => ({
+      id: a.id,
+      title: `${vnTime(a.published_at)} · ${a.title}`,
+      href: '',
+      dueAt: null,
+      overdue: false,
+    }))
+
     const base = (process.env.APP_URL || 'https://minhviettravel.com').replace(/\/$/, '')
     return buildWorkflowDigestTelegram(
-      { review: sortWork(review), publish: sortWork(publish), returned: sortWork(returned), aiImport: sortWork(aiImport) },
+      {
+        review: sortWork(review),
+        publish: sortWork(publish),
+        returned: sortWork(returned),
+        aiImport: sortWork(aiImport),
+        socialReady: sortWork(socialReady),
+        scheduledToday,
+      },
       `${base}/admin`,
     )
   } catch (error) {

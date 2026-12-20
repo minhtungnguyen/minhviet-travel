@@ -29,7 +29,7 @@ const C = {
 }
 const H = { fontFamily: 'PJS', fontWeight: 800 as const, lineHeight: 1.2 }
 const s = StyleSheet.create({
-  page: { fontFamily: 'BVP', fontSize: 9.6, color: '#1F2937', paddingTop: 40, paddingBottom: 58, paddingHorizontal: 42, lineHeight: 1.5 },
+  page: { fontFamily: 'BVP', fontSize: 9.6, color: '#1F2937', paddingTop: 40, paddingBottom: 58, paddingHorizontal: 42, },
   h: { ...H, fontSize: 12.5, color: C.indigo, marginTop: 14, marginBottom: 6 },
 })
 const ICON = {
@@ -107,9 +107,10 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
             <Text style={{ fontSize: 9.4, color: C.indigo, fontWeight: 700, marginLeft: 4 }}>{m.site.hotline}</Text>
             <Text style={{ fontSize: 8, color: C.gray, marginLeft: 12 }}>{m.site.website}</Text>
           </View>
-          <Text style={{ fontSize: 8, color: C.gray }} render={({ pageNumber, totalPages }) => `Trang ${pageNumber}/${totalPages}`} />
         </View>
 
+        {/* Không đặt lineHeight ở Page hay View bọc ngoài: làm mất số trang (render-prop) và đổi dàn trang đã duyệt */}
+        <View>
         {/* Letterhead */}
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: 10, borderBottomWidth: 1.5, borderBottomColor: C.goldSoft }}>
           <Image src={img.logo} style={{ width: 150 }} />
@@ -351,6 +352,11 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
         <Text style={{ fontSize: 7, color: C.gray, marginTop: 8, textAlign: 'center' }}>
           {m.texts.disclaimer} Bản in ngày {dmy(m.printedOn)}.
         </Text>
+        </View>
+        {/* Số trang */}
+        <View fixed style={{ position: 'absolute', bottom: 12, right: 42 }}>
+          <Text style={{ fontSize: 8.4, color: C.indigo, fontWeight: 600 }} render={({ pageNumber, totalPages }) => `Trang ${pageNumber}/${totalPages}`} />
+        </View>
       </Page>
     </Document>
   )

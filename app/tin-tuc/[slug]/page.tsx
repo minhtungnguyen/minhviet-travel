@@ -30,6 +30,7 @@ import { DEALS_BASE_PATH, DEAL_CATEGORY_SLUG, dealPath } from '@/lib/deals/deal-
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import { SERVICE_TOPIC_BLOCK_CMS_KEY } from '@/lib/content/service-topic-block-content'
 import { isWithinDisplayWindow } from '@/modules/content/domain/service-topics'
+import { composeMetaDescription, composeSeoTitle } from '@/lib/seo/meta-text'
 
 /**
  * One segment, two kinds of page (CONTENT-HUB-AUDIT.md §6.2 option A):
@@ -60,15 +61,17 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (category) {
     const query = await searchParams
     const isVariant = Boolean(first(query.q)) || Number(first(query.trang) ?? 1) > 1
-    const title = `${category.name} | Minh Việt Travel`
+    const title = composeSeoTitle(category.name, { qualifiers: ['Tin tức'] })
+    // Empty category description → a sentence from its own name + the homepage domain.
+    const description = composeMetaDescription([category.description || `Bài viết chuyên mục ${category.name}: kinh nghiệm, tin mới và ưu đãi du lịch.`])
     const path = categoryPath(category.slug)
     return {
       title,
-      description: category.description,
+      description,
       alternates: { canonical: path },
       // Thin categories stay out of the index until they have enough articles.
       robots: !category.isIndexable || isVariant ? { index: false, follow: true } : undefined,
-      openGraph: { title, description: category.description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'website' },
+      openGraph: { title, description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'website' },
     }
   }
 

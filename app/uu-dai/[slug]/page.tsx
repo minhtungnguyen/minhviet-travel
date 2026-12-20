@@ -14,6 +14,7 @@ import { DEALS_BASE_PATH, DEAL_HOTLINE_DISPLAY, DEAL_HOTLINE_TEL, dealPath } fro
 import { formatDealDate } from '@/lib/deals/deal-status'
 import { partnerKind, partnerKindTexts } from '@/lib/deals/partner-kind'
 import { SITE_URL } from '@/constants/seo'
+import { DealJsonLd } from '@/components/seo/page-entity-json-ld'
 import { cn } from '@/lib/utils'
 import { TrackViewItem } from '@/components/analytics/track-view-item'
 import { PageShare, getShareLabels } from '@/components/comments/page-share'
@@ -32,8 +33,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: item.seo.description,
     alternates: { canonical: path },
     robots: item.seo.isIndexed && item.state !== 'ended' ? undefined : { index: false, follow: true },
-    openGraph: { title: item.title, description: item.seo.description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'article', images: [{ url: item.image.src, alt: item.image.alt }] },
-    twitter: { card: 'summary_large_image', title: item.title, description: item.seo.description, images: [item.image.src] },
+    openGraph: { title: item.seo.title, description: item.seo.description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'article', siteName: 'Minh Việt Travel', images: [{ url: item.image.src, alt: item.image.alt }] },
+    twitter: { card: 'summary_large_image', title: item.seo.title, description: item.seo.description, images: [item.image.src] },
   }
 }
 
@@ -61,6 +62,16 @@ export default async function DealDetailPage({ params }: { params: Params }) {
   return (
     <SiteChrome>
       <TrackViewItem contentType="deal" itemId={item.slug} itemName={item.title} itemCategory={item.source} />
+      <DealJsonLd
+        path={path}
+        title={item.seo.title}
+        headline={item.title}
+        description={item.seo.description}
+        image={item.image.src}
+        publishedAt={item.publishedAt}
+        sectionName="Ưu đãi"
+        sectionPath={DEALS_BASE_PATH}
+      />
       <section className="relative overflow-hidden bg-gradient-to-b from-[#fff1e8] to-white pb-10 pt-28 lg:pt-48">
         <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 size-[480px] rounded-full bg-[radial-gradient(circle,rgb(255_190_120/0.5),transparent_65%)]" />
         <div className="container-mv relative">

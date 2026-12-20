@@ -19,6 +19,8 @@ import {
   parseTags,
 } from '@/lib/group-tours/form-codec'
 import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
+import { SeoAutoPreview } from '@/components/admin/seo/seo-auto-preview'
+import { groupTourAutoSeo, groupTourSeoInput } from '@/lib/seo/auto-seo'
 import { slugify } from '@/lib/group-tours/slugify'
 import { tourCompleteness } from '@/lib/group-tours/completeness'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
@@ -253,6 +255,20 @@ export function GroupTourForm({
     })),
   )
 
+  // Same formula as the public page (lib/seo/auto-seo.ts), shown under the empty SEO fields.
+  const autoSeo = groupTourAutoSeo(
+    groupTourSeoInput({
+      name: f.name || 'Tên tour',
+      summary: f.summary,
+      durationDays: Number(f.durationDays) || null,
+      durationNights: f.durationNights === '' ? null : Number(f.durationNights),
+      departureCities: parseTags(f.departureCities),
+      countries: parseTags(f.countries),
+      destinations: parseTags(f.destinations),
+      highlights: parseList(f.highlights),
+      recurrence: rec.pattern === 'NONE' ? null : { pattern: rec.pattern },
+    }),
+  )
   const touch = () => setSaved(false)
   const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) => {
     touch()
@@ -836,13 +852,23 @@ export function GroupTourForm({
           <Field label="Nguồn dữ liệu (khách không thấy)">
             <textarea rows={3} className={AREA} {...text('sourceRef')} />
           </Field>
-          <Field label="Tiêu đề SEO" hint="Để trống thì dùng tên tour.">
-            <input className={INPUT} {...text('seoTitle')} />
+          <Field label="Tiêu đề SEO" hint="Để trống: hệ thống tự viết “Tour + tên + số ngày | Minh Việt Travel” (≤ 60 ký tự).">
+            <input className={INPUT} placeholder={autoSeo.title} {...text('seoTitle')} />
           </Field>
-          <Field label="Mô tả SEO" hint="Để trống thì dùng tóm tắt.">
-            <input className={INPUT} {...text('seoDescription')} />
+          <Field label="Mô tả SEO" hint="Để trống: tự viết từ số ngày, nơi khởi hành, Tóm tắt và Điểm nổi bật, không có giá.">
+            <textarea rows={2} className={AREA} placeholder={autoSeo.description} {...text('seoDescription')} />
           </Field>
         </div>
+        <SeoAutoPreview
+          path={`${basePath}/${f.slug || 'duong-dan'}`}
+          autoTitle={autoSeo.title}
+          autoDescription={autoSeo.description}
+          manualTitle={f.seoTitle}
+          manualDescription={f.seoDescription}
+          onUseTitle={(v) => set('seoTitle', v)}
+          onUseDescription={(v) => set('seoDescription', v)}
+          disabled={readOnly}
+        />
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Trạng thái">
             <select className={INPUT} value={f.status} onChange={(e) => set('status', e.target.value as GroupTourStatus)} disabled={readOnly}>

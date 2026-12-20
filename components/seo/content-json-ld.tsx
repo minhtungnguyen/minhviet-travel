@@ -69,6 +69,7 @@ export function ContentListingJsonLd({ name, description, pageUrl, crumbs, artic
         description,
         inLanguage: 'vi-VN',
         publisher: { '@id': `${SITE_URL}/#organization` },
+        isPartOf: { '@id': `${SITE_URL}/#website` },
         mainEntity: {
           '@type': 'ItemList',
           itemListElement: articles.map((article, index) => ({ '@type': 'ListItem', position: index + 1, url: absolute(article.href), name: article.title })),
@@ -98,6 +99,7 @@ export function ContentArticleJsonLd({ article, pageUrl, crumbs }: { article: Pu
         ...(article.category ? { articleSection: article.category.name } : {}),
         author: article.author ? person(article.author) : { '@id': `${SITE_URL}/#organization` },
         publisher: { '@id': `${SITE_URL}/#organization` },
+        isPartOf: { '@id': `${SITE_URL}/#website` },
       },
     ],
   }

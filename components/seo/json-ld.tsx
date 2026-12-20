@@ -393,6 +393,14 @@ export function FlightDetailJsonLd({ detail, pageUrl }: { detail: FlightDetail; 
  */
 export async function SiteJsonLd() {
   const site = await getSiteInfo()
-  const graph = { '@context': 'https://schema.org', ...buildTravelAgencySchema(site) }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
+  // Every page: the business + the website (homepage link) that detail pages
+  // point to with `publisher`/`isPartOf` (components/seo/page-entity-json-ld.tsx).
+  const graph = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      buildTravelAgencySchema(site),
+      { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: ORGANIZATION_BRAND_NAME, inLanguage: 'vi-VN', publisher: travelAgencyRef() },
+    ],
+  }
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }} />
 }

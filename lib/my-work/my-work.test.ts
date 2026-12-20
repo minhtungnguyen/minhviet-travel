@@ -53,4 +53,26 @@ describe('bản tin 7:30 cho bài viết và Nhập bằng AI', () => {
     expect(text).not.toContain('Bài đã duyệt')
     expect(text).toContain('https://minhviettravel.com/admin')
   })
+
+  it('adds approved social posts and articles going live today (AI Truyền thông PR1)', () => {
+    const text = buildWorkflowDigestTelegram(
+      {
+        review: [],
+        publish: [],
+        returned: [],
+        aiImport: [],
+        socialReady: [item('s1', null, true, 'Facebook: Du xuân 2027')],
+        scheduledToday: [item('a1', null, false, '09:00 · Tết ở Seoul')],
+      },
+      'https://minhviettravel.com/admin',
+    )!
+    expect(text).toContain('Bài MXH đã duyệt, chờ đăng tay (1, 1 quá hạn)')
+    expect(text).toContain('• ⏰ Facebook: Du xuân 2027')
+    expect(text).toContain('Bài web hẹn đăng hôm nay (tự lên web) (1)')
+    expect(text).toContain('09:00 · Tết ở Seoul')
+  })
+
+  it('old callers without the new lists still work', () => {
+    expect(buildWorkflowDigestTelegram({ review: [], publish: [], returned: [], aiImport: [], socialReady: [], scheduledToday: [] }, 'https://x/admin')).toBeNull()
+  })
 })

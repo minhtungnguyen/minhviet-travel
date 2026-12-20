@@ -6,7 +6,6 @@ import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-r
 import { SITE_URL } from '@/constants/seo'
 import { getPolicyPages } from '@/lib/support/get-policy-page'
 import { isCareersPageLive } from '@/lib/careers/get-careers-page'
-import { tours } from '@/lib/site-data'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
 import { getSitemapContent } from '@/lib/content/content-public'
 import { getDealSitemapEntries } from '@/lib/deals/deals-public'
@@ -81,11 +80,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ]
 
-  const tourRoutes: MetadataRoute.Sitemap = tours.map((tour) => ({
-    url: `${SITE_URL}/tour/${tour.id}`,
-    changeFrequency: 'weekly',
-    priority: 0.7,
-  }))
 
   // Combo and Vé vui chơi showrooms: one entry per destination page and
   // per product page, from the same catalog the pages render (seed + CMS).
@@ -100,6 +94,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     )
   ).flat()
+
+  // Showroom + tour ghép detail pages (the old /tour/<id> samples were removed, work order mục I).
+  const tourRoutes: MetadataRoute.Sitemap = []
 
   // Showroom detail pages (/cruises/<slug>, /hotels/<slug>). getShowroom()
   // never throws: it falls back to the code seed when the DB is unreachable.

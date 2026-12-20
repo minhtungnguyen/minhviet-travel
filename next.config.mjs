@@ -46,6 +46,9 @@ const nextConfig = {
       // Vé máy bay: one page, /ve-may-bay. /flights was the old placeholder
       // linked from the header; booking itself happens on minhvietbooking.com.
       { source: '/flights', destination: '/ve-may-bay', permanent: true },
+      // Work order mục I (owner 20/12/2026): the 6 static sample tours were removed;
+      // /tours is now the 3-type gateway. Temporary so the URLs can be reused later.
+      { source: '/tour/:slug*', destination: '/tours', permanent: false },
       // Brief mục 18: /register was a form that created nothing. Business
       // accounts are requested (and confirmed by a person) on this page.
       { source: '/register', destination: '/tai-khoan-doanh-nghiep', permanent: true },

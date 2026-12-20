@@ -17,6 +17,8 @@ import { PromoPopup, SitewidePromosProvider } from '@/components/promo/sitewide-
 import { SiteJsonLd } from '@/components/seo/json-ld'
 import { AttributionCapture } from '@/components/analytics/attribution-capture'
 import { GoogleTagManager } from '@/components/analytics/google-tag-manager'
+import { ConsentProvider } from '@/components/consent/consent-provider'
+import { getConsentContent } from '@/lib/consent/get-consent'
 import { getMascotContent } from '@/lib/mascot/get-mascot'
 import { MascotProvider } from '@/components/mascot/mascot-provider'
 import './globals.css'
@@ -61,7 +63,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [siteInfo, sitewideBanners, siteMenu, siteFooter, announcement, tracking, mascot] = await Promise.all([
+  const [siteInfo, sitewideBanners, siteMenu, siteFooter, announcement, tracking, mascot, consent] = await Promise.all([
     getSiteInfo(),
     getSitewideBanners(),
     getSiteMenu(),
@@ -69,6 +71,7 @@ export default async function RootLayout({
     getLiveAnnouncement(),
     getTrackingConfig(),
     getMascotContent(),
+    getConsentContent(),
   ])
   return (
     <html
@@ -76,7 +79,8 @@ export default async function RootLayout({
       className={`${inter.variable} ${jakarta.variable} bg-background`}
     >
       <body className="font-sans antialiased">
-        {/* Admin → Settings → Analytics: GTM container (GA4 runs inside it). */}
+        <ConsentProvider content={consent}>
+        {/* Admin → Settings → Analytics: GTM container (GA4 runs inside it), only after "Đồng ý" on the consent bar. */}
         <GoogleTagManager config={tracking} />
         <SiteInfoProvider value={siteInfo}>
           <SiteMenuProvider value={siteMenu}>
@@ -95,6 +99,7 @@ export default async function RootLayout({
         <SiteJsonLd />
         <AttributionCapture />
         {process.env.NODE_ENV === 'production' && <Analytics />}
+        </ConsentProvider>
       </body>
     </html>
   )

@@ -29,6 +29,7 @@ import {
   businessAccountSectionLabels,
 } from '@/lib/business-account/business-account-content'
 import { COMMENT_CMS_KEY, commentContentSchema, commentContentSeed, commentSectionLabels } from '@/lib/comments/comment-content'
+import { CONSENT_CMS_KEY, consentContentSchema, consentContentSeed, consentSectionLabels } from '@/lib/consent/consent-content'
 import { MASCOT_CMS_KEY, mascotContentSchema, mascotContentSeed, mascotSectionLabels } from '@/lib/mascot/mascot-content'
 import { flightPageContentSchema, flightPageContentSeed, flightPageSectionLabels } from '@/lib/flight/flight-page-content'
 import {
@@ -340,6 +341,16 @@ export const CMS_PAGES = {
     schema: mascotContentSchema,
     seed: mascotContentSeed,
     sectionLabels: mascotSectionLabels,
+  }),
+  // Luật 91/2025: thanh hỏi đồng ý cookie thống kê (Google Analytics / Tag Manager chỉ chạy khi khách đồng ý).
+  'dong-y-cookie': definePage({
+    key: CONSENT_CMS_KEY,
+    label: 'Thanh đồng ý cookie (mọi trang)',
+    path: '/',
+    pageType: 'STATIC_PAGE',
+    schema: consentContentSchema,
+    seed: consentContentSeed,
+    sectionLabels: consentSectionLabels,
   }),
   // Footer "Hỗ trợ" (brief mục 12).
   'hoi-dap': definePage({

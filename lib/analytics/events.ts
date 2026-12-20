@@ -15,6 +15,7 @@
  */
 
 import { isTrackedPath } from '@/lib/analytics/tracking'
+import { analyticsAllowed } from '@/lib/consent/consent'
 
 export const GA4_EVENTS = [
   'generate_lead',
@@ -120,11 +121,13 @@ type TagWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) =
  * - GTM on the page (normal case): push to `dataLayer`, GTM's GA4 tag sends it.
  * - Only gtag.js (no container set in Admin): call `gtag('event', …)`.
  * - Neither: still pushed to `dataLayer`, harmless.
+ * - Visitor has not allowed analytics (consent bar): nothing is sent.
  */
 export function trackEvent(name: Ga4EventName, params: EventParams = {}): void {
   if (typeof window === 'undefined') return
   try {
     if (!isTrackedPath(window.location.pathname)) return // same private-page rule as the tag loader
+    if (!analyticsAllowed()) return // visitor has not pressed "Đồng ý" on the consent bar
     const w = window as TagWindow
     const withPath = { page_path: window.location.pathname, ...params }
     if (!w.__mvGtm && typeof w.gtag === 'function') {

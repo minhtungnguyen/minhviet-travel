@@ -19,10 +19,10 @@ export const tourHocSinhSinhVienSeed: AudiencePageContent = {
   },
   hero: {
     eyebrow: 'Tour học sinh, sinh viên',
-    title: 'Học ngoài lớp học,',
-    accent: 'trải nghiệm nghề thật, an toàn cho cả đoàn',
+    title: 'Mỗi chuyến đi,',
+    accent: 'thêm một bài học ngoài lớp học',
     description:
-      'Minh Việt Travel thiết kế chuyến đi riêng cho đoàn trường: tham quan nhà máy, doanh nghiệp, làng nghề, kết hợp hoạt động kỹ năng và vui chơi. Ngày đi, số ngày và nội dung theo kế hoạch của nhà trường.',
+      'Minh Việt Travel thiết kế chuyến đi riêng cho đoàn trường theo cấp học: khám phá, trải nghiệm, tìm hiểu nghề, kết hợp hoạt động tập thể. Ngày đi, số ngày và nội dung theo kế hoạch của nhà trường.',
     images: [
       { src: `${TT}/hop-van-phong.webp`, alt: 'Buổi giới thiệu tại văn phòng doanh nghiệp' },
       { src: `${TB}/khoi-dong-bai-bien.webp`, alt: 'Đoàn khởi động hoạt động tập thể trên bãi biển' },
@@ -41,9 +41,9 @@ export const tourHocSinhSinhVienSeed: AudiencePageContent = {
     title: 'Điều thầy cô và phụ huynh cần yên tâm',
     description: 'Hãy cho Minh Việt biết khối lớp, số học sinh, mục tiêu của chuyến đi và khoảng thời gian dự kiến.',
     items: [
-      { icon: 'shield', title: 'An toàn là trên hết', description: 'Xe đưa đón theo đoàn, bảo hiểm du lịch cho cả đoàn, người phụ trách theo xe và đầu mối liên lạc với giáo viên.' },
+      { icon: 'shield', title: 'An toàn là trên hết', description: 'Phương án đưa đón, giám sát, điểm danh và đầu mối liên lạc được thống nhất với nhà trường trước chuyến đi.' },
       { icon: 'target', title: 'Đúng mục tiêu giáo dục', description: 'Nội dung theo chủ đề trường đặt ra: hướng nghiệp, kỹ năng sống, lịch sử, địa lý, khoa học.' },
-      { icon: 'briefcase', title: 'Trải nghiệm nghề thật', description: 'Tham quan nhà máy, doanh nghiệp, làng nghề; nghe người làm nghề chia sẻ, đặt câu hỏi.' },
+      { icon: 'briefcase', title: 'Tìm hiểu nghề theo lứa tuổi', description: 'Tiểu học làm quen với thế giới xung quanh; THCS khám phá nghề; THPT, sinh viên tìm hiểu ngành và môi trường làm việc.' },
       { icon: 'users', title: 'Hoạt động tập thể', description: 'Trò chơi kỹ năng, làm việc nhóm, có thể kết hợp team building cho học sinh.' },
       { icon: 'utensils', title: 'Bữa ăn và nghỉ ngơi hợp lý', description: 'Thực đơn hợp lứa tuổi, giờ nghỉ đủ, lịch trình không quá dày.' },
       { icon: 'calendar', title: 'Theo lịch của nhà trường', description: 'Không có ngày khởi hành cố định: chọn ngày theo kế hoạch năm học, tránh lịch thi.' },
@@ -58,12 +58,12 @@ export const tourHocSinhSinhVienSeed: AudiencePageContent = {
       {
         id: 'huong-nghiep-doanh-nghiep',
         tag: 'Chương trình mẫu',
-        title: 'Hướng nghiệp: một ngày ở doanh nghiệp',
+        title: 'Hướng nghiệp: một ngày tìm hiểu nghề',
         duration: '1 ngày',
         groupSize: 'Đoàn trường',
-        description: 'Tham quan khu sản xuất hoặc văn phòng doanh nghiệp, nghe giới thiệu nghề, giao lưu hỏi đáp, kết hợp một điểm tham quan gần đó.',
+        description: 'Dành cho THPT, sinh viên: tìm hiểu một ngành nghề, môi trường làm việc và kỹ năng cần có. Điểm tham quan phụ thuộc sự đồng ý tiếp đón của đơn vị.',
         image: { src: `${TT}/giam-doc-thuy-anh-team-kcn.webp`, alt: 'Đoàn tham quan khu công nghiệp' },
-        highlights: ['Tham quan nơi làm việc thật', 'Giao lưu với người làm nghề', 'Phiếu ghi chép cho học sinh'],
+        highlights: ['Theo ngành nhà trường quan tâm', 'Phần hỏi đáp, giao lưu', 'Thời lượng 1 ngày'],
         cta: { label: 'Nhận chương trình chi tiết', href: '#tu-van' },
       },
       {
@@ -74,7 +74,7 @@ export const tourHocSinhSinhVienSeed: AudiencePageContent = {
         groupSize: 'Đoàn trường',
         description: 'Hoạt động làm việc nhóm, trò chơi vận động ngoài trời và bài học kỹ năng, phù hợp khu sinh thái hoặc bãi biển gần.',
         image: { src: `${TB}/cong-start-san-co.webp`, alt: 'Đoàn học sinh tại sân chơi ngoài trời' },
-        highlights: ['Trò chơi làm việc nhóm', 'Người dẫn chương trình', 'Có thể quay flycam lưu niệm'],
+        highlights: ['Trò chơi làm việc nhóm', 'Phù hợp nhiều cấp học', 'Thời lượng 1 – 2 ngày'],
         cta: { label: 'Nhận chương trình chi tiết', href: '#tu-van' },
       },
       {
@@ -107,7 +107,7 @@ export const tourHocSinhSinhVienSeed: AudiencePageContent = {
       { title: 'Nhà trường gửi kế hoạch', description: 'Khối lớp, số học sinh, mục tiêu chuyến đi, thời gian dự kiến.' },
       { title: 'Nhận chương trình và báo giá', description: 'Một hoặc hai phương án, báo giá theo học sinh và giáo viên đi kèm.' },
       { title: 'Thống nhất và khảo sát', description: 'Chỉnh nội dung, chốt điểm đến, phương án an toàn và danh sách đoàn.' },
-      { title: 'Lên đường', description: 'Người phụ trách theo đoàn, hotline hỗ trợ suốt chuyến, báo cáo sau chuyến nếu trường cần.' },
+      { title: 'Lên đường', description: 'Người phụ trách theo đoàn và hotline hỗ trợ suốt chuyến.' },
     ],
   },
   related: {
@@ -144,7 +144,7 @@ export const tourHocSinhSinhVienSeed: AudiencePageContent = {
       },
       {
         question: 'Có bảo hiểm cho học sinh không?',
-        answer: 'Có. Báo giá gồm bảo hiểm du lịch cho cả đoàn; quyền lợi cụ thể ghi rõ trong hợp đồng.',
+        answer: 'Minh Việt Travel là đại lý bảo hiểm du lịch. Phạm vi bảo hiểm cho đoàn được thống nhất trong báo giá và hợp đồng.',
       },
       {
         question: 'Có chọn được doanh nghiệp, ngành nghề để tham quan không?',

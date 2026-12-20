@@ -134,3 +134,17 @@ describe('company facts (brief item 02)', () => {
     expect(ignored.sort()).toEqual(['company.brand_since_year', 'company.capability_profile_url'])
   })
 })
+
+describe('defaultOgImage (ảnh chia sẻ mặc định)', () => {
+  it('defaults to empty so the site draws its own brand card', () => {
+    expect(buildSiteInfo({}).info.defaultOgImage).toBe('')
+  })
+  it('accepts an https link or a /public path', () => {
+    expect(buildSiteInfo({ 'seo.default_og_image': 'https://x.supabase.co/storage/v1/object/public/media-public/og.jpg' }).info.defaultOgImage).toContain('og.jpg')
+    expect(buildSiteInfo({ 'seo.default_og_image': '/images/og.jpg' }).info.defaultOgImage).toBe('/images/og.jpg')
+  })
+  it('ignores junk values', () => {
+    expect(buildSiteInfo({ 'seo.default_og_image': 'javascript:alert(1)' }).info.defaultOgImage).toBe('')
+    expect(buildSiteInfo({ 'seo.default_og_image': 'og.jpg' }).info.defaultOgImage).toBe('')
+  })
+})

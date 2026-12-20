@@ -31,6 +31,18 @@ export const siteFooterSchema = z.object({
     .max(4),
   contact: z.object({ heading: label, channelsHeading: label }),
   bottom: z.object({ copyright: z.string().trim().min(1).max(120), note: z.string().trim().max(160).optional() }),
+  /**
+   * Logo "Đã thông báo Bộ Công Thương". Để trống cho tới khi Bộ duyệt hồ sơ:
+   * gắn logo khi chưa được xác nhận là sai quy định. Khi được duyệt, dán link
+   * ảnh và link xác nhận (online.gov.vn) do Bộ cấp; thiếu một trong hai = ẩn.
+   */
+  bctBadge: z
+    .object({
+      image: z.string().trim().max(500).default(''),
+      href: z.string().trim().max(500).default(''),
+      alt: z.string().trim().max(120).default('Đã thông báo Bộ Công Thương'),
+    })
+    .default({ image: '', href: '', alt: 'Đã thông báo Bộ Công Thương' }),
 })
 
 export type SiteFooter = z.infer<typeof siteFooterSchema>
@@ -84,13 +96,25 @@ export const siteFooterSeed: SiteFooter = {
       links: [
         { label: 'Câu hỏi thường gặp', href: '/hoi-dap' },
         { label: 'Điều khoản & điều kiện', href: '/dieu-khoan' },
-        { label: 'Chính sách bảo mật', href: '/chinh-sach-bao-mat' },
-        { label: 'Hướng dẫn thanh toán', href: '/huong-dan-thanh-toan' },
         { label: 'Liên hệ', href: '/contact' },
+      ],
+    },
+    {
+      // Bộ 7 chính sách TMĐT (11/12/2026). Mỗi link tự ẩn khi trang tắt trong Admin.
+      heading: 'Chính sách',
+      links: [
+        { label: 'Bảo vệ dữ liệu cá nhân', href: '/chinh-sach-bao-mat' },
+        { label: 'Giải quyết khiếu nại', href: '/giai-quyet-khieu-nai' },
+        { label: 'Chính sách giá', href: '/chinh-sach-gia' },
+        { label: 'Chính sách thanh toán', href: '/huong-dan-thanh-toan' },
+        { label: 'Điều kiện cung cấp dịch vụ', href: '/dieu-kien-dich-vu' },
+        { label: 'Đổi, hủy và hoàn tiền', href: '/doi-huy-hoan-tien' },
+        { label: 'Hỗ trợ khách hàng', href: '/ho-tro-khach-hang' },
       ],
     },
   ],
   contact: { heading: 'Liên hệ', channelsHeading: 'Kết nối với Minh Việt' },
+  bctBadge: { image: '', href: '', alt: 'Đã thông báo Bộ Công Thương' },
   bottom: {
     copyright: 'Minh Việt Travel. All rights reserved.',
     note: 'Được vận hành và phát triển bởi Minh Việt Travel.',

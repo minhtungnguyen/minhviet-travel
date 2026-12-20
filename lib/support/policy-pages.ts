@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { POLICY_DOCUMENTS } from '@/lib/support/policy-documents'
 
 /**
  * Footer "Hỗ trợ" documents (brief mục 12): Điều khoản & điều kiện, Chính
@@ -56,15 +57,41 @@ export const POLICY_PAGES = {
     path: '/dieu-khoan',
     seed: emptyPolicy('Điều khoản & điều kiện', 'Điều khoản và điều kiện sử dụng dịch vụ của Minh Việt Travel.'),
   },
+  // Bộ 7 văn bản chính sách TMĐT ban hành 11/12/2026 (lib/support/policy-documents.ts).
   'chinh-sach-bao-mat': {
-    label: 'Chính sách bảo mật',
+    label: 'Chính sách bảo vệ dữ liệu cá nhân',
     path: '/chinh-sach-bao-mat',
-    seed: emptyPolicy('Chính sách bảo mật', 'Cách Minh Việt Travel thu thập, sử dụng và bảo vệ thông tin cá nhân của khách hàng.'),
+    seed: POLICY_DOCUMENTS['chinh-sach-bao-mat'],
+  },
+  'giai-quyet-khieu-nai': {
+    label: 'Giải quyết phản ánh, khiếu nại',
+    path: '/giai-quyet-khieu-nai',
+    seed: POLICY_DOCUMENTS['giai-quyet-khieu-nai'],
+  },
+  'chinh-sach-gia': {
+    label: 'Chính sách giá',
+    path: '/chinh-sach-gia',
+    seed: POLICY_DOCUMENTS['chinh-sach-gia'],
   },
   'huong-dan-thanh-toan': {
-    label: 'Hướng dẫn thanh toán',
+    label: 'Chính sách thanh toán',
     path: '/huong-dan-thanh-toan',
-    seed: emptyPolicy('Hướng dẫn thanh toán', 'Các hình thức và quy trình thanh toán dịch vụ tại Minh Việt Travel.'),
+    seed: POLICY_DOCUMENTS['huong-dan-thanh-toan'],
+  },
+  'dieu-kien-dich-vu': {
+    label: 'Điều kiện và hạn chế cung cấp dịch vụ',
+    path: '/dieu-kien-dich-vu',
+    seed: POLICY_DOCUMENTS['dieu-kien-dich-vu'],
+  },
+  'doi-huy-hoan-tien': {
+    label: 'Cung cấp, thay đổi, chấm dứt dịch vụ và hoàn tiền',
+    path: '/doi-huy-hoan-tien',
+    seed: POLICY_DOCUMENTS['doi-huy-hoan-tien'],
+  },
+  'ho-tro-khach-hang': {
+    label: 'Hình thức hỗ trợ khách hàng',
+    path: '/ho-tro-khach-hang',
+    seed: POLICY_DOCUMENTS['ho-tro-khach-hang'],
   },
 } as const
 

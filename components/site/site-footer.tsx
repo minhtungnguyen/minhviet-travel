@@ -164,6 +164,12 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="container-mv flex flex-col items-center justify-between gap-2 py-6 text-xs text-white/65 sm:flex-row">
           <p>© {new Date().getFullYear()} {footer.bottom.copyright}</p>
+          {/^https:\/\//.test(footer.bctBadge.href) && /^(https:\/\/|\/)/.test(footer.bctBadge.image) && (
+            <a href={footer.bctBadge.href} target="_blank" rel="noopener noreferrer" className="shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element -- ảnh do Bộ Công Thương cấp, giữ nguyên tỉ lệ */}
+              <img src={footer.bctBadge.image} alt={footer.bctBadge.alt} className="h-11 w-auto" loading="lazy" />
+            </a>
+          )}
           {footer.bottom.note && <p>{footer.bottom.note}</p>}
           <ConsentSettingsLink className="underline-offset-2 hover:text-white hover:underline" />
         </div>

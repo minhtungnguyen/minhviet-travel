@@ -10,7 +10,7 @@ import { siteFooterSeed, type SiteFooterData } from '@/lib/site-footer/site-foot
 const fallback: SiteFooterData = {
   ...siteFooterSeed,
   hiddenPaths: [
-    '/dieu-khoan', '/chinh-sach-bao-mat', '/huong-dan-thanh-toan', '/policy/terms', '/policy/privacy', '/policy/payment',
+    '/dieu-khoan', '/chinh-sach-bao-mat', '/huong-dan-thanh-toan', '/giai-quyet-khieu-nai', '/chinh-sach-gia', '/dieu-kien-dich-vu', '/doi-huy-hoan-tien', '/ho-tro-khach-hang', '/policy/terms', '/policy/privacy', '/policy/payment',
     '/about#doi-ngu', '/brand/leadership', '/tuyen-dung', '/careers',
   ],
 }

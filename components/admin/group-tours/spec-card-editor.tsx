@@ -1,6 +1,7 @@
 'use client'
 
-import { TIP_CURRENCIES, type TipCurrency, type TipMode, type TourSpec } from '@/modules/group-tours/schemas/group-tour.schema'
+import { GIFT_KINDS, TIP_CURRENCIES, type GiftKind, type TipCurrency, type TipMode, type TourSpec } from '@/modules/group-tours/schemas/group-tour.schema'
+import { GROUP_TOUR_GIFT_LABELS } from '@/lib/group-tours/cms-content'
 
 const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary disabled:opacity-70'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary disabled:opacity-70'
@@ -24,6 +25,26 @@ export type SpecCardForm = {
   tipCurrency: TipCurrency
   /** One stop per line: "Cửa hàng lụa | 2" (ngày ghé, có thể bỏ trống). */
   shoppingPlaces: string
+  /** Quà tặng đặc biệt (owner 14/12/2026). */
+  gifts: GiftRow[]
+}
+
+export type GiftRow = { kind: GiftKind; title: string; text: string; day: string }
+const EMPTY_GIFT: GiftRow = { kind: 'MEAL', title: '', text: '', day: '' }
+
+export function parseGifts(rows: GiftRow[]): NonNullable<TourSpec['gifts']> {
+  return rows
+    .filter((g) => g.title.trim())
+    .slice(0, 10)
+    .map((g) => {
+      const d = int(g.day)
+      return {
+        kind: g.kind,
+        title: g.title.trim().slice(0, 120),
+        ...(g.text.trim() ? { text: g.text.trim().slice(0, 400) } : {}),
+        ...(d && d >= 1 && d <= 60 ? { day: d } : {}),
+      }
+    })
 }
 
 const str = (v: number | undefined) => (v === undefined ? '' : String(v))
@@ -78,6 +99,7 @@ export function toSpecCardForm(tour?: { compareGroup?: string; spec?: TourSpec }
     tipTotal: str(s.tipTotalPerDay),
     tipCurrency: s.tipCurrency ?? 'VND',
     shoppingPlaces: formatShoppingPlaces(s.shoppingPlaces),
+    gifts: (s.gifts ?? []).map((g) => ({ kind: g.kind, title: g.title, text: g.text ?? '', day: str(g.day) })),
   }
 }
 
@@ -127,11 +149,24 @@ export function specCardPayload(form: SpecCardForm, pricingReady: boolean): { co
   if ((guide ?? driver ?? total) !== undefined && form.tipCurrency !== 'VND') spec.tipCurrency = form.tipCurrency
   const places = parseShoppingPlaces(form.shoppingPlaces)
   if (places.length) spec.shoppingPlaces = places
+  const gifts = parseGifts(form.gifts)
+  if (gifts.length) spec.gifts = gifts
   const group = form.compareGroup.trim().toLowerCase()
   return { compareGroup: group || undefined, spec }
 }
 
-export function SpecCardEditor({ value, onChange, readOnly }: { value: SpecCardForm; onChange: (next: SpecCardForm) => void; readOnly: boolean }) {
+/** mealsHint: số bữa chính đếm từ lịch trình đang nhập (lib/group-tours/meals.ts), gợi ý khi ô để trống. */
+export function SpecCardEditor({
+  value,
+  onChange,
+  readOnly,
+  mealsHint,
+}: {
+  value: SpecCardForm
+  onChange: (next: SpecCardForm) => void
+  readOnly: boolean
+  mealsHint?: number
+}) {
   const set = (patch: Partial<SpecCardForm>) => onChange({ ...value, ...patch })
   return (
     <div className="space-y-4">
@@ -145,8 +180,8 @@ export function SpecCardEditor({ value, onChange, readOnly }: { value: SpecCardF
       </label>
       <div className="grid gap-4 sm:grid-cols-4">
         <label className="block space-y-1 text-sm">
-          <span className="font-medium">Số bữa chính</span>
-          <input className={INPUT} inputMode="numeric" value={value.mainMeals} disabled={readOnly} onChange={(e) => set({ mainMeals: e.target.value })} />
+          <span className="font-medium">Số bữa chính (trưa + tối)</span>
+          <input className={INPUT} inputMode="numeric" placeholder={mealsHint ? `Tự đếm: ${mealsHint}` : 'Trống = tự đếm'} value={value.mainMeals} disabled={readOnly} onChange={(e) => set({ mainMeals: e.target.value })} />
         </label>
         <label className="block space-y-1 text-sm">
           <span className="font-medium">Điểm mua sắm bắt buộc</span>
@@ -165,6 +200,7 @@ export function SpecCardEditor({ value, onChange, readOnly }: { value: SpecCardF
           </select>
         </label>
       </div>
+      <GiftsEditor rows={value.gifts} readOnly={readOnly} onChange={(gifts) => set({ gifts })} />
       <label className="block space-y-1 text-sm">
         <span className="font-medium">Bữa đặc sản (mỗi dòng một món)</span>
         <textarea className={AREA} rows={2} value={value.specialtyMeals} disabled={readOnly} onChange={(e) => set({ specialtyMeals: e.target.value })} />
@@ -225,6 +261,42 @@ export function SpecCardEditor({ value, onChange, readOnly }: { value: SpecCardF
         </p>
       </div>
       <p className="text-xs text-muted-foreground">Điểm tham quan có vé vào cửa hay chỉ đứng ngoài: AI Import tự ghi theo từng ngày trong lịch trình.</p>
+    </div>
+  )
+}
+
+function GiftsEditor({ rows, readOnly, onChange }: { rows: GiftRow[]; readOnly: boolean; onChange: (rows: GiftRow[]) => void }) {
+  const update = (i: number, patch: Partial<GiftRow>) => onChange(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)))
+  return (
+    <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50/60 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-amber-900">Quà tặng đặc biệt (hiện trên thẻ tour, trang chi tiết, file chương trình)</span>
+        {!readOnly && rows.length < 10 && (
+          <button type="button" className="rounded-lg border border-amber-400 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100" onClick={() => onChange([...rows, { ...EMPTY_GIFT }])}>
+            + Thêm quà
+          </button>
+        )}
+      </div>
+      {rows.length === 0 && <p className="text-xs text-muted-foreground">Chưa có quà. Chỉ thêm khi chương trình của nhà cung cấp có ghi.</p>}
+      {rows.map((g, i) => (
+        <div key={i} className="grid gap-2 rounded-lg bg-white p-2 ring-1 ring-amber-200 sm:grid-cols-[150px_1fr_80px_auto]">
+          <select className={INPUT} aria-label="Loại quà" value={g.kind} disabled={readOnly} onChange={(e) => update(i, { kind: e.target.value as GiftKind })}>
+            {GIFT_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {GROUP_TOUR_GIFT_LABELS.kinds[k]}
+              </option>
+            ))}
+          </select>
+          <input className={INPUT} aria-label="Tên quà" placeholder="VD Bữa tối buffet hải sản" maxLength={120} value={g.title} disabled={readOnly} onChange={(e) => update(i, { title: e.target.value })} />
+          <input className={INPUT} aria-label="Ngày" placeholder="Ngày" inputMode="numeric" value={g.day} disabled={readOnly} onChange={(e) => update(i, { day: e.target.value })} />
+          {!readOnly && (
+            <button type="button" className="h-10 rounded-lg px-3 text-xs font-semibold text-red-700 hover:bg-red-50" onClick={() => onChange(rows.filter((_, k) => k !== i))}>
+              Xóa
+            </button>
+          )}
+          <textarea className={`${AREA} sm:col-span-4`} rows={2} aria-label="Mô tả quà" placeholder="Mô tả ngắn (không bắt buộc)" maxLength={400} value={g.text} disabled={readOnly} onChange={(e) => update(i, { text: e.target.value })} />
+        </div>
+      ))}
     </div>
   )
 }

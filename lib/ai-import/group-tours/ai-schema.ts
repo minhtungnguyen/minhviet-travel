@@ -165,6 +165,22 @@ export const aiTourSchema = z.object({
       tipDriverPerDay: z.number().nullable().optional(),
       tipTotalPerDay: z.number().nullable().optional(),
       tipCurrency: z.string().nullable().optional(),
+      /**
+       * Quà tặng đặc biệt (owner 14/12/2026): chỉ khi file ghi "tặng". quote = câu
+       * trong file nói về món quà; code kiểm tra câu đó có thật trong file.
+       * Optional: jobs read before this existed have none.
+       */
+      gifts: z
+        .array(
+          z.object({
+            kind: z.enum(['MEAL', 'SHOW', 'EXPERIENCE', 'OTHER']),
+            title: z.string(),
+            text: nullableText,
+            day: z.number().int().nullable(),
+            quote: nullableText,
+          }),
+        )
+        .optional(),
     })
     .nullable()
     .optional(),

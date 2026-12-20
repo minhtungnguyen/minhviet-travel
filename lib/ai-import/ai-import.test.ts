@@ -359,3 +359,27 @@ describe('readBeforeRules', () => {
     expect(readBeforeRules('', '2026-12-14T04:25:22Z')).toBe(false)
   })
 })
+
+describe('quà tặng đặc biệt và số bữa chính (owner 14/12/2026)', () => {
+  const spec = { hotels: [], mainMeals: null, specialtyMeals: [], shoppingStops: null, shoppingNote: null, freeSessions: null, directFlight: null, tipNote: null }
+  const run = (extra: Record<string, unknown>) => checkExtraction({ tours: [tour({ spec: { ...spec, ...extra } as AiTour['spec'] })], fileNote: null }, SOURCES, [], OPTIONS)
+  it('keeps a gift quoted from the file, without the quote', () => {
+    const r = run({ gifts: [{ kind: 'MEAL', title: 'Bữa tối tại Cao Hùng', text: null, day: 1, quote: 'NGÀY 1: | HÀ NỘI – CAO HÙNG | (Ăn trưa, tối)' }] })
+    expect(r.file.tours[0].spec?.gifts).toEqual([{ kind: 'MEAL', title: 'Bữa tối tại Cao Hùng', day: 1 }])
+    expect(r.flags.filter((f) => f.field.startsWith('Quà tặng'))).toEqual([])
+  })
+  it('flags a gift whose quote is not in the file (AI may have invented it)', () => {
+    const r = run({ gifts: [{ kind: 'SHOW', title: 'Show Thiên Cổ Tình', text: null, day: null, quote: 'Tặng vé xem show Thiên Cổ Tình' }] })
+    expect(r.flags.find((f) => f.field.startsWith('Quà tặng 1'))).toMatchObject({ level: 'red', kind: 'wrong' })
+  })
+  it('recounts main meals from each day and flags a mismatch', () => {
+    // 5 ngày "Sáng, trưa, tối" = 10 bữa chính (trưa + tối).
+    expect(run({ mainMeals: 9 }).flags.find((f) => f.field === 'Số bữa chính')).toMatchObject({ level: 'yellow', kind: 'check' })
+    expect(run({ mainMeals: 10 }).flags.find((f) => f.field === 'Số bữa chính')).toBeUndefined()
+    expect(run({}).flags.find((f) => f.field === 'Số bữa chính')).toMatchObject({ level: 'info' })
+  })
+  it('scans gift text for supplier phone numbers', () => {
+    const r = run({ gifts: [{ kind: 'OTHER', title: 'Sim 4G, gọi 0912 345 678', text: null, day: null, quote: null }] })
+    expect(r.flags.some((f) => f.kind === 'leak' && f.field.startsWith('Quà tặng'))).toBe(true)
+  })
+})

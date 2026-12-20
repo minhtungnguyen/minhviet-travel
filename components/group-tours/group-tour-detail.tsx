@@ -3,7 +3,9 @@ import { groupTourProductType, productTagKey } from '@/lib/product-tags/product-
 import { PopularityNote } from '@/components/product-tags/popularity-badge'
 import Link from 'next/link'
 import { describeGroupDiscount, effectiveKidPrices, kidPolicyLines } from '@/lib/group-tours/pricing'
-import { Check, Clock3, Download, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, X } from 'lucide-react'
+import { Check, Clock3, Download, Gift, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, UtensilsCrossed, X } from 'lucide-react'
+import { mainMealsOf } from '@/lib/group-tours/meals'
+import { TourGifts } from '@/components/group-tours/tour-gifts'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { PageComments } from '@/components/comments/page-comments'
@@ -118,10 +120,13 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
   const tips = tipLines(tour)
   const related = all
     .filter((t) => t.id !== tour.id && !choices.some((c) => c.id === t.id))
-    .map((t) => toCardModel(t, today))
+    .map((t) => toCardModel(t, today, content.gifts))
     .sort((a, b) => Number(b.region === tour.region) - Number(a.region === tour.region) || Number(hasDates(b)) - Number(hasDates(a)))
     .slice(0, 3)
   const [cover, ...rest] = tour.gallery
+  const mainMeals = mainMealsOf(tour)
+  const gifts = tour.spec?.gifts ?? []
+  const giftDays = new Set(gifts.map((g) => g.day).filter(Boolean))
   const facts = [
     { icon: Clock3, label: 'Thời gian', value: durationLong(tour.durationDays, tour.durationNights) },
     tour.departureCities.length ? { icon: MapPin, label: 'Khởi hành từ', value: tour.departureCities.join(', ') } : null,
@@ -131,6 +136,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
       value: [tour.carrier, ...tour.transportModes.map((m) => TRANSPORT_LABELS[m])].filter(Boolean).slice(0, 2).join(' · '),
     },
     hotel ? { icon: Hotel, label: 'Lưu trú', value: hotel } : null,
+    mainMeals !== undefined ? { icon: UtensilsCrossed, label: 'Ăn uống', value: `${mainMeals} ${content.gifts.mealsLabel}` } : null,
     tour.groupSizeNote ? { icon: Users, label: 'Đoàn', value: tour.groupSizeNote } : null,
   ].filter((f): f is NonNullable<typeof f> => f !== null)
 
@@ -180,7 +186,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
           )}
 
           {/* Facts bar */}
-          <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <ul className={`mt-5 grid grid-cols-2 gap-3 ${facts.length > 5 ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}>
             {facts.map((f) => (
               <li key={f.label} className="flex gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-black/5">
                 <f.icon className="mt-0.5 size-5 shrink-0 text-mv-journey-blue" />
@@ -212,6 +218,8 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                 </ul>
               </div>
             )}
+
+            {gifts.length > 0 && <TourGifts gifts={gifts} labels={content.gifts} />}
 
             <section id="lich-khoi-hanh" className="scroll-mt-28">
               <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Lịch khởi hành và giá</h2>
@@ -292,6 +300,11 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                           <span className="text-xs font-bold text-mv-journey-blue uppercase">Ngày {day.day}</span>
                           <span className="block font-display font-bold text-mv-deep-navy">{day.title}</span>
                           {day.meals && <span className="mt-0.5 block text-xs text-muted-foreground">Bữa ăn: {day.meals}</span>}
+                          {giftDays.has(day.day) && (
+                            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-mv-gold-light to-mv-gold px-2.5 py-0.5 text-[11px] font-bold text-mv-deep-navy">
+                              <Gift className="size-3" /> {content.gifts.dayBadge}
+                            </span>
+                          )}
                         </summary>
                         {day.description && <p className="mt-3 text-sm leading-relaxed whitespace-pre-line text-foreground/85">{day.description}</p>}
                         {day.overnight && <p className="mt-2 text-xs font-semibold text-mv-deep-navy">Nghỉ đêm: {day.overnight}</p>}

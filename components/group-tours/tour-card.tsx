@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { PublicProductTag } from '@/lib/product-tags/product-ref'
 import { PopularityBadge } from '@/components/product-tags/popularity-badge'
-import { CalendarDays, Clock3, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship } from 'lucide-react'
+import { CalendarDays, Clock3, Gift, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship, UtensilsCrossed } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import {
   DEPARTURE_STATUS_LABELS,
@@ -79,6 +79,11 @@ export function TourCard({
         <p className="absolute bottom-3 left-3 flex items-center gap-1.5 text-sm font-semibold text-white drop-shadow">
           <MapPin className="size-4" /> {tour.countries.join(' · ') || tour.region}
         </p>
+        {tour.perks?.gift && (
+          <span className="absolute top-12 left-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-mv-gold-light to-mv-gold px-3 py-1 text-xs font-bold text-mv-deep-navy shadow-md ring-2 ring-white/70">
+            <Gift className="size-3.5" /> {tour.perks.gift.badge}
+          </span>
+        )}
       </Link>
 
       <div className="flex flex-1 flex-col p-5">
@@ -99,12 +104,27 @@ export function TourCard({
               <Hotel className="size-3.5 text-mv-journey-blue" /> {hotel}
             </li>
           )}
+          {tour.perks?.meals && (
+            <li className="flex items-center gap-1.5">
+              <UtensilsCrossed className="size-3.5 text-mv-journey-blue" /> {tour.perks.meals}
+            </li>
+          )}
           {tour.departureCities[0] && (
             <li className="flex items-center gap-1.5">
               <Clock3 className="size-3.5 text-mv-journey-blue" /> Từ {tour.departureCities.join(', ')}
             </li>
           )}
         </ul>
+
+        {tour.perks?.gift && (
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-mv-cream px-3 py-2 text-xs font-semibold text-mv-deep-navy ring-1 ring-mv-gold/40">
+            <Gift className="mt-0.5 size-3.5 shrink-0 text-mv-gold-deep" />
+            <span className="line-clamp-2">
+              {tour.perks.gift.title}
+              {tour.perks.gift.more > 0 && <span className="font-normal text-muted-foreground"> (+{tour.perks.gift.more})</span>}
+            </span>
+          </p>
+        )}
 
         <div className="mt-4 pb-5">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-mv-deep-navy">

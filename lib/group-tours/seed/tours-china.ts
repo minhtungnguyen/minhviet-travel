@@ -534,6 +534,17 @@ export const hongKong: GroupTour = {
     { code: 'ZH129', from: 'Quảng Châu (CAN)', to: 'Hải Phòng (HPH)', departTime: '15:55', arriveTime: '17:20', note: 'Ngày 5' },
   ],
   transportNote: 'Hành lý 23 kg ký gửi + 5 kg xách tay. Tặng du thuyền ngắm hoàng hôn trên vịnh Victoria (20 phút).',
+  // Quà tặng ghi trong file nguồn (ngày 2): "Tặng du thuyền ngắm hoàng hôn trên vịnh Victoria (20 phút)".
+  spec: {
+    gifts: [
+      {
+        kind: 'EXPERIENCE',
+        title: 'Du thuyền ngắm hoàng hôn vịnh Victoria',
+        text: 'Đoàn được tặng 20 phút du thuyền trên vịnh Victoria lúc hoàng hôn, ngắm đường chân trời Hong Kong lên đèn.',
+        day: 2,
+      },
+    ],
+  },
   hotelStarsMin: 4,
   hotelStarsMax: 4,
   hotelNote: 'Khách sạn 4 sao, 2 người/phòng: Licheng Ruixuan Hotel, Shenzhen Oriental Hillside Hotel, Days Hotel hoặc tương đương.',

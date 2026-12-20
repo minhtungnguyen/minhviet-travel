@@ -9,6 +9,7 @@ import { useSiteInfo } from '@/components/site/site-info-provider'
 import { ConnectChannels } from '@/components/site/connect-channels'
 import { NewsletterForm } from '@/components/homepage/newsletter-form'
 import { useSiteFooter } from '@/components/site/site-footer-provider'
+import { ConsentSettingsLink } from '@/components/consent/consent-provider'
 import { visibleFooterColumns } from '@/lib/site-footer/site-footer'
 
 export function SiteFooter() {
@@ -143,6 +144,7 @@ export function SiteFooter() {
         <div className="container-mv flex flex-col items-center justify-between gap-2 py-6 text-xs text-white/65 sm:flex-row">
           <p>© {new Date().getFullYear()} {footer.bottom.copyright}</p>
           {footer.bottom.note && <p>{footer.bottom.note}</p>}
+          <ConsentSettingsLink className="underline-offset-2 hover:text-white hover:underline" />
         </div>
       </div>
       </div>

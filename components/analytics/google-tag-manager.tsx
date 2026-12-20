@@ -3,6 +3,8 @@
 import Script from 'next/script'
 import { usePathname } from 'next/navigation'
 import { ga4Bootstrap, gtmBootstrap, isTrackedPath, type TrackingConfig } from '@/lib/analytics/tracking'
+import { consentModeSnippet } from '@/lib/consent/consent'
+import { useConsent } from '@/components/consent/consent-provider'
 
 /**
  * Loads Google Tag Manager (or, only when no container is set, GA4's
@@ -20,6 +22,11 @@ import { ga4Bootstrap, gtmBootstrap, isTrackedPath, type TrackingConfig } from '
  * GA4's standard opt-out flag `ga-disable-<id>` is set while on them. The
  * flag is set during render so it is in place before the router's history
  * update that GA4 listens to.
+ *
+ * Consent (Luật 91/2025, PR cookie consent 20/12/2026): nothing Google is
+ * loaded until the visitor presses "Đồng ý" on the consent bar
+ * (components/consent/consent-provider.tsx). Without the provider (tests,
+ * old callers) the tags stay off too.
  */
 /** GA4's documented opt-out switch; browser only, idempotent. */
 function setGa4Disabled(ga4Id: string, disabled: boolean) {
@@ -30,16 +37,17 @@ function setGa4Disabled(ga4Id: string, disabled: boolean) {
 export function GoogleTagManager({ config }: { config: TrackingConfig }) {
   const pathname = usePathname()
   const tracked = isTrackedPath(pathname)
+  const consent = useConsent()
 
   if (config.ga4Id) setGa4Disabled(config.ga4Id, !tracked)
 
-  if (config.mode === 'none' || !tracked) return null
+  if (config.mode === 'none' || !tracked || !consent?.analyticsGranted) return null
 
   if (config.mode === 'gtm') {
     return (
       <>
         <Script id="gtm-loader" strategy="afterInteractive">
-          {gtmBootstrap(config.gtmId)}
+          {consentModeSnippet() + gtmBootstrap(config.gtmId)}
         </Script>
         <noscript>
           <iframe
@@ -56,6 +64,9 @@ export function GoogleTagManager({ config }: { config: TrackingConfig }) {
 
   return (
     <>
+      <Script id="ga4-consent" strategy="afterInteractive">
+        {consentModeSnippet()}
+      </Script>
       <Script id="ga4-gtag-js" src={`https://www.googletagmanager.com/gtag/js?id=${config.ga4Id}`} strategy="afterInteractive" />
       <Script id="ga4-config" strategy="afterInteractive">
         {ga4Bootstrap(config.ga4Id)}

@@ -56,10 +56,12 @@ describe('contactClickEventName', () => {
 })
 
 describe('trackEvent', () => {
-  type W = { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; __mvGtm?: boolean; location: { pathname: string } }
+  type W = { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; __mvGtm?: boolean; location: { pathname: string }; localStorage: { getItem: (k: string) => string | null } }
   let w: W
+  let stored: string | null
   beforeEach(() => {
-    w = { location: { pathname: '/tour/ha-long' } }
+    stored = JSON.stringify({ status: 'granted', at: new Date().toISOString(), v: 1 })
+    w = { location: { pathname: '/tour/ha-long' }, localStorage: { getItem: () => stored } }
     vi.stubGlobal('window', w)
   })
   afterEach(() => vi.unstubAllGlobals())
@@ -70,6 +72,14 @@ describe('trackEvent', () => {
     trackEvent('click_zalo', { link_location: 'header' })
     expect(w.dataLayer).toEqual([{ event: 'click_zalo', link_location: 'header', page_path: '/tour/ha-long' }])
     expect(w.gtag).not.toHaveBeenCalled()
+  })
+  it('sends nothing until the visitor presses "Đồng ý" (consent bar)', () => {
+    w.__mvGtm = true
+    stored = null
+    trackEvent('click_zalo', { link_location: 'header' })
+    stored = JSON.stringify({ status: 'denied', at: new Date().toISOString(), v: 1 })
+    trackEvent('click_zalo', { link_location: 'header' })
+    expect(w.dataLayer).toBeUndefined()
   })
   it('calls gtag when GA4 runs without GTM', () => {
     w.gtag = vi.fn()

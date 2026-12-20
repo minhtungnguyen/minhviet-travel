@@ -110,16 +110,19 @@ function ConsentBar({ content, onChoose }: { content: ConsentContent; onChoose: 
       body.style.paddingBottom = before
     }
   }, [])
-  const button = 'flex-1 rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-mv-journey-blue/40 bg-white text-mv-journey-blue hover:bg-mv-journey-blue hover:text-white sm:flex-none sm:min-w-28'
+  const button = 'flex-1 rounded-lg bg-mv-journey-blue px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 sm:flex-none sm:min-w-28'
   return (
-    <div ref={ref} role="region" aria-label={content.bar.title} className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-white/95 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur">
-      <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:gap-5">
-        <p className="flex-1 text-[13px] leading-snug text-muted-foreground">
-          <span className="font-semibold text-foreground">{content.bar.title}.</span> {content.bar.message}{' '}
-          <Link href={content.bar.policyHref} className="font-medium text-mv-journey-blue underline underline-offset-2">
-            {content.bar.policyLabel}
-          </Link>
-        </p>
+    <div ref={ref} role="region" aria-label={content.bar.title} className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:gap-6">
+        <div className="flex-1">
+          <p className="text-sm font-bold text-foreground sm:text-base">{content.bar.title}</p>
+          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground sm:text-sm">
+            {content.bar.message}{' '}
+            <Link href={content.bar.policyHref} className="font-medium text-mv-journey-blue hover:underline">
+              {content.bar.policyLabel}
+            </Link>
+          </p>
+        </div>
         <div className="flex shrink-0 gap-2">
           <button type="button" onClick={() => onChoose('denied')} className={button}>
             {content.bar.rejectLabel}

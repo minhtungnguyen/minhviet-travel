@@ -7,7 +7,7 @@ import { z } from 'zod'
  * the seed below is shown until something is published. No database change.
  */
 
-const label = z.string().trim().min(1, 'Cần nhập chữ').max(40)
+const label = z.string().trim().min(1, 'Cần nhập chữ').max(60)
 
 export const consentContentSchema = z.object({
   settings: z.object({
@@ -35,18 +35,18 @@ export const CONSENT_CMS_KEY = 'dong-y-cookie'
 
 export const consentSectionLabels: Record<keyof ConsentContent, string> = {
   settings: 'Bật / tắt thanh hỏi đồng ý',
-  bar: 'Thanh hỏi đồng ý (cuối màn hình, lần đầu khách vào web). Tiêu đề và nội dung hiện liền nhau trên một dòng ngắn.',
+  bar: 'Thanh hỏi đồng ý (cuối màn hình, lần đầu khách vào web).',
   footer: 'Link mở lại thanh ở cuối trang',
 }
 
 export const consentContentSeed: ConsentContent = {
   settings: { showBar: true },
   bar: {
-    title: 'Giúp Minh Việt làm web tốt hơn',
-    message: 'Web dùng cookie để biết trang nào hữu ích với bạn. Cookie không đọc tài khoản, mật khẩu hay thông tin ngân hàng của bạn.',
+    title: 'Bạn có đồng ý dùng cookie?',
+    message: 'Cookie giúp Minh Việt biết trang nào hữu ích để làm web tốt hơn. Cookie không đọc tài khoản, mật khẩu hay thông tin ngân hàng của bạn.',
     acceptLabel: 'Đồng ý',
-    rejectLabel: 'Không, cảm ơn',
-    policyLabel: 'Quyền riêng tư',
+    rejectLabel: 'Từ chối',
+    policyLabel: 'Xem chính sách quyền riêng tư',
     policyHref: '/chinh-sach-bao-mat',
   },
   footer: { reopenLabel: 'Cài đặt cookie' },

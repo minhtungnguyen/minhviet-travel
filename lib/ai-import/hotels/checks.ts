@@ -292,8 +292,26 @@ export function timeInQuote(hhmm: string, quote: string) {
   return (
     new RegExp(`(^|\\D)0?${h}\\s*(?:[:h.]\\s*${String(m).padStart(2, '0')}|h|gio)`).test(q) ||
     new RegExp(`(^|\\D)${h12}${mm}\\s*(?:am|pm|a\\.m|p\\.m)`).test(q) ||
-    (h === 12 && m === 0 && /(^|\D)12\s*(?:am|pm|noon|trua)/.test(q))
+    (h === 12 && m === 0 && /(^|\D)12\s*(?:am|pm|noon|trua)/.test(q)) ||
+    // "02h00 chiều", "2 giờ chiều", "7h tối", "6h sáng"
+    (h > 12 && new RegExp(`(^|\\D)0?${h12}${mm}\\s*(?:h|gio)?\\s*(?:chieu|toi)`).test(q)) ||
+    (h < 12 && new RegExp(`(^|\\D)0?${h}${mm}\\s*(?:h|gio)?\\s*sang`).test(q))
   )
+}
+
+/** Numbers of a hotel quote: "06" → 6, "11.99" → 11.99 and 11, "1.000" → 1 and 1000. */
+export function hotelNumbers(text: string): string[] {
+  const out = new Set<string>()
+  for (const raw of text.match(/\d+(?:[.,]\d+)*/g) ?? []) {
+    const n = Number(raw.replace(',', '.'))
+    if (Number.isFinite(n)) {
+      out.add(String(n))
+      out.add(String(Math.floor(n)))
+      out.add(String(Math.round(n)))
+    }
+    out.add(String(Number(raw.replace(/[.,]/g, ''))))
+  }
+  return [...out]
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
@@ -390,10 +408,50 @@ function scanHotelText(d: HotelDraft, index: number, hiddenNames: string[], supp
 
 // ---------------------------------------------------------------------------
 
-type Corpus = ReturnType<typeof buildCorpus>
+type Corpus = ReturnType<typeof buildCorpus> & {
+  /** Folded lines of the files, to look next to a quote (tables split one row over lines). */
+  lines: string[]
+  /** Folded text without any space: "dưới5" still matches "dưới 5". */
+  squashed: string
+}
 
-function quoteFlag(index: number, key: string, field: string, quote: string | null | undefined, corpus: Corpus, flags: HotelFlag[], numbers: (number | number[] | undefined)[] = []): void {
+function hotelCorpus(sources: SourceText[]): Corpus {
+  const text = sources.map((s) => s.text).join('\n')
+  const lines = foldAccents(text)
+    .split('\n')
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+  return { ...buildCorpus(sources), lines, squashed: lines.join('').replace(/\s+/g, '') }
+}
+
+function hotelVerify(quote: string | null | undefined, corpus: Corpus) {
   const state = verifyQuote(quote, corpus)
+  if (state !== 'not_found') return state
+  const pieces = foldAccents(quote ?? '')
+    .split(/\s+\|\s+|\s+\/\s+|\s*\.\.\.\s*|…/)
+    .map((p) => p.replace(/\s+/g, ''))
+    .filter((p) => p.length >= 4)
+  return pieces.length && pieces.every((p) => corpus.squashed.includes(p)) ? 'found' : 'not_found'
+}
+
+/** The quote's lines in the file and up to 6 lines after it (the rest of a table row, a meeting-room block). */
+function nearText(quote: string | null | undefined, corpus: Corpus, extra: string[] = []): string {
+  const keys = [
+    ...foldAccents(quote ?? '')
+      .split(/\s+\|\s+|\s+\/\s+|\s*\.\.\.\s*|…/)
+      .map((p) => p.replace(/\s+/g, ' ').trim().slice(0, 30))
+      .filter((p) => p.length >= 5),
+    ...extra.map((e) => foldAccents(e).replace(/\s+/g, ' ').trim()).filter((e) => e.length >= 3),
+  ]
+  if (!keys.length) return ''
+  const picked = new Set<number>()
+  corpus.lines.forEach((line, i) => {
+    if (keys.some((k) => line.includes(k))) for (let j = Math.max(0, i - 1); j <= Math.min(corpus.lines.length - 1, i + 6); j++) picked.add(j)
+  })
+  return [...picked].sort((a, b) => a - b).map((i) => corpus.lines[i]).join('\n')
+}
+
+function quoteFlag(index: number, key: string, field: string, quote: string | null | undefined, corpus: Corpus, flags: HotelFlag[], numbers: (number | number[] | undefined)[] = [], near: string[] = []): void {
+  const state = hotelVerify(quote, corpus)
   if (state === 'missing') {
     flags.push({ level: 'yellow', kind: 'check', tour: index, key, field, message: 'AI không trích câu chứa con số này: đối chiếu với file' })
     return
@@ -403,19 +461,23 @@ function quoteFlag(index: number, key: string, field: string, quote: string | nu
     return
   }
   if (state === 'unverifiable') return
-  const inQuote = numbersInText(quote ?? '')
+  const inQuote = hotelNumbers(quote ?? '')
+  let around: string[] | null = null
   for (const entry of numbers) {
     if (entry === undefined) continue
     // A list means "any of these": "dưới 6 tuổi" is stored as toAge 5.
     const options = Array.isArray(entry) ? entry : [entry]
-    const forms = options.flatMap((n) => [String(n), String(n).replace('.', ''), String(Math.round(n))])
-    if (!forms.some((f) => inQuote.includes(f))) flags.push({ level: 'red', kind: 'wrong', tour: index, key, field, message: `Không thấy số ${options[0]} trong câu trích "${quote}"` })
+    const forms = options.flatMap((n) => [String(n), String(Math.round(n))])
+    if (forms.some((f) => inQuote.includes(f))) continue
+    // The AI often quotes only part of a table row: accept a number written right next to the quote in the file.
+    around ??= hotelNumbers(nearText(quote, corpus, near))
+    if (!forms.some((f) => around!.includes(f))) flags.push({ level: 'red', kind: 'wrong', tour: index, key, field, message: `Không thấy số ${options[0]} trong câu trích "${quote}"` })
   }
 }
 
 function checkNumbers(ai: AiHotel, d: HotelDraft, index: number, corpus: Corpus, flags: HotelFlag[]) {
   if (d.starRating) {
-    const state = verifyQuote(ai.starQuote, corpus)
+    const state = hotelVerify(ai.starQuote, corpus)
     if (state === 'missing') flags.push({ level: 'yellow', kind: 'check', tour: index, key: 'stars', field: 'Hạng sao', message: 'AI ghi hạng sao nhưng không trích câu: web sẽ để "Chưa xác minh" (không hiện sao)' })
     else if (state === 'not_found') flags.push({ level: 'red', kind: 'wrong', tour: index, key: 'stars', field: 'Hạng sao', message: `Câu trích "${ai.starQuote}" không có trong file` })
     else if (state === 'found' && !starInQuote(d.starRating, ai.starQuote ?? '')) flags.push({ level: 'red', kind: 'wrong', tour: index, key: 'stars', field: 'Hạng sao', message: `Không thấy "${d.starRating} sao" trong câu trích "${ai.starQuote}"` })
@@ -429,7 +491,7 @@ function checkNumbers(ai: AiHotel, d: HotelDraft, index: number, corpus: Corpus,
     const room = d.spec.rooms[i]
     if (!room) return
     const nums = [room.sizeMin, room.sizeMax !== room.sizeMin ? room.sizeMax : undefined, room.count]
-    if (nums.some((x) => x !== undefined)) quoteFlag(index, 'spec.rooms', `Phòng ${room.name}`, r.quote, corpus, flags, nums)
+    if (nums.some((x) => x !== undefined)) quoteFlag(index, 'spec.rooms', `Phòng ${room.name}`, r.quote, corpus, flags, nums, [r.name])
     const size = room.sizeMax ?? room.sizeMin
     if (size !== undefined && (size < 8 || size > 1000)) flags.push({ level: 'red', kind: 'wrong', tour: index, key: 'spec.rooms', field: `Phòng ${room.name}`, message: `Diện tích ${size} m² bất thường (thường 8–1.000 m²)` })
   })
@@ -437,7 +499,7 @@ function checkNumbers(ai: AiHotel, d: HotelDraft, index: number, corpus: Corpus,
     const room = d.spec.meetingRooms[i]
     if (!room) return
     const nums = [room.areaM2, room.theater, room.classroom, room.banquet, room.ushape]
-    if (nums.some((x) => x !== undefined)) quoteFlag(index, 'spec.meetingRooms', `Phòng họp ${room.name}`, m.quote, corpus, flags, nums)
+    if (nums.some((x) => x !== undefined)) quoteFlag(index, 'spec.meetingRooms', `Phòng họp ${room.name}`, m.quote, corpus, flags, nums, [m.name])
     if (room.banquet && room.theater && room.banquet > room.theater) flags.push({ level: 'yellow', kind: 'check', tour: index, key: 'spec.meetingRooms', field: `Phòng họp ${room.name}`, message: 'Sức chứa tiệc lớn hơn kiểu rạp hát: thường ngược lại, kiểm tra lại' })
   })
   ai.pools.forEach((p, i) => {
@@ -454,12 +516,14 @@ function checkNumbers(ai: AiHotel, d: HotelDraft, index: number, corpus: Corpus,
   const { checkIn, checkOut } = d.spec.policies
   if (checkIn || checkOut) {
     const quote = ai.policies.checkQuote
-    const state = verifyQuote(quote, corpus)
+    const state = hotelVerify(quote, corpus)
     if (state === 'missing') flags.push({ level: 'yellow', kind: 'check', tour: index, key: 'policies.checkIn', field: 'Giờ nhận / trả phòng', message: 'AI không trích câu chứa giờ nhận / trả phòng' })
     else if (state === 'not_found') flags.push({ level: 'red', kind: 'wrong', tour: index, key: 'policies.checkIn', field: 'Giờ nhận / trả phòng', message: `Câu trích "${quote}" không có trong file` })
     else if (state === 'found') {
-      if (checkIn && !timeInQuote(checkIn, quote ?? '')) flags.push({ level: 'red', kind: 'wrong', tour: index, key: 'policies.checkIn', field: 'Giờ nhận phòng', message: `Không thấy giờ ${checkIn} trong câu trích "${quote}"` })
-      if (checkOut && !timeInQuote(checkOut, quote ?? '')) flags.push({ level: 'red', kind: 'wrong', tour: index, key: 'policies.checkOut', field: 'Giờ trả phòng', message: `Không thấy giờ ${checkOut} trong câu trích "${quote}"` })
+      // One quote often holds only check-in: also read the lines around it.
+      const around = `${quote ?? ''}\n${nearText(quote, corpus, ['check-out', 'check out', 'checkout', 'tra phong'])}`
+      if (checkIn && !timeInQuote(checkIn, around)) flags.push({ level: 'red', kind: 'wrong', tour: index, key: 'policies.checkIn', field: 'Giờ nhận phòng', message: `Không thấy giờ ${checkIn} trong câu trích "${quote}"` })
+      if (checkOut && !timeInQuote(checkOut, around)) flags.push({ level: 'red', kind: 'wrong', tour: index, key: 'policies.checkOut', field: 'Giờ trả phòng', message: `Không thấy giờ ${checkOut} trong câu trích "${quote}"` })
       if (/12\s*am/i.test(quote ?? '')) flags.push({ level: 'yellow', kind: 'check', tour: index, key: 'policies.checkOut', field: 'Giờ trả phòng', message: 'File ghi "12am" (nửa đêm): thường là 12 giờ trưa, hỏi lại khách sạn nếu cần' })
     }
   }
@@ -470,7 +534,7 @@ function checkValidity(ai: AiHotel, index: number, today: string, corpus: Corpus
   const to = ai.validTo && ISO.test(ai.validTo) ? ai.validTo : null
   if ((ai.validFrom && !from) || (ai.validTo && !to)) flags.push({ level: 'yellow', kind: 'check', tour: index, field: 'Thời hạn file', message: `Ngày "${ai.validFrom ?? ''} – ${ai.validTo ?? ''}" không đúng dạng YYYY-MM-DD` })
   if (from && to && from > to) flags.push({ level: 'yellow', kind: 'check', tour: index, field: 'Thời hạn file', message: `File ghi thời hạn vô lý (${from} → ${to}): có thể gõ nhầm năm, báo nhà cung cấp sửa file` })
-  if ((from || to) && verifyQuote(ai.validQuote, corpus) === 'not_found') flags.push({ level: 'yellow', kind: 'check', tour: index, field: 'Thời hạn file', message: `Câu trích "${ai.validQuote}" không có trong file` })
+  if ((from || to) && hotelVerify(ai.validQuote, corpus) === 'not_found') flags.push({ level: 'yellow', kind: 'check', tour: index, field: 'Thời hạn file', message: `Câu trích "${ai.validQuote}" không có trong file` })
   if (to && to < today) flags.push({ level: 'yellow', kind: 'check', tour: index, field: 'Thời hạn file', message: `File giá / hợp đồng đã hết hạn ngày ${to.split('-').reverse().join('/')}: hỏi nhà cung cấp bản mới` })
   const year = Number(today.slice(0, 4))
   for (const date of [from, to]) {
@@ -495,7 +559,7 @@ export function checkHotelExtraction(
   options: { today: string; hiddenNames: string[] },
 ): Omit<HotelChecks, 'checkedAt' | 'website'> {
   const flags: HotelFlag[] = []
-  const corpus = buildCorpus(sources)
+  const corpus = hotelCorpus(sources)
   const textKinds = sources.filter((s) => s.text.trim().length > 0).length
   const quoteCheck: HotelChecks['quoteCheck'] = textKinds === 0 ? 'none' : textKinds === sources.length ? 'text' : 'partial'
   if (quoteCheck === 'none') flags.push({ level: 'yellow', kind: 'check', tour: null, field: 'File gốc', message: 'File là ảnh (hoặc PDF scan): máy không tự dò được câu trích, hãy đối chiếu số liệu bằng mắt' })
@@ -508,7 +572,7 @@ export function checkHotelExtraction(
     for (const u of unknown) flags.push({ level: 'yellow', kind: 'check', tour: index, key: u.key, field: u.label, message: `AI ghi "${u.value}" không thuộc danh sách chọn: đã bỏ, chọn lại trong Admin nếu cần` })
     const parsed = hotelSpecSchema.safeParse(draft.spec)
     if (!parsed.success) for (const issue of parsed.error.issues.slice(0, 8)) flags.push({ level: 'red', kind: 'wrong', tour: index, key: `spec.${String(issue.path[0] ?? '')}`, field: issue.path.join(' › '), message: issue.message })
-    if (verifyQuote(ai.nameQuote, corpus) === 'not_found') flags.push({ level: 'yellow', kind: 'check', tour: index, key: 'name', field: 'Tên', message: `Tên trích "${ai.nameQuote}" không có trong file` })
+    if (hotelVerify(ai.nameQuote, corpus) === 'not_found') flags.push({ level: 'yellow', kind: 'check', tour: index, key: 'name', field: 'Tên', message: `Tên trích "${ai.nameQuote}" không có trong file` })
     checkNumbers(ai, draft, index, corpus, flags)
     checkValidity(ai, index, options.today, corpus, flags)
     checkMissing(draft, index, flags)

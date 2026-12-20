@@ -16,7 +16,7 @@ import { applyFields, compareFields, hotelLikeOf, verifyHotelFields, type HotelL
 import { hotelGate } from '@/lib/ai-import/hotels/decide'
 import { checkWebsiteUrl, isPublicAddress, pageToText } from '@/lib/ai-import/hotels/url-guard'
 import { flagKey } from '@/lib/ai-import/job-model'
-import { emptyHotelSpec } from '@/lib/showroom/hotel-spec'
+import { emptyHotelSpec, findMoneyText } from '@/lib/showroom/hotel-spec'
 import type { SourceText } from '@/lib/ai-import/group-tours/checks'
 
 // Fake hotel, fake file text (never the owner's real TA files).
@@ -293,5 +293,78 @@ describe('page text keeps the header', () => {
   it('does not mistake <header> for <head>', () => {
     const text = pageToText('<html><head><title>T</title></head><body><header><h1>Đồi Mây Resort</h1></header><p>Có hồ bơi</p></body></html>')
     expect(text).toBe('T\nĐồi Mây Resort\nCó hồ bơi')
+  })
+})
+
+// Shapes seen in the first 20 real hotel files (15–19/12/2026), with fake values.
+describe('real-file shapes do not raise false alarms', () => {
+  const table: SourceText = {
+    name: 'bang-gia.pdf',
+    kind: 'pdf',
+    text: [
+      'Loại phòng        Diện tích   Số lượng   Sức chứa',
+      'Deluxe Valley      32m2        40         2A + 1C',
+      'Villa Đồi          65m2        04         3A + 1C',
+      'Check-in time is from 14:00 hours.',
+      'Late check-out policy applies.',
+      'Check-out time is 12:00 hours.',
+      'Trẻ em dưới 05 tuổi miễn phí',
+      'Trẻ em từ 05 đến 10 tuổi phụ thu',
+      'Trẻ em từ 0 đến 5.99 tuổi miễn phí ăn sáng',
+      'Thời gian nhận phòng là từ sau 02h00 chiều và trả phòng là trước 12h00 trưa',
+      'Trẻ dưới 5 tuổi miễn phí ngủ cùng bố mẹ',
+      'Địa chỉ: 132 – 134 Đồng Khởi, Quận 1',
+    ].join('\n'),
+  }
+  const red = (hotel: AiHotel) => checkHotelExtraction({ hotels: [hotel], fileNote: null }, [table], REFS, OPTIONS).flags.filter((f) => f.level === 'red')
+
+  it('reads a number from the rest of the table row and leading zeros', () => {
+    const flags = red(
+      aiHotel({
+        starRating: null,
+        starQuote: null,
+        totalRooms: null,
+        totalRoomsQuote: null,
+        rooms: [
+          { ...aiHotel().rooms[0], quote: 'Deluxe Valley' },
+          { ...aiHotel().rooms[0], name: 'Villa Đồi', sizeMin: 65, sizeMax: 65, count: 4, quote: 'Villa Đồi          65m2' },
+        ],
+        policies: {
+          ...aiHotel().policies,
+          checkQuote: 'Check-in time is from 14:00 hours.',
+          childBands: [
+            { fromAge: 0, toAge: 4, rule: 'Miễn phí', quote: 'Trẻ em dưới 05 tuổi miễn phí' },
+            { fromAge: 5, toAge: 10, rule: 'Phụ thu', quote: 'Trẻ em từ 05 đến 10 tuổi phụ thu' },
+            { fromAge: 0, toAge: 5, rule: 'Miễn phí ăn sáng', quote: 'Trẻ em từ 0 đến 5.99 tuổi miễn phí ăn sáng' },
+            { fromAge: 0, toAge: 4, rule: 'Miễn phí', quote: 'Trẻ dưới5 tuổi miễn phí ngủ cùng bố mẹ' },
+          ],
+        },
+        contractParty: null,
+        validFrom: null,
+        validTo: null,
+        validQuote: null,
+        nameQuote: null,
+        officialWebsite: null,
+      }),
+    )
+    expect(messages(flags)).toEqual([])
+  })
+
+  it('understands "02h00 chiều" and still catches a wrong time', () => {
+    expect(timeInQuote('14:00', 'nhận phòng là từ sau 02h00 chiều')).toBe(true)
+    expect(timeInQuote('12:00', 'trả phòng là trước 12h00 trưa')).toBe(true)
+    expect(timeInQuote('06:00', 'nhận phòng sớm sau 6h sáng')).toBe(true)
+    expect(timeInQuote('15:00', 'nhận phòng là từ sau 02h00 chiều')).toBe(false)
+  })
+
+  it('still flags a number that is nowhere near the quote', () => {
+    const flags = red(aiHotel({ rooms: [{ ...aiHotel().rooms[0], sizeMin: 45, sizeMax: 45, quote: 'Deluxe Valley' }] }))
+    expect(messages(flags).some((m) => m.includes('Không thấy số 45'))).toBe(true)
+  })
+
+  it('a street called Đồng Khởi is not money, "500.000 đồng" still is', () => {
+    expect(findMoneyText({ address: '132 – 134 Đồng Khởi, Quận 1' })).toBeNull()
+    expect(findMoneyText({ note: 'phụ thu 500.000 đồng' })).not.toBeNull()
+    expect(findMoneyText({ note: 'PHỤ THU 500.000 ĐỒNG' })).not.toBeNull()
   })
 })

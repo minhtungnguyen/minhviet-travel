@@ -22,6 +22,8 @@ Quy tắc bắt buộc:
 12. validFrom / validTo: thời hạn áp dụng của file giá / hợp đồng / khuyến mại (YYYY-MM-DD), kèm validQuote; không có thì null.
 13. Phần không phải lưu trú (vé onsen, vé vui chơi, tour, xe...) ghi một câu vào otherServices, không đưa vào khách sạn.
 14. Một tài liệu nhiều khách sạn (catalogue chuỗi) thì trả về nhiều mục trong hotels. Tài liệu không có khách sạn nào thì hotels = [] và ghi fileNote.
+15a. Tên hạng phòng (rooms[].name) và tên phòng họp: GIỮ NGUYÊN như trong file (vd "Ocean View Deluxe", "Superior Balcony"), không dịch sang tiếng Việt, không ghép đặc điểm vào tên; nếu file chỉ ghi loại giường ("1 King Bed / 2 Twin Beds") thì giữ đúng chữ đó làm tên. Đặc điểm (hướng, ban công, bồn tắm) để vào view / balcony / bathtub / note.
+15b. Quote của hạng phòng phải chứa ĐỦ dòng của hạng đó trong bảng (tên, diện tích, số lượng) khi chúng nằm trên cùng một hàng; không trích riêng tên phòng.
 15. Chữ trang web chính thức (nếu có) chỉ dùng để bổ sung thông tin chung (thương hiệu, tổng số phòng, năm khai trương, tiện ích, mô tả); hạng phòng và chính sách theo file của nhà cung cấp là chuẩn, hai nguồn khác nhau thì ghi vào uncertainties.
 16. uncertainties chỉ dành cho điều thật sự mâu thuẫn hoặc đọc không ra (vd ngày trong file vô lý như "14/02/2028 – 28/02/2027"). Không ghi việc file thiếu một thông tin.
 

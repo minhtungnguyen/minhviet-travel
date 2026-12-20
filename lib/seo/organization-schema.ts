@@ -28,6 +28,7 @@ export function buildTravelAgencySchema(site: SiteInfo) {
     name: ORGANIZATION_BRAND_NAME,
     legalName: legalNameOnly(site.legalName),
     ...(toIsoDate(site.company.foundedDate) ? { foundingDate: toIsoDate(site.company.foundedDate) } : {}),
+    ...(site.company.taxCode ? { taxID: site.company.taxCode } : {}),
     url: SITE_URL,
     logo: `${SITE_URL}${ORGANIZATION_LOGO}`,
     image: `${SITE_URL}${ORGANIZATION_LOGO}`,

@@ -10,8 +10,42 @@ import {
   type ShowroomItem,
   type ShowroomItemInput,
   type ShowroomKind,
+  type ShowroomStatus,
 } from '@/modules/showroom/schemas/showroom.schema'
-import { parseHotelSpec } from '@/lib/showroom/hotel-spec'
+import { parseHotelSpec, type PropertyType, type StarBasis } from '@/lib/showroom/hotel-spec'
+import type { StarFilter, StatRow } from '@/lib/showroom/admin-filters'
+
+/** What the admin list query needs (mục F). `null`/absent = no restriction; an empty array = nothing matches. */
+export interface ShowroomAdminQuery {
+  status?: ShowroomStatus
+  propertyType?: PropertyType
+  stars?: StarFilter
+  supplierId?: string
+  areaIds?: string[]
+  onlyIds?: string[]
+  words: { name: string; slug: string; areaIds: string[] }[]
+  page: number
+  pageSize: number
+}
+
+/** One row of the admin table. */
+export interface ShowroomAdminRow {
+  id: string
+  areaId: string
+  slug: string
+  name: string
+  classLabel?: string
+  status: ShowroomStatus
+  verificationNote?: string
+  photoCount: number
+  coverSrc?: string
+  updatedAt?: string
+  propertyType?: PropertyType
+  starRating?: number
+  starBasis?: StarBasis
+  supplierId?: string
+  internalCode?: string
+}
 
 /**
  * `showroom_items` / `showroom_areas` (database/migrations/0022_showroom.sql)
@@ -159,7 +193,7 @@ export class ShowroomRepository {
   private async selectItems(
     columns: string,
     legacyColumns: string,
-    build: (select: string) => PromiseLike<{ data: unknown; error: PostgrestError | null }>,
+    build: (select: string) => PromiseLike<{ data: unknown; error: PostgrestError | null; count?: number | null }>,
   ) {
     const first = await build(columns)
     if (!isMissingSpecColumn(first.error)) return first
@@ -201,6 +235,93 @@ export class ShowroomRepository {
     )
     if (error) this.fail(error, 'ShowroomItem')
     return compact((data as Row[]).map(mapItemRow))
+  }
+
+  /**
+   * Admin list cards (mục F): one light row per item. `gallery->N` reads a
+   * single entry of the photo list, so "has at least MIN_PHOTOS photos" is
+   * known without loading every gallery.
+   */
+  async listAdminStats(websiteId: string, kind: ShowroomKind, minPhotos: number): Promise<StatRow[]> {
+    const nth = `enough:gallery->${Math.max(0, minPhotos - 1)}`
+    const { data, error } = await this.selectItems(`id, status, star_rating, star_basis, ${nth}`, `id, status, ${nth}`, (columns) =>
+      this.db.from('showroom_items').select(columns).eq('website_id', websiteId).eq('kind', kind).is('deleted_at', null),
+    )
+    if (error) this.fail(error, 'ShowroomItem')
+    return (data as Row[]).map((row) => ({
+      id: String(row.id),
+      status: row.status as StatRow['status'],
+      starRating: (row.star_rating as number | null | undefined) ?? null,
+      starBasis: (row.star_basis as string | null | undefined) ?? null,
+      hasEnoughPhotos: row.enough != null,
+    }))
+  }
+
+  /** Number of (not deleted) items of one kind, for the tab badges. */
+  async countItems(websiteId: string, kind: ShowroomKind) {
+    const { count, error } = await this.db
+      .from('showroom_items')
+      .select('id', { count: 'exact', head: true })
+      .eq('website_id', websiteId)
+      .eq('kind', kind)
+      .is('deleted_at', null)
+    if (error) this.fail(error, 'ShowroomItem')
+    return count ?? 0
+  }
+
+  /** Admin table: filtered in the database, one page at a time, only the columns the table shows. */
+  async listAdminPage(websiteId: string, kind: ShowroomKind, query: ShowroomAdminQuery): Promise<{ rows: ShowroomAdminRow[]; total: number }> {
+    if (query.onlyIds?.length === 0 || query.areaIds?.length === 0) return { rows: [], total: 0 }
+    const legacy = 'id, area_id, slug, name, class_label, status, verification_note, gallery, updated_at'
+    const result = await this.selectItems(`${legacy}, property_type, star_rating, star_basis, supplier_id, internal_code`, legacy, (columns) => {
+      let builder = this.db
+        .from('showroom_items')
+        .select(columns, { count: 'exact' })
+        .eq('website_id', websiteId)
+        .eq('kind', kind)
+        .is('deleted_at', null)
+      if (query.status) builder = builder.eq('status', query.status)
+      if (query.areaIds) builder = builder.in('area_id', query.areaIds)
+      if (query.onlyIds) builder = builder.in('id', query.onlyIds)
+      if (query.propertyType) builder = builder.eq('property_type', query.propertyType)
+      if (query.supplierId) builder = builder.eq('supplier_id', query.supplierId)
+      if (query.stars === 'chua') builder = builder.or('star_rating.is.null,star_basis.eq.UNVERIFIED')
+      else if (query.stars) {
+        builder = query.stars === '1-2' ? builder.lte('star_rating', 2) : builder.eq('star_rating', Number(query.stars))
+        builder = builder.or('star_basis.is.null,star_basis.neq.UNVERIFIED')
+      }
+      for (const word of query.words) {
+        const parts = [`name.ilike."*${word.name}*"`]
+        if (word.slug) parts.push(`slug.ilike."*${word.slug}*"`)
+        if (word.areaIds.length) parts.push(`area_id.in.(${word.areaIds.join(',')})`)
+        builder = builder.or(parts.join(','))
+      }
+      const from = (query.page - 1) * query.pageSize
+      return builder.order('position').order('name').range(from, from + query.pageSize - 1)
+    })
+    if (result.error) this.fail(result.error, 'ShowroomItem')
+    const rows = (result.data as Row[]).map((row): ShowroomAdminRow => {
+      const gallery = Array.isArray(row.gallery) ? (row.gallery as { src?: unknown }[]) : []
+      const cover = gallery.find((photo) => typeof photo?.src === 'string')
+      return {
+        id: String(row.id),
+        areaId: String(row.area_id),
+        slug: String(row.slug),
+        name: String(row.name),
+        classLabel: (row.class_label as string | null) ?? undefined,
+        status: row.status as ShowroomAdminRow['status'],
+        verificationNote: (row.verification_note as string | null) ?? undefined,
+        photoCount: gallery.length,
+        coverSrc: cover ? String(cover.src) : undefined,
+        updatedAt: (row.updated_at as string | null) ?? undefined,
+        propertyType: (row.property_type as ShowroomAdminRow['propertyType']) ?? undefined,
+        starRating: (row.star_rating as number | null) ?? undefined,
+        starBasis: (row.star_basis as ShowroomAdminRow['starBasis']) ?? undefined,
+        supplierId: (row.supplier_id as string | null) ?? undefined,
+        internalCode: (row.internal_code as string | null) ?? undefined,
+      }
+    })
+    return { rows, total: result.count ?? rows.length }
   }
 
   async listAreas(websiteId: string, kind?: ShowroomKind) {

@@ -16,7 +16,7 @@ export const consentContentSchema = z.object({
   }),
   bar: z.object({
     title: z.string().trim().min(1, 'Cần nhập chữ').max(80),
-    message: z.string().trim().min(1, 'Cần nhập chữ').max(400),
+    message: z.string().trim().min(1, 'Cần nhập chữ').max(240),
     acceptLabel: label,
     rejectLabel: label,
     policyLabel: label,
@@ -35,19 +35,18 @@ export const CONSENT_CMS_KEY = 'dong-y-cookie'
 
 export const consentSectionLabels: Record<keyof ConsentContent, string> = {
   settings: 'Bật / tắt thanh hỏi đồng ý',
-  bar: 'Thanh hỏi đồng ý (cuối màn hình, lần đầu khách vào web)',
+  bar: 'Thanh hỏi đồng ý (cuối màn hình, lần đầu khách vào web). Tiêu đề và nội dung hiện liền nhau trên một dòng ngắn.',
   footer: 'Link mở lại thanh ở cuối trang',
 }
 
 export const consentContentSeed: ConsentContent = {
   settings: { showBar: true },
   bar: {
-    title: 'Minh Việt Travel dùng cookie thống kê',
-    message:
-      'Chúng tôi dùng Google Analytics để biết trang nào hữu ích với khách và cải thiện website. Chỉ bật khi bạn đồng ý; bạn có thể đổi lựa chọn bất cứ lúc nào ở cuối trang.',
+    title: 'Giúp Minh Việt làm web tốt hơn',
+    message: 'Web dùng cookie để biết trang nào hữu ích với bạn. Cookie không đọc tài khoản, mật khẩu hay thông tin ngân hàng của bạn.',
     acceptLabel: 'Đồng ý',
-    rejectLabel: 'Từ chối',
-    policyLabel: 'Chính sách bảo mật',
+    rejectLabel: 'Không, cảm ơn',
+    policyLabel: 'Quyền riêng tư',
     policyHref: '/chinh-sach-bao-mat',
   },
   footer: { reopenLabel: 'Cài đặt cookie' },

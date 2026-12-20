@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { createContext, useCallback, useContext, useState, useSyncExternalStore } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import type { ConsentContent } from '@/lib/consent/consent-content'
 import { CONSENT_EVENT, CONSENT_STORAGE_KEY, gaCookieNames, readConsent, serializeConsent, type ConsentStatus } from '@/lib/consent/consent'
@@ -82,30 +82,54 @@ export function ConsentProvider({ content, children }: { content: ConsentContent
   return (
     <ConsentContext.Provider value={{ status, analyticsGranted: on && status === 'granted', content, reopen }}>
       {children}
-      {showBar && (
-        <div role="region" aria-label={content.bar.title} className="fixed inset-x-0 bottom-0 z-[60] p-3 sm:p-4">
-          <div className="mx-auto flex max-w-4xl flex-col gap-3 rounded-2xl border border-border bg-white p-4 text-sm text-foreground shadow-2xl sm:flex-row sm:items-center sm:gap-5">
-            <div className="flex-1">
-              <p className="font-semibold">{content.bar.title}</p>
-              <p className="mt-1 text-muted-foreground">
-                {content.bar.message}{' '}
-                <Link href={content.bar.policyHref} className="font-semibold text-mv-journey-blue underline-offset-2 hover:underline">
-                  {content.bar.policyLabel}
-                </Link>
-              </p>
-            </div>
-            <div className="flex shrink-0 gap-2">
-              <button type="button" onClick={() => choose('denied')} className="flex-1 rounded-full px-4 py-2 font-semibold ring-1 ring-border hover:bg-secondary sm:flex-none">
-                {content.bar.rejectLabel}
-              </button>
-              <button type="button" onClick={() => choose('granted')} className="flex-1 rounded-full bg-mv-journey-blue px-4 py-2 font-semibold text-white hover:brightness-110 sm:flex-none">
-                {content.bar.acceptLabel}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showBar && <ConsentBar content={content} onChoose={choose} />}
     </ConsentContext.Provider>
+  )
+}
+
+/**
+ * Compact bar at the bottom. "Đồng ý" and the refusal button have the same
+ * size and weight, so neither choice is pushed. While it shows, the page
+ * gets the same bottom padding, so the bar never hides the end of the page.
+ */
+function ConsentBar({ content, onChoose }: { content: ConsentContent; onChoose: (s: ConsentStatus) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const body = document.body
+    const before = body.style.paddingBottom
+    const apply = () => {
+      body.style.paddingBottom = `${el.offsetHeight}px`
+    }
+    apply()
+    const ro = new ResizeObserver(apply)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      body.style.paddingBottom = before
+    }
+  }, [])
+  const button = 'flex-1 rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-mv-journey-blue/40 bg-white text-mv-journey-blue hover:bg-mv-journey-blue hover:text-white sm:flex-none sm:min-w-28'
+  return (
+    <div ref={ref} role="region" aria-label={content.bar.title} className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-white/95 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur">
+      <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:gap-5">
+        <p className="flex-1 text-[13px] leading-snug text-muted-foreground">
+          <span className="font-semibold text-foreground">{content.bar.title}.</span> {content.bar.message}{' '}
+          <Link href={content.bar.policyHref} className="font-medium text-mv-journey-blue underline underline-offset-2">
+            {content.bar.policyLabel}
+          </Link>
+        </p>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={() => onChoose('denied')} className={button}>
+            {content.bar.rejectLabel}
+          </button>
+          <button type="button" onClick={() => onChoose('granted')} className={button}>
+            {content.bar.acceptLabel}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 

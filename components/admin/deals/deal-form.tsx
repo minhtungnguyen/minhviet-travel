@@ -14,6 +14,8 @@ import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
 import type { MediaOption } from '@/app/admin/uu-dai/load'
 import { cn } from '@/lib/utils'
+import { SeoAutoPreview } from '@/components/admin/seo/seo-auto-preview'
+import { bodyLeadParagraphs, dealAutoSeo, vnDate } from '@/lib/seo/auto-seo'
 import type { DealPrefill } from '@/lib/suppliers/documents/model'
 
 const INPUT = 'h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none focus:border-primary disabled:opacity-60'
@@ -130,6 +132,14 @@ export function DealForm({
     setSaved(null)
     setF((prev) => ({ ...prev, [key]: value }))
   }
+  // Same formula as the public page (lib/seo/auto-seo.ts).
+  const autoSeo = dealAutoSeo({
+    title: f.title || 'Tiêu đề ưu đãi',
+    excerpt: f.excerpt,
+    travelPeriod: f.travelPeriod,
+    endsOn: vnDate(vnLocalToIso(f.endsAt)),
+    firstParagraphs: bodyLeadParagraphs(joinBody(f.bodyText, [])),
+  })
   const text = (key: keyof typeof f) => ({
     value: f[key] as string,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(key, e.target.value as never),
@@ -288,6 +298,10 @@ export function DealForm({
               <textarea className={cn(AREA, 'font-mono text-[13px]')} rows={12} {...text('bodyText')} />
             </Field>
             {body.kept.length > 0 && <p className="text-xs text-muted-foreground">Bài có {body.kept.length} khối ảnh/FAQ khác, được giữ nguyên ở cuối bài.</p>}
+          </Card>
+
+          <Card title="SEO trên Google (tự động)" description="Không cần điền gì: tiêu đề và mô tả Google được tự viết từ tiêu đề, mô tả ngắn, thời gian áp dụng và đoạn đầu bài.">
+            <SeoAutoPreview path={dealPath(f.slug || article?.slug || 'duong-dan')} autoTitle={autoSeo.title} autoDescription={autoSeo.description} manualTitle="" manualDescription="" />
           </Card>
 
           <Card title="Loại ưu đãi: ai cung cấp" description="Trang Ưu đãi chia ba khối và có tab lọc riêng, để khách biết rõ bên nào cung cấp.">

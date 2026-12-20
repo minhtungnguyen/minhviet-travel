@@ -9,7 +9,6 @@ import { newRequestId } from '@/shared/http/request-id'
 import { getContentService } from '@/lib/content/get-content-service'
 import { CONTENT_BASE_PATH } from '@/constants/content'
 import { articleCreateSchema, articleUpdateSchema, categoryCreateSchema, categoryUpdateSchema } from '@/modules/content/schemas/content.schema'
-import { buildSeoTitle } from '@/lib/seo/meta-text'
 import { articleZodErrorMessage } from '@/lib/content/article-body-issues'
 import { SERVICE_TOPIC_BLOCK_PATHS } from '@/lib/content/service-topic-routes'
 import { SELF_APPROVAL_MESSAGE, selfApprovalBlocked } from '@/lib/pipelines/evaluate'
@@ -82,7 +81,9 @@ async function saveSeo(websiteId: string, articleId: string, slug: string, fallb
       entity_type: 'content_article',
       entity_id: articleId,
       slug,
-      title: input.title || buildSeoTitle(fallbackTitle),
+      // Empty title: store the marker the public page reads as "tự sinh" (isAutoStoredSeoTitle),
+      // so the formula keeps following later edits of the article title.
+      title: input.title || `${fallbackTitle} | Minh Việt Travel`,
       meta_description: input.description || null,
     },
     { onConflict: 'website_id,entity_type,entity_id,locale' },

@@ -22,7 +22,8 @@ import { ServiceTopicArticles } from '@/components/content/service-topic-article
 import { ProductDetailBody, ProductDetailHero, productFaqs } from '@/components/showroom/product-detail'
 import { ShowroomLandingJsonLd, ShowroomProductJsonLd } from '@/components/showroom/product-json-ld'
 import { ParkExperiences, ParkGallery, TicketHero, TicketSpotlight } from '@/components/showroom/ticket-sections'
-import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
+import { showroomProductAutoSeo } from '@/lib/seo/auto-seo'
+import { composeMetaDescription, composeSeoTitle } from '@/lib/seo/meta-text'
 
 /*
  * Page assemblies for every showroom route. `app/combo/**` and
@@ -80,8 +81,8 @@ export async function destinationMetadata(kind: ShowroomKind, destinationSlug: s
   if (!group) return {}
   const d = group.destination
   const noun = kind === 'combo' ? 'Combo du lịch' : 'Vé vui chơi'
-  const title = `${noun} ${d.name} | Minh Việt Travel`
-  const description = `${noun} ${d.name}: ${group.products.map((p) => p.title).slice(0, 3).join(', ')}. Báo giá theo ngày đi, hotline 0934 368 132.`
+  const title = composeSeoTitle(`${noun} ${d.name}`)
+  const description = composeMetaDescription([`${noun} ${d.name}: ${group.products.map((p) => p.title).slice(0, 3).join(', ')}.`, d.tagline, 'Báo giá theo ngày đi.'], { noMoney: true })
   return pageMetadata(`${c.basePath}/${d.slug}`, title, description, d.image?.src ?? c.seo.ogImage)
 }
 
@@ -129,10 +130,12 @@ export async function productMetadata(kind: ShowroomKind, destinationSlug: strin
   const found = findProduct(await getShowroomCatalog(kind), productSlug)
   if (!found || found.destination.slug !== destinationSlug) return {}
   const { product, destination } = found
+  // No SEO fields in the catalog: always the formula (lib/seo/auto-seo.ts).
+  const seo = showroomProductAutoSeo({ kind, title: product.title, summary: product.summary, destinationName: destination.name, highlights: product.highlights })
   return pageMetadata(
     `${c.basePath}/${destination.slug}/${product.slug}`,
-    buildSeoTitle(product.title),
-    buildMetaDescription(`${product.summary} Nhận báo giá qua hotline 0934 368 132 hoặc Zalo.`),
+    seo.title,
+    seo.description,
     (product.image ?? destination.image)?.src ?? c.seo.ogImage,
   )
 }

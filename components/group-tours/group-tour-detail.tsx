@@ -75,7 +75,7 @@ function TourJsonLd({ tour, path, price }: { tour: GroupTour; path: string; pric
     url: `${SITE_URL}${path}`,
     image: tour.gallery.map((g) => (g.src.startsWith('http') ? g.src : `${SITE_URL}${g.src}`)),
     itinerary: tour.itinerary.map((d) => ({ '@type': 'TouristDestination', name: d.title })),
-    provider: { '@type': 'TravelAgency', name: 'Minh Việt Travel', url: SITE_URL },
+    provider: { '@type': 'TravelAgency', '@id': `${SITE_URL}/#organization`, name: 'Minh Việt Travel', url: SITE_URL },
     ...(price ? { offers: { '@type': 'Offer', price, priceCurrency: 'VND', availability: 'https://schema.org/InStock', url: `${SITE_URL}${path}` } } : {}),
   }
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />

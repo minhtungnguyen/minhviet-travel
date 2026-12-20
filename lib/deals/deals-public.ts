@@ -9,7 +9,8 @@ import { compareDeals, dealState, type DealState } from '@/lib/deals/deal-status
 import { buildTableOfContents, type TocEntry } from '@/modules/content/domain/article-content'
 import { articleBodySchema, type ArticleBlock } from '@/modules/content/schemas/content.schema'
 import { dealLandingSchema, dealSchema, type Deal, type DealLanding } from '@/modules/content/schemas/deal.schema'
-import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
+import { isAutoStoredSeoTitle } from '@/lib/seo/meta-text'
+import { bodyLeadParagraphs, dealAutoSeo, vnDate } from '@/lib/seo/auto-seo'
 
 /**
  * The one seam /uu-dai reads through.
@@ -247,6 +248,13 @@ export const getPublicDeal = cache(async (slug: string): Promise<PublicDealDetai
     )
     const [mediaUrls, mediaSizes] = await Promise.all([mediaUrlMap(ctx, imageIds), loadPublicMediaSizes(ctx.db, imageIds)])
     const seo = seoResult.data as { title: string; meta_description: string | null; is_indexed: boolean } | null
+    const auto = dealAutoSeo({
+      title: card.title,
+      excerpt: card.excerpt,
+      travelPeriod: card.deal.travelPeriod,
+      endsOn: vnDate(card.deal.endsAt),
+      firstParagraphs: bodyLeadParagraphs(body),
+    })
     return {
       ...card,
       body,
@@ -254,8 +262,9 @@ export const getPublicDeal = cache(async (slug: string): Promise<PublicDealDetai
       mediaUrls: Object.fromEntries(mediaUrls),
       mediaSizes,
       seo: {
-        title: seo?.title && seo.title !== `${card.title} | Minh Việt Travel` ? seo.title : buildSeoTitle(card.title, ' | Ưu đãi Minh Việt Travel'),
-        description: seo?.meta_description || buildMetaDescription(card.excerpt),
+        // Empty fields → formula (lib/seo/auto-seo.ts); typed texts are kept as they are.
+        title: isAutoStoredSeoTitle(seo?.title, card.title) ? auto.title : seo!.title,
+        description: seo?.meta_description || auto.description,
         // Sample deals are never indexed, even if someone publishes one by mistake.
         isIndexed: (seo?.is_indexed ?? true) && !card.deal.isSample,
       },

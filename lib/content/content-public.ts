@@ -18,7 +18,8 @@ import {
   articlePath,
 } from '@/constants/content'
 import { DEAL_CATEGORY_SLUG, dealPath } from '@/lib/deals/deal-config'
-import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
+import { isAutoStoredSeoTitle } from '@/lib/seo/meta-text'
+import { articleAutoSeo, bodyLeadParagraphs } from '@/lib/seo/auto-seo'
 import { ServiceTopicRepository } from '@/modules/content/infrastructure/service-topic.repository'
 
 /**
@@ -402,6 +403,7 @@ const getDbArticle = async (slug: string): Promise<PublicArticleDetail | null> =
       loadPublicMediaSizes(ctx.db, imageBlockMediaIds),
     ])
     const card = toCard(article, categories, mediaUrls)
+    const autoSeo = articleAutoSeo({ title: article.title, excerpt: article.excerpt, firstParagraphs: bodyLeadParagraphs(article.body) })
     return {
       ...card,
       id: article.id,
@@ -414,8 +416,10 @@ const getDbArticle = async (slug: string): Promise<PublicArticleDetail | null> =
       seo: {
         // Empty "Tiêu đề SEO" (or the raw "<title> | Minh Việt Travel" the
         // editor used to store for it) → cleaned, ≤60 characters, no emoji.
-        title: seo?.title && seo.title !== `${article.title} | Minh Việt Travel` ? seo.title : buildSeoTitle(article.title),
-        description: seo?.meta_description || buildMetaDescription(article.excerpt),
+        // Formula in lib/seo/auto-seo.ts: "<title> | Minh Việt Travel" ≤60,
+        // description from the excerpt + first paragraphs + homepage domain.
+        title: isAutoStoredSeoTitle(seo?.title, article.title) ? autoSeo.title : seo!.title,
+        description: seo?.meta_description || autoSeo.description,
         ogTitle: seo?.og_title ?? null,
         ogDescription: seo?.og_description ?? null,
         ogImage: seo?.og_image_media_id ? mediaUrls.get(seo.og_image_media_id) ?? null : null,

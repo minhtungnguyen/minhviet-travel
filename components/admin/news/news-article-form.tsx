@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, ArrowLeft, CheckCircle2, Copy, ExternalLink, Heading2, Heading3, ImageIcon, ImagePlus, List, ListOrdered, ListTree, Lightbulb, Search, Undo2 } from 'lucide-react'
+import { AlertCircle, ArrowLeft, CheckCircle2, Copy, ExternalLink, Heading2, Heading3, ImageIcon, ImagePlus, List, ListOrdered, ListTree, Lightbulb, Undo2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
 import { BodyImagesPanel, LayoutPicker, type BodyMediaInfo } from '@/components/admin/news/body-images-panel'
@@ -29,6 +29,8 @@ import { cn } from '@/lib/utils'
 import { PipelineCard } from '@/components/admin/pipeline/pipeline-card'
 import type { PipelineView } from '@/lib/pipelines/types'
 import { REASON_MAX, REASON_MIN } from '@/lib/pipelines/evaluate'
+import { SeoAutoPreview } from '@/components/admin/seo/seo-auto-preview'
+import { articleAutoSeo, bodyLeadParagraphs } from '@/lib/seo/auto-seo'
 
 const INPUT = 'h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none focus:border-primary disabled:opacity-60'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-primary disabled:opacity-60'
@@ -166,8 +168,6 @@ export function NewsArticleForm({
   })
 
   const coverPreview = f.coverUrl || f.coverImagePath || undefined
-  const seoTitlePreview = f.seoTitle || `${f.title || 'Tiêu đề bài viết'} | Minh Việt Travel`
-  const seoDescPreview = f.seoDescription || f.excerpt || 'Mô tả ngắn của bài sẽ hiện ở đây trên Google.'
   const publicUrl = `${CONTENT_BASE_PATH}/${f.slug || article?.slug || 'duong-dan-bai-viet'}`
 
   const altFrom = (option: MediaImageOption) => option.alt || option.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim() || 'Ảnh minh hoạ'
@@ -269,6 +269,8 @@ export function NewsArticleForm({
   }
 
   const bodyBlocks = useMemo(() => joinArticleBody(f.bodyText, kept, f.sources), [f.bodyText, kept, f.sources])
+  // Same formula as the public page (lib/seo/auto-seo.ts), shown under the empty SEO fields.
+  const autoSeo = articleAutoSeo({ title: f.title || 'Tiêu đề bài viết', excerpt: f.excerpt, firstParagraphs: bodyLeadParagraphs(bodyBlocks) })
   const toc = useMemo(() => buildTableOfContents(bodyBlocks), [bodyBlocks])
   const bodyIssues = useMemo(() => articleBodyIssues(bodyBlocks), [bodyBlocks])
 
@@ -481,22 +483,24 @@ export function NewsArticleForm({
             <textarea className={AREA} rows={4} {...text('sources')} placeholder={'Cục Xuất nhập cảnh: https://xuatnhapcanh.gov.vn\nVietnam Airlines: https://www.vietnamairlines.com'} />
           </Card>
 
-          <Card title="SEO trên Google" description="Để trống thì website tự dùng tiêu đề và tóm tắt của bài.">
-            <Field label="Tiêu đề SEO" counter={`${f.seoTitle.length}/70`} hint="Nên 50 đến 60 ký tự, có từ khoá chính ở đầu.">
-              <input className={INPUT} maxLength={70} {...text('seoTitle')} disabled={readOnly || !can.seo} />
+          <Card title="SEO trên Google" description="Không cần điền: để trống thì website tự viết từ tiêu đề, tóm tắt và đoạn đầu của bài. Chỉ điền khi muốn viết khác.">
+            <Field label="Tiêu đề SEO" counter={`${f.seoTitle.length}/70`} hint="Để trống: “Tiêu đề bài | Minh Việt Travel”, tự bỏ IN HOA, emoji, ≤ 60 ký tự.">
+              <input className={INPUT} maxLength={70} placeholder={autoSeo.title} {...text('seoTitle')} disabled={readOnly || !can.seo} />
             </Field>
-            <Field label="Mô tả SEO" counter={`${f.seoDescription.length}/170`} hint="Nên 140 đến 160 ký tự, nói rõ người đọc nhận được gì.">
-              <textarea className={AREA} rows={3} maxLength={170} {...text('seoDescription')} disabled={readOnly || !can.seo} />
+            <Field label="Mô tả SEO" counter={`${f.seoDescription.length}/170`} hint="Để trống: ghép từ Tóm tắt và đoạn đầu bài, kèm minhviettravel.com, ≤ 160 ký tự.">
+              <textarea className={AREA} rows={3} maxLength={170} placeholder={autoSeo.description} {...text('seoDescription')} disabled={readOnly || !can.seo} />
             </Field>
             {!can.seo && <p className="text-xs text-amber-700">Tài khoản chưa có quyền sửa SEO (seo.metadata.update).</p>}
-            <div className="rounded-lg border border-border bg-background p-4">
-              <p className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
-                <Search className="size-3" /> Xem trước trên Google
-              </p>
-              <p className="truncate text-xs text-emerald-700">minhviettravel.com{publicUrl}</p>
-              <p className="truncate text-lg leading-snug text-[#1a0dab]">{seoTitlePreview}</p>
-              <p className="line-clamp-2 text-sm text-muted-foreground">{seoDescPreview}</p>
-            </div>
+            <SeoAutoPreview
+              path={publicUrl}
+              autoTitle={autoSeo.title}
+              autoDescription={autoSeo.description}
+              manualTitle={f.seoTitle}
+              manualDescription={f.seoDescription}
+              onUseTitle={(v) => set('seoTitle', v)}
+              onUseDescription={(v) => set('seoDescription', v)}
+              disabled={readOnly || !can.seo}
+            />
           </Card>
         </div>
 

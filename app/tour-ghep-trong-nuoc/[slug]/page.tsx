@@ -4,7 +4,7 @@ import { GroupTourDetail } from '@/components/group-tours/group-tour-detail'
 import { getGroupTour, getGroupTours } from '@/lib/group-tours/repository'
 import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { SITE_URL } from '@/constants/seo'
-import { buildMetaDescription, buildSeoTitle } from '@/lib/seo/meta-text'
+import { groupTourAutoSeo, groupTourSeoInput, pickSeo } from '@/lib/seo/auto-seo'
 import { TrackViewItem } from '@/components/analytics/track-view-item'
 import { TrackProductEngagement } from '@/components/analytics/track-product-engagement'
 
@@ -24,8 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const found = await getGroupTour(MARKET, slug)
   if (!found) return { title: 'Không tìm thấy | Minh Việt Travel' }
   const { tour } = found
-  const title = tour.seoTitle || buildSeoTitle(tour.name)
-  const description = tour.seoDescription || buildMetaDescription(tour.summary)
+  // Empty "Tiêu đề/Mô tả SEO" → formula (lib/seo/auto-seo.ts), typed texts kept.
+  const { title, description } = pickSeo({ title: tour.seoTitle, description: tour.seoDescription }, groupTourAutoSeo(groupTourSeoInput(tour)))
   const path = `${GROUP_TOUR_PATHS[MARKET]}/${tour.slug}`
   const image = tour.gallery[0]?.src
   return {

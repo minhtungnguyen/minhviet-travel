@@ -26,6 +26,8 @@ import { SHOWROOM_GALLERY_MAX, showroomGalleryAdvice } from '@/lib/group-tours/g
 import { HotelSpecEditor, type HotelHeadlineForm, type SupplierPick } from '@/components/admin/showroom/hotel-spec-editor'
 import { formToSpecInput, specToForm, type HotelSpecForm } from '@/lib/showroom/hotel-spec-codec'
 import { emptyHotelSpec } from '@/lib/showroom/hotel-spec'
+import { SeoAutoPreview } from '@/components/admin/seo/seo-auto-preview'
+import { showroomAutoSeo, showroomSeoInput } from '@/lib/seo/auto-seo'
 
 const INPUT = 'h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none focus:border-primary'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3.5 py-2.5 font-mono text-[13px] leading-relaxed outline-none focus:border-primary'
@@ -122,6 +124,23 @@ export function ShowroomItemForm({
     setSaved(false)
     setF((prev) => ({ ...prev, [key]: value }))
   }
+  // Same formula as the public page (lib/seo/auto-seo.ts), shown under the empty SEO fields.
+  const autoSeo = showroomAutoSeo(
+    showroomSeoInput(
+      {
+        kind,
+        name: f.name || (isCruise ? 'Tên du thuyền' : 'Tên khách sạn'),
+        summary: f.summary,
+        tagline: f.tagline,
+        classLabel: f.classLabel,
+        propertyType: head.propertyType || null,
+        starRating: head.starRating ? Number(head.starRating) : null,
+        starBasis: head.starBasis || null,
+        location: { address: f.address, departure: f.departure },
+      },
+      areas.find((a) => a.id === f.areaId)?.name,
+    ),
+  )
   const text = (key: keyof typeof f) => ({
     value: f[key] as string,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(key, e.target.value as never),
@@ -327,12 +346,22 @@ export function ShowroomItemForm({
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <h2 className="font-display text-base font-semibold">SEO và hiển thị</h2>
-        <Field label="Tiêu đề SEO" hint="Khoảng 60 ký tự. Để trống thì dùng tên.">
-          <input className={INPUT} {...text('seoTitle')} />
+        <Field label="Tiêu đề SEO" hint="Để trống: hệ thống tự viết “Tên – loại, địa điểm | Minh Việt Travel” (≤ 60 ký tự). Chỉ điền khi muốn viết khác.">
+          <input className={INPUT} placeholder={autoSeo.title} {...text('seoTitle')} />
         </Field>
-        <Field label="Mô tả SEO" hint="Khoảng 150 ký tự. Để trống thì dùng tóm tắt.">
-          <textarea rows={2} className={AREA} {...text('seoDescription')} />
+        <Field label="Mô tả SEO" hint="Để trống: hệ thống tự viết từ Tóm tắt, câu giới thiệu và địa chỉ, không có giá (≤ 160 ký tự).">
+          <textarea rows={2} className={AREA} placeholder={autoSeo.description} {...text('seoDescription')} />
         </Field>
+        <SeoAutoPreview
+          path={`${basePath}/${f.slug || 'duong-dan'}`}
+          autoTitle={autoSeo.title}
+          autoDescription={autoSeo.description}
+          manualTitle={f.seoTitle}
+          manualDescription={f.seoDescription}
+          onUseTitle={(v) => set('seoTitle', v)}
+          onUseDescription={(v) => set('seoDescription', v)}
+          disabled={readOnly}
+        />
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Trạng thái">
             <select className={INPUT} value={f.status} onChange={(e) => set('status', e.target.value as ShowroomStatus)} disabled={readOnly}>

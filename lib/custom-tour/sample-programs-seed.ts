@@ -837,8 +837,11 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Theo số ghế hợp pháp của xe, tính cả giáo viên, phụ huynh',
     summary:
       'Chuyến học tập thực tế một ngày cho học sinh: truyền thống khoa bảng ở Văn miếu Mao Điền, tấm gương người thầy Chu Văn An, danh nhân Nguyễn Trãi ở Côn Sơn. Xe đón và trả tại trường, trên đường về có đố vui tổng kết kiến thức theo độ tuổi.',
-    image: noImage('Văn miếu Mao Điền'),
-    gallery: [],
+    image: { src: `${CTM}/hai-duong-van-mieu-mao-dien-cong.webp`, alt: 'Cổng Văn miếu Mao Điền, Hải Dương' },
+    gallery: [
+      { src: `${CTM}/hai-duong-den-chu-van-an.webp`, alt: 'Đền thờ Chu Văn An nhìn từ trên cao, Hải Dương' },
+      { src: `${CTM}/hai-duong-con-son-quan-the-chua.webp`, alt: 'Quần thể chùa trên sườn núi nhìn từ trên cao' },
+    ],
     highlights: [
       { title: 'Đón trả tại trường', text: 'Không trung chuyển, không đổi phương tiện, lịch linh hoạt theo kế hoạch nhà trường.' },
       { title: 'Ba điểm di sản', text: 'Văn miếu Mao Điền, Đền thờ Chu Văn An, Khu di tích Côn Sơn.' },

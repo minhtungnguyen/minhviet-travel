@@ -13,9 +13,9 @@ describe('Chương trình mẫu tour đoàn (CMS key chuong-trinh-mau)', () => {
     expect(CMS_PAGES['chuong-trinh-mau'].path).toBe('/tour-thiet-ke/chuong-trinh-mau')
   })
 
-  it('has the 18 programs from the owner files, unique slugs, at most 6 pinned', () => {
-    expect(seed.programs).toHaveLength(18)
-    expect(new Set(seed.programs.map((p) => p.slug)).size).toBe(18)
+  it('has the 22 programs from the owner files, unique slugs, at most 6 pinned', () => {
+    expect(seed.programs).toHaveLength(22)
+    expect(new Set(seed.programs.map((p) => p.slug)).size).toBe(22)
     expect(featuredPrograms(seed).length).toBeLessThanOrEqual(6)
     expect(visiblePrograms(seed).length).toBeGreaterThan(0)
   })
@@ -34,7 +34,7 @@ describe('Chương trình mẫu tour đoàn (CMS key chuong-trinh-mau)', () => {
 
   it('names no customer or supplier from the source files and avoids banned words', () => {
     const banned = [
-      'Juraron', 'Đông Dương Logistics', 'ĐHHH', 'Hiếu Tròn', 'Mineral', 'Hoa Mộc Châu Homestay', 'Anya', 'Fleur', 'Seven Sea',
+      'Juraron', 'MerPerle', 'Hyatt', 'Leguda', 'Tahiti', 'Mai Sinh', 'Đông Nam Á', 'Đông Dương Logistics', 'ĐHHH', 'Hiếu Tròn', 'Mineral', 'Hoa Mộc Châu Homestay', 'Anya', 'Fleur', 'Seven Sea',
       'Windsea', 'Aquafield', 'Garrya', 'Hoàng Thao', 'Coco Jambo', 'Sailing', 'SkyLine', 'Chimi', 'cao cấp', 'hàng đầu',
     ]
     for (const word of banned) expect(allText.toLowerCase(), word).not.toContain(word.toLowerCase())

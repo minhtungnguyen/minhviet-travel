@@ -1,8 +1,8 @@
 import type { SampleProgram, SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
 
 /**
- * 18 chương trình Minh Việt Travel đã tổ chức (17 file owner gửi 21/12/2026;
- * file "Di sản Xứ Đông" có 2 phương án). Nội dung đã lọc theo quy tắc ở
+ * 22 chương trình Minh Việt Travel đã tổ chức (17 file owner gửi 21/12/2026,
+ * file "Di sản Xứ Đông" có 2 phương án; thêm 4 tuyến hay làm gửi bổ sung cùng ngày). Nội dung đã lọc theo quy tắc ở
  * sample-programs-content.ts: bỏ giá, định mức suất ăn, giá vé lẻ, tên khách
  * hàng, ngày đi, số hiệu chuyến bay, tên khách sạn/nhà hàng/homestay đối tác.
  *
@@ -1356,6 +1356,358 @@ export const sampleProgramsSeed: SampleProgram[] = [
     includes: ['Xe du lịch theo lịch trình.', '02 đêm khách sạn, các bữa ăn theo chương trình.', 'Vé tham quan, cáp treo Núi Bà Đen theo chương trình.', GUIDE_INSURANCE],
     excludes: ['Vé máy bay (Minh Việt Travel hỗ trợ đặt vé đoàn).', VAT, PERSONAL],
     notes: ['Có thể tặng đoàn bộ bưu thiếp hoặc sổ tay về các di tích; hướng dẫn viên am hiểu lịch sử vùng đất Biên Hòa – Đồng Nai.', ORDER_NOTE],
+  },
+  // 19 ─ Hải Phòng – Đà Lạt – Nha Trang 5N4Đ (owner bổ sung 21/12)
+  {
+    slug: 'da-lat-nha-trang-hoa-va-bien-5n4d',
+    show: true,
+    featured: false,
+    title: 'Đà Lạt – Nha Trang: từ phố hoa xuống biển xanh',
+    subtitle: 'Đèo Khánh Lê nối hoa và biển, một ngày trọn vẹn ở VinWonders',
+    route: 'Hải Phòng ✈ Cam Ranh – Đà Lạt – đèo Khánh Lê – Nha Trang – VinWonders ✈ Hải Phòng',
+    duration: '5 ngày 4 đêm',
+    days: 5,
+    region: 'Liên tuyến',
+    audiences: ['Gia đình', 'Doanh nghiệp', 'Cơ quan – Hội nhóm'],
+    themes: ['Phố hoa', 'Biển đảo', 'Vui chơi'],
+    departFrom: 'Hải Phòng (bay Cát Bi – Cam Ranh)',
+    transport: 'Máy bay khứ hồi, xe 29 chỗ đời mới suốt tuyến, cáp treo vượt biển',
+    stay: '04 đêm khách sạn 5 sao: 02 đêm Đà Lạt, 02 đêm Nha Trang',
+    groupSize: 'Đoàn khoảng 18 khách, nhiều thế hệ',
+    summary:
+      'Đón đoàn ở Cam Ranh lên thẳng Đà Lạt: một ngày trọn cho Cao nguyên Hoa, Thiền viện Trúc Lâm, hồ Tuyền Lâm, Ga Đà Lạt và chùa Linh Phước; sáng hôm sau vượt đèo Khánh Lê xuống Nha Trang tắm biển; ngày thứ tư cả đoàn ở VinWonders từ sáng tới tối với công viên nước, thủy cung, nhạc nước và show thực cảnh; ngày cuối ra sân bay Cam Ranh.',
+    image: noImage('Thiền viện Trúc Lâm bên hồ Tuyền Lâm, Đà Lạt'),
+    gallery: [],
+    highlights: [
+      { title: 'Đà Lạt mộng mơ', text: 'Cao nguyên Hoa, Thiền viện Trúc Lâm, cáp treo đồi Robin, hồ Tuyền Lâm.' },
+      { title: 'Di sản phố núi', text: 'Ga Đà Lạt cổ kính và chùa Linh Phước khảm sành độc đáo.' },
+      { title: 'Đèo Khánh Lê', text: 'Cung đường nối hoa và biển, dừng chụp ảnh ở đỉnh đèo hơn 1.500 m.' },
+      { title: 'Trọn ngày VinWonders', text: 'Trò chơi, vườn thú, công viên nước, thủy cung, nhạc nước và show đêm.' },
+      { title: 'Hợp đoàn nhiều thế hệ', text: 'Chia nhóm theo độ tuổi, người lớn tuổi có thể về sớm sau show nhạc nước.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Hải Phòng ✈ Cam Ranh – Đà Lạt',
+        meals: 'Ăn tối',
+        steps: [
+          { time: '14h00', text: 'Xe và hướng dẫn viên đón đoàn tại sân bay Cam Ranh, khởi hành lên Đà Lạt.' },
+          { time: '15h30', text: 'Dừng nghỉ chân dọc đường ở Ninh Sơn (Ninh Thuận).' },
+          { time: '17h30', text: 'Đến Đà Lạt, nhận phòng khách sạn.' },
+          { time: '18h30', text: 'Ăn tối; tự do dạo phố, cà phê quanh hồ Xuân Hương hoặc chợ đêm Đà Lạt.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Khám phá Đà Lạt',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: '07h00', text: 'Ăn sáng buffet tại khách sạn.' },
+          { time: '08h15 – 09h45', text: 'Khu du lịch sinh thái Cao nguyên Hoa Đà Lạt.' },
+          { time: '10h30 – 11h30', text: 'Thiền viện Trúc Lâm, cáp treo từ đồi Robin (nếu đoàn muốn), ngắm hồ Tuyền Lâm.' },
+          { time: '12h00', text: 'Ăn trưa buffet rau Đà Lạt trên đồi Robin, về khách sạn nghỉ trưa.' },
+          { time: '14h30', text: 'Ga Đà Lạt và chùa Linh Phước (chùa Ve Chai) với kiến trúc khảm sành.' },
+          { time: '18h30', text: 'Ăn tối phong cách ẩm thực Tây Nguyên, tối tự do.' },
+        ],
+      },
+      {
+        title: 'Ngày 3: Đà Lạt – đèo Khánh Lê – Nha Trang',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: '07h45', text: 'Trả phòng, xuống Nha Trang theo đèo Khánh Lê (khoảng 135 km, 3 tiếng).' },
+          { time: '09h30', text: 'Dừng chụp ảnh ở đỉnh đèo, ranh giới Lâm Đồng – Khánh Hòa.' },
+          { time: '11h00', text: 'Đến Nha Trang, ăn trưa hải sản và đặc sản phố biển.' },
+          { time: '12h30', text: 'Nhận phòng khách sạn, nghỉ ngơi.' },
+          { time: '15h30 – 17h30', text: 'Tắm biển, dạo công viên bờ biển Trần Phú.' },
+          { time: '18h30', text: 'Ăn tối; tự do chợ đêm Nha Trang hoặc Quảng trường 2/4.' },
+        ],
+      },
+      {
+        title: 'Ngày 4: Trọn ngày VinWonders Nha Trang',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: '08h30', text: 'Ra bến, sang đảo Hòn Tre bằng cáp treo vượt biển (hoặc tàu cao tốc theo điều phối của khu du lịch).' },
+          { time: '09h00 – 12h00', text: 'Trò chơi cảm giác mạnh, vườn thú King\'s Garden, đồi hoa World Garden.' },
+          { time: '12h15', text: 'Ăn trưa trên đảo.' },
+          { time: '13h30 – 16h00', text: 'Công viên nước và thủy cung Sea World.' },
+          { time: '16h30', text: 'Thư giãn xông hơi, spa (tùy chọn theo đoàn).' },
+          { time: '17h45', text: 'Dạo phố Vinpearl Harbour, ăn tối buffet.' },
+          { time: '19h00', text: 'Nhạc nước và show thực cảnh Tata Show; đoàn có người lớn tuổi có thể về sớm từ 20h00.' },
+          { time: '21h15', text: 'Show thực cảnh "Huyền thoại biển xanh" (tùy điều kiện biển), về bằng cáp treo ngắm thành phố về đêm.' },
+        ],
+      },
+      {
+        title: 'Ngày 5: Nha Trang – Cam Ranh ✈ Hải Phòng',
+        meals: 'Ăn sáng',
+        steps: [
+          { time: '06h30', text: 'Ăn sáng buffet, trả phòng.' },
+          { time: '07h45', text: 'Xe đưa đoàn ra sân bay Cam Ranh, hướng dẫn viên hỗ trợ làm thủ tục bay.' },
+          { time: 'Trưa', text: 'Bay về Hải Phòng. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: [
+      'Xe 29 chỗ đời mới suốt tuyến, phù hợp đoàn và hành lý.',
+      '04 đêm khách sạn 5 sao kèm ăn sáng buffet, các bữa ăn theo lịch trình.',
+      'Vé VinWonders, cáp treo và vé các điểm tham quan trong chương trình.',
+      GUIDE_INSURANCE,
+    ],
+    excludes: ['Vé máy bay (Minh Việt Travel hỗ trợ đặt vé đoàn).', 'Trò chơi và dịch vụ tự chọn ngoài chương trình.', VAT, PERSONAL],
+    notes: [
+      'VinWonders rộng, đoàn nên chia nhóm theo độ tuổi; trẻ em mang đồ bơi, nón và dép cho công viên nước.',
+      'Show đêm trên đảo có thể thay đổi theo điều kiện thời tiết và lịch của khu du lịch.',
+      ORDER_NOTE,
+    ],
+  },
+
+  // 20 ─ Nha Trang – Ninh Thuận 4N3Đ (bản 4 ngày, owner bổ sung 21/12)
+  {
+    slug: 'nha-trang-ninh-thuan-hon-tam-vinh-hy-4n3d',
+    show: true,
+    featured: false,
+    title: 'Nha Trang – Ninh Thuận 4 ngày: Bãi Tranh, Hòn Tằm, Vĩnh Hy',
+    subtitle: 'Bản dài ngày, nhịp nhẹ nhàng cho đoàn có người lớn tuổi và trẻ em',
+    route: 'Hải Phòng ✈ Nha Trang – Bãi Tranh – Hòn Tằm – Vĩnh Hy – Hang Rái – Tháp Bà Ponagar ✈ Hải Phòng',
+    duration: '4 ngày 3 đêm',
+    days: 4,
+    region: 'Miền Trung',
+    audiences: ['Gia đình', 'Doanh nghiệp', 'Cơ quan – Hội nhóm'],
+    themes: ['Biển đảo', 'Tắm khoáng', 'Văn hóa Chăm'],
+    departFrom: 'Hải Phòng (bay thẳng Cát Bi – Cam Ranh, chuyến tối)',
+    transport: 'Máy bay khứ hồi, xe du lịch, ca nô ra đảo',
+    stay: '03 đêm khách sạn trung tâm Nha Trang',
+    groupSize: 'Đoàn nhiều thế hệ, có người lớn tuổi và trẻ em',
+    summary:
+      'Bay chuyến tối vào Nha Trang để có trọn ba ngày chơi: ngày đảo với Bãi Tranh và tắm bùn khoáng Hòn Tằm, tối thăm Nhà hát Đó; ngày Ninh Thuận qua đồng cừu, đèo biển Vĩnh Hy, vườn nho, Hang Rái, chùa Ốc và Khu tưởng niệm Gạc Ma; sáng cuối Tháp Bà Ponagar cùng chùa Long Sơn hoặc Viện Hải dương học, chiều mua đặc sản rồi bay về.',
+    image: noImage('Tắm bùn khoáng trên đảo Hòn Tằm, Nha Trang'),
+    gallery: [],
+    highlights: [
+      { title: 'Ngày đảo thư thái', text: 'Bãi Tranh cát trắng, chiều Hòn Tằm tắm bùn khoáng hoặc tắm biển.' },
+      { title: 'Nhà hát Đó', text: 'Biểu tượng văn hóa mới của Nha Trang, ghé check-in buổi tối.' },
+      { title: 'Cung đường Vĩnh Hy', text: 'Đồng cừu, vườn nho tự tay hái, Hang Rái với rạn san hô gần bờ.' },
+      { title: 'Biển đảo quê hương', text: 'Chùa Ốc Cam Ranh và Khu tưởng niệm chiến sĩ Gạc Ma.' },
+      { title: 'Văn hóa Chăm', text: 'Tháp Bà Ponagar, "mẹ xứ sở" của người Chăm.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Hải Phòng ✈ Nha Trang',
+        meals: 'Tự túc',
+        steps: [
+          { time: 'Tối', text: 'Bay từ Hải Phòng vào Cam Ranh, xe đưa đoàn về trung tâm Nha Trang.' },
+          { time: 'Đêm', text: 'Nhận phòng khách sạn, nghỉ ngơi.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Bãi Tranh – Hòn Tằm – Nhà hát Đó',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: '08h30', text: 'Xe và hướng dẫn viên đón đoàn ra cảng, ca nô ra biển.' },
+          { time: '09h15 – 12h30', text: 'Bãi Tranh: tắm biển, nghỉ ngơi; trò chơi biển như dù bay, mô tô nước, lặn biển tự chọn.' },
+          { time: '13h30 – 15h00', text: 'Hòn Tằm, chọn một trong hai: tắm bùn khoáng và hồ khoáng nóng (hợp người lớn tuổi, trẻ em) hoặc tắm biển, hồ bơi sát biển.' },
+          { time: '15h30', text: 'Ca nô về cảng, về khách sạn nghỉ ngơi.' },
+          { time: '18h30', text: 'Ăn tối tại nhà hàng.' },
+          { time: '20h00', text: 'Tham quan, check-in Nhà hát Đó.' },
+        ],
+      },
+      {
+        title: 'Ngày 3: Đồng cừu – Vĩnh Hy – Vườn nho – Hang Rái – Gạc Ma',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: '08h30', text: 'Xe và hướng dẫn viên đón đoàn tại khách sạn.' },
+          { time: '09h45', text: 'Đồng cừu Suối Tiên.' },
+          { time: '11h00', text: 'Cung đường biển Vĩnh Hy, dừng ở điểm cao nhất ngắm vịnh, Bình Hưng, Bình Tiên.' },
+          { time: '11h45', text: 'Ăn trưa.' },
+          { time: '14h00', text: 'Vườn nho Ninh Thuận: hái nho, thử mật nho, nho sấy.' },
+          { time: '15h00', text: 'Hang Rái với đá san hô rêu phong.' },
+          { time: '16h00', text: 'Chùa Ốc Cam Ranh (chùa Từ Vân), tháp Bảo Tích cao 39 m.' },
+          { time: '17h00', text: 'Khu tưởng niệm chiến sĩ Gạc Ma, rồi về khách sạn.' },
+          { time: 'Tối', text: 'Ăn tối, dạo Quảng trường trung tâm – Tháp Trầm Hương, chợ đêm ăn vặt.' },
+        ],
+      },
+      {
+        title: 'Ngày 4: Tháp Bà Ponagar – Long Sơn hoặc Viện Hải dương học ✈ Hải Phòng',
+        meals: 'Ăn sáng, trưa',
+        steps: [
+          { time: '08h30', text: 'Tháp Bà Ponagar, di tích Chăm Pa từ thế kỷ VII – XIII.' },
+          { time: '09h45', text: 'Chùa Long Sơn hoặc Viện Hải dương học (đoàn chọn một, xem phương án bên dưới).' },
+          { time: '11h00', text: 'Ăn trưa, về khách sạn nghỉ ngơi.' },
+          { time: '13h30', text: 'Mua đặc sản tại chợ Đầm hoặc cơ sở yến sào địa phương.' },
+          { time: '14h30', text: 'Ra sân bay Cam Ranh, bay về Hải Phòng. Kết thúc hành trình.' },
+        ],
+      },
+    ],
+    options: [
+      {
+        title: 'Sáng ngày 4: chọn một trong hai điểm',
+        items: [
+          'Chùa Long Sơn: biểu tượng tâm linh giữa lòng phố biển, tượng Phật trắng lớn, hơn 100 năm lịch sử.',
+          'Viện Hải dương học Nha Trang: hơn 20.000 mẫu vật của khoảng 4.000 loài sinh vật biển, hợp đoàn có trẻ em.',
+        ],
+      },
+    ],
+    includes: ['Xe du lịch suốt tuyến, ca nô ra đảo.', '03 đêm khách sạn trung tâm, các bữa ăn theo lịch trình.', 'Vé các điểm tham quan và tắm khoáng trong chương trình.', GUIDE_INSURANCE],
+    excludes: ['Vé máy bay (Minh Việt Travel hỗ trợ đặt vé đoàn).', 'Trò chơi biển tự chọn.', VAT, PERSONAL],
+    notes: ['Lịch trình nhẹ, có khu vực nghỉ riêng cho người lớn tuổi và trẻ em ở các điểm đảo.', ORDER_NOTE],
+  },
+
+  // 21 ─ Hải Phòng – Cần Thơ – Miền Tây 5N4Đ (owner bổ sung 21/12)
+  {
+    slug: 'can-tho-mien-tay-dat-mui-5n4d',
+    show: true,
+    featured: false,
+    title: 'Miền Tây sông nước: Trà Sư, Đất Mũi, chợ nổi Cái Răng',
+    subtitle: 'Từ An Giang tới cực Nam Tổ quốc, trở về Tây Đô',
+    route: 'Hải Phòng ✈ Cần Thơ – Châu Đốc – Trà Sư – Cà Mau – Đất Mũi – Bạc Liêu – Sóc Trăng – Cần Thơ ✈ Hải Phòng',
+    duration: '5 ngày 4 đêm',
+    days: 5,
+    region: 'Miền Nam',
+    audiences: ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình'],
+    themes: ['Sông nước', 'Cực Nam', 'Văn hóa – tâm linh'],
+    departFrom: 'Hải Phòng (bay thẳng Cát Bi – Cần Thơ)',
+    transport: 'Máy bay khứ hồi, xe 29 chỗ, tắc ráng, xuồng, ca nô, ghe',
+    stay: '04 đêm khách sạn: Châu Đốc, Cà Mau, Bạc Liêu, Cần Thơ',
+    groupSize: 'Đoàn đi xe 29 chỗ',
+    summary:
+      'Bay thẳng Cần Thơ rồi đi một vòng miền Tây: tối viếng Miếu Bà Chúa Xứ Núi Sam; sáng chèo xuồng trong rừng tràm Trà Sư, thăm làng Chăm; xuống Cà Mau, ca nô xuyên rừng đước đến cột mốc GPS 0001 ở Đất Mũi; Nhà Công tử Bạc Liêu, cánh đồng điện gió; chùa Khmer Sóc Trăng; miệt vườn Cồn Sơn, du thuyền sông Hậu nghe đờn ca tài tử và sáng cuối đi chợ nổi Cái Răng.',
+    image: noImage('Chợ nổi Cái Răng, Cần Thơ lúc sáng sớm'),
+    gallery: [],
+    highlights: [
+      { title: 'Rừng tràm Trà Sư', text: '"Lá phổi xanh" miền Tây: tắc ráng, chèo xuồng tay qua thảm bèo, ngắm chim cò.' },
+      { title: 'Cực Nam Tổ quốc', text: 'Đất Mũi Cà Mau: cột mốc GPS 0001, biểu tượng con tàu, Vọng Hải Đài.' },
+      { title: 'Chợ nổi Cái Răng', text: 'Ăn sáng hủ tiếu, cà phê ngay trên ghe giữa chợ nổi.' },
+      { title: 'Miệt vườn Cồn Sơn', text: 'Hái trái cây tại vườn, xem cá lóc bay, làm bánh dân gian.' },
+      { title: 'Đa sắc văn hóa', text: 'Miếu Bà Chúa Xứ, làng Chăm, Nhà Công tử Bạc Liêu, chùa Khmer.' },
+      { title: 'Đêm sông Hậu', text: 'Ăn tối trên du thuyền, nghe đờn ca tài tử, ngắm cầu Cần Thơ.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Hải Phòng ✈ Cần Thơ – Châu Đốc',
+        meals: 'Ăn trưa, tối',
+        steps: [
+          { time: 'Sáng', text: 'Bay từ Cát Bi (Hải Phòng) đi Cần Thơ.' },
+          { time: 'Trưa', text: 'Xe 29 chỗ đón đoàn tại sân bay Cần Thơ, ăn trưa.' },
+          { time: 'Chiều', text: 'Đi Châu Đốc, An Giang (khoảng 3,5 tiếng).' },
+          { time: 'Tối', text: 'Nhận phòng, ăn tối, viếng Miếu Bà Chúa Xứ Núi Sam về đêm.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Rừng tràm Trà Sư – Làng Chăm – Cà Mau',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: 'Sáng', text: 'Rừng tràm Trà Sư: đi tắc ráng, chèo xuồng tay qua thảm bèo, ngắm chim cò.' },
+          { time: 'Cuối sáng', text: 'Ghé làng Chăm, thánh đường Mubarak.' },
+          { time: 'Trưa', text: 'Ăn trưa món dân dã tại Châu Đốc.' },
+          { time: 'Chiều', text: 'Đi TP. Cà Mau (chặng dài nhất, khoảng 4,5 – 5 tiếng).' },
+          { time: 'Tối', text: 'Nhận phòng, ăn tối, tự do khám phá thành phố cực Nam.' },
+        ],
+      },
+      {
+        title: 'Ngày 3: Đất Mũi – Bạc Liêu',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: 'Sáng', text: 'Đi Đất Mũi Năm Căn, ca nô xuyên rừng đước đến cột mốc tọa độ quốc gia GPS 0001, biểu tượng Mũi Cà Mau, Vọng Hải Đài.' },
+          { time: 'Trưa', text: 'Ăn trưa hải sản tại Đất Mũi.' },
+          { time: 'Chiều', text: 'Về Bạc Liêu, thăm Nhà Công tử Bạc Liêu, chụp ảnh cánh đồng điện gió.' },
+          { time: 'Tối', text: 'Ăn tối, nghỉ đêm tại Bạc Liêu.' },
+        ],
+      },
+      {
+        title: 'Ngày 4: Sóc Trăng – Cần Thơ – Cồn Sơn – Du thuyền sông Hậu',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: 'Sáng', text: 'Chùa Som Rong (Sóc Trăng), ngôi chùa Khmer lộng lẫy, hoặc chùa Dơi.' },
+          { time: 'Trưa', text: 'Ăn trưa trên đường về Cần Thơ.' },
+          { time: 'Chiều', text: 'Đi ghe qua sông sang Cồn Sơn: hái trái cây tại vườn, xem cá lóc bay, làm bánh dân gian.' },
+          { time: 'Tối', text: 'Ăn tối trên du thuyền sông Hậu, nghe đờn ca tài tử, ngắm cầu Cần Thơ về đêm (hoặc ăn tối ở phố ẩm thực).' },
+        ],
+      },
+      {
+        title: 'Ngày 5: Chợ nổi Cái Răng ✈ Hải Phòng',
+        meals: 'Ăn sáng, trưa',
+        steps: [
+          { time: '05h00', text: 'Đi thuyền tham quan chợ nổi Cái Răng, ăn sáng bún riêu hoặc hủ tiếu, cà phê trên ghe.' },
+          { time: '09h00 – 11h00', text: 'Về khách sạn trả phòng, tự do mua đặc sản: nem Cái Răng, bánh tét lá cẩm, trái cây miệt vườn.' },
+          { time: '11h00', text: 'Ra sân bay Cần Thơ, bay về Hải Phòng. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: [
+      'Xe 29 chỗ suốt tuyến, tắc ráng, xuồng, ca nô, ghe theo chương trình.',
+      '04 đêm khách sạn, các bữa ăn theo lịch trình, bữa tối trên du thuyền sông Hậu.',
+      'Vé các điểm tham quan trong chương trình.',
+      GUIDE_INSURANCE,
+    ],
+    excludes: ['Vé máy bay (Minh Việt Travel hỗ trợ đặt vé đoàn).', VAT, PERSONAL],
+    notes: ['Ngày 2 có chặng xe dài khoảng 5 tiếng; xe dừng nghỉ dọc đường để đoàn thư giãn.', ORDER_NOTE],
+  },
+
+  // 22 ─ Hà Giang 3N2Đ phiên bản 2 (owner bổ sung 21/12)
+  {
+    slug: 'ha-giang-cao-nguyen-da-dong-van-3n2d',
+    show: true,
+    featured: false,
+    title: 'Hà Giang 3 ngày: Lũng Cú, Mã Pì Lèng, phố cổ Đồng Văn',
+    subtitle: 'Xe riêng từ Hải Phòng chinh phục cao nguyên đá',
+    route: 'Hải Phòng – Quản Bạ – Yên Minh – Lũng Cú – Mã Pì Lèng – Đồng Văn – Nhà Vương – Hải Phòng',
+    duration: '3 ngày 2 đêm',
+    days: 3,
+    region: 'Miền Bắc',
+    audiences: ['Doanh nghiệp', 'Gia đình', 'Cơ quan – Hội nhóm'],
+    themes: ['Cao nguyên đá', 'Đèo núi', 'Văn hóa vùng cao'],
+    departFrom: 'Trung tâm TP. Hải Phòng, khởi hành 05h00',
+    transport: 'Xe riêng 16 – 29 chỗ theo số khách',
+    stay: '01 đêm Yên Minh, 01 đêm phố cổ Đồng Văn',
+    groupSize: 'Đoàn 16 – 29 khách',
+    summary:
+      'Xe riêng đón đoàn ở Hải Phòng từ sáng sớm, trưa tới TP. Hà Giang rồi lên ngay Cổng Trời Quản Bạ, núi Đôi Cô Tiên, rừng thông Yên Minh; ngày hai Dinh thự họ Vương, cột cờ Lũng Cú, làng Lô Lô Chải và đèo Mã Pì Lèng, có thể đi thuyền sông Nho Quế; tối ngủ phố cổ Đồng Văn; ngày ba về lại Hải Phòng.',
+    image: noImage('Đèo Mã Pì Lèng và sông Nho Quế, Hà Giang'),
+    gallery: [],
+    highlights: [
+      { title: 'Cổng Trời Quản Bạ', text: 'Check-in Km 0 Hà Giang, núi Đôi Cô Tiên, rừng thông Yên Minh.' },
+      { title: 'Cột cờ Lũng Cú', text: 'Điểm cực Bắc Tổ quốc và làng Lô Lô Chải dưới chân cột cờ.' },
+      { title: 'Đèo Mã Pì Lèng', text: 'Một trong "tứ đại đỉnh đèo", tùy chọn thuyền sông Nho Quế qua hẻm Tu Sản.' },
+      { title: 'Phố cổ Đồng Văn', text: 'Nghỉ đêm và dạo phố cổ trên cao nguyên đá.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Hải Phòng – Hà Giang – Quản Bạ – Yên Minh',
+        meals: 'Ăn trưa, tối',
+        steps: [
+          { time: '05h00', text: 'Xe và hướng dẫn viên đón đoàn tại trung tâm Hải Phòng, đi Hà Giang qua Nội Bài – Tuyên Quang.' },
+          { time: '08h30', text: 'Dừng ăn sáng ở Phú Thọ hoặc Việt Trì (tự túc).' },
+          { time: '12h30', text: 'Đến TP. Hà Giang, ăn trưa.' },
+          { time: '13h30', text: 'Check-in Km 0 Hà Giang, Cổng Trời Quản Bạ – núi Đôi Cô Tiên, rừng thông Yên Minh.' },
+          { time: '17h30', text: 'Đến Yên Minh, nhận phòng.' },
+          { time: '19h00', text: 'Ăn tối, nghỉ ngơi.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Yên Minh – Lũng Cú – Lô Lô Chải – Mã Pì Lèng – Đồng Văn',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: '06h30', text: 'Ăn sáng, trả phòng.' },
+          { time: '07h30 – 11h30', text: 'Dinh thự họ Vương (Dinh Vua Mèo), cột cờ Lũng Cú, làng Lô Lô Chải.' },
+          { time: '12h00', text: 'Ăn trưa tại Lũng Cú hoặc Đồng Văn.' },
+          { time: '14h00 – 16h30', text: 'Qua đèo Mã Pì Lèng; nếu đoàn muốn, đi thuyền sông Nho Quế ngắm hẻm Tu Sản (tự túc).' },
+          { time: '17h00', text: 'Về phố cổ Đồng Văn, nhận phòng.' },
+          { time: '19h00', text: 'Ăn tối, tự do dạo phố cổ về đêm.' },
+        ],
+      },
+      {
+        title: 'Ngày 3: Đồng Văn – Hà Giang – Hải Phòng',
+        meals: 'Ăn sáng, trưa',
+        steps: [
+          { time: '06h00', text: 'Ăn sáng, trả phòng.' },
+          { time: '07h00 – 08h30', text: 'Ghé Dinh thự họ Vương nếu ngày 2 chưa kịp tham quan.' },
+          { time: '12h00', text: 'Về TP. Hà Giang ăn trưa.' },
+          { time: '13h00 – 21h00', text: 'Về lại Hải Phòng, trả khách tại điểm hẹn. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: ['Xe riêng 16 – 29 chỗ suốt tuyến.', '02 đêm nghỉ tại Yên Minh và Đồng Văn, các bữa ăn theo lịch trình.', 'Vé các điểm tham quan trong chương trình.', GUIDE_INSURANCE],
+    excludes: ['Bữa sáng ngày 1 trên đường đi.', 'Thuyền sông Nho Quế (tự chọn).', VAT, PERSONAL],
+    notes: ['Đường đèo dài, đoàn nên mang thuốc say xe và áo ấm, nhất là mùa đông.', ORDER_NOTE],
   },
 ]
 

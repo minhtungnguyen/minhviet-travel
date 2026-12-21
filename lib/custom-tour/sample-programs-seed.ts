@@ -1396,8 +1396,11 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: '',
     summary:
       'Rời cái lạnh miền Bắc xuôi về Đông Nam Bộ theo cung đường vòng không lặp lại: địa đạo Củ Chi (Bến Dược), Tòa Thánh Cao Đài, cáp treo lên đỉnh Núi Bà Đen, hồ Dầu Tiếng, Văn miếu Trấn Biên và nhà cổ Trần Ngọc Du hơn 300 năm, cùng thực đơn bò tơ Củ Chi, bánh canh Trảng Bàng, lẩu tôm sông Đồng Nai.',
-    image: noImage('Đỉnh Núi Bà Đen, Tây Ninh'),
-    gallery: [],
+    image: { src: `${CTM}/tay-ninh-nui-ba-den-tuong-phat-ba.webp`, alt: 'Tượng Phật Bà trên đỉnh Núi Bà Đen trong mây lúc chiều muộn' },
+    gallery: [
+      { src: `${CTM}/cu-chi-dia-dao-ben-duoc.webp`, alt: 'Lối xuống hầm trong địa đạo Củ Chi' },
+      { src: `${CTM}/tay-ninh-toa-thanh-cao-dai.webp`, alt: 'Tòa Thánh Cao Đài Tây Ninh nhìn từ trên cao' },
+    ],
     highlights: [
       { title: 'Địa đạo Bến Dược', text: 'Hầm địa đạo và đền tưởng niệm, điểm đến giáo dục truyền thống ở Củ Chi.' },
       { title: 'Nóc nhà Nam Bộ', text: 'Cáp treo lên đỉnh Núi Bà Đen, tượng Phật Bà Tây Bổ Đà Sơn bằng đồng.' },

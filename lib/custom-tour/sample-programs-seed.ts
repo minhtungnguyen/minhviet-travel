@@ -199,8 +199,14 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn khoảng 30 khách',
     summary:
       'Dâng hương Đền Trần, chiêm bái tháp Phổ Minh 700 năm tuổi, chiều thư giãn khoáng nóng tự nhiên ở Cúc Phương, tối tiệc nướng, nhảy sạp cùng nghệ nhân Mường và đêm lửa trại gắn kết. Ngày hai dâng hương Cố đô Hoa Lư trước khi về Hải Phòng.',
-    image: noImage('Đền Trần, Nam Định'),
-    gallery: [],
+    image: { src: `${CTM}/ninh-binh-doan-co-do-hoa-lu.webp`, alt: 'Đoàn khách Minh Việt Travel trước cổng Đông, Cố đô Hoa Lư' },
+    gallery: [
+      { src: `${CTM}/nam-dinh-doan-thap-pho-minh.webp`, alt: 'Đoàn chụp ảnh lưu niệm dưới tháp Phổ Minh, Nam Định' },
+      { src: `${CTM}/ninh-binh-lua-trai-nhay-sap.webp`, alt: 'Cả đoàn nắm tay nhảy quanh đống lửa trại' },
+      { src: `${CTM}/ninh-binh-lua-trai-giao-luu.webp`, alt: 'Đêm lửa trại giao lưu văn nghệ dưới cờ hoa' },
+      { src: `${CTM}/ninh-binh-khu-nghi-khoang-nong.webp`, alt: 'Khu nghỉ khoáng nóng xanh mát giữa núi đá Ninh Bình' },
+      { src: `${CTM}/ninh-binh-dem-lua-trai.webp`, alt: 'Ngọn lửa trại bùng cháy trong đêm giao lưu' },
+    ],
     highlights: [
       { title: 'Giá trị truyền thống', text: 'Dâng hương cụm di tích Đền Trần – Chùa Phổ Minh, tự hào về triều đại nhà Trần.' },
       { title: 'Gắn kết nội bộ', text: 'Tiệc nướng ngoài trời, "Hát cho nhau nghe", nhảy sạp và đêm lửa trại.' },

@@ -9,6 +9,7 @@ import type { StudentProgram, StudentToursContent } from '@/lib/student-tours/st
 const IMG = '/images/hoc-sinh'
 const real = (n: number, alt: string) => ({ src: `${IMG}/thuc-te/doan-thuc-te-${String(n).padStart(2, '0')}.webp`, alt })
 const bia = (name: string, alt: string) => ({ src: `${IMG}/bia/${name}.webp`, alt })
+const doan = (name: string, alt: string) => ({ src: `${IMG}/doan/${name}.webp`, alt })
 const poster = (name: string) => `${IMG}/to-gioi-thieu/${name}.jpg`
 
 const COMMON_SERVICES = [
@@ -45,7 +46,7 @@ const programs: StudentProgram[] = [
     grades: 'Lớp 1 – 5',
     duration: 'Nửa ngày',
     route: 'Hải Phòng – nông trại sinh thái',
-    cover: real(9, 'Học sinh tiểu học bịt mắt tìm đường cạnh đàn vịt ở nông trại'),
+    cover: doan('tieu-hoc-trong-rau-2', 'Học sinh xuống ruộng trồng rau cùng người hướng dẫn'),
     coverKind: 'real',
     tone: 'nature',
     tags: [
@@ -61,6 +62,10 @@ const programs: StudentProgram[] = [
       'Trò chơi đồng đội, tổng kết trao thưởng',
     ],
     goals: ['Kết nối với thiên nhiên', 'Hiểu nguồn gốc thực phẩm', 'Mạnh dạn, tự tin khi làm việc nhóm'],
+    gallery: [
+      doan('tieu-hoc-trong-rau', 'Học sinh tự tay trồng cây rau giống'),
+      real(9, 'Học sinh tiểu học bịt mắt tìm đường cạnh đàn vịt ở nông trại'),
+    ],
     featured: true,
   },
   {
@@ -140,6 +145,32 @@ const programs: StudentProgram[] = [
   },
 
   // ───────────── THCS ─────────────
+  {
+    ...base,
+    slug: 'trai-he-nguoi-tien-phong',
+    level: 'thcs',
+    title: 'Trại hè: Người tiên phong',
+    grades: 'Lớp 6 – 9',
+    duration: '2N1Đ',
+    cover: doan('thcs-dong-doi-bong-khong-lo', 'Học sinh THCS cùng nhau nâng quả bóng khổng lồ trong thử thách đồng đội'),
+    coverKind: 'real',
+    tone: 'skills',
+    tags: [
+      { label: 'Kỹ năng sinh tồn', tone: 'skills' },
+      { label: 'Teambuilding', tone: 'skills' },
+    ],
+    summary: 'Học sơ cứu, định hướng, nấu ăn dã ngoại và các thử thách đồng đội rèn bản lĩnh cá nhân.',
+    goals: ['Kỹ năng sơ cứu, định hướng', 'Bản lĩnh cá nhân', 'Tinh thần đồng đội'],
+    gallery: [
+      doan('thcs-day-bong-khong-lo', 'Cả nhóm hợp sức đẩy quả bóng khổng lồ'),
+      doan('thcs-ban-cung', 'Học sinh tập bắn cung dưới sự hướng dẫn'),
+      doan('thcs-vuot-lop-xe', 'Học sinh vượt chướng ngại vật lốp xe'),
+      doan('thcs-cau-day', 'Học sinh đi cầu dây'),
+      doan('thcs-ve-dich', 'Học sinh chạy về đích trò chơi vận động'),
+      real(6, 'Học sinh nhóm lửa nấu ăn giữa rừng thông'),
+    ],
+    featured: true,
+  },
   {
     ...base,
     slug: 'co-loa-den-soc',
@@ -316,21 +347,6 @@ const programs: StudentProgram[] = [
     ],
     gallery: [bia('bao-tang-kham-pha', 'Học sinh tìm hiểu hiện vật trong bảo tàng (ảnh minh họa)')],
     posterUrl: poster('bao-tang-dan-toc-hoc-yen-so'),
-    featured: true,
-  },
-  {
-    ...base,
-    slug: 'trai-he-nguoi-tien-phong',
-    level: 'thcs',
-    title: 'Trại hè: Người tiên phong',
-    grades: 'Lớp 6 – 9',
-    duration: '2N1Đ',
-    cover: real(6, 'Học sinh nhóm lửa nấu ăn giữa rừng thông'),
-    coverKind: 'real',
-    tone: 'skills',
-    tags: [{ label: 'Kỹ năng sinh tồn', tone: 'skills' }],
-    summary: 'Học sơ cứu, định hướng, nấu ăn dã ngoại và các thử thách rèn bản lĩnh cá nhân.',
-    goals: ['Kỹ năng sơ cứu, định hướng', 'Bản lĩnh cá nhân'],
   },
   {
     ...base,
@@ -339,8 +355,8 @@ const programs: StudentProgram[] = [
     title: 'Lăng Bác – Phù Đổng Green Park',
     grades: 'Lớp 6 – 9',
     duration: '1 ngày',
-    cover: { src: '', alt: 'Chưa có ảnh' },
-    coverKind: 'none',
+    cover: doan('lang-bac', 'Đoàn chụp ảnh lưu niệm trước Lăng Chủ tịch Hồ Chí Minh'),
+    coverKind: 'real',
     tone: 'heritage',
     tags: [
       { label: 'Lịch sử', tone: 'heritage' },
@@ -551,7 +567,7 @@ export const studentToursContentSeed: StudentToursContent = {
     title: 'Tour trải nghiệm, hướng nghiệp cho học sinh, sinh viên',
     description:
       'Chương trình học qua trải nghiệm cho đoàn trường từ tiểu học đến đại học: di sản, thiên nhiên, kỹ năng, STEM và hướng nghiệp. Báo giá theo đoàn.',
-    ogImage: `${IMG}/thuc-te/doan-thuc-te-01.webp`,
+    ogImage: `${IMG}/doan/thcs-dong-doi-bong-khong-lo.webp`,
   },
   hero: {
     eyebrow: 'Chuyên đề giáo dục · Minh Việt Travel',
@@ -567,12 +583,12 @@ export const studentToursContentSeed: StudentToursContent = {
       { value: '5', label: 'mạch nội dung' },
     ],
     images: [
-      real(1, 'Đoàn học sinh tạo dáng vui vẻ trên sân cỏ'),
+      doan('tieu-hoc-hao-hung', 'Học sinh tiểu học háo hức trong buổi tham quan'),
+      doan('thcs-nhom-ban-than', 'Nhóm học sinh tạo dáng ở khu trải nghiệm'),
+      doan('thcs-dong-doi-bong-khong-lo', 'Học sinh THCS cùng nhau nâng quả bóng khổng lồ'),
+      doan('thcs-ban-cung', 'Học sinh tập bắn cung'),
       real(3, 'Học sinh nắm tay quanh lửa trại'),
-      real(10, 'Đoàn học sinh chụp ảnh ở cổng khu trải nghiệm'),
-      real(9, 'Học sinh tiểu học chơi trò bịt mắt ở nông trại'),
-      real(6, 'Học sinh nhóm lửa nấu ăn giữa rừng thông'),
-      real(4, 'Đoàn học sinh vui chơi giữa rừng thông'),
+      doan('tieu-hoc-trong-rau-2', 'Học sinh xuống ruộng trồng rau'),
     ],
     floatingLabels: ['🌱 Cấp 1 · Khám phá', '🧭 Cấp 2 · Trải nghiệm', '🎓 Cấp 3 · Định hướng nghề'],
     photoNote: 'Ảnh thật từ các đoàn Minh Việt Travel đã tổ chức.',
@@ -734,15 +750,19 @@ export const studentToursContentSeed: StudentToursContent = {
     title: 'Những chuyến đi Minh Việt đã đồng hành',
     description: 'Ảnh từ các đoàn học sinh thực tế.',
     images: [
-      real(1, 'Đoàn học sinh tạo dáng vui vẻ trên sân cỏ'),
-      real(2, 'Đoàn học sinh chụp ảnh tập thể giữa rừng thông'),
+      doan('thcs-day-bong-khong-lo', 'Cả nhóm hợp sức đẩy quả bóng khổng lồ'),
+      doan('thcs-ve-dich', 'Học sinh chạy về đích trò chơi vận động'),
+      doan('thcs-tim-hieu-vat-nuoi', 'Học sinh tìm hiểu vật nuôi ở nông trại'),
+      doan('stem-khoa-hoc-nhi', 'Học sinh dự chương trình khoa học trong hội trường'),
+      doan('thcs-vuot-lop-xe', 'Học sinh vượt chướng ngại vật lốp xe'),
+      doan('tieu-hoc-lam-do-thu-cong', 'Học sinh tiểu học làm đồ thủ công'),
+      doan('thcs-cau-day', 'Học sinh đi cầu dây'),
       real(3, 'Học sinh nắm tay quanh lửa trại'),
-      real(4, 'Đoàn học sinh vui chơi giữa rừng thông'),
+      real(1, 'Đoàn học sinh tạo dáng vui vẻ trên sân cỏ'),
       real(5, 'Học sinh nướng đồ ăn ngoài trời'),
-      real(6, 'Học sinh nhóm lửa nấu ăn'),
+      doan('thcs-di-bo-rung-cay', 'Đoàn học sinh đi bộ dưới hàng cây'),
       real(7, 'Học sinh tự tay nặn bánh'),
-      real(8, 'Học sinh tiểu học xem biểu diễn chú hề'),
-      real(10, 'Đoàn học sinh ở cổng khu trải nghiệm'),
+      real(2, 'Đoàn học sinh chụp ảnh tập thể giữa rừng thông'),
     ],
   },
   legal: {

@@ -15,6 +15,8 @@ export type WorkflowDigestInput = {
   socialReady?: MyWorkItem[]
   /** Articles whose future "Ngày đăng" falls today: they go live by themselves. */
   scheduledToday?: MyWorkItem[]
+  /** Trợ lý truyền thông (PR3): AI drafts still in DRAFT, waiting for an editor. */
+  aiDrafts?: MyWorkItem[]
 }
 
 const SECTIONS: [keyof WorkflowDigestInput, string, string][] = [
@@ -22,6 +24,7 @@ const SECTIONS: [keyof WorkflowDigestInput, string, string][] = [
   ['publish', '✅ Bài đã duyệt, chờ đăng', 'người có quyền đăng'],
   ['returned', '↩️ Bài bị trả lại, chờ người viết sửa', 'người viết'],
   ['aiImport', '🤖 Nhập bằng AI chờ duyệt', 'người duyệt'],
+  ['aiDrafts', '✍️ Bài nháp Trợ lý truyền thông AI soạn, chờ biên tập', 'Biên tập viên / Marketing'],
   ['socialReady', '📣 Bài MXH đã duyệt, chờ đăng tay', 'nhân viên truyền thông'],
   ['scheduledToday', '🕒 Bài web hẹn đăng hôm nay (tự lên web)', 'để biết'],
 ]

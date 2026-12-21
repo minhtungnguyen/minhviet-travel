@@ -1,0 +1,251 @@
+import { z } from 'zod'
+import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
+import { foldVietnamese } from '@/modules/content/domain/article-content'
+import { normalizeDomain, urlMatchesDomain, type ProductArea, type SourceTier } from '@/lib/ai-marketing/config'
+
+/**
+ * Trợ lý truyền thông PR3: everything about one AI news draft that needs no
+ * network or database, so it is unit-tested: the answer format Claude must
+ * return, the code checks run on it, turning it into a Tin tức body, and
+ * which topics the daily run picks.
+ *
+ * Like the checklist a sub-editor runs before a story reaches the editor:
+ * every quote traced to a source on the approved list, no banned words, and
+ * the house layout applied, whoever the reporter was.
+ */
+
+// ---------------------------------------------------------------------------
+// Answer format (Claude → JSON)
+
+const s = (max: number) => z.string().trim().min(1).max(max)
+
+export const aiNewsSourceSchema = z.object({
+  url: z.string().trim().url().max(1000),
+  title: s(400),
+  publisher: s(120),
+  /** YYYY-MM-DD when the page shows a date, else null. */
+  publishedOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable(),
+  /** One or two sentences: what the draft took from this page (reviewer only). */
+  usedFor: z.string().trim().max(800).nullable(),
+})
+
+export const aiNewsDraftSchema = z.object({
+  /** 'no_news': nothing new and useful on the approved sources; no draft is written. */
+  status: z.enum(['ok', 'no_news']),
+  reason: z.string().trim().max(500).nullable(),
+  /** Chooses the Tin tức category for broad topics. */
+  scope: z.enum(['domestic', 'international']),
+  title: z.string().trim().max(120),
+  excerpt: z.string().trim().max(300),
+  sections: z
+    .array(z.object({ heading: s(200), paragraphs: z.array(s(1500)).min(1).max(6) }))
+    .max(6),
+  /** "Lưu ý cho khách": short practical points. */
+  tips: z.array(s(300)).max(6),
+  sources: z.array(aiNewsSourceSchema).max(6),
+  social: z.object({
+    facebook: z.string().trim().max(2500),
+    zalo: z.string().trim().max(1200),
+    tiktok: z.string().trim().max(1200),
+    google_business: z.string().trim().max(1000),
+  }),
+  hashtags: z.array(s(40)).max(8),
+})
+export type AiNewsDraft = z.infer<typeof aiNewsDraftSchema>
+export type AiNewsSource = z.infer<typeof aiNewsSourceSchema>
+
+// ---------------------------------------------------------------------------
+// Code checks
+
+export type DraftCheck = { level: 'error' | 'warn'; code: string; message: string }
+
+export type CheckContext = {
+  /** Active sources at run time. */
+  sources: { domain: string; tier: SourceTier }[]
+  /** Every page URL the search/fetch tools actually returned during this run. */
+  seenUrls: string[]
+  bannedPhrases: string[]
+  /** Source URLs used by other drafts in the last 30 days. */
+  recentUrls: string[]
+  today: string
+}
+
+/** Comparable form of a URL: no scheme, no www., no fragment, no trailing slash, no utm_*. */
+export function urlKey(input: string): string {
+  try {
+    const u = new URL(input)
+    for (const k of [...u.searchParams.keys()]) if (k.startsWith('utm_')) u.searchParams.delete(k)
+    const host = u.hostname.toLowerCase().replace(/^www\./, '')
+    const path = u.pathname.replace(/\/+$/, '')
+    const q = u.searchParams.toString()
+    return `${host}${path}${q ? `?${q}` : ''}`
+  } catch {
+    return input.trim().toLowerCase()
+  }
+}
+
+export function sourceTierOf(url: string, sources: CheckContext['sources']): SourceTier | null {
+  const match = sources.filter((src) => urlMatchesDomain(url, src.domain)).sort((a, b) => b.domain.length - a.domain.length)[0]
+  return match ? match.tier : null
+}
+
+/** All visible text of a draft, for the word checks. */
+export function draftTexts(d: AiNewsDraft): string[] {
+  return [d.title, d.excerpt, ...d.sections.flatMap((x) => [x.heading, ...x.paragraphs]), ...d.tips, d.social.facebook, d.social.zalo, d.social.tiktok, d.social.google_business]
+}
+
+const fold = (v: string) => foldVietnamese(v).replace(/\s+/g, ' ')
+
+/** Banned phrase as a whole word/phrase, accents and case ignored ("Cao Cấp" matches "cao cấp"; "cấp cao" does not). */
+export function findBannedPhrases(texts: string[], banned: string[]): string[] {
+  const hay = ` ${fold(texts.join(' \n '))} `
+  return banned.filter((phrase) => {
+    const needle = fold(phrase).trim()
+    if (!needle) return false
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(hay)
+  })
+}
+
+/** Money amounts: "1.200.000đ", "2 triệu", "50 USD", "$80", "300k". */
+const PRICE = /(\d[\d.,]*\s*(đ|đồng|vnđ|vnd|usd|\$|triệu|tr\b|k\b|nghìn|ngàn|yên|euro|eur|nhân dân tệ|tệ))|(\$\s*\d)/i
+/** "N năm" counts (owner rule 30/11: never show how many years). */
+const YEARS = /\b\d+\s*năm\s+(kinh nghiệm|hoạt động|phát triển|đồng hành|phục vụ)/i
+
+export function wordCount(d: AiNewsDraft): number {
+  return d.sections
+    .flatMap((x) => x.paragraphs)
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean).length
+}
+
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
+
+export function runDraftChecks(d: AiNewsDraft, ctx: CheckContext): DraftCheck[] {
+  const out: DraftCheck[] = []
+  if (d.status !== 'ok') return out
+  if (!d.title) out.push({ level: 'error', code: 'no_title', message: 'Bài chưa có tiêu đề.' })
+  if (d.sources.length === 0) out.push({ level: 'error', code: 'no_source', message: 'Bài không ghi nguồn nào.' })
+  const seen = new Set(ctx.seenUrls.map(urlKey))
+  const recent = new Set(ctx.recentUrls.map(urlKey))
+  let official = 0
+  for (const src of d.sources) {
+    const tier = sourceTierOf(src.url, ctx.sources)
+    if (!tier) {
+      out.push({ level: 'error', code: 'source_not_allowed', message: `Nguồn ngoài danh sách được duyệt: ${normalizeDomain(src.url) ?? src.url}` })
+      continue
+    }
+    if (tier === 'official') official += 1
+    if (!seen.has(urlKey(src.url))) out.push({ level: 'error', code: 'source_not_read', message: `AI ghi nguồn nhưng không thật sự mở trang này: ${src.url}` })
+    if (recent.has(urlKey(src.url))) out.push({ level: 'warn', code: 'source_reused', message: `Trang nguồn này đã được dùng cho bài khác trong 30 ngày: ${src.url}` })
+    if (src.publishedOn && daysBetween(src.publishedOn, ctx.today) > 60) out.push({ level: 'warn', code: 'old_news', message: `Tin nguồn đã cũ (${src.publishedOn}): kiểm tra còn đúng không.` })
+  }
+  if (d.sources.length > 0 && official === 0) out.push({ level: 'warn', code: 'news_only', message: 'Chỉ có nguồn báo chí: nên đối chiếu ngày, giá, chính sách với nguồn chính thức.' })
+  const texts = draftTexts(d)
+  const banned = findBannedPhrases(texts, ctx.bannedPhrases)
+  if (banned.length) out.push({ level: 'error', code: 'banned_word', message: `Có từ cấm: ${banned.join(', ')}` })
+  if (texts.some((t) => YEARS.test(t))) out.push({ level: 'error', code: 'years_count', message: 'Có câu kiểu "N năm kinh nghiệm": không dùng số năm.' })
+  if (texts.some((t) => PRICE.test(t))) out.push({ level: 'warn', code: 'price', message: 'Bài có nêu số tiền: kiểm tra đúng với nguồn chính thức, không phải giá bán của Minh Việt.' })
+  const words = wordCount(d)
+  if (d.sections.length < 2 || words < 250) out.push({ level: 'error', code: 'too_short', message: `Bài quá ngắn (${words} chữ).` })
+  if (words > 1600) out.push({ level: 'warn', code: 'too_long', message: `Bài dài ${words} chữ: nên rút gọn.` })
+  for (const [channel, text] of Object.entries(d.social)) {
+    if (!text) out.push({ level: 'warn', code: 'social_missing', message: `Chưa có bài cho ${channel}.` })
+    if (/https?:\/\//i.test(text)) out.push({ level: 'warn', code: 'social_link', message: `Bài ${channel} tự chèn link: link đúng do hệ thống gắn, nên xóa link AI viết.` })
+  }
+  return out
+}
+
+export const hasBlockingCheck = (checks: DraftCheck[]) => checks.some((c) => c.level === 'error')
+
+// ---------------------------------------------------------------------------
+// Tin tức category and article body
+
+/** Category slug (prod 22/12/2026) and service-topic key for each product area. */
+export function categoryFor(area: ProductArea, scope: AiNewsDraft['scope']): { category: string; serviceTopic: string | null } {
+  const travel = scope === 'domestic' ? 'du-lich-viet-nam' : 'du-lich-quoc-te'
+  switch (area) {
+    case 'visa':
+      return { category: 'visa', serviceTopic: 'visa' }
+    case 'flight':
+      return { category: 've-may-bay', serviceTopic: 've-may-bay' }
+    case 'hotel':
+      return { category: 'khach-san-du-thuyen', serviceTopic: 'khach-san-resort' }
+    case 'cruise':
+      return { category: 'khach-san-du-thuyen', serviceTopic: 'du-thuyen' }
+    case 'mice':
+      return { category: 'doanh-nghiep-mice', serviceTopic: 'mice' }
+    case 'ticket':
+      return { category: 've-vui-choi', serviceTopic: 've-vui-choi' }
+    case 'hai_phong':
+      return { category: 'du-lich-viet-nam', serviceTopic: 'tour' }
+    case 'group_tour':
+      return { category: travel, serviceTopic: 'tour' }
+    default:
+      return { category: travel, serviceTopic: null }
+  }
+}
+
+const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
+
+export type BodyOptions = {
+  linkPath: string | null
+  today: string
+  disclaimer: string
+  cta: { title: string; description: string; label: string }
+  domainOf: (url: string) => string
+}
+
+/** Sections → headings + paragraphs, then tips, call-to-action, sources and the closing note. */
+export function buildArticleBody(d: AiNewsDraft, opt: BodyOptions): ArticleBlock[] {
+  const blocks: ArticleBlock[] = []
+  for (const section of d.sections) {
+    blocks.push({ type: 'heading', level: 2, text: section.heading })
+    for (const p of section.paragraphs) blocks.push({ type: 'paragraph', text: p })
+  }
+  if (d.tips.length) {
+    blocks.push({ type: 'heading', level: 2, text: 'Lưu ý cho khách' })
+    blocks.push({ type: 'list', ordered: false, items: d.tips })
+  }
+  blocks.push({ type: 'cta', title: opt.cta.title, ...(opt.cta.description ? { description: opt.cta.description } : {}), label: opt.cta.label, href: opt.linkPath || '/contact' })
+  if (d.sources.length) {
+    blocks.push({ type: 'heading', level: 2, text: 'Nguồn tham khảo' })
+    blocks.push({
+      type: 'list',
+      ordered: true,
+      items: d.sources.map((src) => `${src.title} (${src.publisher}, ${opt.domainOf(src.url)}${src.publishedOn ? `, ${dmy(src.publishedOn)}` : ''})`.slice(0, 1000)),
+    })
+  }
+  blocks.push({ type: 'callout', tone: 'info', text: `${opt.disclaimer} Cập nhật ngày ${dmy(opt.today)}.` })
+  return blocks
+}
+
+// ---------------------------------------------------------------------------
+// Daily run: which topics
+
+export type PlannedTopic = { id: string; postsPerWeek: number; sortOrder: number; isActive: boolean }
+
+/**
+ * Picks `count` topics for today: the ones furthest behind their weekly
+ * target (done this week vs posts_per_week), one draft per topic per day.
+ * Never goes past a topic's weekly target.
+ */
+export function pickTopics<T extends PlannedTopic>(topics: T[], doneThisWeek: Record<string, number>, count: number): T[] {
+  return topics
+    .filter((t) => t.isActive && t.postsPerWeek > 0 && (doneThisWeek[t.id] ?? 0) < t.postsPerWeek)
+    .map((t) => ({ t, left: t.postsPerWeek - (doneThisWeek[t.id] ?? 0), share: (doneThisWeek[t.id] ?? 0) / t.postsPerWeek }))
+    .sort((a, b) => a.share - b.share || b.left - a.left || a.t.sortOrder - b.t.sortOrder)
+    .slice(0, Math.max(0, count))
+    .map((x) => x.t)
+}
+
+/** Monday 00:00 of this week in Việt Nam, as ISO. */
+export function vietnamWeekStart(now = new Date()): string {
+  const vn = new Date(now.getTime() + 7 * 3600_000)
+  const day = (vn.getUTCDay() + 6) % 7
+  return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() - day) - 7 * 3600_000).toISOString()
+}

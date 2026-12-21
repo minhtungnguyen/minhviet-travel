@@ -48,6 +48,7 @@ import {
   pipelineGuideContentSeed,
   pipelineGuideSectionLabels,
 } from '@/lib/pipelines/guide-content'
+import { AI_ASSISTANT_CMS_KEY, aiAssistantContentSchema, aiAssistantContentSeed, aiAssistantSectionLabels } from '@/lib/ai-marketing/assistant-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -324,6 +325,16 @@ export const CMS_PAGES = {
     schema: serviceTopicBlockContentSchema,
     seed: serviceTopicBlockContentSeed,
     sectionLabels: serviceTopicBlockSectionLabels,
+  }),
+  // Trợ lý truyền thông AI (PR3): công tắc chạy 06:00 và quy tắc viết; Admin only.
+  'tro-ly-truyen-thong': definePage({
+    key: AI_ASSISTANT_CMS_KEY,
+    label: 'Trợ lý truyền thông AI (chạy tự động, quy tắc viết)',
+    path: '/admin/ai-hub/truyen-thong',
+    pageType: 'STATIC_PAGE',
+    schema: aiAssistantContentSchema,
+    seed: aiAssistantContentSeed,
+    sectionLabels: aiAssistantSectionLabels,
   }),
   // Marketing tháng 1: mẫu caption + hashtag của Admin → Chia sẻ MXH (Share Kit).
   'chia-se-mxh': definePage({

@@ -1554,8 +1554,15 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn nhiều thế hệ, có người lớn tuổi và trẻ em',
     summary:
       'Bay chuyến tối vào Nha Trang để có trọn ba ngày chơi: ngày đảo với Bãi Tranh và tắm bùn khoáng Hòn Tằm, tối thăm Nhà hát Đó; ngày Ninh Thuận qua đồng cừu, đèo biển Vĩnh Hy, vườn nho, Hang Rái, chùa Ốc và Khu tưởng niệm Gạc Ma; sáng cuối Tháp Bà Ponagar cùng chùa Long Sơn hoặc Viện Hải dương học, chiều mua đặc sản rồi bay về.',
-    image: noImage('Tắm bùn khoáng trên đảo Hòn Tằm, Nha Trang'),
-    gallery: [],
+    image: { src: `${CTM}/nha-trang-thap-ba-ponagar-doan.webp`, alt: 'Đoàn khách Minh Việt Travel chụp ảnh trước Tháp Bà Ponagar, Nha Trang' },
+    gallery: [
+      { src: `${CTM}/ninh-thuan-doi-cuu-doan-nhi.webp`, alt: 'Các bạn nhỏ đội mũ Minh Việt cho cừu ăn cỏ ở đồng cừu Ninh Thuận' },
+      { src: `${CTM}/ninh-thuan-doi-cuu-troi-may.webp`, alt: 'Cô bé cho cừu ăn giữa đồng cỏ Ninh Thuận dưới trời nhiều mây' },
+      { src: `${CTM}/ninh-thuan-doi-cuu-co-be.webp`, alt: 'Cho cừu ăn cỏ giữa đồng cỏ xanh và núi' },
+      { src: `${CTM}/ninh-thuan-doi-cuu-cho-an.webp`, alt: 'Du khách cho đàn cừu ăn cỏ' },
+      { src: `${CTM}/nha-trang-cong-co-do-doan.webp`, alt: 'Đoàn chụp ảnh dưới cổng vòm cờ đỏ sao vàng và nón lá' },
+      { src: `${CTM}/nha-trang-ca-no-keo-bien.webp`, alt: 'Ca nô và du khách tắm biển ở Nha Trang' },
+    ],
     highlights: [
       { title: 'Ngày đảo thư thái', text: 'Bãi Tranh cát trắng, chiều Hòn Tằm tắm bùn khoáng hoặc tắm biển.' },
       { title: 'Nhà hát Đó', text: 'Biểu tượng văn hóa mới của Nha Trang, ghé check-in buổi tối.' },

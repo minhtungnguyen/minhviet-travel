@@ -151,6 +151,26 @@ export default async function SampleProgramPage({ params }: { params: Promise<{ 
             ))}
           </div>
 
+          {program.gallery.length > 4 && (
+            <div className="mt-3 hidden gap-3 sm:grid sm:grid-cols-4">
+              {program.gallery.slice(4).map((img) => (
+                <div key={img.src} className="relative h-48 overflow-hidden rounded-2xl">
+                  <Image src={img.src} alt={img.alt} fill sizes="25vw" className="object-cover" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {program.gallery.length > 0 && (
+            <div className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:hidden">
+              {program.gallery.map((img) => (
+                <div key={img.src} className="relative h-36 w-52 shrink-0 snap-start overflow-hidden rounded-2xl">
+                  <Image src={img.src} alt={img.alt} fill sizes="208px" className="object-cover" />
+                </div>
+              ))}
+            </div>
+          )}
+
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {facts.map((f) => (
               <li key={f.label} className="flex gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-black/5">

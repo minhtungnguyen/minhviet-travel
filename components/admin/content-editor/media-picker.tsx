@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 /** Admin labels for extra keys stored next to src/alt. */
 const EXTRA_KEY_LABELS: Record<string, string> = {
   label: 'Nhãn trên ảnh',
+  place: 'Địa danh (vd "Cát Bà – Lan Hạ", "Ninh Bình"; ảnh không rõ nơi nào ghi "Chung")',
   credit: 'Nguồn ảnh (tác giả · giấy phép), hiện nhỏ trên ảnh; để trống nếu ảnh của Minh Việt',
 }
 

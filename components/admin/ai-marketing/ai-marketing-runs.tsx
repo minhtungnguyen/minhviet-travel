@@ -67,6 +67,13 @@ function RunRow({ run }: { run: AiRun }) {
           )}
         </p>
       )}
+      {run.cover && (
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          {/* eslint-disable-next-line @next/next/no-img-element -- brand cover drawn by /anh-bia */}
+          <img src={run.cover.path} alt="" className="h-14 w-[107px] shrink-0 rounded-md border border-border object-cover" loading="lazy" />
+          <span>{run.cover.note || 'Ảnh bìa'} · đổi ảnh trong trang sửa bài</span>
+        </div>
+      )}
       {run.noNewsReason && <p className="text-sm text-muted-foreground">AI không viết bài: {run.noNewsReason}</p>}
       {run.error && <p className="text-sm text-red-700">{run.error}</p>}
       {(errors.length > 0 || warns.length > 0) && (

@@ -1,3 +1,4 @@
+import { BRAND_COVER_CMS_KEY, brandCoverContentSchema, brandCoverContentSeed, brandCoverSectionLabels } from '@/lib/brand-cover/cover-content'
 import type { z } from 'zod'
 import { homepageContentSchema } from '@/lib/cms/schema'
 import { homepageContentSeed } from '@/lib/cms/content/homepage.seed'
@@ -335,6 +336,16 @@ export const CMS_PAGES = {
     schema: aiAssistantContentSchema,
     seed: aiAssistantContentSeed,
     sectionLabels: aiAssistantSectionLabels,
+  }),
+  // Ảnh bìa thương hiệu (22/12/2026): 2 mẫu tự vẽ + Kho ảnh bìa gắn nhãn địa danh; Admin only.
+  'anh-bia-thuong-hieu': definePage({
+    key: BRAND_COVER_CMS_KEY,
+    label: 'Ảnh bìa thương hiệu (kho ảnh bìa bài viết)',
+    path: '/admin/ai-hub/truyen-thong',
+    pageType: 'STATIC_PAGE',
+    schema: brandCoverContentSchema,
+    seed: brandCoverContentSeed,
+    sectionLabels: brandCoverSectionLabels,
   }),
   // Marketing tháng 1: mẫu caption + hashtag của Admin → Chia sẻ MXH (Share Kit).
   'chia-se-mxh': definePage({

@@ -33,6 +33,7 @@ Bố cục bài web:
 - tips: 2–5 lưu ý thực tế cho khách (giấy tờ, thời điểm, chuẩn bị).
 - sources: 1–5 trang đã dùng, kèm tên đơn vị đăng tin và ngày đăng (YYYY-MM-DD) nếu trang có ghi.
 - scope: "domestic" nếu tin về điểm đến trong nước, "international" nếu nước ngoài.
+- place: địa danh chính của tin (dùng để chọn ảnh bìa). Nếu tin nói chủ yếu về một nơi có trong danh sách "Địa danh có ảnh bìa", ghi CHÍNH XÁC tên như trong danh sách. Nếu nơi đó không có trong danh sách, ghi tên nơi đó. Nếu tin không gắn với một địa danh cụ thể (visa, vé máy bay, thông báo chung) hoặc nói về nhiều nơi ngang nhau, ghi null.
 
 Bài mạng xã hội (không chèn link, không chèn số điện thoại; hệ thống tự thêm):
 - facebook: 80–180 chữ, mở bằng một câu gây chú ý từ chính tin, 2–4 ý chính, kết bằng lời mời xem chi tiết.
@@ -49,6 +50,8 @@ export type NewsPromptInput = {
   sources: { domain: string; name: string; tier: SourceTier }[]
   recentUrls: string[]
   styleNote: string
+  /** Place labels of the Kho ảnh bìa (cover photos exist for these). */
+  coverPlaces?: string[]
 }
 
 export function newsUserMessage(input: NewsPromptInput): string {
@@ -65,6 +68,7 @@ export function newsUserMessage(input: NewsPromptInput): string {
     `Nguồn nhóm A (chính thức):\n${list('official')}`,
     `Nguồn nhóm B (báo, tin tức):\n${list('news')}`,
     input.recentUrls.length ? `Các trang đã viết trong 30 ngày qua (tránh viết lại cùng tin, trừ khi có cập nhật mới):\n${input.recentUrls.slice(0, 40).map((u) => `- ${u}`).join('\n')}` : '',
+    input.coverPlaces?.length ? `Địa danh có ảnh bìa (dùng cho trường place):\n${input.coverPlaces.slice(0, 120).map((p) => `- ${p}`).join('\n')}` : '',
     input.styleNote ? `Quy tắc riêng của Minh Việt:\n${input.styleNote}` : '',
     'Hãy tìm tin, rồi trả về đúng một đối tượng JSON theo khuôn.',
   ]

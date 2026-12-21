@@ -701,8 +701,14 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Xe 16 – 45 chỗ',
     summary:
       'Hợp cho đoàn từ nơi khác đến Hải Phòng: sáng dâng hương khu di tích Bạch Đằng Giang, trưa food tour bánh đa cua, nem cua bể, bánh mì cay, dừa dầm, chiều ra đảo Cát Bà, sáng hôm sau đi tàu Vịnh Lan Hạ, ăn trưa trên tàu và ghé làng cổ Việt Hải.',
-    image: noImage('Khu di tích Bạch Đằng Giang, Hải Phòng'),
-    gallery: [],
+    image: { src: `${CTM}/bach-dang-giang-tuong-dai.webp`, alt: 'Ba tượng danh tướng tại Khu di tích Bạch Đằng Giang, Hải Phòng' },
+    gallery: [
+      { src: `${CTM}/hai-phong-banh-da-cua.webp`, alt: 'Bánh đa cua Hải Phòng với chả lá lốt, tôm, bề bề' },
+      { src: `${CTM}/hai-phong-nem-cua-be.webp`, alt: 'Nem cua bể vuông đặc sản Hải Phòng' },
+      { src: `${CTM}/lan-ha-bai-cat-vach-da.webp`, alt: 'Bãi cát trắng nước xanh giữa vách đá Vịnh Lan Hạ' },
+      { src: `${CTM}/lan-ha-bai-cat-flycam.webp`, alt: 'Bãi tắm hoang sơ Vịnh Lan Hạ nhìn từ trên cao' },
+      { src: `${CTM}/lan-ha-tam-bien-chan-nui-da.webp`, alt: 'Tắm biển dưới chân núi đá vôi Vịnh Lan Hạ' },
+    ],
     highlights: [
       { title: 'Khu di tích Bạch Đằng Giang', text: 'Dâng hương Ngô Quyền, Lê Đại Hành, Trần Hưng Đạo; xem bãi cọc Bạch Đằng.' },
       { title: 'Food tour đất Cảng', text: 'Bánh đa cua, nem cua bể, bánh mì cay, dừa dầm; điểm ăn chọn theo quy mô đoàn.' },

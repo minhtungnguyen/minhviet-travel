@@ -5,11 +5,10 @@ import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
 import { PromoSlot } from '@/components/promo/promo-slot'
 import { FaqSideRails } from '@/components/promo/faq-side-rails'
-import { ConsultationTabs } from '@/components/homepage/consultation-tabs'
+import { StudentConsultationForm } from '@/components/student-tours/student-consultation-form'
 import { DecoDefs, DecoSet } from '@/components/student-tours/deco-icons'
 import { ProgramCard, ProgramChip, LEVEL_STYLES, TONE_HEX } from '@/components/student-tours/program-card'
 import { getCmsPageContent } from '@/lib/cms/page-content'
-import { getHomepageContent } from '@/lib/cms/client'
 import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
 import { menuParentOf } from '@/lib/site-menu/menu-breadcrumb'
 import { programsByLevel, publishedProgramCount, STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
@@ -34,7 +33,7 @@ function Eyebrow({ children, className }: { children: React.ReactNode; className
 }
 
 export async function StudentToursPage() {
-  const [c, { finalCta }, menu] = await Promise.all([getCmsPageContent('tour-hoc-sinh-sinh-vien'), getHomepageContent(), getSiteMenu()])
+  const [c, menu] = await Promise.all([getCmsPageContent('tour-hoc-sinh-sinh-vien'), getSiteMenu()])
   const parent = menuParentOf(menu, STUDENT_TOURS_PATH)
   const levels = programsByLevel(c)
   const levelList = c.levels.items.filter((l) => l.enabled)
@@ -155,7 +154,7 @@ export async function StudentToursPage() {
       <PromoSlot placement="SERVICE_TOP" path={STUDENT_TOURS_PATH} />
 
       {/* ───── Bản đồ hành trình lớn lên ───── */}
-      <section id="ban-do" className="relative scroll-mt-28 overflow-hidden bg-gradient-to-b from-white to-[#F6F8FF] py-16 md:py-24">
+      <section id="ban-do" className="relative scroll-mt-28 overflow-hidden bg-white py-16 md:py-24">
         <DecoSet
           show={c.decor.journey}
           items={[
@@ -242,6 +241,16 @@ export async function StudentToursPage() {
                 </div>
               )}
 
+              {featured.some((p) => p.coverKind !== 'none' && p.cover.src && p.cover.credit) && (
+                <p className="mt-3 text-[11px] leading-relaxed text-mv-slate/80">
+                  Nguồn ảnh:{' '}
+                  {featured
+                    .filter((p) => p.coverKind !== 'none' && p.cover.src && p.cover.credit)
+                    .map((p) => `${p.title}: ${p.cover.credit}`)
+                    .join(' · ')}
+                </p>
+              )}
+
               {more.length > 0 && (
                 <div className="mt-6 flex flex-wrap items-center gap-2">
                   <span className="mr-1 text-sm font-bold text-mv-deep-navy">{c.levels.moreLabel}:</span>
@@ -315,7 +324,7 @@ export async function StudentToursPage() {
 
       {/* ───── Một ngày trải nghiệm ───── */}
       {c.day.steps.length > 0 && (
-        <section className="relative overflow-hidden bg-gradient-to-b from-sky-50 to-white py-16 md:py-24">
+        <section className="relative overflow-hidden bg-slate-50 py-16 md:py-24">
           <DecoSet
             show={c.decor.day}
             items={[
@@ -381,7 +390,7 @@ export async function StudentToursPage() {
 
       {/* ───── An tâm 3 lớp ───── */}
       {c.safety.layers.length > 0 && (
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#FFF7E0] to-white py-16 md:py-24">
+        <section className="relative overflow-hidden bg-slate-50 py-16 md:py-24">
           <DecoSet
             show={c.decor.safety}
             items={[
@@ -462,7 +471,7 @@ export async function StudentToursPage() {
 
       {/* ───── Pháp lý ───── */}
       {c.legal.enabled && c.legal.items.length > 0 && (
-        <section className="bg-[#F6F8FF] py-12">
+        <section className="bg-slate-50 py-12">
           <div className="container-mv">
             <h2 className="font-heading text-2xl font-bold text-mv-deep-navy">{c.legal.title}</h2>
             <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -479,7 +488,7 @@ export async function StudentToursPage() {
 
       {/* ───── Hỏi đáp ───── */}
       {c.faq.items.length > 0 && (
-        <section className="bg-[#F6F8FF] py-16 md:py-20">
+        <section className="bg-slate-50 py-16 md:py-20">
           <div className="container-mv max-w-3xl">
             <Reveal className="text-center">
               <Eyebrow>{c.faq.eyebrow}</Eyebrow>
@@ -518,11 +527,10 @@ export async function StudentToursPage() {
               <p className="mt-3 text-white/85">{c.consult.description}</p>
             </div>
             <div className="mt-8 rounded-3xl bg-white p-2 shadow-2xl">
-              <ConsultationTabs
-                content={finalCta}
-                serviceOptions={c.consult.serviceOptions}
-                defaultTab={c.consult.defaultTab}
-                prefill={{ ...STUDENT_LEAD_TAGS, defaultServiceInterest: c.consult.serviceOptions[0]?.value }}
+              <StudentConsultationForm
+                form={c.consult.form}
+                programOptions={c.consult.serviceOptions}
+                tags={STUDENT_LEAD_TAGS}
               />
             </div>
           </div>

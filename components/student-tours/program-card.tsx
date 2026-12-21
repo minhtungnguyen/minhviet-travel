@@ -20,7 +20,7 @@ export const LEVEL_STYLES: Record<
   { bg: string; badge: string; accent: string; dot: string; verb: string; dots: string; decos: DecoSpec[]; fallback: string }
 > = {
   sun: {
-    bg: 'bg-gradient-to-b from-amber-50 to-amber-100',
+    bg: 'bg-white',
     badge: 'bg-amber-500',
     accent: 'text-amber-700',
     dot: 'bg-amber-500',
@@ -34,7 +34,7 @@ export const LEVEL_STYLES: Record<
     ],
   },
   leaf: {
-    bg: 'bg-gradient-to-b from-emerald-50 to-emerald-100',
+    bg: 'bg-slate-50',
     badge: 'bg-emerald-500',
     accent: 'text-emerald-700',
     dot: 'bg-emerald-500',
@@ -48,7 +48,7 @@ export const LEVEL_STYLES: Record<
     ],
   },
   sky: {
-    bg: 'bg-gradient-to-b from-blue-50 to-blue-100',
+    bg: 'bg-white',
     badge: 'bg-blue-600',
     accent: 'text-blue-700',
     dot: 'bg-blue-600',
@@ -62,7 +62,7 @@ export const LEVEL_STYLES: Record<
     ],
   },
   violet: {
-    bg: 'bg-gradient-to-b from-violet-50 to-violet-100',
+    bg: 'bg-slate-50',
     badge: 'bg-violet-600',
     accent: 'text-violet-700',
     dot: 'bg-violet-600',

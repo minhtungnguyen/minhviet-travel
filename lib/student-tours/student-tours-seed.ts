@@ -1,4 +1,4 @@
-import type { StudentProgram, StudentToursContent } from '@/lib/student-tours/student-tours-content'
+import { DEFAULT_STUDENT_CONSULT_FORM, type StudentProgram, type StudentToursContent } from '@/lib/student-tours/student-tours-content'
 
 /**
  * Nội dung mẫu ban đầu cho /tour-hoc-sinh-sinh-vien, lấy từ tài liệu owner
@@ -9,6 +9,8 @@ import type { StudentProgram, StudentToursContent } from '@/lib/student-tours/st
 const IMG = '/images/hoc-sinh'
 const real = (n: number, alt: string) => ({ src: `${IMG}/thuc-te/doan-thuc-te-${String(n).padStart(2, '0')}.webp`, alt })
 const bia = (name: string, alt: string) => ({ src: `${IMG}/bia/${name}.webp`, alt })
+const doan = (name: string, alt: string) => ({ src: `${IMG}/doan/${name}.webp`, alt })
+const mo = (name: string, alt: string, credit: string) => ({ src: `${IMG}/nguon-mo/${name}.webp`, alt, credit: `${credit} · Wikimedia Commons` })
 const poster = (name: string) => `${IMG}/to-gioi-thieu/${name}.jpg`
 
 const COMMON_SERVICES = [
@@ -45,7 +47,7 @@ const programs: StudentProgram[] = [
     grades: 'Lớp 1 – 5',
     duration: 'Nửa ngày',
     route: 'Hải Phòng – nông trại sinh thái',
-    cover: real(9, 'Học sinh tiểu học bịt mắt tìm đường cạnh đàn vịt ở nông trại'),
+    cover: doan('tieu-hoc-trong-rau-2', 'Học sinh xuống ruộng trồng rau cùng người hướng dẫn'),
     coverKind: 'real',
     tone: 'nature',
     tags: [
@@ -61,6 +63,10 @@ const programs: StudentProgram[] = [
       'Trò chơi đồng đội, tổng kết trao thưởng',
     ],
     goals: ['Kết nối với thiên nhiên', 'Hiểu nguồn gốc thực phẩm', 'Mạnh dạn, tự tin khi làm việc nhóm'],
+    gallery: [
+      doan('tieu-hoc-trong-rau', 'Học sinh tự tay trồng cây rau giống'),
+      real(9, 'Học sinh tiểu học bịt mắt tìm đường cạnh đàn vịt ở nông trại'),
+    ],
     featured: true,
   },
   {
@@ -142,6 +148,32 @@ const programs: StudentProgram[] = [
   // ───────────── THCS ─────────────
   {
     ...base,
+    slug: 'trai-he-nguoi-tien-phong',
+    level: 'thcs',
+    title: 'Trại hè: Người tiên phong',
+    grades: 'Lớp 6 – 9',
+    duration: '2N1Đ',
+    cover: doan('thcs-dong-doi-bong-khong-lo', 'Học sinh THCS cùng nhau nâng quả bóng khổng lồ trong thử thách đồng đội'),
+    coverKind: 'real',
+    tone: 'skills',
+    tags: [
+      { label: 'Kỹ năng sinh tồn', tone: 'skills' },
+      { label: 'Teambuilding', tone: 'skills' },
+    ],
+    summary: 'Học sơ cứu, định hướng, nấu ăn dã ngoại và các thử thách đồng đội rèn bản lĩnh cá nhân.',
+    goals: ['Kỹ năng sơ cứu, định hướng', 'Bản lĩnh cá nhân', 'Tinh thần đồng đội'],
+    gallery: [
+      doan('thcs-day-bong-khong-lo', 'Cả nhóm hợp sức đẩy quả bóng khổng lồ'),
+      doan('thcs-ban-cung', 'Học sinh tập bắn cung dưới sự hướng dẫn'),
+      doan('thcs-vuot-lop-xe', 'Học sinh vượt chướng ngại vật lốp xe'),
+      doan('thcs-cau-day', 'Học sinh đi cầu dây'),
+      doan('thcs-ve-dich', 'Học sinh chạy về đích trò chơi vận động'),
+      real(6, 'Học sinh nhóm lửa nấu ăn giữa rừng thông'),
+    ],
+    featured: true,
+  },
+  {
+    ...base,
     slug: 'co-loa-den-soc',
     level: 'thcs',
     title: 'Cổ Loa – Đền Sóc',
@@ -149,8 +181,8 @@ const programs: StudentProgram[] = [
     grades: 'Lớp 6 – 9',
     duration: '1 ngày',
     route: 'Hải Phòng – Đông Anh – Sóc Sơn',
-    cover: bia('co-loa', 'Cổng thành Cổ Loa (ảnh minh họa)'),
-    coverKind: 'illustration',
+    cover: mo('co-loa', 'Cổng đền An Dương Vương trong khu di tích Cổ Loa', 'Julez A. · CC BY-SA 4.0'),
+    coverKind: 'real',
     tone: 'heritage',
     tags: [
       { label: 'Di sản', tone: 'heritage' },
@@ -174,9 +206,7 @@ const programs: StudentProgram[] = [
       { time: '15:30 – 17:30', title: 'Trở về Hải Phòng', description: 'Trả học sinh tại trường.' },
     ],
     gallery: [
-      bia('co-loa-mat-thu', 'Học sinh giải mật thư theo nhóm (ảnh minh họa)'),
-      bia('den-soc', 'Đền Sóc (ảnh minh họa)'),
-      bia('co-loa-thuyet-minh', 'Hướng dẫn viên thuyết minh cho học sinh tại di tích (ảnh minh họa)'),
+      mo('co-loa-2', 'Một công trình trong khu di tích thành Cổ Loa', 'ZiYouXunLu · CC BY-SA 3.0'),
     ],
     posterUrl: poster('co-loa-den-soc'),
     featured: true,
@@ -190,8 +220,8 @@ const programs: StudentProgram[] = [
     grades: 'Lớp 6 – 9',
     duration: '1 ngày',
     route: 'Hải Phòng – Ninh Bình',
-    cover: bia('trang-an', 'Thuyền trên sông giữa núi đá vôi Tràng An (ảnh minh họa)'),
-    coverKind: 'illustration',
+    cover: mo('trang-an', 'Đò chở khách ở bến thuyền Tràng An', 'Jakub Hałun · CC BY 4.0'),
+    coverKind: 'real',
     tone: 'nature',
     tags: [
       { label: 'Thiên nhiên', tone: 'nature' },
@@ -214,8 +244,7 @@ const programs: StudentProgram[] = [
       { time: '15:30 – 17:30', title: 'Về Hải Phòng', description: 'Tổng kết hành trình, trả học sinh tại trường.' },
     ],
     gallery: [
-      bia('trang-an-hang-dong', 'Đoàn đi thuyền vào hang động (ảnh minh họa)'),
-      bia('hoa-lu', 'Đền cổ ở Ninh Bình (ảnh minh họa)'),
+      mo('trang-an-2', 'Thuyền đi giữa núi đá vôi Tràng An', 'Jakub Hałun · CC BY 4.0'),
     ],
     posterUrl: poster('trang-an-tuyet-tinh-coc'),
     featured: true,
@@ -255,8 +284,8 @@ const programs: StudentProgram[] = [
     grades: 'Lớp 6 – 9',
     duration: '1 ngày',
     route: 'Hải Phòng – Ba Vì',
-    cover: bia('k9-da-chong', 'Khu di tích K9 Đá Chông (ảnh minh họa)'),
-    coverKind: 'illustration',
+    cover: mo('k9', 'Khu di tích K9 Đá Chông, Ba Vì', 'Schirmej · CC BY-SA 4.0'),
+    coverKind: 'real',
     tone: 'heritage',
     tags: [
       { label: 'Lịch sử', tone: 'heritage' },
@@ -278,7 +307,6 @@ const programs: StudentProgram[] = [
       { time: '13:30 – 15:30', title: 'Dã ngoại, khám phá Ba Vì', description: 'Tìm hiểu hệ sinh thái rừng; trò chơi dân gian, vượt chướng ngại vật.' },
       { time: '15:30 – 18:00', title: 'Về Hải Phòng', description: 'Trả học sinh tại trường.' },
     ],
-    gallery: [bia('k9-ba-vi', 'Không gian thiên nhiên Ba Vì (ảnh minh họa)'), bia('k9-tro-choi', 'Học sinh chơi kéo co (ảnh minh họa)')],
     posterUrl: poster('k9-da-chong-khoang-xanh'),
     featured: true,
   },
@@ -316,21 +344,6 @@ const programs: StudentProgram[] = [
     ],
     gallery: [bia('bao-tang-kham-pha', 'Học sinh tìm hiểu hiện vật trong bảo tàng (ảnh minh họa)')],
     posterUrl: poster('bao-tang-dan-toc-hoc-yen-so'),
-    featured: true,
-  },
-  {
-    ...base,
-    slug: 'trai-he-nguoi-tien-phong',
-    level: 'thcs',
-    title: 'Trại hè: Người tiên phong',
-    grades: 'Lớp 6 – 9',
-    duration: '2N1Đ',
-    cover: real(6, 'Học sinh nhóm lửa nấu ăn giữa rừng thông'),
-    coverKind: 'real',
-    tone: 'skills',
-    tags: [{ label: 'Kỹ năng sinh tồn', tone: 'skills' }],
-    summary: 'Học sơ cứu, định hướng, nấu ăn dã ngoại và các thử thách rèn bản lĩnh cá nhân.',
-    goals: ['Kỹ năng sơ cứu, định hướng', 'Bản lĩnh cá nhân'],
   },
   {
     ...base,
@@ -339,8 +352,8 @@ const programs: StudentProgram[] = [
     title: 'Lăng Bác – Phù Đổng Green Park',
     grades: 'Lớp 6 – 9',
     duration: '1 ngày',
-    cover: { src: '', alt: 'Chưa có ảnh' },
-    coverKind: 'none',
+    cover: doan('lang-bac', 'Đoàn chụp ảnh lưu niệm trước Lăng Chủ tịch Hồ Chí Minh'),
+    coverKind: 'real',
     tone: 'heritage',
     tags: [
       { label: 'Lịch sử', tone: 'heritage' },
@@ -421,8 +434,8 @@ const programs: StudentProgram[] = [
     grades: 'Lớp 10 – 12',
     duration: '1 ngày',
     route: 'Hải Phòng – Văn Miếu Mao Điền – Hòa Lạc',
-    cover: bia('tri-thuc-robot', 'Học sinh trải nghiệm robot (ảnh minh họa)'),
-    coverKind: 'illustration',
+    cover: mo('van-mieu', 'Văn Miếu Mao Điền, Hải Dương', 'Viethavvh · CC BY-SA 3.0'),
+    coverKind: 'real',
     tone: 'stem',
     tags: [
       { label: 'AI · Công nghệ', tone: 'stem' },
@@ -446,10 +459,6 @@ const programs: StudentProgram[] = [
       { time: '14:00 – 15:30', title: 'Workshop hướng nghiệp', description: '"Lựa chọn ngành nghề thời AI và chuyển đổi số", giao lưu hỏi đáp.' },
       { time: '15:30 – 18:00', title: 'Về Hải Phòng', description: 'Kiểm tra quân số, trả học sinh tại trường.' },
     ],
-    gallery: [
-      bia('tri-thuc-van-mieu', 'Văn Miếu Mao Điền (ảnh minh họa)'),
-      bia('tri-thuc-workshop', 'Workshop hướng nghiệp (ảnh minh họa)'),
-    ],
     featured: true,
   },
   {
@@ -461,8 +470,8 @@ const programs: StudentProgram[] = [
     grades: 'Lớp 10 – 12',
     duration: '2N1Đ',
     route: 'Hải Phòng – Mai Châu (Phú Thọ)',
-    cover: bia('mai-chau', 'Học sinh đạp xe qua bản làng Mai Châu (ảnh minh họa)'),
-    coverKind: 'illustration',
+    cover: mo('mai-chau-2', 'Nhà sàn bên cánh đồng lúa ở Mai Châu', 'Jos Dielis · CC BY 2.0'),
+    coverKind: 'real',
     tone: 'nature',
     tags: [
       { label: 'Văn hóa', tone: 'heritage' },
@@ -482,9 +491,8 @@ const programs: StudentProgram[] = [
       { time: 'N2 · 13:00', title: 'Khởi hành về Hải Phòng', description: 'Dự kiến 18:00 về đến trường, bàn giao học sinh cho nhà trường.' },
     ],
     gallery: [
-      bia('mai-chau-ban-lac', 'Bản Lác, Mai Châu (ảnh minh họa)'),
-      bia('mai-chau-det-tho-cam', 'Học sinh thử dệt thổ cẩm (ảnh minh họa)'),
-      bia('mai-chau-lua-trai', 'Lửa trại, múa xòe (ảnh minh họa)'),
+      mo('mai-chau', 'Thung lũng Mai Châu', 'Shyamal · CC0'),
+      mo('mai-chau-det', 'Dệt thổ cẩm ở Mai Châu', 'Steven C. Price · CC BY-SA 4.0'),
     ],
     posterUrl: poster('hai-phong-mai-chau'),
     featured: true,
@@ -498,8 +506,8 @@ const programs: StudentProgram[] = [
     grades: 'Lớp 10 – 12',
     duration: '2N1Đ',
     route: 'Hải Phòng – Ninh Bình',
-    cover: bia('hoa-lu', 'Đền cổ ở Ninh Bình (ảnh minh họa)'),
-    coverKind: 'illustration',
+    cover: mo('hoa-lu-2', 'Cổng đền vua Đinh Tiên Hoàng ở cố đô Hoa Lư', 'Richard Mortel · CC BY 2.0'),
+    coverKind: 'real',
     tone: 'heritage',
     tags: [
       { label: 'Di sản', tone: 'heritage' },
@@ -507,6 +515,9 @@ const programs: StudentProgram[] = [
     ],
     summary: 'Khám phá vùng cố đô, buổi tối tọa đàm hướng nghiệp và workshop nhóm về ngành du lịch, khách sạn.',
     featured: true,
+    gallery: [
+      mo('hoa-lu', 'Sân đền vua Đinh Tiên Hoàng, Hoa Lư', 'Jean-Pierre Dalbéra · CC BY 2.0'),
+    ],
   },
   {
     ...base,
@@ -534,8 +545,8 @@ const programs: StudentProgram[] = [
     grades: 'Lớp 10 – 12',
     duration: '3N2Đ',
     route: 'Hải Phòng – Nghệ An',
-    cover: { src: '', alt: 'Chưa có ảnh' },
-    coverKind: 'none',
+    cover: mo('kim-lien', 'Khu di tích Kim Liên, Nam Đàn', 'Liftold · CC BY-SA 3.0'),
+    coverKind: 'real',
     tone: 'heritage',
     tags: [
       { label: 'Lịch sử', tone: 'heritage' },
@@ -543,6 +554,9 @@ const programs: StudentProgram[] = [
     ],
     summary: 'Thăm quê Bác ở Kim Liên, nghỉ biển Cửa Lò, tối lửa trại và tọa đàm hướng nghiệp.',
     featured: true,
+    gallery: [
+      mo('cua-lo', 'Bãi biển Cửa Lò', 'Bùi Thụy Đào Nguyên · CC BY-SA 3.0'),
+    ],
   },
 ]
 
@@ -551,7 +565,7 @@ export const studentToursContentSeed: StudentToursContent = {
     title: 'Tour trải nghiệm, hướng nghiệp cho học sinh, sinh viên',
     description:
       'Chương trình học qua trải nghiệm cho đoàn trường từ tiểu học đến đại học: di sản, thiên nhiên, kỹ năng, STEM và hướng nghiệp. Báo giá theo đoàn.',
-    ogImage: `${IMG}/thuc-te/doan-thuc-te-01.webp`,
+    ogImage: `${IMG}/doan/thcs-dong-doi-bong-khong-lo.webp`,
   },
   hero: {
     eyebrow: 'Chuyên đề giáo dục · Minh Việt Travel',
@@ -567,12 +581,12 @@ export const studentToursContentSeed: StudentToursContent = {
       { value: '5', label: 'mạch nội dung' },
     ],
     images: [
-      real(1, 'Đoàn học sinh tạo dáng vui vẻ trên sân cỏ'),
+      doan('tieu-hoc-hao-hung', 'Học sinh tiểu học háo hức trong buổi tham quan'),
+      doan('thcs-nhom-ban-than', 'Nhóm học sinh tạo dáng ở khu trải nghiệm'),
+      doan('thcs-dong-doi-bong-khong-lo', 'Học sinh THCS cùng nhau nâng quả bóng khổng lồ'),
+      doan('thcs-ban-cung', 'Học sinh tập bắn cung'),
       real(3, 'Học sinh nắm tay quanh lửa trại'),
-      real(10, 'Đoàn học sinh chụp ảnh ở cổng khu trải nghiệm'),
-      real(9, 'Học sinh tiểu học chơi trò bịt mắt ở nông trại'),
-      real(6, 'Học sinh nhóm lửa nấu ăn giữa rừng thông'),
-      real(4, 'Đoàn học sinh vui chơi giữa rừng thông'),
+      doan('tieu-hoc-trong-rau-2', 'Học sinh xuống ruộng trồng rau'),
     ],
     floatingLabels: ['🌱 Cấp 1 · Khám phá', '🧭 Cấp 2 · Trải nghiệm', '🎓 Cấp 3 · Định hướng nghề'],
     photoNote: 'Ảnh thật từ các đoàn Minh Việt Travel đã tổ chức.',
@@ -734,15 +748,19 @@ export const studentToursContentSeed: StudentToursContent = {
     title: 'Những chuyến đi Minh Việt đã đồng hành',
     description: 'Ảnh từ các đoàn học sinh thực tế.',
     images: [
-      real(1, 'Đoàn học sinh tạo dáng vui vẻ trên sân cỏ'),
-      real(2, 'Đoàn học sinh chụp ảnh tập thể giữa rừng thông'),
+      doan('thcs-day-bong-khong-lo', 'Cả nhóm hợp sức đẩy quả bóng khổng lồ'),
+      doan('thcs-ve-dich', 'Học sinh chạy về đích trò chơi vận động'),
+      doan('thcs-tim-hieu-vat-nuoi', 'Học sinh tìm hiểu vật nuôi ở nông trại'),
+      doan('stem-khoa-hoc-nhi', 'Học sinh dự chương trình khoa học trong hội trường'),
+      doan('thcs-vuot-lop-xe', 'Học sinh vượt chướng ngại vật lốp xe'),
+      doan('tieu-hoc-lam-do-thu-cong', 'Học sinh tiểu học làm đồ thủ công'),
+      doan('thcs-cau-day', 'Học sinh đi cầu dây'),
       real(3, 'Học sinh nắm tay quanh lửa trại'),
-      real(4, 'Đoàn học sinh vui chơi giữa rừng thông'),
+      real(1, 'Đoàn học sinh tạo dáng vui vẻ trên sân cỏ'),
       real(5, 'Học sinh nướng đồ ăn ngoài trời'),
-      real(6, 'Học sinh nhóm lửa nấu ăn'),
+      doan('thcs-di-bo-rung-cay', 'Đoàn học sinh đi bộ dưới hàng cây'),
       real(7, 'Học sinh tự tay nặn bánh'),
-      real(8, 'Học sinh tiểu học xem biểu diễn chú hề'),
-      real(10, 'Đoàn học sinh ở cổng khu trải nghiệm'),
+      real(2, 'Đoàn học sinh chụp ảnh tập thể giữa rừng thông'),
     ],
   },
   legal: {
@@ -774,15 +792,15 @@ export const studentToursContentSeed: StudentToursContent = {
   },
   consult: {
     eyebrow: 'Trao đổi chương trình',
-    title: 'Cùng thiết kế chuyến đi cho trường của Thầy/Cô',
-    description: 'Cho chúng tôi biết khối lớp, số học sinh và thời gian dự kiến. Minh Việt Travel gửi đề xuất chương trình và báo giá theo đoàn.',
-    defaultTab: 'organization',
+    title: 'Cùng thiết kế chuyến đi cho học sinh',
+    description: 'Dành cho nhà trường, giáo viên và Ban đại diện cha mẹ học sinh. Cho chúng tôi biết cấp học, số học sinh và thời gian dự kiến, Minh Việt Travel gửi đề xuất chương trình và báo giá theo đoàn.',
     serviceOptions: [
       { value: 'huong-nghiep', label: 'Tour trải nghiệm, hướng nghiệp' },
       { value: 'ky-nang-song', label: 'Dã ngoại kỹ năng sống' },
       { value: 'tham-quan-hoc-tap', label: 'Tham quan học tập' },
       { value: 'khac', label: 'Nhu cầu khác' },
     ],
+    form: DEFAULT_STUDENT_CONSULT_FORM,
   },
   decor: { hero: true, journey: true, levels: true, stem: true, day: true, benefits: true, safety: true, consult: true },
 }

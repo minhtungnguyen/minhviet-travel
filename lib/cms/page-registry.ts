@@ -11,6 +11,8 @@ import { GROUP_TOUR_CMS_PAGES } from '@/lib/group-tours/cms-content'
 import { AUDIENCE_CMS_PAGES } from '@/lib/audience-tours/cms-pages'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
+import { studentToursContentSchema, studentToursSectionLabels, STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
+import { studentToursContentSeed } from '@/lib/student-tours/student-tours-seed'
 import { toursHubContentSchema, toursHubContentSeed, toursHubSectionLabels } from '@/lib/tours-hub/tours-hub-content'
 import { customTourContentSchema, customTourContentSeed, customTourSectionLabels } from '@/lib/custom-tour/custom-tour-content'
 import { SAMPLE_PROGRAMS_PATH, sampleProgramsContentSchema, sampleProgramsSectionLabels } from '@/lib/custom-tour/sample-programs-content'
@@ -526,6 +528,16 @@ export const CMS_PAGES = {
   ...GROUP_TOUR_CMS_PAGES,
   // Brief mục 16: Tour doanh nghiệp, Tour gia đình, Team Building.
   ...AUDIENCE_CMS_PAGES,
+  // Owner 21/12/2026: chuyên đề "Học qua trải nghiệm", dòng sản phẩm chủ lực.
+  'tour-hoc-sinh-sinh-vien': definePage({
+    key: 'tour-hoc-sinh-sinh-vien',
+    label: 'Tour học sinh, sinh viên',
+    path: STUDENT_TOURS_PATH,
+    pageType: 'LANDING_PAGE',
+    schema: studentToursContentSchema,
+    seed: studentToursContentSeed,
+    sectionLabels: studentToursSectionLabels,
+  }),
 } satisfies Record<string, CmsPageDefinition>
 
 export type CmsPageKey = keyof typeof CMS_PAGES

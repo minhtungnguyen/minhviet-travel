@@ -12,6 +12,7 @@ import type { SampleProgram, SampleProgramsContent } from '@/lib/custom-tour/sam
 
 const TB = '/images/team-building'
 const HS = '/images/ho-so-nang-luc'
+const CTM = '/images/chuong-trinh-mau'
 const noImage = (alt: string) => ({ src: '', alt })
 
 const CAT_BA_SEA_NOTE =
@@ -42,9 +43,11 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn doanh nghiệp, xe 16 – 45 chỗ',
     summary:
       'Chương trình doanh nghiệp trọn vẹn trong 2 ngày: chiều Team Building trên bãi biển Cát Cò/Tùng Thu, tối Gala Dinner có phát biểu lãnh đạo, mini game và văn nghệ nội bộ, sáng hôm sau du ngoạn Vịnh Lan Hạ và làng chài Cái Bèo. Lưu trú khách sạn/resort trên đảo, khác với dòng tour ngủ đêm homestay làng Việt Hải.',
-    image: { src: `${TB}/anh-doan-bai-bien-cat-ba.webp`, alt: 'Đoàn doanh nghiệp chụp ảnh tập thể trên bãi biển Cát Bà' },
+    image: { src: `${CTM}/cat-ba-team-building-bai-tung-thu.webp`, alt: 'Đoàn doanh nghiệp áo đồng phục chụp ảnh trước giờ Team Building trên bãi biển Cát Bà' },
     gallery: [
+      { src: `${CTM}/cat-ba-gala-dinner-san-khau.webp`, alt: 'Cả đoàn chụp ảnh trên sân khấu đêm Gala Dinner tại Cát Bà' },
       { src: `${TB}/khoi-dong-bai-bien.webp`, alt: 'Cả đoàn khởi động trước giờ Team Building trên bãi biển' },
+      { src: `${TB}/anh-doan-bai-bien-cat-ba.webp`, alt: 'Đoàn doanh nghiệp chụp ảnh tập thể trên bãi biển Cát Bà' },
       { src: `${HS}/doanh-nghiep-4.webp`, alt: 'Đêm Gala Dinner của đoàn doanh nghiệp' },
     ],
     highlights: [

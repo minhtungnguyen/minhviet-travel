@@ -1,7 +1,9 @@
 import type { MetadataRoute } from 'next'
 import { getShowroom } from '@/lib/showroom/showroom-repository'
 import { getGroupTours } from '@/lib/group-tours/repository'
+import { getCmsPageContent } from '@/lib/cms/page-content'
 import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
+import { SAMPLE_PROGRAMS_PATH, sampleProgramPath, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
 import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-repository'
 import { SITE_URL } from '@/constants/seo'
 import { getPolicyPages } from '@/lib/support/get-policy-page'
@@ -128,6 +130,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
     )
   }
+
+  // Chương trình mẫu tour đoàn (CMS key chuong-trinh-mau): list + every program shown on the web.
+  const samples = await getCmsPageContent('chuong-trinh-mau')
+  tourRoutes.push(
+    { url: `${SITE_URL}${SAMPLE_PROGRAMS_PATH}`, changeFrequency: 'weekly' as const, priority: 0.7 },
+    ...visiblePrograms(samples).map((p) => ({ url: `${SITE_URL}${sampleProgramPath(p.slug)}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
+  )
 
   // Footer policy pages: listed only once switched on in Admin (mục 12).
   const policyRoutes: MetadataRoute.Sitemap = (await getPolicyPages())

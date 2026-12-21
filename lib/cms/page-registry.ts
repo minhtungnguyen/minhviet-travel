@@ -13,6 +13,8 @@ import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
 import { toursHubContentSchema, toursHubContentSeed, toursHubSectionLabels } from '@/lib/tours-hub/tours-hub-content'
 import { customTourContentSchema, customTourContentSeed, customTourSectionLabels } from '@/lib/custom-tour/custom-tour-content'
+import { SAMPLE_PROGRAMS_PATH, sampleProgramsContentSchema, sampleProgramsSectionLabels } from '@/lib/custom-tour/sample-programs-content'
+import { sampleProgramsContentSeed } from '@/lib/custom-tour/sample-programs-seed'
 import { micePageContentSchema, micePageContentSeed, miceSectionLabels } from '@/lib/mice/mice-page-content'
 import { capabilityProfileContentSchema, capabilityProfileContentSeed } from '@/lib/capability-profile/capability-profile-content'
 import { haiPhongContentSchema, haiPhongContentSeed } from '@/lib/hai-phong/hai-phong-content'
@@ -257,6 +259,15 @@ export const CMS_PAGES = {
     schema: customTourContentSchema,
     seed: customTourContentSeed,
     sectionLabels: customTourSectionLabels,
+  }),
+  'chuong-trinh-mau': definePage({
+    key: 'chuong-trinh-mau',
+    label: 'Chương trình mẫu tour đoàn',
+    path: SAMPLE_PROGRAMS_PATH,
+    pageType: 'LANDING_PAGE',
+    schema: sampleProgramsContentSchema,
+    seed: sampleProgramsContentSeed,
+    sectionLabels: sampleProgramsSectionLabels,
   }),
   'hai-phong': definePage({
     key: 'hai-phong',

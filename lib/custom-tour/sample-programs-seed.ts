@@ -1211,8 +1211,11 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn khoảng 45 khách',
     summary:
       'Thiết kế cho cuộc hội ngộ cựu sinh viên đến từ Hà Nội và TP.HCM, gặp nhau tại Quy Nhơn: tối đầu tiệc hải sản ven biển, ngày hai Kỳ Co, Eo Gió, tượng Phật Đôi ở Tịnh xá Ngọc Hòa và đêm họp mặt Gala Dinner, ngày cuối Tháp Đôi, Ghềnh Ráng, Tháp Bánh Ít, chùa Thiên Hưng rồi tiễn sân bay.',
-    image: noImage('Bãi Kỳ Co, Quy Nhơn'),
-    gallery: [],
+    image: { src: `${CTM}/quy-nhon-ky-co-ben-tau-bien-xanh.webp`, alt: 'Bãi Kỳ Co, Quy Nhơn: cầu tàu và nước biển xanh ngọc nhìn từ trên cao' },
+    gallery: [
+      { src: `${CTM}/quy-nhon-eo-gio-hoang-hon.webp`, alt: 'Con đường ven biển Eo Gió lúc hoàng hôn, Quy Nhơn' },
+      { src: `${CTM}/quy-nhon-gala-dinner-bai-bien-dem.webp`, alt: 'Tiệc Gala Dinner trên bãi biển về đêm dưới hàng đèn lồng' },
+    ],
     highlights: [
       { title: 'Kỳ Co – Eo Gió', text: 'Xe chuyên dụng xuống bãi Kỳ Co, ngắm biển kỳ vĩ ở Eo Gió.' },
       { title: 'Đêm họp mặt', text: 'Gala Dinner gắn kết tình thân, phần quan trọng nhất của chương trình.' },

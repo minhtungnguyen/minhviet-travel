@@ -1026,8 +1026,16 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn riêng từ 6 khách',
     summary:
       'Chương trình đoàn nhỏ riêng tư xuyên Tây Nguyên: thông reo Măng Đen, nhà thờ Gỗ và làng cổ Kon K’tu, cột mốc Ngã ba Đông Dương ở cửa khẩu Bờ Y, Biển Hồ Pleiku, Bảo tàng Thế giới Cà phê và làng cà phê Buôn Ma Thuột. Bay vào Pleiku, bay ra Buôn Ma Thuột để không đi lặp đường.',
-    image: noImage('Nhà thờ Gỗ Kon Tum'),
-    gallery: [],
+    image: { src: `${CTM}/kon-tum-nha-tho-go-doan.webp`, alt: 'Đoàn khách Minh Việt Travel trước Nhà thờ Gỗ Kon Tum' },
+    gallery: [
+      { src: `${CTM}/kon-tum-cot-moc-bien-gioi.webp`, alt: 'Đoàn chụp ảnh bên cột mốc biên giới Việt – Lào' },
+      { src: `${CTM}/kon-tum-cua-khau-bo-y.webp`, alt: 'Đoàn trước Cửa khẩu quốc tế Bờ Y' },
+      { src: `${CTM}/kon-tum-trong-nha-tho-go.webp`, alt: 'Đoàn trong nội thất Nhà thờ Gỗ Kon Tum' },
+      { src: `${CTM}/kon-tum-nha-rong.webp`, alt: 'Nhà rông truyền thống của người Tây Nguyên' },
+      { src: `${CTM}/kon-tum-dai-tuong-niem.webp`, alt: 'Đoàn bên đài tưởng niệm giữa quảng trường' },
+      { src: `${CTM}/men-den-duong-thong.webp`, alt: 'Con đường thông reo Măng Đen' },
+      { src: `${CTM}/kon-tum-ho-nuoc-doan.webp`, alt: 'Đoàn chụp ảnh bên mặt hồ rộng' },
+    ],
     highlights: [
       { title: 'Măng Đen', text: 'Thác Pa Sỹ, chùa Khánh Lâm, hồ Đăk Ke, làng Kon Pring.' },
       { title: 'Kon Tum', text: 'Nhà thờ Gỗ, cầu treo và nhà rông Kon K’lor, làng cổ Kon K’tu bên sông Đăk Bla.' },

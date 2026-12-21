@@ -622,8 +622,12 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Xe 16 – 45 chỗ',
     summary:
       'Ba ngày không vội: chiều đầu dạo cung đường ven biển và tắm bãi Cát Cò, ngày hai du thuyền Vịnh Lan Hạ, đạp xe vào làng cổ Việt Hải, kayak và tiệc trà chiều trên boong, ngày cuối cùng nhau làm sạch cung đường ven biển hoặc mua đặc sản trước khi về.',
-    image: { src: `${HS}/dv-du-thuyen.webp`, alt: 'Đoàn khách mặc áo phao đi tàu trên vịnh' },
-    gallery: [],
+    image: { src: `${CTM}/viet-hai-doan-cong-lang-sinh-thai.webp`, alt: 'Đoàn khách Minh Việt Travel dưới cổng Làng sinh thái Việt Hải' },
+    gallery: [
+      { src: `${CTM}/lan-ha-doan-tren-du-thuyen.webp`, alt: 'Cả đoàn chụp ảnh trên boong du thuyền giữa Vịnh Lan Hạ' },
+      { src: `${CTM}/viet-hai-tro-choi-canh-dong.webp`, alt: 'Trò chơi dân gian kéo mo cau trên cánh đồng làng Việt Hải' },
+      { src: `${CTM}/viet-hai-hoang-hon.webp`, alt: 'Hoàng hôn trên hồ nước giữa núi đá Cát Bà' },
+    ],
     highlights: [
       { title: 'Cáp treo vượt biển', text: 'Toàn cảnh rừng ngập mặn và biển trời Cát Bà ngay buổi sáng đầu tiên.' },
       { title: 'Cung đường ven biển – bãi Cát Cò', text: 'Dạo bộ ven vách núi, tắm biển, hải sản tươi.' },

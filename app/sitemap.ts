@@ -138,6 +138,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...[...featured, ...more].map((p) => ({ url: `${SITE_URL}${studentProgramPath(p.slug)}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
     )
   }
+  if (studentTours.letter.enabled) tourRoutes.push({ url: `${SITE_URL}/tour-hoc-sinh-sinh-vien/thu-ngo`, changeFrequency: 'monthly', priority: 0.5 })
 
   // Footer policy pages: listed only once switched on in Admin (mục 12).
   const policyRoutes: MetadataRoute.Sitemap = (await getPolicyPages())

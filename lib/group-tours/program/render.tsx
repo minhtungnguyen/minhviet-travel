@@ -18,7 +18,7 @@ import { MEDIA_PUBLIC_URL, type GroupTour } from '@/modules/group-tours/schemas/
 
 const FONT_DIR = path.join(process.cwd(), 'assets', 'fonts', 'program-pdf')
 let fontsReady = false
-function registerFonts() {
+export function registerFonts() {
   if (fontsReady) return
   Font.register({
     family: 'BVP',
@@ -60,7 +60,7 @@ async function readSource(src: string): Promise<Buffer | null> {
   }
 }
 
-async function toJpegDataUri(src: string | undefined, width: number): Promise<string | undefined> {
+export async function toJpegDataUri(src: string | undefined, width: number): Promise<string | undefined> {
   if (!src) return undefined
   const raw = await readSource(src)
   if (!raw) return undefined

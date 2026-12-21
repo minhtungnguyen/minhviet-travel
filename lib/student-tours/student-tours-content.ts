@@ -278,6 +278,42 @@ export const studentToursContentSchema = z
        */
       form: studentConsultFormSchema.default(DEFAULT_STUDENT_CONSULT_FORM),
     }),
+    /**
+     * Thư ngỏ gửi nhà trường (owner 22/12): khối phong thư trên trang, nút nổi,
+     * trang đọc thư /tour-hoc-sinh-sinh-vien/thu-ngo và file PDF tự tạo.
+     * PDF lấy thêm danh mục chương trình, "Nhà trường nhận được gì", an toàn 3
+     * lớp và lời cam kết từ các phần khác của trang, nên sửa một chỗ là đủ.
+     * Chỉ viết điều đã làm được, không ghi con số chưa có giấy tờ.
+     */
+    letter: z.object({
+      enabled: z.boolean(),
+      eyebrow: text(60),
+      title: text(120),
+      description: text(400),
+      /** Ảnh trên phong thư và bìa PDF (ảnh thật của đoàn). */
+      cover: image,
+      viewLabel: text(40),
+      downloadLabel: text(40),
+      floatingLabel: text(40),
+      /** Các ý ngắn liệt kê bên phong thư, vd "Danh mục 21 chương trình theo cấp học". {n} = số chương trình. */
+      contents: z.array(text(80)).max(6),
+      pdf: z.object({
+        title: text(40),
+        subject: text(160),
+        programName: text(120),
+        recipient: text(200),
+        paragraphs: z.array(text(900)).min(1).max(6),
+        closing: text(60),
+        signerName: text(80),
+        signerRole: text(80),
+        catalogueTitle: text(120),
+        catalogueNote: optionalText(300),
+        contactTitle: text(120),
+        contactNote: optionalText(300),
+        qrPageLabel: text(60),
+        qrZaloLabel: text(60),
+      }),
+    }),
     /** Bật/tắt biểu tượng trang trí từng phần. */
     decor: z.object({
       hero: z.boolean(),
@@ -307,6 +343,7 @@ export const studentToursSectionLabels: Record<keyof StudentToursContent, string
   legal: 'Năng lực pháp lý',
   faq: 'Hỏi đáp',
   consult: 'Biểu mẫu tư vấn cuối trang',
+  letter: 'Thư ngỏ gửi nhà trường (phong thư, PDF)',
   decor: 'Biểu tượng trang trí (bật/tắt)',
 }
 

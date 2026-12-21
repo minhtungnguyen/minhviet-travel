@@ -231,6 +231,21 @@ async function workflowDigest(admin: SupabaseClient, websiteId: string, now: Dat
       overdue: false,
     }))
 
+    // Trợ lý truyền thông PR3: drafts the AI wrote that nobody has taken further yet.
+    const { data: aiJobs } = await admin
+      .from('ai_marketing_jobs')
+      .select('id, finished_at, updated_at, article:content_articles(title, status)')
+      .eq('website_id', websiteId)
+      .eq('status', 'ready')
+      .order('finished_at', { ascending: true })
+      .limit(100)
+    const aiDrafts = ((aiJobs ?? []) as { id: string; finished_at: string | null; updated_at: string; article: unknown }[]).flatMap((j) => {
+      const article = (Array.isArray(j.article) ? j.article[0] : j.article) as { title?: string; status?: string } | null
+      if (!article || article.status !== 'DRAFT') return []
+      const dueAt = stepDue(j.finished_at ?? j.updated_at)
+      return [{ id: j.id, title: article.title ?? 'Bài nháp AI', href: '', dueAt, overdue: isOverdue(dueAt, now) }]
+    })
+
     const base = (process.env.APP_URL || 'https://minhviettravel.com').replace(/\/$/, '')
     return buildWorkflowDigestTelegram(
       {
@@ -240,6 +255,7 @@ async function workflowDigest(admin: SupabaseClient, websiteId: string, now: Dat
         aiImport: sortWork(aiImport),
         socialReady: sortWork(socialReady),
         scheduledToday,
+        aiDrafts: sortWork(aiDrafts),
       },
       `${base}/admin`,
     )

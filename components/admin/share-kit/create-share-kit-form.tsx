@@ -3,13 +3,13 @@
 import { useActionState, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { createShareKitAction, type ShareKitActionResult } from '@/app/admin/chia-se/actions'
-import { CHANNEL_SPECS, CONTENT_TYPE_LABEL, SHARE_CHANNELS, SHARE_CONTENT_TYPES, type ShareContentType } from '@/lib/share-kit/share-kit'
+import { CHANNEL_SPECS, CONTENT_TYPE_LABEL, SHARE_CHANNELS, SHARE_FORM_CONTENT_TYPES, type ShareFormContentType } from '@/lib/share-kit/share-kit'
 import type { ShareSourceOption } from '@/lib/share-kit/sources'
 import { cn } from '@/lib/utils'
 
-export function CreateShareKitForm({ sources }: { sources: Record<ShareContentType, ShareSourceOption[]> }) {
+export function CreateShareKitForm({ sources }: { sources: Record<ShareFormContentType, ShareSourceOption[]> }) {
   const [state, action, pending] = useActionState<ShareKitActionResult | null, FormData>(createShareKitAction, null)
-  const [type, setType] = useState<ShareContentType>('group_tour')
+  const [type, setType] = useState<ShareFormContentType>('group_tour')
   const options = sources[type]
   return (
     <form action={action} className="space-y-4 rounded-xl border border-mv-journey-blue/30 bg-card p-5">
@@ -18,7 +18,7 @@ export function CreateShareKitForm({ sources }: { sources: Record<ShareContentTy
         <h2 className="font-display text-lg font-bold text-foreground">Tạo bài chia sẻ</h2>
       </div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Loại nội dung">
-        {SHARE_CONTENT_TYPES.map((t) => (
+        {SHARE_FORM_CONTENT_TYPES.map((t) => (
           <button
             key={t}
             type="button"

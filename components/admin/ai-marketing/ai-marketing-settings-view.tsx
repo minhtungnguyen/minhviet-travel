@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Globe, Newspaper, Plus, ShieldCheck } from 'lucide-react'
+import { Globe, Newspaper, Plus, ShieldCheck, Sparkles } from 'lucide-react'
 import {
   deleteSourceAction,
   deleteTopicAction,
@@ -11,6 +11,7 @@ import {
   toggleTopicAction,
   type AiMarketingActionResult,
 } from '@/app/admin/ai-hub/truyen-thong/actions'
+import { runTopicNowAction } from '@/app/admin/ai-hub/truyen-thong/run-actions'
 import type { AiSource, AiTopic } from '@/app/admin/ai-hub/truyen-thong/load'
 import {
   MAX_POSTS_PER_WEEK,
@@ -186,9 +187,10 @@ function TopicForm({ topic, onDone }: { topic?: AiTopic; onDone?: () => void }) 
   )
 }
 
-function TopicRow({ topic, canManage }: { topic: AiTopic; canManage: boolean }) {
+function TopicRow({ topic, canManage, canRun }: { topic: AiTopic; canManage: boolean; canRun: boolean }) {
   const [editing, setEditing] = useState(false)
   const { result, pending, run } = useAction()
+  const draft = useAction()
   return (
     <li className={cn('space-y-2 px-4 py-3', !topic.isActive && 'opacity-60')}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -196,8 +198,20 @@ function TopicRow({ topic, canManage }: { topic: AiTopic; canManage: boolean }) 
         <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-900">{PRODUCT_AREA_LABEL[topic.productArea]}</span>
         <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">{topic.postsPerWeek} bài/tuần</span>
         {!topic.isActive && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Tạm dừng</span>}
-        {canManage && (
-          <span className="ml-auto inline-flex gap-3 text-xs">
+        {(canManage || canRun) && (
+          <span className="ml-auto inline-flex items-center gap-3 text-xs">
+            {canRun && (
+              <button
+                type="button"
+                disabled={draft.pending}
+                onClick={() => draft.run(() => runTopicNowAction(topic.id))}
+                className="inline-flex items-center gap-1 rounded-full bg-mv-journey-blue px-3 py-1 font-semibold text-white hover:bg-mv-journey-blue/90 disabled:opacity-60"
+              >
+                <Sparkles className="size-3.5" aria-hidden /> {draft.pending ? 'Đang gửi…' : 'Soạn ngay'}
+              </button>
+            )}
+            {canManage && (
+              <>
             <button type="button" onClick={() => setEditing(!editing)} className="font-medium text-mv-journey-blue hover:underline">
               {editing ? 'Đóng' : 'Sửa'}
             </button>
@@ -212,6 +226,8 @@ function TopicRow({ topic, canManage }: { topic: AiTopic; canManage: boolean }) 
             >
               Xóa
             </button>
+              </>
+            )}
           </span>
         )}
       </div>
@@ -221,6 +237,7 @@ function TopicRow({ topic, canManage }: { topic: AiTopic; canManage: boolean }) 
         {topic.linkPath && <> · Dẫn link: {topic.linkPath}</>}
       </p>
       {result && !result.ok && <Result result={result} />}
+      <Result result={draft.result} />
       {editing && (
         <div className="rounded-lg border border-border bg-muted/30 p-3">
           <TopicForm topic={topic} onDone={() => setEditing(false)} />
@@ -230,7 +247,7 @@ function TopicRow({ topic, canManage }: { topic: AiTopic; canManage: boolean }) 
   )
 }
 
-export function AiMarketingSettingsView({ ready, sources, topics, canManage }: { ready: boolean; sources: AiSource[]; topics: AiTopic[]; canManage: boolean }) {
+export function AiMarketingSettingsView({ ready, sources, topics, canManage, canRun = false }: { ready: boolean; sources: AiSource[]; topics: AiTopic[]; canManage: boolean; canRun?: boolean }) {
   const plan = weeklyPlan(topics)
   if (!ready) {
     return (
@@ -244,14 +261,7 @@ export function AiMarketingSettingsView({ ready, sources, topics, canManage }: {
   }
   return (
     <div className="max-w-5xl space-y-8">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-foreground">Trợ lý truyền thông</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          AI chỉ tìm tin trong các trang dưới đây và viết theo các chủ đề bạn đặt. Bài AI viết luôn là bản nháp, phải được duyệt ở Tin tức và Chia sẻ MXH, người soạn không tự duyệt bài của mình. Nút
-          “Soạn bằng AI” sẽ mở ở bước tiếp theo.
-        </p>
-        {!canManage && <p className="mt-2 text-xs text-muted-foreground">Bạn chỉ xem được. Muốn thêm nguồn hoặc chủ đề, nhờ Marketing hoặc quản lý.</p>}
-      </div>
+      {!canManage && <p className="text-xs text-muted-foreground">Bạn không sửa được nguồn tin và chủ đề. Muốn thêm, nhờ Marketing hoặc quản lý.</p>}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -262,7 +272,7 @@ export function AiMarketingSettingsView({ ready, sources, topics, canManage }: {
         </div>
         <ul className="divide-y divide-border rounded-xl border border-border bg-card">
           {topics.map((t) => (
-            <TopicRow key={`${t.id}-${t.title}-${t.postsPerWeek}-${t.isActive}`} topic={t} canManage={canManage} />
+            <TopicRow key={`${t.id}-${t.title}-${t.postsPerWeek}-${t.isActive}`} topic={t} canManage={canManage} canRun={canRun} />
           ))}
           {topics.length === 0 && <li className="px-4 py-6 text-sm text-muted-foreground">Chưa có chủ đề nào.</li>}
         </ul>

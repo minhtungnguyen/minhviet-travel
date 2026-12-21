@@ -10,14 +10,19 @@
  * Staff still hand the flyers out themselves (nothing is posted for them).
  */
 
-export const SHARE_CHANNELS = ['facebook', 'zalo', 'tiktok'] as const
+export const SHARE_CHANNELS = ['facebook', 'zalo', 'tiktok', 'google_business'] as const
 export type ShareChannel = (typeof SHARE_CHANNELS)[number]
 export const isShareChannel = (v: unknown): v is ShareChannel => typeof v === 'string' && (SHARE_CHANNELS as readonly string[]).includes(v)
 
-export const SHARE_CONTENT_TYPES = ['article', 'group_tour', 'deal'] as const
+/** What a stored post may point at (migration 0040 + 0056: khách sạn, du thuyền for the AI assistant). */
+export const SHARE_CONTENT_TYPES = ['article', 'group_tour', 'deal', 'hotel', 'cruise'] as const
 export type ShareContentType = (typeof SHARE_CONTENT_TYPES)[number]
 export const isShareContentType = (v: unknown): v is ShareContentType => typeof v === 'string' && (SHARE_CONTENT_TYPES as readonly string[]).includes(v)
-export const CONTENT_TYPE_LABEL: Record<ShareContentType, string> = { article: 'Bài tin', group_tour: 'Tour ghép', deal: 'Ưu đãi' }
+/** What "Tạo bài chia sẻ" offers by hand (each has a public loader in lib/share-kit/sources.ts). */
+export const SHARE_FORM_CONTENT_TYPES = ['article', 'group_tour', 'deal'] as const
+export type ShareFormContentType = (typeof SHARE_FORM_CONTENT_TYPES)[number]
+export const isShareFormContentType = (v: unknown): v is ShareFormContentType => typeof v === 'string' && (SHARE_FORM_CONTENT_TYPES as readonly string[]).includes(v)
+export const CONTENT_TYPE_LABEL: Record<ShareContentType, string> = { article: 'Bài tin', group_tour: 'Tour ghép', deal: 'Ưu đãi', hotel: 'Khách sạn', cruise: 'Du thuyền' }
 
 export type ChannelSpec = {
   label: string
@@ -29,6 +34,8 @@ export type ChannelSpec = {
   image: { width: number; height: number; note: string }
   /** Links in the caption are clickable on this channel. */
   clickableLinks: boolean
+  /** What {link} becomes when links are not clickable. */
+  linkHint?: string
 }
 
 export const CHANNEL_SPECS: Record<ShareChannel, ChannelSpec> = {
@@ -52,6 +59,16 @@ export const CHANNEL_SPECS: Record<ShareChannel, ChannelSpec> = {
     recommendedHashtags: 5,
     image: { width: 1080, height: 1920, note: 'Ảnh dọc 9:16 (1080×1920) cho bài ảnh TikTok' },
     clickableLinks: false,
+    linkHint: 'link ở phần giới thiệu (bio)',
+  },
+  // Hồ sơ doanh nghiệp trên Google (Google Maps): 1.500 ký tự, link đặt ở nút "Tìm hiểu thêm", không cần hashtag.
+  google_business: {
+    label: 'Google Business',
+    maxCaption: 1500,
+    recommendedHashtags: 0,
+    image: { width: 1200, height: 900, note: 'Ảnh ngang 4:3 (1200×900) cho bài đăng trên Hồ sơ doanh nghiệp Google' },
+    clickableLinks: false,
+    linkHint: 'bấm nút "Tìm hiểu thêm" bên dưới',
   },
 }
 
@@ -140,7 +157,7 @@ export function slugifyCampaign(text: string): string {
     .replace(/-+$/g, '')
 }
 
-const CAMPAIGN_PREFIX: Record<ShareContentType, string> = { article: 'tin', group_tour: 'tour-ghep', deal: 'uu-dai' }
+const CAMPAIGN_PREFIX: Record<ShareContentType, string> = { article: 'tin', group_tour: 'tour-ghep', deal: 'uu-dai', hotel: 'khach-san', cruise: 'du-thuyen' }
 
 /** Default campaign name for a post: "tour-ghep-nhat-ban-6n5d". Staff may rename it (e.g. "tet-2027"). */
 export function defaultCampaign(source: Pick<ShareSource, 'type' | 'ref'>): string {
@@ -160,7 +177,8 @@ export const isValidCampaign = (v: string) => /^[a-z0-9][a-z0-9_-]{0,79}$/.test(
  */
 export function buildShareUrl(siteUrl: string, path: string, channel: ShareChannel, campaign: string): string {
   const url = new URL(path.startsWith('/') ? path : `/${path}`, siteUrl)
-  url.searchParams.set('utm_source', channel)
+  // "gbp" is what lib/attribution/attribution.ts files under Google Maps.
+  url.searchParams.set('utm_source', channel === 'google_business' ? 'gbp' : channel)
   url.searchParams.set('utm_medium', 'social')
   url.searchParams.set('utm_campaign', campaign)
   url.searchParams.set('utm_content', 'share-kit')
@@ -186,7 +204,7 @@ export function buildCaption({ source, channel, template, hashtags, shareUrl, ho
       .slice(0, 3)
       .map((h) => `✓ ${h}`)
       .join('\n'),
-    link: spec.clickableLinks ? shareUrl : 'link ở phần giới thiệu (bio)',
+    link: spec.clickableLinks ? shareUrl : (spec.linkHint ?? 'link ở phần giới thiệu (bio)'),
     hotline,
     hashtag: hashtags.slice(0, spec.recommendedHashtags).join(' '),
   }
@@ -203,7 +221,8 @@ export function checkPost(input: { channel: ShareChannel; caption: string; hasht
   if (!caption) out.push({ level: 'error', message: 'Chưa có nội dung bài.' })
   if (caption.length > spec.maxCaption) out.push({ level: 'error', message: `${spec.label} giới hạn ${spec.maxCaption.toLocaleString('vi-VN')} ký tự, bài đang có ${caption.length.toLocaleString('vi-VN')}.` })
   if (/\{[a-z_]+\}/.test(caption)) out.push({ level: 'warn', message: 'Còn biến chưa thay, ví dụ {ten_bien}: kiểm tra lại mẫu caption.' })
-  if (input.hashtags.length > spec.recommendedHashtags) out.push({ level: 'warn', message: `${spec.label} nên dùng tối đa ${spec.recommendedHashtags} hashtag.` })
+  if (input.hashtags.length > spec.recommendedHashtags)
+    out.push({ level: 'warn', message: spec.recommendedHashtags === 0 ? `${spec.label} không cần hashtag.` : `${spec.label} nên dùng tối đa ${spec.recommendedHashtags} hashtag.` })
   if (!input.image) out.push({ level: 'warn', message: 'Nội dung này chưa có ảnh: thêm ảnh bìa trong Admin trước khi đăng.' })
   else if (input.image.width && input.image.width < 800) out.push({ level: 'warn', message: `Ảnh gốc chỉ rộng ${input.image.width}px, đăng lên ${spec.label} có thể bị mờ.` })
   if (/\b\d{9,11}\b/.test(caption.replace(/[ .-]/g, '')) && !caption.includes('Hotline') && !caption.includes('hotline') && !caption.includes('Zalo')) {

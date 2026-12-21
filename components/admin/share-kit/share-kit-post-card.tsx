@@ -16,7 +16,7 @@ import { allowedActions, CHANNEL_SPECS, checkPost, CONTENT_TYPE_LABEL, SHARE_STA
 import { isOverdue, isoToVnLocal } from '@/lib/marketing/calendar'
 import { cn } from '@/lib/utils'
 
-const CHANNEL_TONE = { facebook: 'bg-[#1877F2] text-white', zalo: 'bg-[#0068FF] text-white', tiktok: 'bg-black text-white' } as const
+const CHANNEL_TONE = { facebook: 'bg-[#1877F2] text-white', zalo: 'bg-[#0068FF] text-white', tiktok: 'bg-black text-white', google_business: 'bg-[#34A853] text-white' } as const
 const STATUS_TONE: Record<ShareStatus, string> = {
   draft: 'bg-slate-100 text-slate-700',
   pending: 'bg-amber-100 text-amber-900',

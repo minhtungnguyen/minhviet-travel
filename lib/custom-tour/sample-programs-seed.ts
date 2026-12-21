@@ -115,8 +115,9 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn 10 – 42 khách',
     summary:
       'Tuyến ngủ đêm ngay trong làng cổ Việt Hải, khoảng 19 tiếng giữa lõi rừng quốc gia Cát Bà, khác với các tour chỉ ghé làng 2 tiếng ban ngày. Chèo kayak Hang Sáng – Hang Tối, tắm biển Ba Trái Đào, đạp xe xuyên rừng vào làng, bữa tối đặc sản núi rừng và sáng hôm sau trekking Đỉnh Hải Quân ngắm toàn cảnh vịnh.',
-    image: { src: `${CTM}/viet-hai-doan-cong-lang.webp`, alt: 'Đoàn khách Minh Việt Travel chụp ảnh dưới cổng làng sinh thái Việt Hải' },
+    image: { src: `${CTM}/cat-ba-team-building-bai-tam-doan.webp`, alt: 'Đoàn khách Minh Việt Travel chụp ảnh Team Building trên bãi biển Cát Bà' },
     gallery: [
+      { src: `${CTM}/viet-hai-doan-cong-lang.webp`, alt: 'Đoàn khách Minh Việt Travel chụp ảnh dưới cổng làng sinh thái Việt Hải' },
       { src: `${CTM}/lan-ha-kayak-gia-dinh.webp`, alt: 'Gia đình chèo kayak trên Vịnh Lan Hạ' },
       { src: `${CTM}/viet-hai-tro-choi-canh-dong.webp`, alt: 'Trò chơi dân gian kéo mo cau trên cánh đồng làng Việt Hải' },
       { src: `${CTM}/viet-hai-homestay-mai-la.webp`, alt: 'Nhà mái lá giữa vườn cây xanh ở làng Việt Hải' },

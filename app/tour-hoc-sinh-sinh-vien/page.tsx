@@ -1,11 +1,29 @@
 import type { Metadata } from 'next'
-import { AudienceLandingPage, audiencePageMetadata } from '@/components/audience-tours/audience-landing-page'
+import { StudentToursPage } from '@/components/student-tours/student-tours-page'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
+import { SITE_URL } from '@/constants/seo'
 
-/** Owner 20/12/2026. Content: Admin → Nội dung trang → key `tour-hoc-sinh-sinh-vien`. */
+/** Chuyên đề "Học qua trải nghiệm" (owner 21/12/2026). Nội dung: Admin → Nội dung trang → "Tour học sinh, sinh viên". */
+export const revalidate = 300
+
 export async function generateMetadata(): Promise<Metadata> {
-  return audiencePageMetadata('tour-hoc-sinh-sinh-vien')
+  const { seo } = await getCmsPageContent('tour-hoc-sinh-sinh-vien')
+  return {
+    title: seo.title,
+    description: seo.description,
+    alternates: { canonical: STUDENT_TOURS_PATH },
+    openGraph: {
+      title: seo.title,
+      description: seo.description,
+      url: `${SITE_URL}${STUDENT_TOURS_PATH}`,
+      locale: 'vi_VN',
+      type: 'website',
+      images: [{ url: seo.ogImage }],
+    },
+  }
 }
 
 export default function TourHocSinhSinhVienPage() {
-  return <AudienceLandingPage pageKey="tour-hoc-sinh-sinh-vien" />
+  return <StudentToursPage />
 }

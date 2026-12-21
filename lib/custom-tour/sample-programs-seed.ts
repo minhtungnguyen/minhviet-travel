@@ -1134,8 +1134,13 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn khoảng 20 khách',
     summary:
       'Ba ngày cho đoàn thích chụp ảnh và cảnh biển: Tháp Bà Ponagar hoặc chùa Long Sơn ngày đầu; ngày hai xuôi Ninh Thuận qua đồng cừu, đèo biển Vĩnh Hy, vườn nho, Hang Rái, chùa Ốc và Khu tưởng niệm Gạc Ma; ngày cuối ca nô ra Bãi Tranh rồi bay về.',
-    image: noImage('Hang Rái, Ninh Thuận'),
-    gallery: [],
+    image: { src: `${CTM}/ninh-thuan-hang-rai.webp`, alt: 'Hang Rái, Ninh Thuận: đá san hô và hồ nước trong xanh bên biển' },
+    gallery: [
+      { src: `${CTM}/nha-trang-tam-bien-doan.webp`, alt: 'Du khách tắm biển trong làn nước xanh ngọc ở Nha Trang' },
+      { src: `${CTM}/nha-trang-ca-no-keo-bien.webp`, alt: 'Ca nô đưa đoàn vui chơi trên biển Nha Trang' },
+      { src: `${CTM}/nha-trang-doan-co-do-truoc-nha.webp`, alt: 'Đoàn nhỏ cầm cờ Tổ quốc chụp ảnh lưu niệm' },
+      { src: `${CTM}/ninh-thuan-vuon-nho-doan.webp`, alt: 'Tham quan vườn nho Ninh Thuận' },
+    ],
     highlights: [
       { title: 'Văn hóa Chăm', text: 'Tháp Bà Ponagar, "mẹ xứ sở" của người Chăm.' },
       { title: 'Cung đường Vĩnh Hy', text: 'Đèo ven biển nhìn Bình Hưng, Bình Tiên, vịnh Vĩnh Hy.' },

@@ -4,6 +4,8 @@ import { getGroupTours } from '@/lib/group-tours/repository'
 import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-repository'
 import { SITE_URL } from '@/constants/seo'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { programsByLevel, studentProgramPath } from '@/lib/student-tours/student-tours-content'
 import { getPolicyPages } from '@/lib/support/get-policy-page'
 import { isCareersPageLive } from '@/lib/careers/get-careers-page'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
@@ -126,6 +128,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: 'weekly' as const,
         priority: 0.7,
       })),
+    )
+  }
+
+  // Tour học sinh, sinh viên: mỗi chương trình mẫu đang hiện có trang riêng (owner 21/12/2026).
+  const studentTours = await getCmsPageContent('tour-hoc-sinh-sinh-vien')
+  for (const { featured, more } of programsByLevel(studentTours)) {
+    tourRoutes.push(
+      ...[...featured, ...more].map((p) => ({ url: `${SITE_URL}${studentProgramPath(p.slug)}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
     )
   }
 

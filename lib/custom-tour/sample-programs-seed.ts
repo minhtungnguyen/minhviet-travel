@@ -1763,8 +1763,13 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn 16 – 29 khách',
     summary:
       'Xe riêng đón đoàn ở Hải Phòng từ sáng sớm, trưa tới TP. Hà Giang rồi lên ngay Cổng Trời Quản Bạ, núi Đôi Cô Tiên, rừng thông Yên Minh; ngày hai Dinh thự họ Vương, cột cờ Lũng Cú, làng Lô Lô Chải và đèo Mã Pì Lèng, có thể đi thuyền sông Nho Quế; tối ngủ phố cổ Đồng Văn; ngày ba về lại Hải Phòng.',
-    image: noImage('Đèo Mã Pì Lèng và sông Nho Quế, Hà Giang'),
-    gallery: [],
+    image: { src: `${CTM}/ha-giang-deo-ma-pi-leng-uon-luon.webp`, alt: 'Con đường đèo Mã Pì Lèng uốn lượn giữa núi xanh, Hà Giang' },
+    gallery: [
+      { src: `${CTM}/ha-giang-cot-co-lung-cu.webp`, alt: 'Cột cờ Lũng Cú trên đỉnh núi, Hà Giang' },
+      { src: `${CTM}/ha-giang-cong-troi-quan-ba.webp`, alt: 'Cổng Trời Quản Bạ và Núi Đôi lúc hoàng hôn' },
+      { src: `${CTM}/ha-giang-pho-co-dong-van-bien-chu.webp`, alt: 'Cổng vào Phố cổ Đồng Văn dưới chân núi đá' },
+      { src: `${CTM}/ha-giang-pho-co-dong-van-mai-ngoi.webp`, alt: 'Mái ngói âm dương của Phố cổ Đồng Văn nhìn từ trên cao' },
+    ],
     highlights: [
       { title: 'Cổng Trời Quản Bạ', text: 'Check-in Km 0 Hà Giang, núi Đôi Cô Tiên, rừng thông Yên Minh.' },
       { title: 'Cột cờ Lũng Cú', text: 'Điểm cực Bắc Tổ quốc và làng Lô Lô Chải dưới chân cột cờ.' },

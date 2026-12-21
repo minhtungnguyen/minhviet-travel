@@ -551,8 +551,14 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn doanh nghiệp, xe 16 – 45 chỗ',
     summary:
       'Qua cầu Tân Vũ – Lạch Huyện, đi cáp treo vượt biển sang đảo, tham quan Vườn quốc gia Cát Bà theo thể lực đoàn, chiều tắm biển hoặc Team Building, tối Gala Dinner sân khấu đầy đủ. Ngày hai lên du thuyền khám phá Vịnh Lan Hạ, chèo kayak/SUP và ăn trưa trên tàu. Xe đất liền và xe trên đảo điều phối riêng để giữ đúng nhịp.',
-    image: { src: `${HS}/ly-do-chon.webp`, alt: 'Đoàn doanh nghiệp tại ga cáp treo Cát Hải' },
-    gallery: [{ src: `${HS}/doanh-nghiep-4.webp`, alt: 'Đêm Gala Dinner của đoàn doanh nghiệp' }],
+    image: { src: `${CTM}/cat-ba-doan-vuon-thuc-vat.webp`, alt: 'Đoàn khách Minh Việt Travel tại cổng Vườn thực vật, Vườn quốc gia Cát Bà' },
+    gallery: [
+      { src: `${CTM}/cat-ba-doan-ho-rung-quoc-gia.webp`, alt: 'Đoàn chụp ảnh bên hồ nước giữa rừng Cát Bà' },
+      { src: `${CTM}/lan-ha-kayak-vach-da.webp`, alt: 'Chèo kayak giữa vách đá Vịnh Lan Hạ' },
+      { src: `${CTM}/lan-ha-kayak-lang-chai.webp`, alt: 'Các bạn nhỏ chèo kayak ghé làng chài trên Vịnh Lan Hạ' },
+      { src: `${HS}/ly-do-chon.webp`, alt: 'Đoàn doanh nghiệp tại ga cáp treo Cát Hải' },
+      { src: `${HS}/doanh-nghiep-4.webp`, alt: 'Đêm Gala Dinner của đoàn doanh nghiệp' },
+    ],
     highlights: [
       { title: 'Đi thẳng từ Hải Phòng', text: 'Cầu Tân Vũ – Lạch Huyện và cáp treo vượt biển, hạn chế ùn tắc.' },
       { title: 'Vườn quốc gia Cát Bà', text: 'Động Trung Trang hoặc trekking nhẹ rừng Kim Giao – đỉnh Ngự Lâm.' },

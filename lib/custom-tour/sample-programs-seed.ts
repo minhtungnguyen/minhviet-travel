@@ -1453,8 +1453,13 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn khoảng 18 khách, nhiều thế hệ',
     summary:
       'Đón đoàn ở Cam Ranh lên thẳng Đà Lạt: một ngày trọn cho Cao nguyên Hoa, Thiền viện Trúc Lâm, hồ Tuyền Lâm, Ga Đà Lạt và chùa Linh Phước; sáng hôm sau vượt đèo Khánh Lê xuống Nha Trang tắm biển; ngày thứ tư cả đoàn ở VinWonders từ sáng tới tối với công viên nước, thủy cung, nhạc nước và show thực cảnh; ngày cuối ra sân bay Cam Ranh.',
-    image: noImage('Thiền viện Trúc Lâm bên hồ Tuyền Lâm, Đà Lạt'),
-    gallery: [],
+    image: { src: `${CTM}/da-lat-thien-vien-truc-lam-ho-tuyen-lam.webp`, alt: 'Thiền viện Trúc Lâm nhìn từ trên cao bên hồ Tuyền Lâm, Đà Lạt' },
+    gallery: [
+      { src: `${CTM}/da-lat-chua-linh-phuoc-ve-chai.webp`, alt: 'Chùa Linh Phước (chùa Ve Chai) nhiều màu sắc ở Đà Lạt' },
+      { src: `${CTM}/deo-khanh-le-nhin-tu-tren-cao.webp`, alt: 'Đèo Khánh Lê uốn lượn giữa rừng xanh' },
+      { src: `${CTM}/nha-trang-vinwonders-toan-canh.webp`, alt: 'Toàn cảnh VinWonders Nha Trang bên bờ biển' },
+      { src: `${CTM}/nha-trang-vinwonders-hoang-hon.webp`, alt: 'Quảng trường VinWonders Nha Trang lúc hoàng hôn' },
+    ],
     highlights: [
       { title: 'Đà Lạt mộng mơ', text: 'Cao nguyên Hoa, Thiền viện Trúc Lâm, cáp treo đồi Robin, hồ Tuyền Lâm.' },
       { title: 'Di sản phố núi', text: 'Ga Đà Lạt cổ kính và chùa Linh Phước khảm sành độc đáo.' },

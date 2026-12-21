@@ -290,8 +290,13 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: '',
     summary:
       'Chương trình company trip đã tổ chức cho doanh nghiệp tại Hải Phòng: rừng dừa Bảy Mẫu và phố cổ Hội An ngày đầu, ca nô ra Cù Lao Chàm lặn ngắm san hô ngày hai, tối du thuyền sông Hàn ngắm cầu Rồng, ngày cuối tắm khoáng, tắm bùn ở Núi Thần Tài trước khi bay về.',
-    image: noImage('Phố cổ Hội An lung linh đèn lồng'),
-    gallery: [],
+    image: { src: `${CTM}/cu-lao-cham-doan-ben-cang.webp`, alt: 'Đoàn khách áo trắng bên làn nước xanh Cù Lao Chàm' },
+    gallery: [
+      { src: `${CTM}/hoi-an-thung-chai-rung-dua.webp`, alt: 'Ngồi thúng chai trong rừng dừa Bảy Mẫu, Hội An' },
+      { src: `${CTM}/hoi-an-doan-pho-dem.webp`, alt: 'Đoàn dạo phố cổ Hội An lung linh đèn lồng về đêm' },
+      { src: `${CTM}/cu-lao-cham-doan-cau-cang.webp`, alt: 'Đoàn chụp ảnh trên cầu cảng Cù Lao Chàm' },
+      { src: `${CTM}/da-nang-doan-nui-than-tai.webp`, alt: 'Đoàn áo đồng phục nhiều màu tại công viên suối khoáng Núi Thần Tài, Đà Nẵng' },
+    ],
     highlights: [
       { title: 'Rừng dừa Bảy Mẫu', text: 'Đi thúng chai độc đáo tại Cẩm Thanh.' },
       { title: 'Phố cổ Hội An về đêm', text: 'Dạo phố đèn lồng hoặc xem show Ký ức Hội An (tự chọn).' },

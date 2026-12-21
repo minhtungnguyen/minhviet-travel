@@ -1281,8 +1281,13 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn khoảng 24 khách',
     summary:
       'Đã tổ chức cho đoàn bay từ Cần Thơ ra: Văn Miếu, Hồ Gươm và phố cổ Hà Nội; một ngày du thuyền Hạ Long với hang Sửng Sốt, Hang Luồn, đảo Ti Tốp; Hải Phòng với Bạch Đằng Giang và food tour; Cố đô Hoa Lư và Tràng An trước khi về Nội Bài.',
-    image: { src: `${HS}/tuyen-diem-3.webp`, alt: 'Đoàn khách Minh Việt Travel tại Tràng An, Ninh Bình' },
-    gallery: [],
+    image: { src: `${CTM}/ha-noi-doan-xich-lo-pho-co.webp`, alt: 'Đoàn khách Minh Việt Travel ngồi xích lô dạo phố cổ Hà Nội' },
+    gallery: [
+      { src: `${HS}/tuyen-diem-3.webp`, alt: 'Đoàn khách Minh Việt Travel tại Tràng An, Ninh Bình' },
+      { src: `${CTM}/ha-noi-doan-tuong-dai-quyet-tu.webp`, alt: 'Đoàn chụp ảnh bên tượng đài Quyết tử cho Tổ quốc quyết sinh, Hà Nội' },
+      { src: `${CTM}/ha-long-doan-an-trua-du-thuyen.webp`, alt: 'Đoàn dùng bữa trên du thuyền Hạ Long' },
+      { src: `${CTM}/ha-long-nha-hang-du-thuyen-buffet.webp`, alt: 'Nhà hàng buffet trên du thuyền Hạ Long' },
+    ],
     highlights: [
       { title: 'Hà Nội nghìn năm', text: 'Văn Miếu – Quốc Tử Giám, Hồ Hoàn Kiếm, đền Ngọc Sơn, 36 phố phường.' },
       { title: 'Du thuyền Hạ Long', text: 'Hang Sửng Sốt, Hang Luồn, đảo Ti Tốp, tiệc trà chiều ngắm hoàng hôn.' },

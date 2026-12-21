@@ -1,28 +1,32 @@
+import { groupScheduleByDay } from '@/lib/student-tours/schedule-days'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Check, ChevronRight, Clock, Download, MapPin, Users } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
-import { ConsultationTabs } from '@/components/homepage/consultation-tabs'
+import { StudentConsultationForm } from '@/components/student-tours/student-consultation-form'
 import { DecoDefs, DecoSet } from '@/components/student-tours/deco-icons'
 import { LEVEL_STYLES, ProgramChip, TONE_HEX } from '@/components/student-tours/program-card'
 import { getCmsPageContent } from '@/lib/cms/page-content'
-import { getHomepageContent } from '@/lib/cms/client'
 import { STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
 import { findStudentProgram } from '@/lib/student-tours/find-program'
 import { STUDENT_LEAD_TAGS } from '@/lib/student-tours/student-tours-meta'
 import { cn } from '@/lib/utils'
 
 /** Trang riêng của một chương trình mẫu: /tour-hoc-sinh-sinh-vien/<slug>. Nội dung từ CMS. */
+
+/** Khối ngày dùng một màu thương hiệu (xanh navy, số ngày vàng); mỗi ngày tách khối riêng. */
+const DAY_COLORS = ['#0B1F5C']
 export async function StudentProgramPage({ slug }: { slug: string }) {
-  const [c, { finalCta }] = await Promise.all([getCmsPageContent('tour-hoc-sinh-sinh-vien'), getHomepageContent()])
+  const c = await getCmsPageContent('tour-hoc-sinh-sinh-vien')
   const found = findStudentProgram(c, slug)
   if (!found) notFound()
   const { program: p, level } = found
   const st = LEVEL_STYLES[level.theme]
   const accent = TONE_HEX[p.tone]
   const siblings = c.programs.items.filter((o) => o.published && o.level === p.level && o.slug !== p.slug)
+  const days = groupScheduleByDay(p.schedule)
   const kindLabel = p.coverKind === 'real' ? c.levels.realPhotoLabel : p.coverKind === 'illustration' ? c.levels.illustrationLabel : ''
 
   return (
@@ -134,22 +138,56 @@ export async function StudentProgramPage({ slug }: { slug: string }) {
         </div>
       </section>
 
-      {/* Lịch trình */}
-      {p.schedule.length > 0 && (
-        <section className={cn('relative overflow-hidden py-14 md:py-20', st.bg)}>
+      {/* Lịch trình: mỗi ngày một khối riêng, số ngày lớn bên trái */}
+      {days.length > 0 && (
+        <section className="relative overflow-hidden bg-slate-50 py-14 md:py-20">
           <DecoSet show={c.decor.day} items={[{ name: 'bus', pos: { right: '4%', top: 30 }, size: 110, rotate: -4, desktopOnly: true }]} />
-          <div className="container-mv relative z-10 max-w-3xl">
+          <div className="container-mv relative z-10 max-w-4xl">
             <h2 className="font-heading text-2xl font-extrabold text-mv-deep-navy md:text-3xl">Lịch trình chi tiết</h2>
-            <ol className="relative mt-8 space-y-4 border-l-4 pl-6" style={{ borderColor: `${accent}55` }}>
-              {p.schedule.map((s, i) => (
-                <Reveal as="li" key={`${s.time}-${s.title}`} delay={i * 60} className="relative rounded-2xl bg-white p-4 shadow-sm">
-                  <span className="absolute -left-[34px] top-5 size-4 rounded-full ring-4 ring-white" style={{ background: accent }} />
-                  <span className="inline-block rounded-full bg-mv-deep-navy px-2.5 py-0.5 text-xs font-bold text-white">{s.time}</span>
-                  <p className="mt-1.5 font-bold text-mv-deep-navy">{s.title}</p>
-                  {s.description && <p className="mt-1 text-sm leading-relaxed text-mv-slate">{s.description}</p>}
-                </Reveal>
-              ))}
-            </ol>
+            {days.length > 1 && (
+              <p className="mt-2 text-mv-slate">
+                {days.length} ngày · {p.schedule.length} hoạt động
+              </p>
+            )}
+            <div className="mt-8 space-y-6">
+              {days.map((d, di) => {
+                const color = DAY_COLORS[di % DAY_COLORS.length] ?? accent
+                const first = d.steps[0]?.time
+                const last = d.steps[d.steps.length - 1]?.time
+                return (
+                  <Reveal key={di} delay={di * 80} className="overflow-hidden rounded-3xl bg-white shadow-[0_10px_30px_-12px_rgba(11,31,92,0.25)] md:grid md:grid-cols-[150px_1fr]">
+                    <div className="flex items-center gap-3 px-5 py-4 text-white md:flex-col md:justify-center md:gap-1 md:py-8 md:text-center" style={{ background: color }}>
+                      {d.day !== null ? (
+                        <>
+                          <span className="text-xs font-bold uppercase tracking-[0.2em] text-white/85">Ngày</span>
+                          <span className="font-heading text-4xl font-extrabold leading-none text-mv-gold md:text-6xl">{String(d.day).padStart(2, '0')}</span>
+                        </>
+                      ) : (
+                        <span className="font-heading text-lg font-extrabold leading-tight">Trong ngày</span>
+                      )}
+                      {first && last && first !== last && (
+                        <span className="ml-auto rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold md:ml-0 md:mt-2">
+                          {first.split(/\s/)[0]} – {last.split(/\s/)[0]}
+                        </span>
+                      )}
+                    </div>
+                    <ol className="divide-y divide-slate-100 px-5 py-2 md:px-7">
+                      {d.steps.map((s) => (
+                        <li key={`${s.time}-${s.title}`} className="grid grid-cols-[78px_1fr] gap-4 py-4 md:grid-cols-[110px_1fr]">
+                          <span className="pt-0.5 font-heading text-base font-extrabold tabular-nums md:text-lg" style={{ color }}>
+                            {s.time}
+                          </span>
+                          <div>
+                            <p className="font-bold text-mv-deep-navy">{s.title}</p>
+                            {s.description && <p className="mt-1 text-sm leading-relaxed text-mv-slate">{s.description}</p>}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </Reveal>
+                )
+              })}
+            </div>
           </div>
         </section>
       )}
@@ -196,7 +234,7 @@ export async function StudentProgramPage({ slug }: { slug: string }) {
 
       {/* Chương trình khác cùng chặng */}
       {siblings.length > 0 && (
-        <section className={cn('py-12', st.bg)}>
+        <section className="border-t border-slate-200 bg-white py-12">
           <div className="container-mv">
             <p className="font-heading text-lg font-extrabold text-mv-deep-navy">Chương trình khác cho {level.name}</p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -219,15 +257,11 @@ export async function StudentProgramPage({ slug }: { slug: string }) {
             <p className="mt-3 text-white/85">Chương trình quan tâm: {p.title}. {c.consult.description}</p>
           </div>
           <div className="mt-8 rounded-3xl bg-white p-2 shadow-2xl">
-            <ConsultationTabs
-              content={finalCta}
-              serviceOptions={c.consult.serviceOptions}
-              defaultTab={c.consult.defaultTab}
-              prefill={{
-                ...STUDENT_LEAD_TAGS,
-                defaultServiceInterest: c.consult.serviceOptions[0]?.value,
-                aiContext: `Chương trình quan tâm: ${p.title} (${level.name}, ${p.duration})`,
-              }}
+            <StudentConsultationForm
+              form={c.consult.form}
+              programOptions={c.consult.serviceOptions}
+              tags={STUDENT_LEAD_TAGS}
+              aiContext={`Chương trình quan tâm: ${p.title} (${level.name}, ${p.duration})`}
             />
           </div>
         </div>

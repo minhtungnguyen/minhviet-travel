@@ -1,4 +1,4 @@
-import type { StudentProgram, StudentToursContent } from '@/lib/student-tours/student-tours-content'
+import { DEFAULT_STUDENT_CONSULT_FORM, type StudentProgram, type StudentToursContent } from '@/lib/student-tours/student-tours-content'
 
 /**
  * Nội dung mẫu ban đầu cho /tour-hoc-sinh-sinh-vien, lấy từ tài liệu owner
@@ -792,15 +792,15 @@ export const studentToursContentSeed: StudentToursContent = {
   },
   consult: {
     eyebrow: 'Trao đổi chương trình',
-    title: 'Cùng thiết kế chuyến đi cho trường của Thầy/Cô',
-    description: 'Cho chúng tôi biết khối lớp, số học sinh và thời gian dự kiến. Minh Việt Travel gửi đề xuất chương trình và báo giá theo đoàn.',
-    defaultTab: 'organization',
+    title: 'Cùng thiết kế chuyến đi cho học sinh',
+    description: 'Dành cho nhà trường, giáo viên và Ban đại diện cha mẹ học sinh. Cho chúng tôi biết cấp học, số học sinh và thời gian dự kiến, Minh Việt Travel gửi đề xuất chương trình và báo giá theo đoàn.',
     serviceOptions: [
       { value: 'huong-nghiep', label: 'Tour trải nghiệm, hướng nghiệp' },
       { value: 'ky-nang-song', label: 'Dã ngoại kỹ năng sống' },
       { value: 'tham-quan-hoc-tap', label: 'Tham quan học tập' },
       { value: 'khac', label: 'Nhu cầu khác' },
     ],
+    form: DEFAULT_STUDENT_CONSULT_FORM,
   },
   decor: { hero: true, journey: true, levels: true, stem: true, day: true, benefits: true, safety: true, consult: true },
 }

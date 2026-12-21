@@ -35,6 +35,69 @@ const credit = optionalText(200).optional()
 const image = z.object({ src: text(500), alt: text(200), credit })
 const link = z.object({ label: text(60), href: text(300) })
 
+const formOption = z.object({ value: slug, label: text(80) })
+
+/** Chữ và lựa chọn của biểu mẫu nhà trường (Admin sửa được). */
+export const studentConsultFormSchema = z.object({
+  roleLabel: text(80),
+  roleOptions: z.array(formOption).min(1).max(6),
+  nameLabel: text(60),
+  schoolLabel: text(60),
+  schoolPlaceholder: optionalText(120),
+  phoneLabel: text(60),
+  emailLabel: text(60),
+  levelLabel: text(60),
+  levelOptions: z.array(formOption).min(1).max(8),
+  studentsLabel: text(60),
+  studentsPlaceholder: optionalText(80),
+  programLabel: text(60),
+  timeLabel: text(60),
+  timePlaceholder: optionalText(120),
+  placeLabel: text(60),
+  placePlaceholder: optionalText(120),
+  messageLabel: text(60),
+  messagePlaceholder: optionalText(200),
+  submitLabel: text(40),
+  privacyNote: optionalText(300),
+  successTitle: text(80),
+  nextSteps: optionalText(400),
+})
+export type StudentConsultForm = z.infer<typeof studentConsultFormSchema>
+
+export const DEFAULT_STUDENT_CONSULT_FORM: StudentConsultForm = {
+  roleLabel: 'Thầy/Cô hoặc Quý phụ huynh là',
+  roleOptions: [
+    { value: 'nha-truong', label: 'Nhà trường, Ban giám hiệu' },
+    { value: 'giao-vien', label: 'Giáo viên, GVCN' },
+    { value: 'phu-huynh', label: 'Ban đại diện cha mẹ học sinh' },
+  ],
+  nameLabel: 'Họ và tên',
+  schoolLabel: 'Tên trường',
+  schoolPlaceholder: 'Ví dụ: Trường THCS …',
+  phoneLabel: 'Số điện thoại',
+  emailLabel: 'Email',
+  levelLabel: 'Cấp học',
+  levelOptions: [
+    { value: 'tieu-hoc', label: 'Tiểu học' },
+    { value: 'thcs', label: 'THCS' },
+    { value: 'thpt', label: 'THPT' },
+    { value: 'cao-dang-dai-hoc', label: 'Cao đẳng, đại học' },
+  ],
+  studentsLabel: 'Số học sinh dự kiến',
+  studentsPlaceholder: 'Ví dụ: 120',
+  programLabel: 'Loại chương trình',
+  timeLabel: 'Thời gian dự kiến',
+  timePlaceholder: 'Ví dụ: cuối tháng 3, học kỳ II',
+  placeLabel: 'Điểm muốn đến (nếu có)',
+  placePlaceholder: 'Ví dụ: Ninh Bình, Hà Nội…',
+  messageLabel: 'Mong muốn thêm',
+  messagePlaceholder: 'Khối lớp, chủ đề bài học, số giáo viên đi kèm, yêu cầu riêng…',
+  submitLabel: 'Gửi yêu cầu tư vấn',
+  privacyNote: 'Thông tin chỉ dùng để tư vấn chương trình cho nhà trường, không chia sẻ cho bên khác.',
+  successTitle: 'Đã nhận yêu cầu của nhà trường',
+  nextSteps: 'Minh Việt Travel sẽ gọi lại trong giờ làm việc để trao đổi mục tiêu bài học, rồi gửi đề xuất chương trình và báo giá theo đoàn.',
+}
+
 /** Năm mạch nội dung; màu cố định trong giao diện để thẻ, bản đồ, nhãn khớp nhau. */
 export const STUDENT_TONES = ['heritage', 'nature', 'skills', 'stem', 'career'] as const
 export type StudentTone = (typeof STUDENT_TONES)[number]
@@ -206,8 +269,14 @@ export const studentToursContentSchema = z
       eyebrow: text(60),
       title: text(160),
       description: text(400),
-      defaultTab: z.enum(['organization', 'individual']),
+      /** Giữ để nội dung cũ đã lưu vẫn hợp lệ; biểu mẫu nhà trường không còn tab. */
+      defaultTab: z.enum(['organization', 'individual']).optional(),
       serviceOptions: z.array(z.object({ value: slug, label: text(80) })).min(1).max(12),
+      /**
+       * Biểu mẫu riêng cho nhà trường, giáo viên, Ban đại diện cha mẹ học sinh
+       * (owner 22/12). Một biểu mẫu, không tab doanh nghiệp/gia đình.
+       */
+      form: studentConsultFormSchema.default(DEFAULT_STUDENT_CONSULT_FORM),
     }),
     /** Bật/tắt biểu tượng trang trí từng phần. */
     decor: z.object({

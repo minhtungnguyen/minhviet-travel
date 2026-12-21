@@ -370,8 +370,14 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Tổ chức nhiều đợt cho cùng một doanh nghiệp',
     summary:
       'Chương trình đã chạy nhiều đợt cho một doanh nghiệp tại Hải Phòng, có cả gia đình nhân viên đi cùng. Nhịp vừa phải: trọn buổi chiều và tối ở VinWonders với Tata Show, ngày ca nô ra Mini Beach, làng chài và tắm bùn khoáng Hòn Tằm, ngày cuối thăm Viện Hải dương học trước khi bay về.',
-    image: noImage('Biển Nha Trang nhìn từ trên cao'),
-    gallery: [],
+    image: { src: `${CTM}/nha-trang-doan-ca-no.webp`, alt: 'Đoàn khách Minh Việt Travel mặc áo phao trên ca nô ra đảo Nha Trang' },
+    gallery: [
+      { src: `${CTM}/nha-trang-doan-cau-tau-hon-tam.webp`, alt: 'Đoàn chụp ảnh trên cầu tàu đảo Hòn Tằm' },
+      { src: `${CTM}/nha-trang-tam-bun-hon-tam.webp`, alt: 'Khách trong đoàn tắm bùn khoáng ở Hòn Tằm' },
+      { src: `${CTM}/nha-trang-cap-treo-vuot-bien.webp`, alt: 'Ngồi cabin cáp treo vượt biển sang đảo Hòn Tre' },
+      { src: `${CTM}/nha-trang-doan-vinpearl-harbour.webp`, alt: 'Đoàn gia đình nhân viên tại Vinpearl Harbour' },
+      { src: `${CTM}/nha-trang-gia-dinh-ho-hong-hac.webp`, alt: 'Gia đình nghỉ chân bên hồ hồng hạc trên đảo' },
+    ],
     highlights: [
       { title: 'Khu tưởng niệm Gạc Ma', text: 'Tìm hiểu hiện vật lịch sử về Hoàng Sa, Trường Sa và biển đảo Việt Nam.' },
       { title: 'Trọn buổi VinWonders', text: 'Vui chơi không giới hạn, xông hơi kiểu Hàn, buffet tối, nhạc nước và Tata Show.' },

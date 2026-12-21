@@ -27,7 +27,12 @@ const slug = z
   .trim()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Chỉ dùng chữ thường không dấu, số và dấu gạch ngang')
   .max(80)
-const image = z.object({ src: text(500), alt: text(200) })
+/**
+ * credit: ghi nguồn khi ảnh lấy từ kho ảnh giấy phép mở (vd Wikimedia Commons,
+ * CC BY/BY-SA bắt buộc ghi tác giả + giấy phép). Ảnh của Minh Việt để trống.
+ */
+const credit = optionalText(200).optional()
+const image = z.object({ src: text(500), alt: text(200), credit })
 const link = z.object({ label: text(60), href: text(300) })
 
 /** Năm mạch nội dung; màu cố định trong giao diện để thẻ, bản đồ, nhãn khớp nhau. */
@@ -55,7 +60,7 @@ export const studentProgramSchema = z.object({
   /** Nơi đi, vd "Hải Phòng – Đông Anh – Sóc Sơn". */
   route: optionalText(160),
   /** Ảnh bìa; để trống đường dẫn khi coverKind = none. */
-  cover: z.object({ src: optionalText(500), alt: text(200) }),
+  cover: z.object({ src: optionalText(500), alt: text(200), credit }),
   /** real = ảnh đoàn thật; illustration = ảnh minh họa (poster AI); none = chưa có ảnh (thẻ nền màu). */
   coverKind: z.enum(['real', 'illustration', 'none']),
   /** Mạch chính (màu viền thẻ) và các nhãn mạch. */

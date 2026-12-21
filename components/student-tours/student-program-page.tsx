@@ -36,6 +36,9 @@ export async function StudentProgramPage({ slug }: { slug: string }) {
           <div className={cn('absolute inset-0 bg-gradient-to-br', st.fallback)} aria-hidden />
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F5C] via-[#0B1F5C]/80 to-transparent" />
+        {p.coverKind !== 'none' && p.cover.src && p.cover.credit && (
+          <p className="absolute bottom-2 right-3 z-10 text-[10px] text-white/70">Ảnh bìa: {p.cover.credit}</p>
+        )}
         <DecoSet show={c.decor.hero} items={[{ name: st.decos[0].name, pos: { right: '5%', top: 120 }, size: 120, delay: 0.3, desktopOnly: true }]} />
         <div className="container-mv relative z-10 pb-14 pt-32 lg:pb-20 lg:pt-48">
           <nav aria-label="Breadcrumb" className="mb-5">
@@ -162,7 +165,10 @@ export async function StudentProgramPage({ slug }: { slug: string }) {
                   {p.gallery.map((img) => (
                     <div key={img.src} className="relative aspect-[4/3] overflow-hidden rounded-2xl">
                       <Image src={img.src} alt={img.alt} fill sizes="(min-width: 1024px) 28vw, 50vw" className="object-cover" />
-                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2.5 text-xs font-semibold text-white">{img.alt}</span>
+                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2.5 text-xs font-semibold text-white">
+                        {img.alt}
+                        {img.credit && <span className="mt-0.5 block text-[10px] font-normal text-white/75">Ảnh: {img.credit}</span>}
+                      </span>
                     </div>
                   ))}
                 </div>

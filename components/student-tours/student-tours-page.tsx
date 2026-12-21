@@ -242,6 +242,16 @@ export async function StudentToursPage() {
                 </div>
               )}
 
+              {featured.some((p) => p.coverKind !== 'none' && p.cover.src && p.cover.credit) && (
+                <p className="mt-3 text-[11px] leading-relaxed text-mv-slate/80">
+                  Nguồn ảnh:{' '}
+                  {featured
+                    .filter((p) => p.coverKind !== 'none' && p.cover.src && p.cover.credit)
+                    .map((p) => `${p.title}: ${p.cover.credit}`)
+                    .join(' · ')}
+                </p>
+              )}
+
               {more.length > 0 && (
                 <div className="mt-6 flex flex-wrap items-center gap-2">
                   <span className="mr-1 text-sm font-bold text-mv-deep-navy">{c.levels.moreLabel}:</span>

@@ -447,8 +447,14 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn khoảng 20 khách',
     summary:
       'Chương trình đã chạy dịp đầu năm mới: xe đi đêm, cả đoàn đón giao thừa trên xe, bình minh trên đèo Đá Trắng, rồi rừng thông Bản Áng, thung lũng hoa Happy Land, thác Dải Yếm, đồi chè Trái Tim, Mocha Hill và vườn cam. Tối giao lưu văn nghệ Thái, nhảy sạp, lửa trại theo yêu cầu.',
-    image: noImage('Đồi chè Trái Tim, Mộc Châu'),
-    gallery: [],
+    image: { src: `${CTM}/moc-chau-doan-doi-che.webp`, alt: 'Đoàn khách tạo dáng giữa đồi chè xanh Mộc Châu' },
+    gallery: [
+      { src: `${CTM}/moc-chau-vuon-buoi-cam.webp`, alt: 'Vườn bưởi, cam trĩu quả ở Mộc Châu' },
+      { src: `${CTM}/moc-chau-hoa-man-trang.webp`, alt: 'Hoa mận trắng nở rộ trên cao nguyên Mộc Châu' },
+      { src: `${CTM}/moc-chau-rung-thong-ban-ang.webp`, alt: 'Suối đá và rừng thông Bản Áng, Mộc Châu' },
+      { src: `${CTM}/moc-chau-thac-dai-yem.webp`, alt: 'Thác nước xanh giữa rừng Mộc Châu' },
+      { src: `${CTM}/moc-chau-vuon-cam-check-in.webp`, alt: 'Du khách check-in trong vườn cam Mộc Châu' },
+    ],
     highlights: [
       { title: 'Biểu tượng Tây Bắc', text: 'Đồi chè Trái Tim, rừng thông Bản Áng, thác Dải Yếm.' },
       { title: 'Sắc hoa theo mùa', text: 'Thung lũng hoa Happy Land, Mocha Hill, vườn cam, vườn hồng, cải trắng.' },

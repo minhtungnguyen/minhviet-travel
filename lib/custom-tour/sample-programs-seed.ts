@@ -1657,8 +1657,13 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn đi xe 29 chỗ',
     summary:
       'Bay thẳng Cần Thơ rồi đi một vòng miền Tây: tối viếng Miếu Bà Chúa Xứ Núi Sam; sáng chèo xuồng trong rừng tràm Trà Sư, thăm làng Chăm; xuống Cà Mau, ca nô xuyên rừng đước đến cột mốc GPS 0001 ở Đất Mũi; Nhà Công tử Bạc Liêu, cánh đồng điện gió; chùa Khmer Sóc Trăng; miệt vườn Cồn Sơn, du thuyền sông Hậu nghe đờn ca tài tử và sáng cuối đi chợ nổi Cái Răng.',
-    image: noImage('Chợ nổi Cái Răng, Cần Thơ lúc sáng sớm'),
-    gallery: [],
+    image: { src: `${CTM}/can-tho-cho-noi-cai-rang-binh-minh.webp`, alt: 'Chợ nổi Cái Răng, Cần Thơ lúc bình minh' },
+    gallery: [
+      { src: `${CTM}/tra-su-rung-tram-xuong-ghe.webp`, alt: 'Xuồng len lỏi dưới rừng tràm phủ bèo xanh ở Trà Sư' },
+      { src: `${CTM}/ca-mau-bieu-tuong-mui-ca-mau.webp`, alt: 'Biểu tượng con thuyền buồm ở Mũi Cà Mau' },
+      { src: `${CTM}/ca-mau-moc-toa-do-quoc-gia.webp`, alt: 'Mốc tọa độ quốc gia GPS 0001 tại Đất Mũi Cà Mau' },
+      { src: `${CTM}/bac-lieu-dinh-thu-cong-tu.webp`, alt: 'Dinh thự kiểu Pháp ở Bạc Liêu' },
+    ],
     highlights: [
       { title: 'Rừng tràm Trà Sư', text: '"Lá phổi xanh" miền Tây: tắc ráng, chèo xuồng tay qua thảm bèo, ngắm chim cò.' },
       { title: 'Cực Nam Tổ quốc', text: 'Đất Mũi Cà Mau: cột mốc GPS 0001, biểu tượng con tàu, Vọng Hải Đài.' },

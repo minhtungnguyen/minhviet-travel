@@ -13,7 +13,6 @@ import type { SampleProgram, SampleProgramsContent } from '@/lib/custom-tour/sam
 const TB = '/images/team-building'
 const HS = '/images/ho-so-nang-luc'
 const CTM = '/images/chuong-trinh-mau'
-const noImage = (alt: string) => ({ src: '', alt })
 
 const CAT_BA_SEA_NOTE =
   'Giờ cáp treo, tàu cao tốc, phà, tàu thăm vịnh và các hoạt động trên biển phụ thuộc thời tiết, thủy triều và quy định của Ban Quản lý Vịnh; Minh Việt Travel chủ động điều phối phương án thay thế để bảo đảm an toàn cho đoàn.'
@@ -874,60 +873,6 @@ export const sampleProgramsSeed: SampleProgram[] = [
     notes: [
       'Nhà trường cung cấp danh sách chính xác, phân công giáo viên phụ trách, báo trước các trường hợp dị ứng hoặc cần hỗ trợ.',
       'Không xếp vượt số chỗ của xe; đoàn lớn bố trí nhiều xe, mỗi xe có người phụ trách.',
-    ],
-  },
-
-  // 12 ─ Di sản Xứ Đông – tàu hỏa (chờ đường sắt xác nhận → ẩn)
-  {
-    slug: 'di-san-xu-dong-tau-hoa-1-ngay',
-    show: false,
-    featured: false,
-    title: 'Trải nghiệm tàu hỏa Hoa Phượng Đỏ về Xứ Đông',
-    subtitle: 'Tour học đường: tàu hỏa Hải Phòng – Hải Dương kết hợp ô tô tham quan',
-    route: 'Ga Hải Phòng – Ga Hải Dương – Đền Chu Văn An – Côn Sơn – Văn miếu Mao Điền – Hải Phòng',
-    duration: '1 ngày',
-    days: 1,
-    region: 'Miền Bắc',
-    audiences: ['Học sinh – Sinh viên'],
-    themes: ['Học đường', 'Tàu hỏa', 'Lịch sử'],
-    departFrom: 'Ga Hải Phòng (đoàn tự tập trung)',
-    transport: 'Tàu hỏa Hải Phòng – Hải Dương, ô tô từ ga Hải Dương',
-    stay: 'Đi trong ngày',
-    groupSize: 'Theo số ghế đường sắt phân bổ cho đúng chuyến',
-    summary:
-      'Học sinh đi tàu hỏa từ ga Hải Phòng sang Hải Dương, xe du lịch đón tại ga đi Đền Chu Văn An, Côn Sơn và Văn miếu Mao Điền, chiều trả đoàn tại trường, khu vực Nhà hát Lớn hoặc ga Hải Phòng theo đăng ký trước.',
-    image: noImage('Đoàn học sinh lên tàu tại ga Hải Phòng'),
-    gallery: [],
-    highlights: [
-      { title: 'Chặng tàu hỏa', text: 'Ga Hải Phòng – ga Hải Dương theo chuyến được đường sắt xác nhận.' },
-      { title: 'Ba điểm di sản', text: 'Đền Chu Văn An, Côn Sơn, Văn miếu Mao Điền.' },
-      { title: 'Chọn điểm trả trước', text: 'Trường học, khu vực Nhà hát Lớn hoặc ga Hải Phòng.' },
-    ],
-    itinerary: [
-      {
-        title: 'Ga Hải Phòng – Hải Dương – Chu Văn An – Côn Sơn – Mao Điền – Hải Phòng',
-        meals: 'Ăn trưa',
-        steps: [
-          { time: '05h30', text: 'Tập trung tại ga Hải Phòng, hướng dẫn viên điểm danh, phổ biến an toàn, làm thủ tục lên tàu.' },
-          { time: '06h05 – 07h20', text: 'Đi tàu từ Hải Phòng đến Hải Dương (giờ tàu dự kiến).' },
-          { time: '07h20 – 08h10', text: 'Xuống ga Hải Dương, điểm danh, lên xe du lịch.' },
-          { time: '08h10 – 09h20', text: 'Đền thờ Chu Văn An, dâng hương theo quy định.' },
-          { time: '09h50 – 11h45', text: 'Khu di tích Côn Sơn, chùa Côn Sơn, dấu ấn Nguyễn Trãi.' },
-          { time: '11h45 – 12h45', text: 'Ăn trưa tại nhà hàng địa phương.' },
-          { time: '13h50 – 15h00', text: 'Văn miếu Mao Điền.' },
-          { time: '15h00 – 17h00', text: 'Về Hải Phòng, trả đoàn theo điểm đã đăng ký.' },
-        ],
-      },
-    ],
-    options: [],
-    includes: [
-      'Vé tàu chặng Hải Phòng – Hải Dương theo chỗ đường sắt xác nhận.',
-      'Ô tô du lịch từ ga Hải Dương, hướng dẫn viên suốt chương trình.',
-      '01 bữa trưa, nước uống, vé tham quan, bảo hiểm du lịch.',
-    ],
-    excludes: [VAT, 'Chi phí cá nhân, mua sắm, quà lưu niệm.'],
-    notes: [
-      'Chỉ mở bán khi đường sắt xác nhận ngày chạy, giờ tàu và số ghế cho đoàn; mọi người đi cùng đều tính vào số chỗ.',
     ],
   },
 
@@ -1865,5 +1810,6 @@ export const sampleProgramsContentSeed: SampleProgramsContent = {
     description: 'Ghi rõ chương trình mẫu bạn thích, số khách và thời gian dự kiến.',
     defaultOption: { value: 'custom-tour-design', label: 'Thiết kế chương trình riêng' },
   },
+  showcase: { mode: 'random', count: 6 },
   programs: sampleProgramsSeed,
 }

@@ -119,6 +119,13 @@ export const sampleProgramsContentSchema = z.object({
     description: optionalText(300),
     defaultOption: z.object({ value: slug, label: text(80) }),
   }),
+  /** Cách chọn các thẻ "Mẫu hành trình" ở trang Tour thiết kế trọn gói. */
+  showcase: z
+    .object({
+      mode: z.enum(['pinned', 'random']),
+      count: z.number().int().min(3).max(6),
+    })
+    .default({ mode: 'random', count: 6 }),
   programs: z.array(programSchema).min(1).max(60),
 })
 
@@ -133,6 +140,7 @@ export const sampleProgramsSectionLabels: Record<keyof SampleProgramsContent, st
   listing: 'Chữ trên bộ lọc và thẻ',
   detail: 'Chữ trên trang chi tiết',
   form: 'Biểu mẫu tư vấn',
+  showcase: 'Mẫu hành trình ở trang Tour thiết kế (mode: "pinned" = theo mục Ghim, "random" = ngẫu nhiên đổi mỗi 10 phút; count = số thẻ 3–6)',
   programs: 'Các chương trình mẫu (bỏ "Hiện trên web" để ẩn, chọn "Ghim" để đưa lên trang Tour thiết kế trọn gói)',
 }
 
@@ -141,6 +149,34 @@ export const visiblePrograms = (c: SampleProgramsContent) => c.programs.filter((
 
 /** Tối đa `limit` chương trình được ghim, theo thứ tự trong Admin. */
 export const featuredPrograms = (c: SampleProgramsContent, limit = 6) => visiblePrograms(c).filter((p) => p.featured).slice(0, limit)
+
+/** Số mili giây giữa hai lần đổi bộ chương trình ngẫu nhiên. */
+export const SHOWCASE_ROTATION_MS = 10 * 60 * 1000
+
+const mulberry32 = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+
+/**
+ * Các chương trình hiện ở "Mẫu hành trình": chế độ "pinned" lấy theo mục Ghim,
+ * chế độ "random" chọn ngẫu nhiên trong các chương trình đang hiện và có ảnh bìa.
+ * Hạt giống đổi mỗi 10 phút nên cùng một thời điểm ai xem cũng thấy cùng bộ.
+ */
+export const showcasePrograms = (c: SampleProgramsContent, now: number = Date.now()) => {
+  const { mode, count } = c.showcase
+  if (mode === 'pinned') return featuredPrograms(c, count)
+  const pool = visiblePrograms(c).filter((p) => p.image.src)
+  const rand = mulberry32(Math.floor(now / SHOWCASE_ROTATION_MS))
+  const shuffled = [...pool]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
+  return shuffled.slice(0, count)
+}
 
 export const DAY_BUCKETS = [
   { key: '1', label: '1 ngày', test: (d: number) => d === 1 },

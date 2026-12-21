@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { featuredPrograms, sampleProgramsContentSchema, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
+import { featuredPrograms, sampleProgramsContentSchema, showcasePrograms, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
 import { sampleProgramsContentSeed as seed } from '@/lib/custom-tour/sample-programs-seed'
 import { CMS_PAGES } from '@/lib/cms/page-registry'
 
@@ -13,11 +13,22 @@ describe('Chương trình mẫu tour đoàn (CMS key chuong-trinh-mau)', () => {
     expect(CMS_PAGES['chuong-trinh-mau'].path).toBe('/tour-thiet-ke/chuong-trinh-mau')
   })
 
-  it('has the 22 programs from the owner files, unique slugs, at most 6 pinned', () => {
-    expect(seed.programs).toHaveLength(22)
-    expect(new Set(seed.programs.map((p) => p.slug)).size).toBe(22)
+  it('has the 21 programs from the owner files, unique slugs, at most 6 pinned', () => {
+    expect(seed.programs).toHaveLength(21)
+    expect(new Set(seed.programs.map((p) => p.slug)).size).toBe(21)
     expect(featuredPrograms(seed).length).toBeLessThanOrEqual(6)
     expect(visiblePrograms(seed).length).toBeGreaterThan(0)
+  })
+
+  it('random showcase gives the configured count, stable within a slot, rotates across slots', () => {
+    const t = 1_800_000_000_000
+    const a = showcasePrograms(seed, t).map((p) => p.slug)
+    expect(a).toHaveLength(seed.showcase.count)
+    expect(new Set(a).size).toBe(a.length)
+    expect(showcasePrograms(seed, t + 1000).map((p) => p.slug)).toEqual(a)
+    const others = [1, 2, 3, 4, 5].map((i) => showcasePrograms(seed, t + i * 600_000).map((p) => p.slug).join())
+    expect(others.some((o) => o !== a.join())).toBe(true)
+    expect(showcasePrograms({ ...seed, showcase: { mode: 'pinned', count: 6 } }, t).every((p) => p.featured)).toBe(true)
   })
 
   it('only uses image files that exist (empty = waiting for a photo)', () => {

@@ -429,7 +429,7 @@ const programs: StudentProgram[] = [
       { label: 'Hướng nghiệp', tone: 'career' },
     ],
     summary:
-      'Buổi sáng ở Văn Miếu Mao Điền tìm hiểu truyền thống hiếu học, buổi chiều đến không gian công nghệ và workshop "Chọn ngành nghề thời AI và chuyển đổi số". Điểm tham quan công nghệ xác nhận theo từng đợt.',
+      'Buổi sáng ở Văn Miếu Mao Điền tìm hiểu truyền thống hiếu học, buổi chiều đến không gian công nghệ và workshop "Chọn ngành nghề thời AI và chuyển đổi số". Minh Việt Travel liên hệ các doanh nghiệp, trường đại học công nghệ để bố trí điểm tham quan, xác nhận theo từng đợt.',
     highlights: ['Văn Miếu Mao Điền', 'Trải nghiệm công nghệ, robotics, AI, VR (theo điều kiện tiếp nhận)', 'Workshop hướng nghiệp thời AI', 'Giao lưu hỏi đáp'],
     goals: [
       'Hiểu truyền thống hiếu học của dân tộc',
@@ -442,7 +442,7 @@ const programs: StudentProgram[] = [
       { time: '08:15 – 09:45', title: 'Văn Miếu Mao Điền', description: 'Lịch sử khoa bảng và truyền thống hiếu học.' },
       { time: '09:45 – 11:15', title: 'Di chuyển lên khu vực Hòa Lạc', description: '' },
       { time: '11:30 – 12:30', title: 'Ăn trưa, nghỉ ngơi', description: '' },
-      { time: '12:30 – 14:00', title: 'Trải nghiệm không gian công nghệ', description: 'Robotics, AI, VR theo điều kiện tiếp nhận.' },
+      { time: '12:30 – 14:00', title: 'Trải nghiệm không gian công nghệ', description: 'Tham quan doanh nghiệp hoặc trường đại học công nghệ do Minh Việt Travel liên hệ: robotics, AI, VR theo điều kiện tiếp nhận.' },
       { time: '14:00 – 15:30', title: 'Workshop hướng nghiệp', description: '"Lựa chọn ngành nghề thời AI và chuyển đổi số", giao lưu hỏi đáp.' },
       { time: '15:30 – 18:00', title: 'Về Hải Phòng', description: 'Kiểm tra quân số, trả học sinh tại trường.' },
     ],

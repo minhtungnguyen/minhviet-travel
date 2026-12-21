@@ -946,8 +946,12 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn 20 – 33 khách',
     summary:
       'Hành trình săn hoa Tớ Dày (mai anh đào rừng) vào mùa nở, thường quanh tháng 12 – tháng 1: vượt đèo Khau Phạ, trọn buổi sáng ở bản Mí Háng, chiều rừng trúc Mồ Dề và đồi Móng Ngựa lúc hoàng hôn, tối đặc sản Thái – H’Mông.',
-    image: noImage('Hoa Tớ Dày nở hồng ở bản Mí Háng, Mù Cang Chải'),
-    gallery: [],
+    image: { src: `${CTM}/mu-cang-chai-hoa-to-day-duong-nho.webp`, alt: 'Hoa Tớ Dày nở hồng dọc con đường nhỏ ở Mù Cang Chải' },
+    gallery: [
+      { src: `${CTM}/mu-cang-chai-ruong-bac-thang-lua-chin.webp`, alt: 'Ruộng bậc thang Mù Cang Chải mùa lúa chín' },
+      { src: `${CTM}/mu-cang-chai-rung-truc-mo-de.webp`, alt: 'Rừng trúc xanh ở Mồ Dề, Mù Cang Chải' },
+      { src: `${CTM}/mu-cang-chai-deo-khau-pha.webp`, alt: 'Đèo Khau Phạ uốn lượn trong sương' },
+    ],
     highlights: [
       { title: 'Thiên đường hoa Tớ Dày', text: 'Bản Mí Háng – Mồ Dề, bản Thái, đồi Móng Ngựa.' },
       { title: 'Đèo Khau Phạ', text: 'Một trong "tứ đại đỉnh đèo" Tây Bắc, nhìn xuống thung lũng Tú Lệ.' },

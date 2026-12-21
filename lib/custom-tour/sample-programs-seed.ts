@@ -774,8 +774,14 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn 15 – 35 khách',
     summary:
       'Chuyến đi trong ngày về phía Tây Hải Phòng: xem nghệ nhân tạo hình, vẽ hoa lam và tự tay nặn, vẽ gốm ở làng gốm Chu Đậu; trưa ăn món quê ở nhà vườn; chiều dạo vườn vải, ổi Thanh Hà, hái quả và mua đặc sản OCOP làm quà.',
-    image: noImage('Nghệ nhân vẽ hoa lam trên gốm Chu Đậu'),
-    gallery: [],
+    image: { src: `${CTM}/chu-dau-nghe-nhan-ve-binh-gom.webp`, alt: 'Nghệ nhân vẽ hoa văn bằng bút lông trên bình gốm Chu Đậu' },
+    gallery: [
+      { src: `${CTM}/chu-dau-xuong-ve-gom.webp`, alt: 'Xưởng vẽ gốm với dãy bình men rạn và nghệ nhân đang làm việc' },
+      { src: `${CTM}/chu-dau-ve-bat-gom.webp`, alt: 'Nghệ nhân tô men màu lên chiếc bát gốm trước mắt đoàn tham quan' },
+      { src: `${CTM}/chu-dau-day-am-tra-moc.webp`, alt: 'Dãy ấm trà gốm mộc vẽ hoa văn chim lạc chờ nung' },
+      { src: `${CTM}/chu-dau-lam-xuong-gom.webp`, alt: 'Công nhân làm sạch và tạo hình ấm chén gốm trong xưởng' },
+      { src: `${CTM}/chu-dau-binh-gom-dai.webp`, alt: 'Những chiếc bình gốm cao mộc chờ trang trí' },
+    ],
     highlights: [
       { title: 'Gần, gọn trong một ngày', text: 'Khởi hành từ Hải Phòng, khoảng 1 giờ 15 phút tới làng gốm.' },
       { title: 'Làng gốm Chu Đậu', text: 'Lịch sử dòng gốm hoa lam, men ngọc, men rạn; thực hành nặn, vẽ gốm tại xưởng.' },

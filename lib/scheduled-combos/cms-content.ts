@@ -21,6 +21,8 @@ export const scheduledComboContentSchema = z.object({
     inbound: line,
     returnUnknown: line,
     totalLabel: line,
+    /** {so} = number of guests, so the total is never read as the price of one person. */
+    totalFor: line.default('cho {so} khách'),
     included: note,
     missing: line,
     soloNote: note,
@@ -81,6 +83,7 @@ export const scheduledComboContentSeed: ScheduledComboContent = {
     inbound: 'Về',
     returnUnknown: 'Giờ bay về báo khi xác nhận chỗ',
     totalLabel: 'Tạm tính',
+    totalFor: 'cho {so} khách',
     included: 'Đã tính cho tất cả khách đã chọn.',
     missing: 'Chưa gồm giá của',
     soloNote: 'Đi một mình có thể thêm phụ thu phòng đơn, tư vấn viên sẽ báo.',

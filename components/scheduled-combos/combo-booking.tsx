@@ -57,7 +57,7 @@ export function ComboBooking({
   const first = cheapestOn(departures, firstPriced?.departureDate, firstClass, adult) ?? firstPriced
   const [month, setMonth] = useState(first?.departureDate.slice(0, 7) ?? '')
   const [pickedId, setPickedId] = useState<string | undefined>(first?.id)
-  const [party, setParty] = useState<Record<string, number>>({ [adult]: 2 })
+  const [party, setParty] = useState<Record<string, number>>({ [adult]: 1 })
 
   const lowest = Math.min(...ageBands.map((b) => b.minAge))
   const bands: AgeBand[] = lowest > 0 ? [...ageBands, { key: INFANT, label: text.infant.replace('{tuoi}', String(lowest)), minAge: 0, maxAge: lowest - 1 }] : ageBands
@@ -213,7 +213,7 @@ export function ComboBooking({
             </div>
           ))}
           <div className="border-t border-mv-border-soft pt-3.5">
-            <p className="text-sm text-mv-slate">{text.totalLabel}</p>
+            <p className="text-sm text-mv-slate">{text.totalLabel} {text.totalFor.replace('{so}', String(guests))}</p>
             <p className="font-display text-[32px] font-extrabold leading-tight text-mv-offer-red">{totalText}</p>
             <p className="mt-1 text-sm leading-normal text-mv-slate">{notes.join(' ')}</p>
           </div>

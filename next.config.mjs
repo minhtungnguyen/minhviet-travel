@@ -43,6 +43,15 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // One address for Google: the bare domain moves to www (owner 22/12/2026,
+      // Search Console). Needs Nginx to pass the visitor's Host header; if it
+      // does not, this rule simply never matches.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'minhviettravel.com' }],
+        destination: 'https://www.minhviettravel.com/:path*',
+        permanent: true,
+      },
       // Vé máy bay: one page, /ve-may-bay. /flights was the old placeholder
       // linked from the header; booking itself happens on minhvietbooking.com.
       { source: '/flights', destination: '/ve-may-bay', permanent: true },

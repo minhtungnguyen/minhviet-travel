@@ -72,6 +72,7 @@ function setup(overrides: Partial<StaffRepository> = {}) {
     setBlocked: vi.fn(async () => {}),
     deleteIdentity: vi.fn(async () => {}),
     findEmail: async () => 'a@b.vn',
+    removeTwoFactor: vi.fn(async () => {}),
   }
   const audit = vi.fn(async () => {})
   return { repo, auth, audit, service: new StaffAccountService(repo, auth, audit, 'https://minhviettravel.com') }
@@ -192,6 +193,24 @@ describe('StaffAccountService.createPasswordLink', () => {
   it('refuses for a locked account', async () => {
     const { service } = setup({ findStaff: async () => staff(TARGET_ID, [], { accountStatus: 'SUSPENDED' }), effectivePermissionKeys: async () => [] })
     await expect(service.createPasswordLink(actor(), TARGET_ID, 'req')).rejects.toMatchObject({ code: 'CONFLICT' })
+  })
+})
+
+describe('StaffAccountService.resetTwoFactor', () => {
+  const superAdmin = () => actor({ roles: ['SUPER_ADMIN'] })
+
+  it('SUPER_ADMIN removes it for someone else and the reason is audited', async () => {
+    const { service, auth, audit } = setup()
+    await service.resetTwoFactor(superAdmin(), TARGET_ID, 'mất điện thoại', 'req')
+    expect(auth.removeTwoFactor).toHaveBeenCalledWith(TARGET_ID)
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'staff.two_factor_reset', reason: 'ly_do=mất điện thoại' }))
+  })
+  it('refuses ADMIN, a missing reason, and your own account', async () => {
+    const { service, auth } = setup()
+    await expect(service.resetTwoFactor(actor(), TARGET_ID, 'mất máy', 'req')).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(service.resetTwoFactor(superAdmin(), TARGET_ID, ' ', 'req')).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+    await expect(service.resetTwoFactor(superAdmin(), ADMIN_ID, 'mất máy', 'req')).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(auth.removeTwoFactor).not.toHaveBeenCalled()
   })
 })
 

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSupabaseSession } from '@/shared/supabase/proxy-client'
 import { safeRedirectPath } from '@/shared/http/safe-redirect'
+import { TWO_FACTOR_PATH } from '@/shared/auth/mfa'
 
 const PROTECTED_PREFIX = '/admin'
 
@@ -16,7 +17,7 @@ const PROTECTED_PREFIX = '/admin'
  * never inferred here (docs/backend/auth/02-auth-architecture.md §5).
  */
 export async function proxy(request: NextRequest) {
-  const { response, user } = await updateSupabaseSession(request)
+  const { response, user, needsCode } = await updateSupabaseSession(request)
   const { pathname } = request.nextUrl
 
   if (pathname.startsWith(PROTECTED_PREFIX) && !user) {
@@ -25,6 +26,16 @@ export async function proxy(request: NextRequest) {
     url.search = ''
     url.searchParams.set('next', safeRedirectPath(pathname, PROTECTED_PREFIX))
     url.searchParams.set('expired', '1')
+    return NextResponse.redirect(url)
+  }
+
+  // Password accepted, 6-digit code still owed. /reset-password is included
+  // because Supabase refuses a new password without the code.
+  if (needsCode && (pathname.startsWith(PROTECTED_PREFIX) || pathname === '/reset-password')) {
+    const url = request.nextUrl.clone()
+    url.pathname = TWO_FACTOR_PATH
+    url.search = ''
+    url.searchParams.set('next', safeRedirectPath(pathname + request.nextUrl.search, PROTECTED_PREFIX))
     return NextResponse.redirect(url)
   }
 

@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { getCurrentApplicationUser } from '@/shared/auth/session'
 import { AdminShell } from '@/components/admin/admin-shell'
 import { visibleNavItems } from '@/lib/admin/nav-config'
+import { AppError } from '@/shared/errors/app-error'
+import { TWO_FACTOR_PATH } from '@/shared/auth/mfa'
 
 // Every admin page is per-user and session-bound: never prerender it at build time.
 export const dynamic = 'force-dynamic'
@@ -22,7 +24,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     const result = await getCurrentApplicationUser()
     actor = result.actor
     profile = result.profile
-  } catch {
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'MFA_REQUIRED') redirect(TWO_FACTOR_PATH)
     redirect('/login?next=/admin&expired=1')
   }
 

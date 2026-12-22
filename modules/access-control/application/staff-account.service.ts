@@ -136,6 +136,29 @@ export class StaffAccountService {
     return { link: buildStaffLink(this.appUrl, tokenHash, 'recovery', firstTime) }
   }
 
+  /**
+   * Someone lost their phone and their recovery code. SUPER_ADMIN only, and
+   * never on yourself: their password still protects the account until they
+   * scan a new QR code.
+   */
+  async resetTwoFactor(actor: ActorContext, userProfileId: string, reasonRaw: string | null, requestId: string) {
+    if (!actor.roles.includes('SUPER_ADMIN')) throw AppError.forbidden('Chỉ SUPER_ADMIN mới đặt lại xác thực 2 lớp cho người khác.')
+    await this.assertCanManage(actor, userProfileId)
+    const reason = cleanReason(reasonRaw)
+    if (reason.length < 3) throw AppError.validation('Ghi ngắn lý do (ví dụ: mất điện thoại, đổi máy).')
+    await this.authAdmin.removeTwoFactor(userProfileId)
+    await this.auditLogger({
+      actorUserId: actor.userId,
+      organizationId: actor.organizationId,
+      action: 'staff.two_factor_reset',
+      entityType: 'user_profile',
+      entityId: userProfileId,
+      requestId,
+      source: 'admin-ui',
+      reason: `ly_do=${reason}`,
+    })
+  }
+
   async changeStatus(
     actor: ActorContext,
     userProfileId: string,

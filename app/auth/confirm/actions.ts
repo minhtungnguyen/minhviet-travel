@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { safeRedirectPath } from '@/shared/http/safe-redirect'
+import { TWO_FACTOR_PATH, getMfaMode, hasVerifiedFactor } from '@/shared/auth/mfa'
 
 const ALLOWED_TYPES = new Set(['invite', 'recovery'])
 
@@ -22,8 +23,11 @@ export async function confirmStaffLink(formData: FormData): Promise<void> {
   if (!tokenHash || !ALLOWED_TYPES.has(type)) redirect('/login?error=link_expired')
 
   const supabase = await getServerSupabaseClient()
-  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as 'invite' | 'recovery' })
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as 'invite' | 'recovery' })
   if (error) redirect('/login?error=link_expired')
 
-  redirect(next.startsWith('/reset-password') ? next : '/reset-password')
+  const target = next.startsWith('/reset-password') ? next : '/reset-password'
+  // Supabase refuses a new password until the 6-digit code is given.
+  if (getMfaMode() !== 'off' && hasVerifiedFactor(data?.user)) redirect(`${TWO_FACTOR_PATH}?next=${encodeURIComponent(target)}`)
+  redirect(target)
 }

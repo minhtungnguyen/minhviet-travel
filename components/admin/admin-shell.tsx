@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, X, ChevronRight } from 'lucide-react'
+import { Menu, X, ChevronRight, ShieldCheck } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Logo } from '@/components/mv/logo'
@@ -164,6 +164,15 @@ export function AdminShell({
                 {initials(displayName)}
               </span>
             </div>
+            <Link
+              href="/admin/bao-mat"
+              title="Bảo mật tài khoản: xác thực 2 lớp"
+              aria-label="Bảo mật tài khoản"
+              className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:border-[#1e4fa8]/40 hover:bg-secondary hover:text-[#1e4fa8]"
+            >
+              <ShieldCheck className="size-4" />
+              <span className="hidden md:inline">Bảo mật</span>
+            </Link>
             <LogoutButton className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50" />
           </div>
         </header>

@@ -7,6 +7,7 @@ Source of truth: `shared/errors/app-error.ts` (`AppErrorCode`) and `shared/http/
 | `VALIDATION_ERROR` | 400 | Zod parse failure on body/query/params. `details.issues` carries the Zod issue array. Also used for business-rule violations Zod can't express (redirect loops, cross-website references — see `SeoService`/`NavigationService`). |
 | `UNAUTHENTICATED` | 401 | No valid Supabase Auth session, or no `user_profiles` row exists for the session (`resolveActor()`). |
 | `ACCOUNT_DISABLED` | 401 | `user_profiles.account_status` is `SUSPENDED`/`DISABLED`/`TERMINATED` (`resolveActor()`). |
+| `MFA_REQUIRED` | 403 | Session valid, but the account has two-factor on and this session has not passed a 6-digit code yet (`details.step = "code"`), or two-factor is mandatory for the role and not set up (`"setup"`). See docs/security/xac-thuc-2-lop.md. |
 | `FORBIDDEN` | 403 | Session valid, but `requirePermission()`/`requireAnyPermission()` failed, or the actor doesn't own the resource in a self-service context, or a self-elevation attempt (`AccessControlService.assignRole`/`revokeRole` reject the actor's own id outright). |
 | `MEMBERSHIP_REQUIRED` | 403 | Actor is authenticated but has no ACTIVE `user_organization_memberships` row (`requireActiveMembership()`) — a real, valid state, not an auth failure. |
 | `WEBSITE_ACCESS_DENIED` | 403 | Actor's organization doesn't own the target website and no explicit `user_website_access` grant exists (`requireWebsiteAccess()` — used by every CMS/navigation/FAQ/SEO/forms/media mutation via `resolveWebsiteOrganizationId`). |

@@ -8,7 +8,11 @@ import { HOTEL_IMPORT_FORMAT, aiHotelExtractionSchema, type AiHotelExtraction } 
 import { HOTEL_SYSTEM_PROMPT, hotelUserMessage } from '@/lib/ai-import/hotels/prompt'
 import type { PreparedSource } from '@/lib/ai-import/extract'
 import { extractJsonObject, sortBadRequest } from '@/lib/ai-import/json-reply'
-import type { AiErrorCategory, AiErrorCode, ClassifiedAiError } from '@/lib/ai-import/errors'
+import type { ClassifiedAiError } from '@/lib/ai-import/errors'
+import { AiImportError, type Usage } from '@/lib/ai-import/ai-error'
+import { assertAiOn } from '@/lib/ai-hub/switches'
+
+export { AiImportError, type Usage }
 
 /**
  * The one place that talks to the Claude API.
@@ -39,8 +43,6 @@ export function aiImportConfigured() {
   return Boolean(process.env.ANTHROPIC_API_KEY?.trim())
 }
 
-export type Usage = { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number }
-
 export function costUsd(model: string, usage: Usage) {
   const price = PRICES[model] ?? PRICES[AI_IMPORT_DEFAULT_MODEL]
   return (
@@ -50,22 +52,6 @@ export function costUsd(model: string, usage: Usage) {
 }
 
 export type ExtractionResult = { extraction: AiExtraction; model: string; usage: Usage; costUsd: number; fallbackUsed: boolean }
-
-/** Every error AI Import throws on purpose: carries its group and code (lib/ai-import/errors.ts). */
-export class AiImportError extends Error {
-  constructor(
-    readonly category: AiErrorCategory,
-    readonly code: AiErrorCode,
-    message: string,
-    readonly usage?: Usage,
-  ) {
-    super(message)
-  }
-
-  get classified(): ClassifiedAiError {
-    return { category: this.category, code: this.code, message: this.message }
-  }
-}
 
 /**
  * Maps a Claude SDK error to a group by its CLASS (never by guessing from the
@@ -123,6 +109,7 @@ type RawResult = { answer: unknown; model: string; usage: Usage; fallbackUsed: b
 /** One streamed call: system prompt (cached) + the files + a short user message. Returns the parsed JSON. */
 async function callClaude(system: string, content: Anthropic.Beta.BetaContentBlockParam[], refusedMessage: string): Promise<RawResult> {
   if (!aiImportConfigured()) throw new AiImportError('config', 'key_missing', 'Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY). Xem hướng dẫn cài khóa.')
+  await assertAiOn('ai-import')
   const client = new Anthropic({ maxRetries: 2, timeout: 10 * 60 * 1000 })
   const model = aiImportModel()
   let message

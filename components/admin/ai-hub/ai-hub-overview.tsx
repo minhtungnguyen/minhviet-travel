@@ -3,10 +3,15 @@ import { ArrowRight, BrainCircuit, CheckCircle2, ChevronRight, Clock3, KeyRound,
 import type { MonthCost } from '@/lib/ai-hub/overview'
 import type { AiCapability } from '@/lib/ai-hub/capabilities'
 import { foldTeam, type CoreProductCard, type LogEntry, type Punctuality, type TeamRow, type WaitingGroup } from '@/lib/ai-hub/control-room'
+import { ALL_AI, switchOf, type AiSwitchBoard } from '@/lib/ai-hub/switch-rules'
+import { StopAll, WorkerSwitch } from '@/components/admin/ai-hub/ai-switches'
 import { cn } from '@/lib/utils'
 
 export type JobRow = { key: string; name: string; detail: string; schedule: string; lastRun: string | null; state: Punctuality }
 type Props = {
+  switches: AiSwitchBoard
+  /** Holds ai_hub.control and migration 0059 is applied. */
+  canControl: boolean
   configured: boolean
   model: string
   /** Every AI, also those this person may not open: the limit is shared. */
@@ -58,11 +63,11 @@ function Badge({ state }: { state: Punctuality }) {
   return <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold', TONE[state.tone])}>{state.label}</span>
 }
 
-function TeamList({ rows }: { rows: TeamRow[] }) {
+function TeamList({ rows, switches, canControl }: { rows: TeamRow[] } & Pick<Props, 'switches' | 'canControl'>) {
   return (
     <ul className="divide-y divide-border">
       {rows.map((r) => (
-        <li key={r.key} className="grid gap-x-4 gap-y-1.5 py-3 md:grid-cols-[minmax(0,1fr)_11rem_10rem_9.5rem] md:items-center">
+        <li key={r.key} className="grid gap-x-4 gap-y-1.5 py-3 md:grid-cols-[minmax(0,1fr)_11rem_9rem_13rem] md:items-center">
           <div className="min-w-0">
             <Link href={r.href} className="text-sm font-semibold text-foreground hover:underline">
               {r.name}
@@ -78,15 +83,17 @@ function TeamList({ rows }: { rows: TeamRow[] }) {
           <p className={cn('text-xs', r.nearCap ? 'font-semibold text-amber-700' : 'text-muted-foreground')}>
             Tháng này {r.spentUsd.toFixed(2)} / {r.capUsd} USD
           </p>
-          <p className="flex flex-wrap items-center gap-1.5 text-xs md:justify-end">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs md:justify-end">
             {r.failed > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700">{r.failed} lỗi</span>}
             {r.waiting > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">{r.waiting} chờ duyệt</span>}
             {r.offSwitchHref && (
               <Link href={r.offSwitchHref} className="font-semibold text-mv-journey-blue hover:underline">
-                Bật/tắt
+                Lịch tự chạy
               </Link>
             )}
-          </p>
+            {canControl && <WorkerSwitch aiKey={r.key} name={r.name} on={switchOf(switches, r.key)?.on !== false} />}
+          </div>
+          {switchOf(switches, r.key)?.on === false && <p className="text-xs text-red-700 md:col-span-4">Đang tắt{switchOf(switches, r.key)?.reason ? `: ${switchOf(switches, r.key)?.reason}` : ''}</p>}
         </li>
       ))}
     </ul>
@@ -146,13 +153,15 @@ function WaitingList({ group: g }: { group: WaitingGroup }) {
   )
 }
 
-export function AiHubOverviewView({ configured, model, cost, capEnvs, months, team, products, waiting, jobs, log, capabilities }: Props) {
+export function AiHubOverviewView({ switches, canControl, configured, model, cost, capEnvs, months, team, products, waiting, jobs, log, capabilities }: Props) {
   const usedPct = Math.round((cost.spent / cost.limit) * 100)
   const maxMonth = Math.max(0.0001, ...months.map((m) => m.costUsd))
   const waitingCount = waiting.reduce((n, g) => n + g.items.length, 0)
   const failed = team.reduce((n, r) => n + r.failed, 0)
   const late = [...team, ...jobs].filter((r) => r.state.late).length
   const { shown, folded } = foldTeam(team)
+  const main = switchOf(switches, ALL_AI)
+  const stopped = main?.on === false
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -168,6 +177,18 @@ export function AiHubOverviewView({ configured, model, cost, capEnvs, months, te
         </p>
       </section>
 
+      {(stopped || canControl) && (
+        <section className={cn('flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4', stopped ? 'border-red-300 bg-red-50' : 'border-border bg-card')}>
+          <div className="min-w-0">
+            <p className={cn('font-semibold', stopped ? 'text-red-800' : 'text-foreground')}>{stopped ? 'Tất cả AI đang dừng' : 'AI đang được phép chạy'}</p>
+            <p className={cn('text-sm', stopped ? 'text-red-800' : 'text-muted-foreground')}>
+              {stopped ? `${main.reason ? `Lý do: ${main.reason}. ` : ''}Dừng từ ${when(main.updatedAt)}.` : 'Cần dừng gấp thì bấm nút bên cạnh. Bật lại thì AI nào đang tắt riêng vẫn tắt.'}
+            </p>
+          </div>
+          {canControl && <StopAll stopped={stopped} />}
+        </section>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Chi phí AI tháng này" value={usd(cost.spent)} hint={`${usedPct}% của ${cost.limit} USD dùng chung cho mọi AI`} tone={usedPct >= 100 ? 'danger' : usedPct >= 80 ? 'warn' : 'default'} />
         <Stat label="Chờ người duyệt" value={String(waitingCount)} hint={waitingCount ? 'Xem danh sách bên dưới' : 'Không còn việc nào chờ'} tone={waitingCount ? 'warn' : 'default'} />
@@ -176,11 +197,11 @@ export function AiHubOverviewView({ configured, model, cost, capEnvs, months, te
       </div>
 
       <Panel title={`Đội ngũ AI (${team.length})`} note="AI nào trễ giờ, có lỗi hoặc gần hết ngân sách sẽ tự lên đầu. Giờ Việt Nam.">
-        <TeamList rows={shown} />
+        <TeamList rows={shown} switches={switches} canControl={canControl && !stopped} />
         {folded.length > 0 && (
           <details className="border-t border-border pt-2">
             <summary className="cursor-pointer py-1 text-sm font-semibold text-mv-journey-blue">Xem thêm {folded.length} AI đang chạy ổn</summary>
-            <TeamList rows={folded} />
+            <TeamList rows={folded} switches={switches} canControl={canControl && !stopped} />
           </details>
         )}
       </Panel>

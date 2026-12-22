@@ -10,6 +10,7 @@ import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { safeStorageName } from '@/lib/ai-import/text'
 import { AI_IMPORT_MAX_FILES, AI_IMPORT_MAX_FILE_MB, AI_IMPORT_MAX_TOTAL_MB, detectSourceKind } from '@/lib/ai-import/extract'
 import { aiImportConfigured } from '@/lib/ai-import/claude'
+import { aiStoppedReason } from '@/lib/ai-hub/switches'
 import { breakerState, budgetState, failStaleJobs, findDuplicateFiles, processJob, storeSourceFile } from '@/lib/ai-import/jobs'
 import { logEvent } from '@/lib/ai-import/items'
 import { aiErrorHint } from '@/lib/ai-import/errors'
@@ -36,6 +37,8 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
   const actor = await resolveActor()
   if (!hasPermission(actor, 'ai_import.run')) throw AppError.forbidden('Bạn chưa được cấp quyền "Nhập bằng AI".')
   if (!aiImportConfigured()) throw AppError.conflict('Máy chủ chưa có khóa Claude API. Chủ dự án cần cài khóa theo hướng dẫn trước.')
+  const stopped = await aiStoppedReason('ai-import')
+  if (stopped) throw AppError.conflict(stopped)
   const budget = await budgetState()
   if (budget.exhausted) throw AppError.conflict(`Đã dùng hết hạn mức AI tháng này (${budget.spent.toFixed(2)}/${budget.budget} USD).`)
   const canApprove = hasPermission(actor, 'ai_import.approve')

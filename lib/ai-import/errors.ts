@@ -25,6 +25,7 @@ export type AiErrorCode =
   | 'model_not_found'
   | 'credit_low'
   | 'budget_exhausted'
+  | 'switched_off'
   // provider: Claude is busy / unreachable; trying later usually works
   | 'rate_limited'
   | 'overloaded'
@@ -65,10 +66,11 @@ export function decodeJobError(text: string | null | undefined): ClassifiedAiErr
 /**
  * Config faults that stop ALL new jobs until a person with ai_import.approve
  * presses "Kiểm tra kết nối". The monthly budget is a config fault too, but it
- * already has its own stop (budgetState) and lifts by itself next month.
+ * already has its own stop (budgetState) and lifts by itself next month; an AI
+ * switched off in AI Hub has its own switch.
  */
 export function opensBreaker(error: Pick<ClassifiedAiError, 'category' | 'code'> | null | undefined) {
-  return Boolean(error && error.category === 'config' && error.code !== 'budget_exhausted')
+  return Boolean(error && error.category === 'config' && error.code !== 'budget_exhausted' && error.code !== 'switched_off')
 }
 
 export const AI_ERROR_LABEL: Record<AiErrorCategory, string> = {
@@ -84,6 +86,7 @@ export function aiErrorHint(error: ClassifiedAiError, approver: boolean): string
   switch (error.category) {
     case 'config':
       if (error.code === 'budget_exhausted') return 'Đã dùng hết hạn mức AI tháng này. Việc mới mở lại đầu tháng sau, hoặc khi chủ dự án nâng hạn mức.'
+      if (error.code === 'switched_off') return 'AI đang được tắt trong AI Hub, không phải lỗi file. Khi AI bật lại, bấm "Chạy lại".'
       return approver
         ? 'Đây là lỗi cấu hình máy chủ, không phải lỗi file. Sửa theo hướng dẫn docs/ai-import/cai-khoa-claude-api.md trên VPS, rồi bấm "Kiểm tra kết nối" ở trang Nhập bằng AI. Lỗi này không bị tính phí.'
         : 'Hệ thống đọc bằng AI đang tạm dừng do cấu hình, không phải do file của bạn. Quản trị đã thấy cảnh báo. File đã được lưu và chưa bị tính phí; khi hệ thống bật lại, bấm "Chạy lại".'

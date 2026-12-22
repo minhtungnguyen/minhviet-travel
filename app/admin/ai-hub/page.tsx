@@ -8,8 +8,9 @@ import { AiHubOverviewView } from '@/components/admin/ai-hub/ai-hub-overview'
 import { aiImportConfigured, aiImportModel } from '@/lib/ai-import/claude'
 import { monthlyCosts } from '@/lib/ai-hub/overview'
 import { coreProductCards, punctuality, recentLog, scheduleText, teamRows, waitingGroups } from '@/lib/ai-hub/control-room'
-import { AI_HUB_PERMISSIONS, AI_WORKERS, SCHEDULES, sharedAiLimitUsd } from '@/lib/ai-hub/registry'
+import { AI_CONTROL_PERMISSION, AI_HUB_PERMISSIONS, AI_WORKERS, SCHEDULES, sharedAiLimitUsd } from '@/lib/ai-hub/registry'
 import { loadJobRuns, loadWorkers } from '@/lib/ai-hub/sources'
+import { loadAiSwitches } from '@/lib/ai-hub/switches'
 import { AI_CAPABILITIES } from '@/lib/ai-hub/capabilities'
 import { loadPendingShares } from '@/app/admin/ai-hub/load'
 
@@ -31,10 +32,13 @@ export default async function AiHubPage() {
 
   const client = (await getServerSupabaseClient()) as unknown as SupabaseClient
   const admin = getAdminSupabaseClient() as unknown as SupabaseClient
-  const [workers, shares, jobRuns] = await Promise.all([loadWorkers(client, admin, can), can('share_kit.approve') ? loadPendingShares(client) : [], loadJobRuns(admin)])
+  const board = await loadAiSwitches()
+  const [workers, shares, jobRuns] = await Promise.all([loadWorkers(client, admin, can, board), can('share_kit.approve') ? loadPendingShares(client) : [], loadJobRuns(admin)])
 
   return (
     <AiHubOverviewView
+      switches={board}
+      canControl={board.ready && can(AI_CONTROL_PERMISSION)}
       configured={aiImportConfigured()}
       model={aiImportModel()}
       cost={{ spent: workers.reduce((n, w) => n + w.spend.spentUsd, 0), limit: sharedAiLimitUsd() }}

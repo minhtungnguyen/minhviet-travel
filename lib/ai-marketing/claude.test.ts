@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ replies: [] as unknown[], calls: [] as { messages: unknown[] }[] }))
+const h = vi.hoisted(() => ({ replies: [] as unknown[], calls: [] as { messages: unknown[] }[], off: false }))
 vi.mock('server-only', () => ({}))
+vi.mock('@/lib/ai-hub/switches', () => ({
+  assertAiOn: async () => {
+    if (h.off) throw new Error('AI đang tắt')
+  },
+}))
 vi.mock('@anthropic-ai/sdk', async (original) => {
   const real = (await original()) as { default: object }
   class Fake {
@@ -29,6 +34,7 @@ beforeEach(() => {
   process.env.ANTHROPIC_API_KEY = 'test'
   h.replies = []
   h.calls = []
+  h.off = false
 })
 
 describe('writeNewsDraft', () => {
@@ -51,5 +57,10 @@ describe('writeNewsDraft', () => {
   it('carries on after a paused search', async () => {
     h.replies = [reply('', 'pause_turn'), reply(NO_NEWS)]
     expect((await writeNewsDraft(input)).draft.status).toBe('no_news')
+  })
+  it('never reaches Claude while its switch is off', async () => {
+    h.off = true
+    await expect(writeNewsDraft(input)).rejects.toThrow('AI đang tắt')
+    expect(h.calls).toHaveLength(0)
   })
 })

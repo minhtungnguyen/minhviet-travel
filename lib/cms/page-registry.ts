@@ -53,6 +53,7 @@ import {
   pipelineGuideContentSeed,
   pipelineGuideSectionLabels,
 } from '@/lib/pipelines/guide-content'
+import { SALES_ASSISTANT_CMS_KEY, salesAssistantContentSchema, salesAssistantContentSeed, salesAssistantSectionLabels } from '@/lib/sales-assistant/assistant-content'
 import { AI_ASSISTANT_CMS_KEY, aiAssistantContentSchema, aiAssistantContentSeed, aiAssistantSectionLabels } from '@/lib/ai-marketing/assistant-content'
 
 /**
@@ -362,6 +363,16 @@ export const CMS_PAGES = {
     schema: aiAssistantContentSchema,
     seed: aiAssistantContentSeed,
     sectionLabels: aiAssistantSectionLabels,
+  }),
+  // Trợ lý bán hàng AI: giọng văn, tin mẫu, câu kết và chữ ký; Admin only.
+  'tro-ly-ban-hang': definePage({
+    key: SALES_ASSISTANT_CMS_KEY,
+    label: 'Trợ lý bán hàng AI (cách viết tin trả lời khách)',
+    path: '/admin/ai-hub/ban-hang',
+    pageType: 'STATIC_PAGE',
+    schema: salesAssistantContentSchema,
+    seed: salesAssistantContentSeed,
+    sectionLabels: salesAssistantSectionLabels,
   }),
   // Ảnh bìa thương hiệu (22/12/2026): 2 mẫu tự vẽ + Kho ảnh bìa gắn nhãn địa danh; Admin only.
   'anh-bia-thuong-hieu': definePage({

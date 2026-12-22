@@ -5,6 +5,7 @@ import { ZodError } from 'zod'
 import { resolveActor } from '@/shared/auth/session'
 import { newRequestId } from '@/shared/http/request-id'
 import { SCHEDULED_COMBOS_TAG } from '@/lib/scheduled-combos/public'
+import { syncComboSheets } from '@/lib/scheduled-combos/sheet-sync-run'
 import { loadComboAdmin } from '@/app/admin/combo/load'
 
 export type ComboActionResult = { ok: true; id?: string; count?: number } | { ok: false; message: string }
@@ -45,4 +46,15 @@ export async function approveComboImportAction(comboId: string, importId: string
 }
 export async function discardComboImportAction(comboId: string, importId: string) {
   return run(async () => (await loadComboAdmin()).service.discard(await resolveActor(), comboId, importId, newRequestId()))
+}
+export async function saveComboSheetAction(comboId: string, settings: { link: string; sheetSync: boolean; priceSync: string }) {
+  return run(async () => (await loadComboAdmin()).service.saveSheetSettings(await resolveActor(), comboId, settings, newRequestId()))
+}
+export async function readComboSheetNowAction(comboId: string) {
+  return run(async () => {
+    const combo = await (await loadComboAdmin()).service.canReadSheetNow(await resolveActor(), comboId)
+    const [outcome] = (await syncComboSheets(combo.websiteId, comboId)) ?? []
+    if (!outcome) throw new Error('Combo này chưa bật tự đọc Google Sheet.')
+    if (!outcome.ok) throw new Error(outcome.error)
+  })
 }

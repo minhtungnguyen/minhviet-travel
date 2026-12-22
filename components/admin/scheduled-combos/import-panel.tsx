@@ -37,7 +37,7 @@ export function ImportPanel({ comboId, imports, canUpload, seatsCheckedAt }: { c
   return (
     <section className={CARD}>
       <div>
-        <h2 className="font-display text-lg font-bold">Cập nhật từ file nhà cung cấp</h2>
+        <h2 className="font-display text-lg font-bold">Tải file lên bằng tay và lịch sử cập nhật</h2>
         <p className="text-sm text-muted-foreground">
           Tải file Excel về từ Google Sheet của nhà cung cấp rồi chọn ở đây. Hệ thống chỉ so sánh, web không đổi cho tới khi có người duyệt.
           {' '}Số chỗ được kiểm tra lần cuối: {seatsCheckedAt ? moment(seatsCheckedAt) : 'chưa lần nào'}.

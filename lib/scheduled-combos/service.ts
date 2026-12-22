@@ -7,6 +7,8 @@ import { readWorkbook } from '@/lib/ai-import/xlsx'
 import { todayInVietnam } from '@/lib/group-tours/derive'
 import type { ComboAdminRepository } from '@/lib/scheduled-combos/admin-repository'
 import { diffSchedule } from '@/lib/scheduled-combos/diff'
+import { PRICE_SYNCS, sheetIdFrom, type PriceSync } from '@/lib/scheduled-combos/sheet-sync'
+import type { SheetSyncStore } from '@/lib/scheduled-combos/sheet-sync-store'
 import { parseSchedule } from '@/lib/scheduled-combos/sheet-parser'
 import { comboInputSchema, departureRowSchema, type StaffCombo } from '@/lib/scheduled-combos/schema'
 
@@ -22,6 +24,7 @@ export class ScheduledComboService {
     private readonly repo: ComboAdminRepository,
     private readonly client: SupabaseClientLike,
     private readonly audit: AuditLogger,
+    private readonly sheets: SheetSyncStore,
   ) {}
 
   private async access(actor: ActorContext, websiteId: string) {
@@ -102,6 +105,29 @@ export class ScheduledComboService {
     const id = await this.repo.createImport(comboId, file.name.slice(0, 300), changes, summary, actor.userId)
     await this.log(actor, combo, 'combo.file_compared', requestId, `${file.name}: ${changes.length} thay đổi`)
     return id
+  }
+
+  /** null = migration 0058 is not on this database yet. */
+  async sheetSettings(actor: ActorContext, comboId: string) {
+    requirePermission(actor, 'combo.read')
+    return this.sheets.settings(comboId)
+  }
+  /** A sheet that is switched on puts prices on the website by itself: same right as approving prices. */
+  async saveSheetSettings(actor: ActorContext, comboId: string, raw: { link: string; sheetSync: boolean; priceSync: string }, requestId: string) {
+    requirePermission(actor, 'combo.publish')
+    const combo = await this.editable(actor, comboId)
+    const link = raw.link.trim()
+    const sheetId = link ? sheetIdFrom(link) : undefined
+    if (sheetId === null) throw AppError.validation('Link chưa đúng. Dán link dạng https://docs.google.com/spreadsheets/d/…')
+    if (raw.sheetSync && !sheetId) throw AppError.validation('Dán link Google Sheet trước khi bật tự đọc.')
+    const priceSync = PRICE_SYNCS.find((p): p is PriceSync => p === raw.priceSync)
+    if (!priceSync) throw AppError.validation('Chọn cách đưa giá lên web.')
+    await this.sheets.saveSettings(comboId, { sheetId, sheetSync: raw.sheetSync, priceSync })
+    await this.log(actor, combo, 'combo.sheet_settings_saved', requestId, `${raw.sheetSync ? 'bật' : 'tắt'} tự đọc, giá: ${priceSync}`)
+  }
+  /** Checks the right to run the sync now; the sync itself runs with the server's client. */
+  async canReadSheetNow(actor: ActorContext, comboId: string) {
+    return this.editable(actor, comboId)
   }
 
   async imports(actor: ActorContext, comboId: string) {

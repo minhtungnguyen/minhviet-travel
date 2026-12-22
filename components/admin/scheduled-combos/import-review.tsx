@@ -44,9 +44,10 @@ export function ImportReview({ combo, data, canApprove }: { combo: StaffCombo; d
       <div>
         <h1 className="font-display text-2xl font-bold">Duyệt giá và lịch</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {data.sourceName}, tải lên {moment(data.createdAt)}. Đọc được {data.summary.rowsRead} ngày từ {data.summary.sheets.map((s) => s.name).join(', ') || 'file'}. {data.changes.length} thay đổi, {data.summary.unchanged} ngày giữ nguyên.
+          {data.sourceName}, {data.fromSheet ? 'đọc lúc' : 'tải lên'} {moment(data.createdAt)}. Đọc được {data.summary.rowsRead} ngày từ {data.summary.sheets.map((s) => s.name).join(', ') || 'file'}. {data.changes.length} thay đổi, {data.summary.unchanged} ngày giữ nguyên.
         </p>
       </div>
+      {open && data.fromSheet && <p className="rounded-lg bg-secondary px-4 py-3 text-sm">Số chỗ và giờ bay đã tự cập nhật. Danh sách này chỉ còn những thay đổi cần người quyết định. Dòng không tick coi như từ chối, hệ thống không hỏi lại khi giá trong bảng vẫn như vậy.</p>}
       {!open && <p className="rounded-lg bg-secondary px-4 py-3 text-sm">{data.status === 'APPLIED' ? `Đã duyệt ${data.appliedCount ?? 0} thay đổi${data.appliedAt ? ` lúc ${moment(data.appliedAt)}` : ''}.` : 'File này đã được bỏ, không thay đổi gì trên web.'}</p>}
       {data.summary.alerts.map((a) => (
         <p key={a} role="alert" className="flex gap-2 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800"><AlertTriangle className="size-5 shrink-0" /> {a}</p>
@@ -128,7 +129,7 @@ export function ImportReview({ combo, data, canApprove }: { combo: StaffCombo; d
               <button type="button" disabled={pending || (ticked.size === 0 && data.changes.length > 0)} className={PRIMARY} onClick={() => run(() => approveComboImportAction(combo.id, data.id, [...ticked]))}>
                 {pending ? 'Đang ghi…' : combo.status === 'PUBLISHED' ? `Duyệt ${ticked.size} thay đổi lên web` : `Duyệt ${ticked.size} thay đổi`}
               </button>
-              <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => discardComboImportAction(combo.id, data.id))}>Bỏ file này</button>
+              <button type="button" disabled={pending} className={SECONDARY} onClick={() => run(() => discardComboImportAction(combo.id, data.id))}>{data.fromSheet ? 'Từ chối tất cả' : 'Bỏ file này'}</button>
             </>
           ) : (
             <p className="text-sm">Combo đang hiển thị trên web nên cần quản lý duyệt. Gửi link trang này cho quản lý.</p>

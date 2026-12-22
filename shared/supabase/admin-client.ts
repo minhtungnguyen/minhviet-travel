@@ -63,6 +63,11 @@ import { getServiceRoleEnv } from '@/shared/env'
  *      then loads that person's CURRENT permissions (shared/auth/load-actor.ts);
  *      `ContentService` still checks permission and website access.
  *
+ *   9. Combo du lịch reading the supplier's Google Sheet
+ *      (lib/scheduled-combos/sheet-sync-run.ts): a scheduled job has no
+ *      signed-in user. Called after the CRON_SECRET check, or after
+ *      `ScheduledComboService.canReadSheetNow` for the "Đọc ngay" button.
+ *
  * Never use this client for an ordinary authenticated user's own action —
  * that goes through `getServerSupabaseClient()` so RLS remains the actual
  * gate, per docs/security/security-model.md's two-layer model.

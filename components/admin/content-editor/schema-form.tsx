@@ -289,6 +289,13 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['veVuiChoi.moreHref', 'Đường dẫn “xem thêm” (bắt đầu bằng /tin-tuc)'],
   ['expiredNotice.text', 'Ghi chú khi bài đã hết hạn ({date} = ngày hết hạn)'],
   // Tour ghép: nút và form trên trang chi tiết (lib/group-tours/cms-content.ts)
+  ['compare.label', 'Chữ cạnh ô tick trên thẻ tour'],
+  ['compare.checkedLabel', 'Chữ khi đã tick'],
+  ['compare.fullLabel', 'Chữ ở các tour còn lại khi đã chọn đủ 4 tour'],
+  ['compare.tooltip', 'Lời giải thích khi rê chuột lên ô tick'],
+  ['compare.listHint', 'Câu hướng dẫn ở đầu danh sách tour'],
+  ['compare.pickMore', 'Thanh cuối màn hình: khi mới chọn 1 tour'],
+  ['compare.canAddMore', 'Thanh cuối màn hình: khi đã chọn 2–3 tour'],
   ['quote.dateButton', 'Ngày CHƯA có giá: chữ trên nút ({date} = ngày khách chọn)'],
   ['quote.dateHint', 'Tour CHƯA có giá: câu nhắc trên lịch khởi hành'],
   ['quote.booking', 'Khi tour ĐÃ có giá'],

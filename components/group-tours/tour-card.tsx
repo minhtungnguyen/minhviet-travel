@@ -13,6 +13,7 @@ import {
   type TourCardModel,
 } from '@/lib/group-tours/derive'
 import type { TransportMode } from '@/modules/group-tours/schemas/group-tour.schema'
+import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import { cn } from '@/lib/utils'
 
 export const TRANSPORT_ICONS: Record<TransportMode, typeof Plane> = { FLIGHT: Plane, TRAIN: TrainFront, BUS: Bus, CRUISE: Ship }
@@ -26,7 +27,7 @@ const FALLBACK_IMAGE = '/images/combo/airplane-window.jpg'
  * listing can render it.
  */
 /** Only the client listing passes this: the "So sánh" tick under the price (bước D1). */
-export type TourCardCompare = { checked: boolean; disabled: boolean; onToggle: () => void }
+export type TourCardCompare = { checked: boolean; disabled: boolean; onToggle: () => void; text: GroupTourPageContent['compare'] }
 
 export function TourCard({
   tour,
@@ -42,6 +43,7 @@ export function TourCard({
   /** Real-data tag (migrations/0070), shown top-right; "Nổi bật" moves under it. */
   popularity?: PublicProductTag
 }) {
+  const compareTipId = compare && !compare.checked && !compare.disabled ? `so-sanh-${tour.id}` : undefined
   const next = tour.departures.slice(0, 4)
   const more = tour.departures.length - next.length
   const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
@@ -52,11 +54,13 @@ export function TourCard({
   return (
     <article
       className={cn(
-        'group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-black/5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl',
+        'group relative flex h-full flex-col rounded-3xl bg-white shadow-soft ring-1 ring-black/5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl',
+        // The compare tooltip hangs below the card, so keep it above the next row.
+        compare && 'hover:z-10 has-[:focus-visible]:z-10',
         className,
       )}
     >
-      <Link href={tour.href} className="relative block aspect-[4/3] overflow-hidden bg-mv-mist-blue">
+      <Link href={tour.href} className="relative block aspect-[4/3] overflow-hidden rounded-t-3xl bg-mv-mist-blue">
         <Image
           src={tour.image?.src ?? FALLBACK_IMAGE}
           fallbackSrc={FALLBACK_IMAGE}
@@ -184,19 +188,29 @@ export function TourCard({
         {compare && (
           <label
             className={cn(
-              'mt-3 flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ring-1 transition-colors',
+              'group/compare relative mt-3 flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ring-1 transition-colors',
               compare.checked ? 'bg-mv-ice-blue text-mv-royal ring-mv-journey-blue' : 'text-mv-deep-navy ring-mv-border-soft hover:bg-mv-cream',
-              compare.disabled && !compare.checked && 'cursor-not-allowed opacity-50',
+              compare.disabled && !compare.checked && 'cursor-not-allowed bg-muted text-xs text-muted-foreground hover:bg-muted',
             )}
           >
             <input
               type="checkbox"
-              className="size-4 accent-mv-journey-blue"
+              className="size-4 shrink-0 accent-mv-journey-blue"
+              aria-describedby={compareTipId}
               checked={compare.checked}
               disabled={compare.disabled && !compare.checked}
               onChange={compare.onToggle}
             />
-            {compare.checked ? 'Đã chọn để so sánh' : 'So sánh'}
+            {compare.checked ? compare.text.checkedLabel : compare.disabled ? compare.text.fullLabel : compare.text.label}
+            {compareTipId && (
+              <span
+                id={compareTipId}
+                role="tooltip"
+                className="pointer-events-none invisible absolute inset-x-0 top-full z-10 mt-2 rounded-xl bg-mv-deep-navy px-3 py-2 text-xs leading-relaxed font-medium text-white opacity-0 shadow-lg transition-opacity group-hover/compare:visible group-hover/compare:opacity-100 group-has-[:focus-visible]/compare:visible group-has-[:focus-visible]/compare:opacity-100"
+              >
+                {compare.text.tooltip}
+              </span>
+            )}
           </label>
         )}
       </div>

@@ -36,6 +36,16 @@ export const groupTourPageSchema = z.object({
     emptyTitle: z.string().min(1),
     emptyText: z.string().min(1),
   }),
+  /** Ô "So sánh" trên thẻ tour và thanh so sánh cuối màn hình (owner 22/12/2026). Tối đa 4 tour: COMPARE_MAX. */
+  compare: z.object({
+    label: z.string().min(1),
+    checkedLabel: z.string().min(1),
+    fullLabel: z.string().min(1),
+    tooltip: z.string().min(1),
+    listHint: z.string().min(1),
+    pickMore: z.string().min(1),
+    canAddMore: z.string().min(1),
+  }),
   benefits: z.array(textItem).max(6),
   quote: z.object({
     title: z.string().min(1),
@@ -104,6 +114,16 @@ export const GROUP_TOUR_GIFT_LABELS: GroupTourPageContent['gifts'] = {
   dayBadge: 'Có quà tặng',
   mealsLabel: 'bữa chính',
   kinds: { MEAL: 'Bữa ăn', SHOW: 'Tiết mục nghệ thuật', EXPERIENCE: 'Trải nghiệm', OTHER: 'Quà tặng' },
+}
+
+const COMPARE_LABELS: GroupTourPageContent['compare'] = {
+  label: 'So sánh với tour khác',
+  checkedLabel: 'Đã chọn để so sánh',
+  fullLabel: 'Đã đủ 4 tour. Bỏ bớt 1 tour để chọn tour này',
+  tooltip: 'Tick 2 đến 4 tour để xem giá, khách sạn, bữa ăn cạnh nhau.',
+  listHint: 'Phân vân giữa vài tour? Tick ô "So sánh với tour khác" ở 2 đến 4 tour để xem giá, khách sạn, bữa ăn cạnh nhau.',
+  pickMore: 'Đã chọn 1 tour. Chọn thêm ít nhất 1 tour rồi bấm So sánh.',
+  canAddMore: 'Bấm So sánh để xem, hoặc chọn thêm (tối đa 4 tour).',
 }
 
 /** Chữ dùng chung cho hai trang; `{date}` được thay bằng ngày khách chọn. */
@@ -193,6 +213,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
       emptyTitle: 'Chưa có tour khớp bộ lọc',
       emptyText: 'Thử bỏ bớt bộ lọc, hoặc gửi yêu cầu để tư vấn viên tìm đoàn phù hợp.',
     },
+    compare: COMPARE_LABELS,
     benefits: sharedBenefits,
     quote: {
       ...QUOTE_LABELS,
@@ -245,6 +266,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
       emptyTitle: 'Lịch tour trong nước đang được cập nhật',
       emptyText: 'Gửi yêu cầu điểm đến và ngày mong muốn, tư vấn viên sẽ báo đoàn phù hợp.',
     },
+    compare: COMPARE_LABELS,
     benefits: sharedBenefits,
     quote: {
       ...QUOTE_LABELS,
@@ -264,6 +286,7 @@ const sectionLabels = {
   homeSection: 'Khối trên trang chủ (tiêu đề, nút, khi chưa có tour)',
   listing: 'Tiêu đề danh sách tour',
   benefits: 'Vì sao đặt qua Minh Việt',
+  compare: 'So sánh tour (ô trên thẻ tour, câu hướng dẫn, thanh cuối màn hình)',
   quote: 'Nút và form trang chi tiết (các ô đầu: tour chưa có giá; khung dưới: tour đã có giá)',
   faq: 'Hỏi đáp',
   gifts: 'Quà tặng đặc biệt và số bữa chính (chữ trên thẻ tour, trang chi tiết)',

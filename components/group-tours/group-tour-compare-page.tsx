@@ -53,7 +53,7 @@ export async function GroupTourComparePage({ market, slugs }: { market: GroupTou
             ) : (
               <div className="rounded-3xl border border-dashed border-mv-border-soft bg-white p-10 text-center">
                 <p className="font-display text-xl font-bold text-mv-deep-navy">Chọn ít nhất 2 tour để so sánh</p>
-                <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Ở trang danh sách, bấm &ldquo;So sánh&rdquo; dưới mỗi tour (tối đa 4 tour).</p>
+                <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Ở trang danh sách, tick &ldquo;{content.compare.label}&rdquo; dưới mỗi tour (tối đa 4 tour).</p>
                 <Link href={listPath} className="mt-5 inline-block rounded-full bg-mv-journey-blue px-5 py-2.5 text-sm font-semibold text-white">
                   Về danh sách tour
                 </Link>

@@ -15,6 +15,7 @@ import {
   type TourCardModel,
   type TourFilters,
 } from '@/lib/group-tours/derive'
+import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import { cn } from '@/lib/utils'
 import { useTrackSearch } from '@/hooks/use-track-search'
 import { MascotArt } from '@/components/mascot/mascot-art'
@@ -103,6 +104,7 @@ export function GroupTourListing({
   emptyTitle,
   emptyText,
   tags = {},
+  compareText,
 }: {
   tours: TourCardModel[]
   searchPlaceholder: string
@@ -110,6 +112,7 @@ export function GroupTourListing({
   emptyText: string
   /** Real-data tags by productTagKey (migrations/0070). They never change the order. */
   tags?: PublicProductTags
+  compareText: GroupTourPageContent['compare']
 }) {
   const [filters, setFilters] = useState<TourFilters>({})
   const [panelOpen, setPanelOpen] = useState(false)
@@ -266,6 +269,12 @@ export function GroupTourListing({
             )}
           </div>
 
+          {results.length >= COMPARE_MIN && (
+            <p className="mb-5 flex items-start gap-2.5 rounded-2xl bg-mv-ice-blue px-4 py-3 text-sm leading-relaxed text-mv-royal">
+              <Scale className="mt-0.5 size-4 shrink-0" /> {compareText.listHint}
+            </p>
+          )}
+
           {results.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {results.map((tour, i) => (
@@ -274,7 +283,7 @@ export function GroupTourListing({
                   tour={tour}
                   priority={i < 3}
                   popularity={tags[productTagKey(groupTourProductType(tour.market), tour.slug)]}
-                  compare={{ checked: picked.includes(tour.id), disabled: picked.length >= COMPARE_MAX, onToggle: () => togglePick(tour) }}
+                  compare={{ checked: picked.includes(tour.id), disabled: picked.length >= COMPARE_MAX, onToggle: () => togglePick(tour), text: compareText }}
                 />
               ))}
             </div>
@@ -294,23 +303,26 @@ export function GroupTourListing({
       {pickedTours.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-50 border-t border-mv-border-soft bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(10,22,40,0.12)] backdrop-blur">
           <div className="container-mv flex flex-wrap items-center gap-3">
-            <Scale className="size-5 shrink-0 text-mv-journey-blue" />
-            <ul className="flex min-w-0 flex-1 flex-wrap gap-2">
-              {pickedTours.map((t) => (
-                <li key={t.id} className="flex max-w-[16rem] items-center gap-1 rounded-full bg-mv-ice-blue py-1 pr-1 pl-3 text-xs font-semibold text-mv-royal">
-                  <span className="truncate">{t.name}</span>
-                  <button type="button" onClick={() => togglePick(t)} aria-label={`Bỏ ${t.name}`} className="rounded-full p-0.5 hover:bg-white">
-                    <X className="size-3.5" />
-                  </button>
-                </li>
-              ))}
+            <Scale className="hidden size-5 shrink-0 text-mv-journey-blue sm:block" />
+            {/* Phone: names scroll sideways on their own row, buttons sit below. */}
+            <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+              <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden">
+                {pickedTours.map((t) => (
+                  <li key={t.id} className="flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full bg-mv-ice-blue py-1 pr-1 pl-3 text-xs font-semibold text-mv-royal">
+                    <span className="truncate">{t.name}</span>
+                    <button type="button" onClick={() => togglePick(t)} aria-label={`Bỏ ${t.name}`} className="rounded-full p-0.5 hover:bg-white">
+                      <X className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
               {pickedTours.length < COMPARE_MAX && (
-                <li className="py-1 text-xs text-muted-foreground">
-                  {pickedTours.length < COMPARE_MIN ? 'Chọn thêm ít nhất 1 tour' : `Chọn được tối đa ${COMPARE_MAX} tour`}
-                </li>
+                <p className="mt-1.5 text-xs text-foreground/75" role="status">
+                  {pickedTours.length < COMPARE_MIN ? compareText.pickMore : compareText.canAddMore}
+                </p>
               )}
-            </ul>
-            <button type="button" onClick={() => setPicked([])} className="text-xs font-semibold text-muted-foreground underline">
+            </div>
+            <button type="button" onClick={() => setPicked([])} className="mr-auto text-xs font-semibold text-muted-foreground underline sm:mr-0">
               Bỏ chọn
             </button>
             {pickedTours.length >= COMPARE_MIN ? (

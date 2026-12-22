@@ -1,11 +1,8 @@
 import 'server-only'
 import { AppError } from '@/shared/errors/app-error'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
-import {
-  DISABLED_ACCOUNT_STATUSES,
-  type AccountStatus,
-  type ActorContext,
-} from '@/shared/auth/guards'
+import { loadActor } from '@/shared/auth/load-actor'
+import type { AccountStatus, ActorContext } from '@/shared/auth/guards'
 
 export type { AccountStatus, ActorContext }
 export {
@@ -39,65 +36,7 @@ export async function resolveActor(): Promise<ActorContext> {
   const supabase = await getServerSupabaseClient()
   const user = await requireAuthenticatedUser()
 
-  const { data: profile, error: profileError } = await supabase
-    .from('user_profiles')
-    .select('account_status')
-    .eq('id', user.id)
-    .maybeSingle()
-
-  if (profileError) {
-    throw new AppError('INTERNAL_ERROR', 'Failed to resolve application profile')
-  }
-  if (!profile) {
-    throw AppError.unauthenticated('No application profile exists for this account')
-  }
-  if (DISABLED_ACCOUNT_STATUSES.includes(profile.account_status as AccountStatus)) {
-    throw AppError.accountDisabled()
-  }
-
-  const { data: membership } = await supabase
-    .from('user_organization_memberships')
-    .select('organization_id')
-    .eq('user_profile_id', user.id)
-    .eq('status', 'ACTIVE')
-    .limit(1)
-    .maybeSingle()
-
-  const { data: roleRows } = await supabase
-    .from('user_roles')
-    .select('role_id, roles(key)')
-    .eq('user_profile_id', user.id)
-
-  const roleIds = (roleRows ?? []).map((r) => r.role_id)
-  const roleKeys = (roleRows ?? [])
-    .map((r) => r.roles?.key)
-    .filter((key): key is string => Boolean(key))
-
-  let permissionKeys: string[] = []
-  if (roleIds.length > 0) {
-    const { data: permRows } = await supabase
-      .from('role_permissions')
-      .select('permissions(key)')
-      .in('role_id', roleIds)
-    permissionKeys = (permRows ?? [])
-      .map((r) => r.permissions?.key)
-      .filter((key): key is string => Boolean(key))
-  }
-
-  const { data: accessRows } = await supabase
-    .from('user_website_access')
-    .select('website_id')
-    .eq('user_profile_id', user.id)
-    .eq('status', 'ACTIVE')
-
-  return {
-    userId: user.id,
-    organizationId: membership?.organization_id ?? null,
-    roles: roleKeys,
-    permissions: new Set(permissionKeys),
-    websiteIds: (accessRows ?? []).map((r) => r.website_id),
-    accountStatus: profile.account_status as AccountStatus,
-  }
+  return loadActor(supabase, user.id)
 }
 
 /** `resolveActor()` plus the profile fields `/api/v1/auth/me` returns. */

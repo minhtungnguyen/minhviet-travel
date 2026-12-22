@@ -1,0 +1,40 @@
+# Trợ lý truyền thông AI: soạn bài nháp Tin tức + mạng xã hội lúc 06:00 giờ
+# Việt Nam (23:00 UTC hôm trước). Trang web tự bỏ qua khi "Chạy tự động"
+# đang TẮT trong Admin → Nội dung trang → Trợ lý truyền thông AI, nên
+# workflow này bật sẵn cũng không tốn tiền. Không đăng bài nào.
+# Needs repository secret CRON_SECRET (same as the other jobs). Optional variable SITE_URL.
+name: Trợ lý truyền thông
+
+on:
+  schedule:
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tro-ly-truyen-thong
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Gọi /api/cron/tro-ly-truyen-thong
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://www.minhviettravel.com' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::Chưa đặt secret CRON_SECRET, bỏ qua."
+            exit 0
+          fi
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$SITE_URL/api/cron/tro-ly-truyen-thong")
+          cat /tmp/out.json; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Trang Trợ lý truyền thông trả mã $code"
+            exit 1
+          fi

@@ -3,7 +3,7 @@ import { CreateShareKitForm } from '@/components/admin/share-kit/create-share-ki
 import { ShareKitPostCard } from '@/components/admin/share-kit/share-kit-post-card'
 import type { ShareKitPost } from '@/app/admin/chia-se/load'
 import type { ShareSourceOption } from '@/lib/share-kit/sources'
-import type { ShareContentType, ShareStatus } from '@/lib/share-kit/share-kit'
+import type { ShareFormContentType, ShareStatus } from '@/lib/share-kit/share-kit'
 import { cn } from '@/lib/utils'
 
 export const SHARE_TABS = [
@@ -23,7 +23,7 @@ type Props = {
   posts: ShareKitPost[]
   names: Record<string, string>
   tab: ShareTab
-  sources: Record<ShareContentType, ShareSourceOption[]>
+  sources: Record<ShareFormContentType, ShareSourceOption[]>
   actor: { userId: string; canCreate: boolean; canApprove: boolean; isSuperAdmin: boolean }
 }
 

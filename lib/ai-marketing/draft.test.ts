@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest'
+import { articleBodySchema } from '@/modules/content/schemas/content.schema'
+import {
+  aiNewsDraftSchema,
+  buildArticleBody,
+  categoryFor,
+  findBannedPhrases,
+  hasBlockingCheck,
+  pickTopics,
+  runDraftChecks,
+  urlKey,
+  vietnamWeekStart,
+  type AiNewsDraft,
+  type CheckContext,
+} from '@/lib/ai-marketing/draft'
+import { NEWS_SYSTEM_PROMPT, newsUserMessage } from '@/lib/ai-marketing/prompt'
+import { aiAssistantContentSchema, aiAssistantContentSeed } from '@/lib/ai-marketing/assistant-content'
+
+const para = (n: number) => Array.from({ length: n }, (_, i) => `từ${i}`).join(' ')
+
+function draft(over: Partial<AiNewsDraft> = {}): AiNewsDraft {
+  return {
+    status: 'ok',
+    reason: null,
+    scope: 'international',
+    title: 'Nhật Bản mở rộng thị thực điện tử cho khách Việt Nam',
+    excerpt: 'Từ tháng 1/2027 khách Việt Nam có thể xin thị thực điện tử ngắn hạn.',
+    sections: [
+      { heading: 'Điểm mới', paragraphs: [para(150)] },
+      { heading: 'Ai được áp dụng', paragraphs: [para(150)] },
+    ],
+    tips: ['Chuẩn bị hộ chiếu còn hạn ít nhất 6 tháng.'],
+    sources: [{ url: 'https://www.vn.emb-japan.go.jp/itpr_vi/visa.html', title: 'Thông báo thị thực', publisher: 'Đại sứ quán Nhật Bản', publishedOn: '2026-12-10', usedFor: 'Ngày áp dụng' }],
+    social: { facebook: 'Tin vui cho khách đi Nhật.', zalo: 'Nhật Bản mở rộng visa điện tử.', tiktok: 'Đi Nhật dễ hơn rồi!', google_business: 'Cập nhật thị thực Nhật Bản.' },
+    hashtags: ['#VisaNhatBan'],
+    ...over,
+  }
+}
+
+const ctx: CheckContext = {
+  sources: [
+    { domain: 'vn.emb-japan.go.jp', tier: 'official' },
+    { domain: 'vnexpress.net', tier: 'news' },
+  ],
+  seenUrls: ['https://vn.emb-japan.go.jp/itpr_vi/visa.html/'],
+  bannedPhrases: aiAssistantContentSeed.writing.bannedPhrases,
+  recentUrls: [],
+  today: '2026-12-22',
+}
+
+describe('answer format', () => {
+  it('accepts a full draft and a no-news answer', () => {
+    expect(aiNewsDraftSchema.safeParse(draft()).success).toBe(true)
+    expect(aiNewsDraftSchema.safeParse(draft({ status: 'no_news', reason: 'Không có tin mới', title: '', excerpt: '', sections: [], tips: [], sources: [] })).success).toBe(true)
+  })
+  it('turns into a JSON schema for the system prompt', () => {
+    expect(NEWS_SYSTEM_PROMPT).toContain('"sections"')
+  })
+})
+
+describe('code checks', () => {
+  it('passes a clean draft (the URL check ignores www. and a trailing slash)', () => {
+    const checks = runDraftChecks(draft(), ctx)
+    expect(hasBlockingCheck(checks)).toBe(false)
+  })
+  it('blocks a source outside the approved list', () => {
+    const checks = runDraftChecks(draft({ sources: [{ url: 'https://other-agency.vn/tin', title: 'x', publisher: 'x', publishedOn: null, usedFor: null }] }), { ...ctx, seenUrls: ['https://other-agency.vn/tin'] })
+    expect(checks.map((c) => c.code)).toContain('source_not_allowed')
+  })
+  it('blocks a source the tools never returned (invented link)', () => {
+    const checks = runDraftChecks(draft(), { ...ctx, seenUrls: [] })
+    expect(checks.find((c) => c.code === 'source_not_read')?.level).toBe('error')
+  })
+  it('finds banned words whatever the case or accents, but not inside other words', () => {
+    expect(findBannedPhrases(['Khách sạn CAO CẤP ven biển'], ['cao cấp'])).toEqual(['cao cấp'])
+    expect(findBannedPhrases(['Khach san cao cap'], ['cao cấp'])).toEqual(['cao cấp'])
+    expect(findBannedPhrases(['Đường cao tốc cấp mới'], ['cao cấp'])).toEqual([])
+    const checks = runDraftChecks(draft({ title: 'Đơn vị hàng đầu về visa Nhật' }), ctx)
+    expect(checks.find((c) => c.code === 'banned_word')?.message).toContain('hàng đầu')
+  })
+  it('blocks "N năm kinh nghiệm" and warns on money amounts', () => {
+    const codes = runDraftChecks(draft({ excerpt: 'Với 10 năm kinh nghiệm, phí visa là 650.000đ.' }), ctx).map((c) => c.code)
+    expect(codes).toContain('years_count')
+    expect(codes).toContain('price')
+  })
+  it('flags short drafts, news-only sources, links in social posts and reused pages', () => {
+    const codes = runDraftChecks(
+      draft({
+        sections: [{ heading: 'A', paragraphs: ['ngắn'] }],
+        sources: [{ url: 'https://vnexpress.net/a', title: 'a', publisher: 'VnExpress', publishedOn: '2026-08-01', usedFor: null }],
+        social: { facebook: 'Xem https://x.vn', zalo: 'a', tiktok: 'b', google_business: 'c' },
+      }),
+      { ...ctx, seenUrls: ['https://vnexpress.net/a'], recentUrls: ['https://www.vnexpress.net/a?utm_source=x'] },
+    ).map((c) => c.code)
+    expect(codes).toEqual(expect.arrayContaining(['too_short', 'news_only', 'social_link', 'source_reused', 'old_news']))
+  })
+  it('compares URLs without scheme, www., trailing slash or utm tags', () => {
+    expect(urlKey('https://www.A.vn/x/?utm_source=f&id=2')).toBe(urlKey('http://a.vn/x?id=2'))
+  })
+})
+
+describe('article body', () => {
+  it('is a valid Tin tức body with tips, call-to-action, sources and the closing note', () => {
+    const body = buildArticleBody(draft(), {
+      linkPath: '/visa',
+      today: '2026-12-22',
+      disclaimer: aiAssistantContentSeed.writing.disclaimer,
+      cta: { title: 'Cần tư vấn?', description: '', label: 'Xem dịch vụ' },
+      domainOf: () => 'vn.emb-japan.go.jp',
+    })
+    expect(articleBodySchema.safeParse(body).success).toBe(true)
+    expect(body.find((b) => b.type === 'cta')).toMatchObject({ href: '/visa' })
+    const sources = body.filter((b) => b.type === 'list').at(-1)
+    expect(sources).toMatchObject({ ordered: true, items: ['Thông báo thị thực (Đại sứ quán Nhật Bản, vn.emb-japan.go.jp, 10/12/2026)'] })
+    expect(body.at(-1)).toMatchObject({ type: 'callout', text: expect.stringContaining('22/12/2026') })
+  })
+  it('maps product areas to the live Tin tức categories', () => {
+    expect(categoryFor('visa', 'international')).toEqual({ category: 'visa', serviceTopic: 'visa' })
+    expect(categoryFor('group_tour', 'domestic').category).toBe('du-lich-viet-nam')
+    expect(categoryFor('general', 'international')).toEqual({ category: 'du-lich-quoc-te', serviceTopic: null })
+  })
+})
+
+describe('daily topic pick', () => {
+  const topics = [
+    { id: 'a', postsPerWeek: 4, sortOrder: 1, isActive: true },
+    { id: 'b', postsPerWeek: 2, sortOrder: 2, isActive: true },
+    { id: 'c', postsPerWeek: 1, sortOrder: 3, isActive: true },
+    { id: 'd', postsPerWeek: 3, sortOrder: 4, isActive: false },
+  ]
+  it('takes the topics furthest behind their weekly target, never a paused or full one', () => {
+    expect(pickTopics(topics, { a: 2, b: 0, c: 1 }, 3).map((t) => t.id)).toEqual(['b', 'a'])
+    expect(pickTopics(topics, {}, 2).map((t) => t.id)).toEqual(['a', 'b'])
+  })
+  it('starts the week on Monday 00:00 in Việt Nam', () => {
+    // Tuesday 22/12/2026 06:00 VN; the week began Monday 21/12 00:00 VN = 20/12 17:00 UTC
+    expect(vietnamWeekStart(new Date('2026-12-21T23:00:00Z'))).toBe('2026-12-20T17:00:00.000Z')
+    expect(vietnamWeekStart(new Date('2026-12-27T12:00:00Z'))).toBe('2026-12-20T17:00:00.000Z')
+  })
+})
+
+describe('prompt and CMS settings', () => {
+  it('lists sources by group and the house rules', () => {
+    const text = newsUserMessage({
+      today: '2026-12-22',
+      topic: { title: 'Visa Nhật', brief: 'Tập trung thị thực điện tử', productArea: 'visa' },
+      sources: [{ domain: 'vn.emb-japan.go.jp', name: 'ĐSQ Nhật', tier: 'official' }],
+      recentUrls: [],
+      styleNote: 'Viết ngắn.',
+    })
+    expect(text).toContain('Nguồn nhóm A (chính thức):\n- vn.emb-japan.go.jp')
+    expect(text).toContain('Nguồn nhóm B (báo, tin tức):\n- (không có)')
+    expect(text).toContain('Viết ngắn.')
+  })
+  it('ships with auto-run OFF and 3 drafts a day', () => {
+    const seed = aiAssistantContentSchema.parse(aiAssistantContentSeed)
+    expect(seed.run).toEqual({ autoRun: false, draftsPerDay: 3 })
+  })
+})

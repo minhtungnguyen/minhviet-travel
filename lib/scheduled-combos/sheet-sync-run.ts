@@ -1,10 +1,11 @@
 import 'server-only'
+import { createHash } from 'node:crypto'
 import { readWorkbook, type SheetData } from '@/lib/ai-import/xlsx'
 import { todayInVietnam } from '@/lib/group-tours/derive'
 import { escapeTelegramHtml, getOpsTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
 import { ComboAdminRepository } from '@/lib/scheduled-combos/admin-repository'
 import { parseSchedule } from '@/lib/scheduled-combos/sheet-parser'
-import { newlyWaiting, notYetDeclined, planSheetSync, sameWaiting, type SyncCounts } from '@/lib/scheduled-combos/sheet-sync'
+import { newlyWaiting, notYetDeclined, planSheetSync, sameWaiting, unchangedSince, type LastRead, type SyncCounts } from '@/lib/scheduled-combos/sheet-sync'
 import { SheetSyncStore, type SheetState } from '@/lib/scheduled-combos/sheet-sync-store'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 
@@ -13,7 +14,11 @@ const FETCH_TIMEOUT_MS = 60_000
 /** The same trouble is reported once a day, not every half hour. */
 const REPEAT_ALERT_MS = 24 * 3600_000
 
-export type SyncOutcome = { comboId: string; name: string; ok: boolean; error?: string; counts?: SyncCounts; importId?: string }
+export type SyncOutcome = { comboId: string; name: string; ok: boolean; error?: string; counts?: SyncCounts; importId?: string; /** Same sheet as last time: only the time was saved. */ unchanged?: boolean }
+
+/** On globalThis because the cron route and the admin actions are separate bundles. A restart only costs one full reading. */
+const memory = globalThis as unknown as { comboLastReads?: Map<string, LastRead> }
+const lastReads = (memory.comboLastReads ??= new Map())
 
 /** Downloads the sheet the way "Tệp → Tải xuống → .xlsx" does. Read only: works for any sheet shared by link. */
 export async function downloadSheet(sheetId: string): Promise<SheetData[]> {
@@ -46,12 +51,19 @@ async function notify(lines: string[]) {
 
 const adminUrl = (path: string) => `${process.env.APP_URL?.trim().replace(/\/$/, '') || 'https://minhviettravel.com'}/admin/combo/${path}`
 
-async function syncOne(repo: ComboAdminRepository, store: SheetSyncStore, state: SheetState, sheet: () => Promise<SheetData[]>): Promise<SyncOutcome> {
+async function syncOne(repo: ComboAdminRepository, store: SheetSyncStore, state: SheetState, sheet: () => Promise<SheetData[]>, full: boolean): Promise<SyncOutcome> {
   const checkedAt = new Date().toISOString()
   const today = todayInVietnam()
   let name = state.id
   try {
     const sheets = await sheet()
+    const print = createHash('sha256').update(JSON.stringify([sheets, today, state.sheetId, state.priceSync])).digest('hex')
+    const same = full ? undefined : unchangedSince(lastReads.get(state.id), print, Date.now(), state.error !== undefined)
+    if (same) {
+      await store.apply(state.id, [], checkedAt, same)
+      return { comboId: state.id, name, ok: true, counts: same, unchanged: true }
+    }
+    lastReads.delete(state.id)
     const combo = await repo.find(state.id, today)
     if (!combo) throw new Error('Không đọc được combo.')
     name = combo.name
@@ -72,6 +84,8 @@ async function syncOne(repo: ComboAdminRepository, store: SheetSyncStore, state:
       await store.dropPending(earlier.pending.map((p) => p.id))
       if (waiting.length) importId = await store.addWaiting(state.id, waiting, plan.summary)
     }
+
+    lastReads.set(state.id, { print, at: Date.now(), counts })
 
     const fresh = newlyWaiting(waiting, earlier.pending.flatMap((p) => p.changes)).length
     if (counts.newDates || counts.newPrices || fresh) {
@@ -116,7 +130,7 @@ export async function syncComboSheets(websiteId: string, onlyComboId?: string): 
   const out: SyncOutcome[] = []
   for (const state of active.filter((s) => !onlyComboId || s.id === onlyComboId)) {
     const id = state.sheetId!
-    out.push(await syncOne(repo, store, state, () => files.get(id) ?? files.set(id, downloadSheet(id)).get(id)!))
+    out.push(await syncOne(repo, store, state, () => files.get(id) ?? files.set(id, downloadSheet(id)).get(id)!, onlyComboId !== undefined))
   }
   return out
 }

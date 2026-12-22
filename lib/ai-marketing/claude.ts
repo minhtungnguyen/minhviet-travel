@@ -2,7 +2,7 @@ import 'server-only'
 import Anthropic from '@anthropic-ai/sdk'
 import { AiImportError, aiImportConfigured, classifyClaudeError, costUsd, type Usage } from '@/lib/ai-import/claude'
 import { extractJsonObject } from '@/lib/ai-import/json-reply'
-import { aiNewsDraftSchema, type AiNewsDraft } from '@/lib/ai-marketing/draft'
+import { readDraftAnswer, type AiNewsDraft } from '@/lib/ai-marketing/draft'
 import { NEWS_SYSTEM_PROMPT, newsUserMessage, type NewsPromptInput } from '@/lib/ai-marketing/prompt'
 
 /**
@@ -64,6 +64,11 @@ export function collectSeenPages(blocks: ContentBlock[]): Record<string, { title
   return pages
 }
 
+/** What one run used, also when it failed. */
+export type RunSpend = { model: string; usage: Usage; searchCount: number; costUsd: number }
+const spendOfError = new WeakMap<object, RunSpend>()
+export const runSpend = (error: unknown): RunSpend | null => (error && typeof error === 'object' ? (spendOfError.get(error) ?? null) : null)
+
 export async function writeNewsDraft(input: NewsPromptInput & { domains: string[] }): Promise<NewsDraftResult> {
   if (!aiMarketingConfigured()) throw new AiImportError('config', 'key_missing', 'Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY).')
   if (input.domains.length === 0) throw new AiImportError('config', 'request_invalid', 'Chưa bật nguồn tin nào: vào "Nguồn tin được phép" bật ít nhất một nguồn.')
@@ -81,8 +86,14 @@ export async function writeNewsDraft(input: NewsPromptInput & { domains: string[
   let fetchCount = 0
   let fallbackUsed = false
   let usedModel = model
-  let finalText = ''
-  for (let turn = 0; turn <= MAX_CONTINUATIONS; turn++) {
+  const spend = (): RunSpend => ({ model: usedModel, usage, searchCount, costUsd: Number((costUsd(usedModel, usage) + searchCount * WEB_SEARCH_USD).toFixed(4)) })
+  const failed = (error: AiImportError) => {
+    if (usage.outputTokens > 0) spendOfError.set(error, spend())
+    return error
+  }
+  let problems = ''
+  let repaired = false
+  for (let turn = 0; turn <= MAX_CONTINUATIONS + 1; turn++) {
     let message: Anthropic.Beta.Messages.BetaMessage
     try {
       const stream = client.beta.messages.stream({
@@ -98,7 +109,7 @@ export async function writeNewsDraft(input: NewsPromptInput & { domains: string[
       })
       message = await stream.finalMessage()
     } catch (error) {
-      throw classifyClaudeError(error)
+      throw failed(classifyClaudeError(error))
     }
     usage.inputTokens += message.usage.input_tokens ?? 0
     usage.outputTokens += message.usage.output_tokens ?? 0
@@ -109,22 +120,28 @@ export async function writeNewsDraft(input: NewsPromptInput & { domains: string[
     fallbackUsed ||= (message.usage.iterations ?? []).some((entry) => entry.type === 'fallback_message')
     usedModel = message.model || model
     allBlocks.push(...message.content)
-    if (message.stop_reason === 'refusal') throw new AiImportError('document', 'refused', 'Claude từ chối viết về chủ đề này. Thử chỉnh lại hướng dẫn của chủ đề.', usage)
-    if (message.stop_reason === 'max_tokens') throw new AiImportError('document', 'too_long', 'Câu trả lời của Claude bị cắt vì quá dài. Bấm "Soạn ngay" để thử lại.', usage)
+    if (message.stop_reason === 'refusal') throw failed(new AiImportError('document', 'refused', 'Claude từ chối viết về chủ đề này. Thử chỉnh lại hướng dẫn của chủ đề.', usage))
+    if (message.stop_reason === 'max_tokens') throw failed(new AiImportError('document', 'too_long', 'Câu trả lời của Claude bị cắt vì quá dài. Bấm "Soạn ngay" để thử lại.', usage))
     if (message.stop_reason === 'pause_turn') {
       // Server tools paused a long turn: send it back as is so Claude carries on.
       messages.push({ role: 'assistant', content: message.content as unknown as Anthropic.Beta.Messages.BetaContentBlockParam[] })
       continue
     }
-    finalText = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
-    break
+    const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
+    const answer = readDraftAnswer(extractJsonObject(text) ?? extractJsonObject(lastJsonText(text)))
+    if ('draft' in answer) {
+      const seenPages = collectSeenPages(allBlocks)
+      return { draft: answer.draft, ...spend(), fetchCount, seenUrls: Object.keys(seenPages), seenPages, fallbackUsed }
+    }
+    problems = answer.problems
+    if (repaired || message.content.length === 0) break
+    // One chance to correct the format: far cheaper than searching and writing again.
+    repaired = true
+    messages.push({ role: 'assistant', content: message.content as unknown as Anthropic.Beta.Messages.BetaContentBlockParam[] })
+    messages.push({ role: 'user', content: `Câu trả lời chưa đúng khuôn (${problems}). Không tìm kiếm thêm. Trả lại đúng một đối tượng JSON đầy đủ theo khuôn, giữ nguyên nội dung, chỉ sửa các chỗ sai.` })
   }
-  const cost = costUsd(usedModel, usage) + searchCount * WEB_SEARCH_USD
-  if (!finalText) throw new AiImportError('provider', 'bad_output', 'Claude chưa viết xong bài (tìm kiếm quá lâu). Bấm "Soạn ngay" để thử lại.', usage)
-  const parsed = aiNewsDraftSchema.safeParse(extractJsonObject(finalText) ?? extractJsonObject(lastJsonText(finalText)))
-  if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Soạn ngay" để thử lại.', usage)
-  const seenPages = collectSeenPages(allBlocks)
-  return { draft: parsed.data, model: usedModel, usage, searchCount, fetchCount, costUsd: Number(cost.toFixed(4)), seenUrls: Object.keys(seenPages), seenPages, fallbackUsed }
+  if (!problems) throw failed(new AiImportError('provider', 'bad_output', 'Claude chưa viết xong bài (tìm kiếm quá lâu). Bấm "Soạn ngay" để thử lại.', usage))
+  throw failed(new AiImportError('provider', 'bad_output', `Câu trả lời của Claude không đúng khuôn (${problems}). Bấm "Soạn ngay" để thử lại.`, usage))
 }
 
 /** Claude may think aloud before the JSON: keep from the last line that opens an object. */

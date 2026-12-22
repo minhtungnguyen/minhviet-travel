@@ -59,6 +59,45 @@ export const aiNewsDraftSchema = z.object({
 export type AiNewsDraft = z.infer<typeof aiNewsDraftSchema>
 export type AiNewsSource = z.infer<typeof aiNewsSourceSchema>
 
+const asRecord = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+const asText = (v: unknown) => (v === null || v === undefined ? '' : v)
+const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : v)
+const listOf = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x !== 'string' || x.trim()) : [])
+
+/**
+ * Reads Claude's JSON. Harmless slips are tidied (null for an empty text, a
+ * long reviewer note, a date that is not YYYY-MM-DD, one hashtag too many);
+ * the text visitors read is never cut: too long there is reported in
+ * `problems`, so Claude is asked to shorten it.
+ */
+export function readDraftAnswer(answer: unknown): { draft: AiNewsDraft } | { problems: string } {
+  if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return { problems: 'không có đối tượng JSON hợp lệ' }
+  const a = answer as Record<string, unknown>
+  const noNews = a.status === 'no_news'
+  const social = asRecord(a.social)
+  const parsed = aiNewsDraftSchema.safeParse({
+    status: a.status,
+    reason: clip(a.reason ?? null, 500),
+    scope: noNews ? 'domestic' : a.scope,
+    place: clip(a.place ?? null, 80),
+    title: noNews ? '' : asText(a.title),
+    excerpt: noNews ? '' : asText(a.excerpt),
+    sections: noNews ? [] : listOf(a.sections),
+    tips: noNews ? [] : listOf(a.tips).slice(0, 6),
+    sources: noNews
+      ? []
+      : listOf(a.sources).slice(0, 6).map((item) => {
+          const src = asRecord(item)
+          const day = typeof src.publishedOn === 'string' ? /^\d{4}-\d{2}-\d{2}/.exec(src.publishedOn.trim())?.[0] : null
+          return { url: src.url, title: clip(src.title || src.url, 400), publisher: clip(src.publisher || src.url, 120), publishedOn: day ?? null, usedFor: clip(src.usedFor ?? null, 800) }
+        }),
+    social: noNews ? { facebook: '', zalo: '', tiktok: '', google_business: '' } : { facebook: asText(social.facebook), zalo: asText(social.zalo), tiktok: asText(social.tiktok), google_business: asText(social.google_business) },
+    hashtags: noNews ? [] : listOf(a.hashtags).filter((h) => typeof h === 'string' && h.trim().length <= 40).slice(0, 8),
+  })
+  if (parsed.success) return { draft: parsed.data }
+  return { problems: parsed.error.issues.slice(0, 6).map((i) => `${i.path.join('.') || 'JSON'}: ${i.message}`).join('; ').slice(0, 600) }
+}
+
 // ---------------------------------------------------------------------------
 // Code checks
 
@@ -112,10 +151,18 @@ export function findBannedPhrases(texts: string[], banned: string[]): string[] {
   })
 }
 
-/** Money amounts: "1.200.000đ", "2 triệu", "50 USD", "$80", "300k". */
-const PRICE = /(\d[\d.,]*\s*(đ|đồng|vnđ|vnd|usd|\$|triệu|tr\b|k\b|nghìn|ngàn|yên|euro|eur|nhân dân tệ|tệ))|(\$\s*\d)/i
+/** Money amounts: "1.200.000đ", "2 triệu", "50 USD", "$80", "300k"; not counts such as "5 triệu lượt khách". */
+const PRICE = /(\d[\d.,]*\s*(đ|đồng|vnđ|vnd|usd|\$|(triệu|nghìn|ngàn)(?!\s*(lượt|khách|du khách|người|hành khách|ghế|chỗ|chuyến|phòng|m2|ha\b))|tr\b|k\b|yên|euro|eur|nhân dân tệ|tệ))|(\$\s*\d)/i
 /** "N năm" counts (owner rule 30/11: never show how many years). */
 const YEARS = /\b\d+\s*năm\s+(kinh nghiệm|hoạt động|phát triển|đồng hành|phục vụ)/i
+
+/** Notes to the editorial team that must never reach visitors (seen in the first live run, 22/12/2026). */
+const INTERNAL_NOTE = /(biên tập viên|bài nháp|bản nháp|nguồn nhóm [ab](?![\p{L}])|\(nếu có\) sẽ được|(gắn|chèn|bổ sung) (kèm )?(ở|vào) cuối bài|hệ thống (tự|sẽ) (gắn|chèn|thêm))/iu
+
+export function findInternalNote(texts: string[]): string | null {
+  for (const t of texts) for (const sentence of t.split(/(?<=[.!?])\s+/)) if (INTERNAL_NOTE.test(sentence)) return sentence
+  return null
+}
 
 export function wordCount(d: AiNewsDraft): number {
   return d.sections
@@ -150,6 +197,8 @@ export function runDraftChecks(d: AiNewsDraft, ctx: CheckContext): DraftCheck[] 
   const texts = draftTexts(d)
   const banned = findBannedPhrases(texts, ctx.bannedPhrases)
   if (banned.length) out.push({ level: 'error', code: 'banned_word', message: `Có từ cấm: ${banned.join(', ')}` })
+  const note = findInternalNote(texts)
+  if (note) out.push({ level: 'error', code: 'internal_note', message: `Có câu ghi chú nội bộ, phải xóa trước khi đăng: "${note.slice(0, 200)}"` })
   if (texts.some((t) => YEARS.test(t))) out.push({ level: 'error', code: 'years_count', message: 'Có câu kiểu "N năm kinh nghiệm": không dùng số năm.' })
   if (texts.some((t) => PRICE.test(t))) out.push({ level: 'warn', code: 'price', message: 'Bài có nêu số tiền: kiểm tra đúng với nguồn chính thức, không phải giá bán của Minh Việt.' })
   const words = wordCount(d)
@@ -190,6 +239,13 @@ export function categoryFor(area: ProductArea, scope: AiNewsDraft['scope']): { c
     default:
       return { category: travel, serviceTopic: null }
   }
+}
+
+/** Button link: a story about Việt Nam under an overseas-tour topic goes to the domestic tours instead. */
+export function ctaPath(linkPath: string | null, scope: AiNewsDraft['scope']): string | null {
+  if (scope === 'domestic' && linkPath === '/tour-ghep-quoc-te') return '/tour-ghep-trong-nuoc'
+  if (scope === 'international' && linkPath === '/tour-ghep-trong-nuoc') return '/tour-ghep-quoc-te'
+  return linkPath
 }
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`

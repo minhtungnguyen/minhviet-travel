@@ -12,9 +12,9 @@ import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { AiImportError, classifyClaudeError } from '@/lib/ai-import/claude'
 import { vietnamMonthStart, vietnamToday } from '@/lib/ai-import/job-model'
 import { AI_ASSISTANT_CMS_KEY, type AiAssistantContent } from '@/lib/ai-marketing/assistant-content'
-import { aiMarketingBudgetUsd, writeNewsDraft } from '@/lib/ai-marketing/claude'
+import { aiMarketingBudgetUsd, runSpend, writeNewsDraft, type RunSpend } from '@/lib/ai-marketing/claude'
 import { isProductArea, isSourceTier, isTopicChannel, normalizeDomain, type ProductArea, type SourceTier, type TopicChannel } from '@/lib/ai-marketing/config'
-import { buildArticleBody, categoryFor, hasBlockingCheck, pickTopics, runDraftChecks, sourceTierOf, vietnamWeekStart, type AiNewsDraft, type DraftCheck } from '@/lib/ai-marketing/draft'
+import { buildArticleBody, categoryFor, ctaPath, hasBlockingCheck, pickTopics, runDraftChecks, sourceTierOf, vietnamWeekStart, type AiNewsDraft, type DraftCheck } from '@/lib/ai-marketing/draft'
 import { buildHashtags, defaultCampaign, buildShareUrl, CHANNEL_SPECS, type ShareChannel } from '@/lib/share-kit/share-kit'
 import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
 import { BRAND_COVER_CMS_KEY, type BrandCoverContent } from '@/lib/brand-cover/cover-content'
@@ -111,9 +111,21 @@ function socialCaption(channel: ShareChannel, text: string, shareUrl: string, ho
   return [text.trim(), `${link}\nHotline/Zalo: ${hotline}`, tags].filter(Boolean).join('\n\n').slice(0, spec.maxCaption)
 }
 
+const spendColumns = (r: RunSpend) => ({
+  model: r.model.slice(0, 80),
+  input_tokens: r.usage.inputTokens,
+  output_tokens: r.usage.outputTokens,
+  cache_read_tokens: r.usage.cacheReadTokens,
+  cache_write_tokens: r.usage.cacheWriteTokens,
+  search_count: r.searchCount,
+  cost_usd: r.costUsd,
+})
+
 async function fail(db: Db, jobId: string, error: unknown) {
+  // A failed run still costs money: record it, so the monthly cap stays true.
+  const spent = runSpend(error)
   const e = error instanceof AiImportError ? error : classifyClaudeError(error)
-  await db.from('ai_marketing_jobs').update({ status: 'failed', error: e.message.slice(0, 2000), finished_at: new Date().toISOString() }).eq('id', jobId)
+  await db.from('ai_marketing_jobs').update({ ...(spent ? spendColumns(spent) : {}), status: 'failed', error: e.message.slice(0, 2000), finished_at: new Date().toISOString() }).eq('id', jobId)
   console.error('[tro-ly-truyen-thong] job failed', { jobId, code: e.code })
 }
 
@@ -159,15 +171,7 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
       styleNote: assistant.writing.styleNote,
       coverPlaces: brandCover.settings.useForAiDrafts ? placeLabels(brandCover.photos) : [],
     })
-    const usageCols = {
-      model: result.model.slice(0, 80),
-      input_tokens: result.usage.inputTokens,
-      output_tokens: result.usage.outputTokens,
-      cache_read_tokens: result.usage.cacheReadTokens,
-      cache_write_tokens: result.usage.cacheWriteTokens,
-      search_count: result.searchCount,
-      cost_usd: result.costUsd,
-    }
+    const usageCols = spendColumns(result)
     const draft: AiNewsDraft = result.draft
     if (draft.status === 'no_news') {
       await db
@@ -187,7 +191,7 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
     const categoryId = (cat as { id: string } | null)?.id
     if (!categoryId) throw new AiImportError('system', 'request_invalid', `Không tìm thấy chuyên mục Tin tức "${categorySlug}".`)
     const body = buildArticleBody(draft, {
-      linkPath: topic.linkPath,
+      linkPath: ctaPath(topic.linkPath, draft.scope),
       today,
       disclaimer: assistant.writing.disclaimer,
       cta: { title: assistant.writing.ctaTitle, description: assistant.writing.ctaDescription, label: assistant.writing.ctaLabel },

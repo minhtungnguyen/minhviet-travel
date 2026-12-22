@@ -5,9 +5,23 @@ import { Reveal } from '@/components/mv/reveal'
 import { MVButton } from '@/components/mv/mv-button'
 import type { CustomTourContent } from '@/lib/custom-tour/custom-tour-content'
 import { MascotHeading } from '@/components/mascot/mascot-heading'
+import { SampleProgramCard } from '@/components/custom-tour/sample-program-card'
+import { SAMPLE_PROGRAMS_PATH, type SampleProgram, type SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
 
 
-export function InspirationProgramsSection({ content }: { content: CustomTourContent['inspiration'] }) {
+/**
+ * "Mẫu hành trình" on /tour-thiet-ke. When programs are pinned in Admin →
+ * Nội dung trang → Chương trình mẫu tour đoàn, their cards are shown (with a
+ * link to all of them); the hand-typed `items` are only the fallback.
+ */
+export function InspirationProgramsSection({
+  content,
+  library,
+}: {
+  content: CustomTourContent['inspiration']
+  library?: { featured: SampleProgram[]; total: number; listing: SampleProgramsContent['listing'] }
+}) {
+  const useLibrary = Boolean(library && library.featured.length > 0)
   return (
     <section className="section-py-md border-t border-border bg-background">
       <div className="container-mv">
@@ -20,6 +34,22 @@ export function InspirationProgramsSection({ content }: { content: CustomTourCon
           />
         </MascotHeading>
 
+        {useLibrary && library ? (
+          <>
+            <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {library.featured.map((p, i) => (
+                <Reveal key={p.slug} delay={(i % 3) * 60}>
+                  <SampleProgramCard program={p} priceNote={library.listing.priceNote} ctaLabel={library.listing.cardCta} />
+                </Reveal>
+              ))}
+            </div>
+            <div className="mt-8 text-center">
+              <MVButton href={SAMPLE_PROGRAMS_PATH} variant="primary" size="lg">
+                Xem tất cả {library.total} chương trình mẫu <ArrowUpRight className="size-5" />
+              </MVButton>
+            </div>
+          </>
+        ) : (
         <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {content.items.map((s, i) => (
             <Reveal key={s.title} delay={(i % 3) * 60}>
@@ -52,6 +82,7 @@ export function InspirationProgramsSection({ content }: { content: CustomTourCon
             </Reveal>
           ))}
         </div>
+        )}
 
         {content.note && <p className="mt-6 text-center text-sm text-mv-slate">{content.note}</p>}
       </div>

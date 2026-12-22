@@ -16,6 +16,7 @@ import { getCmsPageContent } from '@/lib/cms/page-content'
 import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
 import { menuParentOf } from '@/lib/site-menu/menu-breadcrumb'
 import { SITE_URL } from '@/constants/seo'
+import { showcasePrograms, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
 
 const PATH = '/tour-thiet-ke'
 
@@ -43,8 +44,11 @@ export async function generateMetadata(): Promise<Metadata> {
  * section is a Server Component; only the reused `ConsultationTabs` form
  * tree is interactive. Text and images: CMS key `tour-thiet-ke`.
  */
+export const revalidate = 600
+
 export default async function CustomTourLandingPage() {
-  const [c, menu] = await Promise.all([getCmsPageContent('tour-thiet-ke'), getSiteMenu()])
+  const [c, menu, samples] = await Promise.all([getCmsPageContent('tour-thiet-ke'), getSiteMenu(), getCmsPageContent('chuong-trinh-mau')])
+  const library = { featured: showcasePrograms(samples), total: visiblePrograms(samples).length, listing: samples.listing }
   return (
     <SiteChrome>
       <CustomTourHero hero={c.hero} parent={menuParentOf(menu, PATH)} />
@@ -53,7 +57,7 @@ export default async function CustomTourLandingPage() {
       <ProgramTypesSection content={c.programTypes} />
       <ProcessSection content={c.process} />
       <CustomizationSection content={c.customization} />
-      <InspirationProgramsSection content={c.inspiration} />
+      <InspirationProgramsSection content={c.inspiration} library={library} />
       <CapabilitySection content={c.capability} />
       <CaseStudyGallery content={c.gallery} />
       <CustomTourFAQ content={c.faq} />

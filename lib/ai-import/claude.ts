@@ -1,4 +1,5 @@
 import 'server-only'
+import { aiWorker, workerCapUsd } from '@/lib/ai-hub/registry'
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { aiExtractionPromptSchema, aiExtractionSchema, type AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
@@ -31,8 +32,7 @@ export function aiImportModel() {
 }
 
 export function aiImportBudgetUsd() {
-  const value = Number(process.env.AI_IMPORT_MONTHLY_BUDGET_USD)
-  return Number.isFinite(value) && value > 0 ? value : 20
+  return workerCapUsd(aiWorker('ai-import'))
 }
 
 export function aiImportConfigured() {

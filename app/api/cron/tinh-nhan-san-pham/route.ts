@@ -3,13 +3,14 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { timingSafeEqual } from 'node:crypto'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { getLeadDatabaseEnv } from '@/shared/env'
-import { refreshProductTags } from '@/lib/product-tags/run'
+import { lastProductTagRun, refreshProductTags } from '@/lib/product-tags/run'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * Tính lại nhãn "Được đặt nhiều / Được quan tâm nhiều / Xem nhiều" mỗi đêm
- * (.github/workflows/tinh-nhan-san-pham.yml, 01:30 giờ VN).
+ * (01:30 giờ VN, VPS crontab: scripts/vps/goi-lich.sh).
+ * `?du-phong=1` (GitHub, hours late): skips when the last 12 hours already have a run.
  * Auth: `Authorization: Bearer $CRON_SECRET`, same secret as nhắc việc.
  * Answers only counts, never product numbers or visitor data.
  */
@@ -27,7 +28,12 @@ export async function GET(req: NextRequest) {
   const db = getLeadDatabaseEnv()
   if (!db) return NextResponse.json({ ok: false, error: 'Thiếu cấu hình database' }, { status: 503 })
   try {
-    const result = await refreshProductTags(getAdminSupabaseClient() as unknown as SupabaseClient, db.websiteId)
+    const client = getAdminSupabaseClient() as unknown as SupabaseClient
+    if (req.nextUrl.searchParams.get('du-phong') === '1') {
+      const last = Date.parse((await lastProductTagRun(client, db.websiteId)) ?? '')
+      if (Date.now() - last < 12 * 3600_000) return NextResponse.json({ ok: true, skipped: 'Đã tính trong 12 giờ qua' })
+    }
+    const result = await refreshProductTags(client, db.websiteId)
     return NextResponse.json({ ok: true, ...result })
   } catch (error) {
     console.error('[tinh-nhan-san-pham] failed', error instanceof Error ? error.message : error)

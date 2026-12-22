@@ -65,20 +65,20 @@ fi
 
 echo "==> Đã lên web: $sha"
 
-# Combo du lịch: read the suppliers' seats every 15 minutes from this machine.
-# Adds one line and keeps every other line. Never fails the deploy.
-install_combo_cron() {
-  local current
-  if ! current=$(LC_ALL=C crontab -l 2>&1); then
+# Scheduled jobs run from this machine's crontab, on time (GitHub's schedules
+# run hours late). The list is lib/ai-hub/schedules.json; cai-lich.mjs keeps
+# every line it does not own. Never fails the deploy.
+install_schedules() {
+  local old new
+  if ! old=$(LC_ALL=C crontab -l 2>&1); then
     # Any other error: leave the crontab alone rather than overwrite it.
-    case "$current" in *"no crontab for"*) current="" ;; *) return 1 ;; esac
+    case "$old" in *"no crontab for"*) old="" ;; *) return 1 ;; esac
   fi
-  case "$current" in *doc-gia-combo.sh*) return 0 ;; esac
-  { [ -z "$current" ] || printf '%s\n' "$current"
-    echo "*/15 * * * * bash $CURRENT/scripts/vps/doc-gia-combo.sh 2>&1 | logger -t doc-gia-combo"
-  } | crontab -
+  new=$(printf '%s\n' "$old" | node "$release/scripts/vps/cai-lich.mjs" "$release/lib/ai-hub/schedules.json" "$CURRENT") || return 1
+  [ -n "$new" ] || return 1
+  [ "$new" = "$old" ] || printf '%s\n' "$new" | crontab -
 }
-install_combo_cron && echo "==> Lịch đọc số chỗ combo: mỗi 15 phút" || echo "!! Chưa đặt được lịch đọc số chỗ combo"
+install_schedules && echo "==> Đã đặt các lịch chạy tự động" || echo "!! Chưa đặt được các lịch chạy tự động"
 
 # Remove old releases, never the one being served.
 ls -1dt "$RELEASES"/*/ | tail -n +$((KEEP + 1)) | while read -r old; do

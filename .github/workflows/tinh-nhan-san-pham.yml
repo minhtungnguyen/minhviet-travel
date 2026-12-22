@@ -1,13 +1,15 @@
 # Tính lại nhãn "Được đặt nhiều / Được quan tâm nhiều / Xem nhiều" trên
-# sản phẩm (migration 0070) mỗi đêm lúc 01:30 giờ Việt Nam (18:30 UTC).
+# sản phẩm (migration 0070) mỗi đêm lúc 01:30 giờ Việt Nam.
 # Needs repository secret CRON_SECRET (same value as the site's env
 # CRON_SECRET, already set for nhắc việc). Optional variable SITE_URL.
 # Without the secret the job only prints a notice and succeeds.
+# Second trigger only: the VPS crontab (scripts/vps/goi-lich.sh, installed by
+# deploy.sh) does the regular work on time; GitHub runs schedules hours late here.
 name: Tính nhãn sản phẩm
 
 on:
   schedule:
-    - cron: '30 18 * * *'
+    - cron: '30 19 * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -32,7 +34,7 @@ jobs:
           fi
           code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 60 \
             -H "Authorization: Bearer $CRON_SECRET" \
-            "$SITE_URL/api/cron/tinh-nhan-san-pham")
+            "$SITE_URL/api/cron/tinh-nhan-san-pham?du-phong=1")
           cat /tmp/out.json; echo
           if [ "$code" != "200" ]; then
             echo "::error::Trang tính nhãn trả mã $code"

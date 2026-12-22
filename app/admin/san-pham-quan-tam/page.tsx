@@ -6,7 +6,7 @@ import { getLeadDatabaseEnv } from '@/shared/env'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { ProductPopularityView } from '@/components/admin/product-popularity/product-popularity-view'
 import { listProductOptions } from '@/lib/product-tags/catalog'
-import { loadPopularity } from '@/lib/product-tags/run'
+import { lastProductTagRun, loadPopularity } from '@/lib/product-tags/run'
 
 export const metadata: Metadata = { title: 'Sản phẩm được quan tâm | Minh Việt Travel Admin' }
 export const dynamic = 'force-dynamic'
@@ -28,8 +28,7 @@ export default async function ProductPopularityPage() {
   if (db) {
     try {
       snapshot = await loadPopularity(admin, db.websiteId)
-      const { data } = await admin.from('product_popularity_tags').select('computed_at').eq('website_id', db.websiteId).order('computed_at', { ascending: false }).limit(1)
-      lastRun = (data?.[0] as { computed_at?: string } | undefined)?.computed_at ?? null
+      lastRun = await lastProductTagRun(admin, db.websiteId)
     } catch {
       snapshot = null
     }

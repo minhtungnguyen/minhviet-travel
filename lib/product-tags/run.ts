@@ -82,3 +82,9 @@ export async function refreshProductTags(admin: SupabaseClient, websiteId: strin
   await admin.from('product_engagement_seen').delete().lt('day', vnDaySince(2, now))
   return { tags: snapshot.tags.length, products: snapshot.metrics.length, enabled: snapshot.config.enabled }
 }
+
+/** When the tags were last computed; null = never, or no product earned a tag. */
+export async function lastProductTagRun(client: SupabaseClient, websiteId: string): Promise<string | null> {
+  const { data } = await client.from('product_popularity_tags').select('computed_at').eq('website_id', websiteId).order('computed_at', { ascending: false }).limit(1)
+  return (data?.[0] as { computed_at?: string } | undefined)?.computed_at ?? null
+}

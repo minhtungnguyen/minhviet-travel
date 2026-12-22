@@ -1,4 +1,5 @@
 import 'server-only'
+import { aiWorker, workerCapUsd } from '@/lib/ai-hub/registry'
 import Anthropic from '@anthropic-ai/sdk'
 import { AiImportError, aiImportConfigured, classifyClaudeError, costUsd, type Usage } from '@/lib/ai-import/claude'
 import { extractJsonObject } from '@/lib/ai-import/json-reply'
@@ -27,8 +28,7 @@ export const aiMarketingModel = () => process.env.AI_MARKETING_MODEL?.trim() || 
 
 /** Owner 21/12/2026: 15 USD a month for the assistant, separate from Nhập bằng AI's 20. */
 export function aiMarketingBudgetUsd() {
-  const value = Number(process.env.AI_MARKETING_MONTHLY_BUDGET_USD)
-  return Number.isFinite(value) && value > 0 ? value : 15
+  return workerCapUsd(aiWorker('ai-marketing'))
 }
 
 export const aiMarketingConfigured = aiImportConfigured

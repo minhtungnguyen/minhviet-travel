@@ -18,6 +18,7 @@ import { buildArticleBody, categoryFor, ctaPath, hasBlockingCheck, pickTopics, r
 import { buildHashtags, defaultCampaign, buildShareUrl, CHANNEL_SPECS, type ShareChannel } from '@/lib/share-kit/share-kit'
 import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
 import { BRAND_COVER_CMS_KEY, type BrandCoverContent } from '@/lib/brand-cover/cover-content'
+import { notifyAiFailures, type AiFailure } from '@/lib/ai-hub/ops-alert'
 import { sendDraft } from '@/lib/ai-marketing/telegram/approval'
 import { chooseCoverPhoto, coverPath, coverPhotoOfPath, placeLabels, type CoverChoice } from '@/lib/brand-cover/cover'
 
@@ -121,19 +122,21 @@ const spendColumns = (r: RunSpend) => ({
   cost_usd: r.costUsd,
 })
 
-async function fail(db: Db, jobId: string, error: unknown) {
+async function fail(db: Db, jobId: string, error: unknown): Promise<string> {
   // A failed run still costs money: record it, so the monthly cap stays true.
   const spent = runSpend(error)
   const e = error instanceof AiImportError ? error : classifyClaudeError(error)
   await db.from('ai_marketing_jobs').update({ ...(spent ? spendColumns(spent) : {}), status: 'failed', error: e.message.slice(0, 2000), finished_at: new Date().toISOString() }).eq('id', jobId)
   console.error('[tro-ly-truyen-thong] job failed', { jobId, code: e.code })
+  return e.message
 }
 
 /**
  * queued → processing → ready (draft made) | done (no news) | failed.
  * Safe to call twice: only a queued job is picked up.
+ * Returns the failure (topic + reason) so the morning run can report it, else null.
  */
-export async function processAiMarketingJob(jobId: string): Promise<void> {
+export async function processAiMarketingJob(jobId: string): Promise<AiFailure | null> {
   const db = admin()
   const { data: claimed, error: claimError } = await db
     .from('ai_marketing_jobs')
@@ -142,9 +145,10 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
     .eq('status', 'queued')
     .select('id, website_id, topic_id, channels, attempts, created_by')
     .maybeSingle()
-  if (claimError || !claimed) return
+  if (claimError || !claimed) return null
   const job = claimed as { id: string; website_id: string; topic_id: string | null; channels: string[]; attempts: number; created_by: string | null }
   await db.from('ai_marketing_jobs').update({ attempts: (job.attempts ?? 0) + 1 }).eq('id', jobId)
+  let topicTitle = ''
   try {
     const websiteId = job.website_id
     const budget = await aiMarketingBudget(db, websiteId)
@@ -153,6 +157,7 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
     const { data: topicRow } = await db.from('ai_marketing_topics').select('*').eq('id', job.topic_id).maybeSingle()
     const topic = topicRow ? toTopic(topicRow as Record<string, unknown>) : null
     if (!topic) throw new AiImportError('system', 'request_invalid', 'Chủ đề đã bị xóa.')
+    topicTitle = topic.title
     const [sources, recentUrls, assistant, shareContent, site] = await Promise.all([
       loadSources(db, websiteId),
       recentSourceUrls(db, websiteId, jobId),
@@ -178,7 +183,7 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
         .from('ai_marketing_jobs')
         .update({ ...usageCols, status: 'done', result: { noNews: true, reason: draft.reason ?? '' }, checks: [], finished_at: new Date().toISOString() })
         .eq('id', jobId)
-      return
+      return null
     }
     const checks: DraftCheck[] = runDraftChecks(draft, { sources, seenUrls: result.seenUrls, bannedPhrases: assistant.writing.bannedPhrases, recentUrls, today })
 
@@ -325,8 +330,9 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
     }).catch(() => undefined)
     // The draft is saved: a Telegram problem must not mark the run as failed.
     await sendDraft(jobId).catch((error) => console.error('[telegram-duyet-bai] send failed', { jobId, error: error instanceof Error ? error.message : 'unknown' }))
+    return null
   } catch (error) {
-    await fail(db, jobId, error)
+    return { what: topicTitle || '(không rõ chủ đề)', reason: await fail(db, jobId, error) }
   }
 }
 
@@ -372,7 +378,16 @@ export async function planDailyRun(websiteId: string, now = new Date()): Promise
   return { skipped: null, jobIds: ((inserted ?? []) as { id: string }[]).map((r) => r.id) }
 }
 
-/** One after another: keeps the Claude rate and the VPS load low. */
+/**
+ * One after another: keeps the Claude rate and the VPS load low. Nobody is
+ * watching the morning run, so its failures ring Nhóm Vận hành, one message
+ * for the whole run ("Soạn ngay" shows its error on screen instead).
+ */
 export async function processJobsInOrder(jobIds: string[]) {
-  for (const id of jobIds) await processAiMarketingJob(id)
+  const failures: AiFailure[] = []
+  for (const id of jobIds) {
+    const failure = await processAiMarketingJob(id)
+    if (failure) failures.push(failure)
+  }
+  await notifyAiFailures('ai-marketing', failures, jobIds.length)
 }

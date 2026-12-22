@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { AI_HUB_PERMISSIONS } from '@/lib/ai-hub/registry'
 import {
   LayoutDashboard,
   Building2,
@@ -197,7 +198,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Bình luận', group: 'marketing', href: '/admin/binh-luan', icon: 'comments', permission: 'comment.read' },
   { label: 'Email marketing', group: 'marketing', href: '/admin/chien-dich', icon: 'campaigns', permission: null, comingSoon: true },
 
-  { label: 'Tổng quan', group: 'aiHub', href: '/admin/ai-hub', icon: 'aiHub', permission: ['ai_import.run', 'ai_import.approve'] },
+  { label: 'Tổng quan', group: 'aiHub', href: '/admin/ai-hub', icon: 'aiHub', permission: AI_HUB_PERMISSIONS },
   { label: 'Nhập bằng AI', group: 'aiHub', href: '/admin/nhap-ai', icon: 'aiImport', permission: ['ai_import.run', 'ai_import.approve'] },
   { label: 'Kho tri thức', group: 'aiHub', href: '/admin/ai-hub/tri-thuc', icon: 'knowledge', permission: null, comingSoon: true },
   { label: 'Chi phí & giới hạn', group: 'aiHub', href: '/admin/ai-hub/tac-vu', icon: 'aiTasks', permission: null, comingSoon: true },

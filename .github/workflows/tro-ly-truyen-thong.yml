@@ -1,13 +1,17 @@
 # Trợ lý truyền thông AI: soạn bài nháp Tin tức + mạng xã hội lúc 06:00 giờ
-# Việt Nam (23:00 UTC hôm trước). Trang web tự bỏ qua khi "Chạy tự động"
+# Việt Nam. Trang web tự bỏ qua khi "Chạy tự động"
 # đang TẮT trong Admin → Nội dung trang → Trợ lý truyền thông AI, nên
 # workflow này bật sẵn cũng không tốn tiền. Không đăng bài nào.
 # Needs repository secret CRON_SECRET (same as the other jobs). Optional variable SITE_URL.
+# Second trigger only: the VPS crontab (scripts/vps/goi-lich.sh, installed by
+# deploy.sh) does the regular work on time; GitHub runs schedules hours late here.
+# 07:20 giờ VN: after the 06:00 run, so the two never plan the same drafts at once;
+# it only tops up drafts that failed or were missed.
 name: Trợ lý truyền thông
 
 on:
   schedule:
-    - cron: '0 23 * * *'
+    - cron: '20 0 * * *'
   workflow_dispatch:
 
 permissions: {}

@@ -1,0 +1,25 @@
+Combo du lịch có lịch và giá, bước 1 (owner duyệt thiết kế 22/12/2026: "duyệt, giá chờ duyệt")
+===========================================================================================
+
+Nội dung SQL (chỉ THÊM bảng mới, không đổi dữ liệu đang có):
+  database/migrations/0057_scheduled_combos.sql          4 bảng combos, combo_departures,
+                                                         combo_departure_seats, combo_imports + hàm duyệt
+  database/policies/0038_scheduled_combos_policies.sql   RLS, quyền cột, chặn sửa combo đang hiển thị
+  database/seeds/0067_scheduled_combos.sql               3 quyền combo.* theo vai trò, 2 combo BẢN NHÁP
+
+Thứ tự trên production (Supabase SQL Editor, mỗi file một lần Run, chạy lại an toàn):
+  1-migration-0057.sql, 2-quyen-policies-0038.sql, 3-seed-0067.sql, 4-kiem-tra.sql (chỉ đọc)
+  Bộ file dán: /mnt/project-files/combo-du-lich/sql/   Quay lui: 9-quay-lui.sql
+
+Merge: nên chạy SQL trước. Nếu merge trước, web không đổi: /combo giữ nguyên, Admin báo chưa có bảng.
+Không cần biến môi trường mới.
+
+Sau khi merge + deploy (Admin → Combo du lịch):
+  1. Mở từng combo, tải file Excel của nhà cung cấp, xem thay đổi, bấm Duyệt.
+  2. Kiểm tra "Điều kiện đổi, hủy" với nhà cung cấp, chọn ảnh, rồi chuyển sang "Đang hiển thị".
+  3. Trang /combo tự đổi sang phần đầu mới khi có ít nhất một combo đang hiển thị.
+
+Cần biết:
+  - Số chỗ chỉ nhân viên thấy. Khách thấy Còn chỗ / Sắp hết chỗ / Hết chỗ.
+  - Quá 24 giờ chưa tải file mới, web tự đổi "Còn chỗ" thành "Liên hệ xác nhận chỗ".
+  - Duyệt giá của combo đang hiển thị cần combo.publish: SUPER_ADMIN, ADMIN, CEO, MANAGER, PRODUCT.

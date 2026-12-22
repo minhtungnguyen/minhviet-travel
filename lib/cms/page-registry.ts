@@ -10,6 +10,7 @@ import { SHOWROOM_CMS_PAGES } from '@/lib/showroom/cms-pages'
 import { cruisePageContentSchema, cruisePageContentSeed } from '@/lib/showroom/cruise-page-content'
 import { HOTEL_SPEC_CMS_KEY, hotelSpecContentSchema, hotelSpecContentSeed, hotelSpecSectionLabels } from '@/lib/showroom/hotel-spec-content'
 import { GROUP_TOUR_CMS_PAGES } from '@/lib/group-tours/cms-content'
+import { SCHEDULED_COMBO_CMS_PAGE } from '@/lib/scheduled-combos/cms-content'
 import { AUDIENCE_CMS_PAGES } from '@/lib/audience-tours/cms-pages'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
@@ -519,6 +520,8 @@ export const CMS_PAGES = {
     },
   }),
   ...SHOWROOM_CMS_PAGES,
+  // Combo có lịch và giá (22/12/2026): text around the data of Admin → Combo du lịch.
+  'combo-co-lich': definePage(SCHEDULED_COMBO_CMS_PAGE),
   // Thẻ thông số khách sạn (15/12/2026): tile labels, section titles, notes, /hotels filters.
   [HOTEL_SPEC_CMS_KEY]: definePage({
     key: HOTEL_SPEC_CMS_KEY,

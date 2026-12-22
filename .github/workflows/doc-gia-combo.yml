@@ -2,7 +2,8 @@
 # chỗ và giá (chủ dự án chọn 22/12/2026). Chỉ đọc, không ghi vào Sheet. Combo
 # nào chưa bật "Tự đọc Google Sheet" trong Admin thì được bỏ qua.
 # Needs repository secret CRON_SECRET (same as the other jobs). Optional variable SITE_URL.
-# GitHub may delay scheduled runs by a few minutes at busy times.
+# Second trigger only: GitHub runs schedules hours late on this repository, so the
+# VPS crontab (scripts/vps/doc-gia-combo.sh, every 15 minutes) does the regular work.
 name: Đọc bảng giá combo
 
 on:

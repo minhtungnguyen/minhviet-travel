@@ -37,7 +37,7 @@ export function SheetPanel({ comboId, settings, waitingId, canEdit, canRead }: {
       <div>
         <h2 className="font-display text-lg font-bold">Tự đọc Google Sheet của nhà cung cấp</h2>
         <p className="text-sm text-muted-foreground">
-          Mỗi 30 phút hệ thống đọc bảng một lần, chỉ đọc chứ không ghi. Số chỗ, giờ bay và ngày mới tự cập nhật. Ngày không còn trong bảng được ghi là hết chỗ.
+          Mỗi 15 phút hệ thống đọc bảng một lần, chỉ đọc chứ không ghi. Số chỗ, giờ bay và ngày mới tự cập nhật. Ngày không còn trong bảng được ghi là hết chỗ.
         </p>
       </div>
 

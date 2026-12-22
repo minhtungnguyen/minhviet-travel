@@ -24,6 +24,14 @@ export function shownAvailability(d: Pick<ComboDeparture, 'availability'>, combo
   return d.availability
 }
 
+/** "22:30, 22/12" in Vietnam time. Empty when the seats are too old to rely on, as in shownAvailability. */
+export function seatsCheckedLabel(combo: Pick<Combo, 'seatsCheckedAt' | 'seatsFreshHours'>, now: Date): string {
+  const checked = combo.seatsCheckedAt ? Date.parse(combo.seatsCheckedAt) : NaN
+  if (!Number.isFinite(checked) || now.getTime() - checked > combo.seatsFreshHours * 3_600_000) return ''
+  const [, month, day, time] = /^\d+-(\d+)-(\d+)T(\d+:\d+)/.exec(new Date(checked + 7 * 3_600_000).toISOString())!
+  return `${time}, ${day}/${month}`
+}
+
 /** Dates a visitor can still ask for: open, and far enough ahead for the tickets to be issued. */
 export const bookableDepartures = (combo: Pick<Combo, 'departures' | 'bookingCutoffDays'>, today: string) =>
   combo.departures.filter((d) => d.isOpen && d.departureDate >= addDays(today, combo.bookingCutoffDays))

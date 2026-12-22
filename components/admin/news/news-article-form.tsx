@@ -96,7 +96,10 @@ export function NewsArticleForm({
   bodyMedia,
   serviceTopics,
   serving,
+  brandCovers,
 }: {
+  /** Kho ảnh bìa photos (lib/brand-cover) for the "Ảnh bìa thương hiệu" buttons; edit page only. */
+  brandCovers?: { key: string; place: string }[]
   /** Topic list (migration 0047). null/undefined = not available: the fields are hidden. */
   serviceTopics?: ServiceTopic[] | null
   /** This article's linked topics + "Hiển thị đến"; null = not available. */
@@ -710,6 +713,31 @@ export function NewsArticleForm({
                     Bỏ ảnh
                   </button>
                 )}
+              </div>
+            )}
+            {!readOnly && article && brandCovers && (
+              <div className="space-y-1.5 rounded-lg bg-secondary/60 p-2.5 text-xs">
+                <p className="font-medium text-foreground">Ảnh bìa thương hiệu (tự in tiêu đề bài lên mẫu)</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setF((prev) => ({ ...prev, coverImagePath: `/anh-bia/${article.id}/ban-tin.jpg`, featuredMediaId: '', coverUrl: '' }))}
+                    className="rounded-md border border-border bg-card px-2 py-1 font-medium hover:bg-secondary"
+                  >
+                    Mẫu Bản tin
+                  </button>
+                  {brandCovers.map((c) => (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={() => setF((prev) => ({ ...prev, coverImagePath: `/anh-bia/${article.id}/${c.key}.jpg`, featuredMediaId: '', coverUrl: '' }))}
+                      className="rounded-md border border-border bg-card px-2 py-1 hover:bg-secondary"
+                    >
+                      Ảnh {c.place}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-muted-foreground">Chỉ chọn ảnh đúng địa danh của bài. Thêm ảnh ở Nội dung trang → Ảnh bìa thương hiệu.</p>
               </div>
             )}
             <details className="text-xs text-muted-foreground">

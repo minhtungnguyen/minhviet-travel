@@ -1,4 +1,5 @@
 import 'server-only'
+import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
@@ -16,6 +17,8 @@ import { isProductArea, isSourceTier, isTopicChannel, normalizeDomain, type Prod
 import { buildArticleBody, categoryFor, hasBlockingCheck, pickTopics, runDraftChecks, sourceTierOf, vietnamWeekStart, type AiNewsDraft, type DraftCheck } from '@/lib/ai-marketing/draft'
 import { buildHashtags, defaultCampaign, buildShareUrl, CHANNEL_SPECS, type ShareChannel } from '@/lib/share-kit/share-kit'
 import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
+import { BRAND_COVER_CMS_KEY, type BrandCoverContent } from '@/lib/brand-cover/cover-content'
+import { chooseCoverPhoto, coverPath, coverPhotoOfPath, placeLabels, type CoverChoice } from '@/lib/brand-cover/cover'
 
 /**
  * Trợ lý truyền thông PR3: runs one AI news job end to end with the
@@ -82,20 +85,22 @@ async function freeSlug(db: Db, websiteId: string, base: string): Promise<string
   return `${root}-${Date.now().toString(36)}`
 }
 
-/** Cover: the newest published article of the same category (an image already approved for the web). */
-async function coverFor(db: Db, websiteId: string, categoryId: string) {
-  const { data } = await db
-    .from('content_articles')
-    .select('cover_image_path, featured_media_id')
-    .eq('website_id', websiteId)
-    .eq('primary_category_id', categoryId)
-    .eq('status', 'PUBLISHED')
-    .is('deleted_at', null)
-    .or('cover_image_path.not.is.null,featured_media_id.not.is.null')
-    .order('published_at', { ascending: false })
-    .limit(1)
-  const row = (data?.[0] ?? null) as { cover_image_path: string | null; featured_media_id: string | null } | null
-  return row ? { coverImagePath: row.cover_image_path, featuredMediaId: row.featured_media_id } : null
+/** How often each Kho ảnh bìa photo is already used as a cover (least used goes first). */
+async function coverUsage(db: Db, websiteId: string): Promise<Record<string, number>> {
+  const { data } = await db.from('content_articles').select('cover_image_path').eq('website_id', websiteId).like('cover_image_path', '/anh-bia/%').is('deleted_at', null).limit(5000)
+  const usage: Record<string, number> = {}
+  for (const r of (data ?? []) as { cover_image_path: string | null }[]) {
+    const key = coverPhotoOfPath(r.cover_image_path)
+    if (key) usage[key] = (usage[key] ?? 0) + 1
+  }
+  return usage
+}
+
+const COVER_NOTE: Record<CoverChoice['reason'], string> = {
+  place: 'Ảnh bìa: ảnh kho đúng địa danh',
+  general: 'Ảnh bìa: ảnh kho nhóm "Chung"',
+  no_place_photo: 'Ảnh bìa: mẫu Bản tin (kho chưa có ảnh của địa danh này)',
+  no_place: 'Ảnh bìa: mẫu Bản tin',
 }
 
 function socialCaption(channel: ShareChannel, text: string, shareUrl: string, hotline: string, hashtags: string[]): string {
@@ -142,6 +147,7 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
       getCmsPageContent(SHARE_KIT_CMS_KEY) as unknown as Promise<ShareKitContent>,
       getSiteInfo(),
     ])
+    const brandCover = (await getCmsPageContent(BRAND_COVER_CMS_KEY)) as unknown as BrandCoverContent
     const today = vietnamToday()
     const result = await writeNewsDraft({
       today,
@@ -150,6 +156,7 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
       domains: sources.map((s) => s.domain),
       recentUrls,
       styleNote: assistant.writing.styleNote,
+      coverPlaces: brandCover.settings.useForAiDrafts ? placeLabels(brandCover.photos) : [],
     })
     const usageCols = {
       model: result.model.slice(0, 80),
@@ -186,12 +193,16 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
       domainOf: (url) => normalizeDomain(url) ?? url,
     })
     const slug = await freeSlug(db, websiteId, slugify(draft.title))
-    const cover = await coverFor(db, websiteId, categoryId)
+    // Brand cover (owner 22/12/2026): a Kho ảnh bìa photo only when its place matches exactly, else "Bản tin".
+    const articleId = randomUUID()
+    const coverChoice = brandCover.settings.useForAiDrafts ? chooseCoverPhoto(brandCover.photos, draft.place ?? null, await coverUsage(db, websiteId)) : null
+    const cover = coverChoice ? { coverImagePath: coverPath(articleId, coverChoice.photo), featuredMediaId: null as string | null } : null
     if (!cover) checks.push({ level: 'warn', code: 'no_cover', message: 'Chưa có ảnh bìa: chọn ảnh trong Thư viện ảnh trước khi đăng.' })
-    else checks.push({ level: 'warn', code: 'cover_borrowed', message: 'Ảnh bìa tạm lấy từ bài cùng chuyên mục: nên thay ảnh hợp với tin.' })
+    const coverInfo = coverChoice ? { note: COVER_NOTE[coverChoice.reason], place: draft.place ?? null, photoPlace: coverChoice.photo?.place ?? null, path: cover?.coverImagePath ?? null } : null
     const { data: article, error: articleError } = await db
       .from('content_articles')
       .insert({
+        id: articleId,
         website_id: websiteId,
         locale: 'vi',
         slug,
@@ -212,7 +223,6 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
       .select('id')
       .single()
     if (articleError || !article) throw new AiImportError('system', 'unknown', `Không lưu được bài nháp: ${articleError?.message ?? ''}`.slice(0, 500))
-    const articleId = (article as { id: string }).id
     await db.from('content_article_revisions').insert({ article_id: articleId, revision_number: 1, snapshot: {
         title: draft.title,
         slug,
@@ -292,7 +302,7 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
         status: 'ready',
         article_id: articleId,
         utm_campaign: campaign,
-        result: { articleId, slug, title: draft.title, categorySlug, socialCount: posts.length, sourceCount: citations.length, blocked: hasBlockingCheck(checks) },
+        result: { articleId, slug, title: draft.title, categorySlug, socialCount: posts.length, sourceCount: citations.length, blocked: hasBlockingCheck(checks), cover: coverInfo },
         checks,
         finished_at: new Date().toISOString(),
       })

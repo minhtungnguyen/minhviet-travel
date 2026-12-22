@@ -81,7 +81,16 @@ export type AiRun = {
   articleStatus: string
   noNewsReason: string
   socialCount: number
+  /** Brand cover chosen by the run (lib/brand-cover), shown as a small preview. */
+  cover: { note: string; path: string } | null
   citations: { url: string; domain: string; title: string; tier: 'official' | 'news' }[]
+}
+
+function coverOf(value: unknown, currentPath: unknown): AiRun['cover'] {
+  if (!value || typeof value !== 'object') return null
+  const v = value as Record<string, unknown>
+  const path = typeof currentPath === 'string' && currentPath ? currentPath : typeof v.path === 'string' ? v.path : ''
+  return path ? { note: typeof v.note === 'string' ? v.note : '', path } : null
 }
 
 const RUN_STATUSES = ['queued', 'processing', 'ready', 'failed', 'done', 'archived'] as const
@@ -91,7 +100,7 @@ export async function loadRuns(limit = 30): Promise<AiRun[]> {
   const websiteId = cmsWebsiteId()
   const { data, error } = await db
     .from('ai_marketing_jobs')
-    .select('id, status, created_by, created_at, finished_at, cost_usd, search_count, checks, error, article_id, result, topic:ai_marketing_topics(title), article:content_articles(title, status)')
+    .select('id, status, created_by, created_at, finished_at, cost_usd, search_count, checks, error, article_id, result, topic:ai_marketing_topics(title), article:content_articles(title, status, cover_image_path)')
     .eq('website_id', websiteId)
     .neq('status', 'archived')
     .order('created_at', { ascending: false })
@@ -133,6 +142,7 @@ export async function loadRuns(limit = 30): Promise<AiRun[]> {
         articleStatus: typeof article?.status === 'string' ? article.status : '',
         noNewsReason: result.noNews ? String(result.reason ?? '') : '',
         socialCount: Number(result.socialCount) || 0,
+        cover: coverOf(result.cover, article?.cover_image_path),
         citations: byJob.get(String(r.id)) ?? [],
       },
     ]

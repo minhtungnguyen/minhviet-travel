@@ -38,6 +38,8 @@ export const aiNewsDraftSchema = z.object({
   reason: z.string().trim().max(500).nullable(),
   /** Chooses the Tin tức category for broad topics. */
   scope: z.enum(['domestic', 'international']),
+  /** Main place of the story (picks the cover photo; exact label from the Kho ảnh bìa list when one fits), else null. */
+  place: z.string().trim().max(80).nullable().optional(),
   title: z.string().trim().max(120),
   excerpt: z.string().trim().max(300),
   sections: z

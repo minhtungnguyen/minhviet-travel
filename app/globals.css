@@ -582,6 +582,12 @@
 @media (prefers-reduced-motion: reduce) {
   .mv-hien, .mv-lac, .mv-chay { animation: none; }
 }
+/* Cookie bar on phones: rests on top of the contact bar (h-16) where the
+   page has one, so Zalo and Gọi stay reachable before the visitor chooses. */
+@media (max-width: 639.98px) {
+  .mv-consent-bar { padding-bottom: env(safe-area-inset-bottom); }
+  body:has([data-contact-dock]) .mv-consent-bar { bottom: calc(4rem + env(safe-area-inset-bottom)); padding-bottom: 0; }
+}
 /* A page with its own sticky booking bar on phones/tablets (flight,
    attraction tickets): the mascot steps aside so it never covers it. */
 @media (max-width: 1023.98px) {

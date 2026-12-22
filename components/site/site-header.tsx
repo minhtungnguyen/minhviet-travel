@@ -41,7 +41,7 @@ function itemMatches(item: SiteMenuItem, pathname: string, ctaPath: string): boo
  * 3-level header — Utility (hotline / service keywords / language,
  * account) → Brand (centered logo) → Main nav. Heights are unchanged from
  * before: `sections/hero-section.tsx` clears this fixed header with a
- * hardcoded `lg:pt-40` (see CHANGELOG_UI_01.md).
+ * hardcoded `lg:pt-[13rem]` (see CHANGELOG_UI_01.md).
  */
 export function SiteHeader() {
   const { hotline, supportHours, zaloChatUrl } = useSiteInfo()

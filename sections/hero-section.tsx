@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button'
 import { VerifiedStat } from '@/components/homepage/verified-stat'
 import { HeroVideoRotator } from '@/components/homepage/hero-video-rotator'
 
+/** `size="lg"` shrinks to 36px from `sm:` up; the hero's two main buttons stay large. */
+const CTA_SIZE = 'h-12 px-6 sm:h-12 sm:px-6 sm:text-base'
+
 /**
  * Everything needed to establish trust within the first viewport lives
  * here: identity, one sourced proof point, and the two paths the rest
@@ -17,7 +20,7 @@ export async function HeroSection() {
   return (
     <section className="relative overflow-hidden bg-mv-royal-deep">
       <div className="absolute inset-0">
-        <HeroVideoRotator />
+        <HeroVideoRotator scenes={hero.scenes} />
         {/* Rest of the site is white-dominant now — the hero is the one
             section allowed to stay a dark "stage" for the video, so the
             overlay only needs to be strong enough for text legibility.
@@ -26,28 +29,30 @@ export async function HeroSection() {
         <div className="absolute inset-0 bg-gradient-mv-hero" />
       </div>
 
-      <div className="container-mv relative flex flex-col justify-center pt-28 pb-14 sm:pt-32 lg:min-h-[760px] lg:pt-40 lg:pb-20">
+      {/* lg:pt-[13rem] clears the fixed 185px header on computers. */}
+      <div className="container-mv relative flex flex-col justify-center pt-28 pb-14 sm:pt-32 lg:min-h-[760px] lg:pt-[13rem] lg:pb-16">
         <div className="max-w-[720px]">
           <p className="eyebrow flex items-center gap-3 text-[11px] font-semibold text-mv-gold-light">
             <span className="h-px w-10 bg-mv-gold-light/60" />
             {hero.eyebrow}
           </p>
 
-          <h1 className="mt-6 text-balance font-display text-3xl font-extrabold leading-[1.18] tracking-tight text-paper sm:text-4xl lg:text-[3.25rem] xl:text-[3.75rem]">
+          <h1 className="mt-4 text-balance font-display text-3xl font-extrabold leading-[1.18] tracking-tight text-paper sm:text-4xl lg:text-[3.25rem] xl:text-[3.75rem]">
             {hero.headline} <span className="text-gradient-gold">{hero.headlineAccent}</span>
           </h1>
 
-          <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-paper/90 sm:text-lg">
+          <p className="mt-4 max-w-xl text-pretty text-base leading-relaxed text-paper/90 sm:text-lg">
             {hero.subhead}
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Button variant="journey" size="lg" render={<Link href={hero.primaryCta.href} />}>
+          <div className="mt-6 flex flex-wrap items-center gap-3 sm:gap-4">
+            <Button variant="journey" size="lg" className={CTA_SIZE} render={<Link href={hero.primaryCta.href} />}>
               {hero.primaryCta.label} <ArrowUpRight className="size-5" />
             </Button>
             <Button
               variant="outline-light"
               size="lg"
+              className={CTA_SIZE}
               render={<Link href={hero.secondaryCta.href} />}
             >
               {hero.secondaryCta.label}

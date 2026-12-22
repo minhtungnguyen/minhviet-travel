@@ -412,6 +412,10 @@ export function sortTours(tours: TourCardModel[], sort: SortId = 'goi-y'): TourC
   }
 }
 
+/** The tours a homepage section shows: bookable or featured, best suggestions first. */
+export const homepageTourCards = (tours: GroupTour[], today: string, giftLabels?: GroupTourPageContent['gifts'], limit = 8): TourCardModel[] =>
+  sortTours(tours.map((t) => toCardModel(t, today, giftLabels)).filter((t) => hasDates(t) || t.isFeatured)).slice(0, limit)
+
 export function applyFilters(tours: TourCardModel[], filters: TourFilters): TourCardModel[] {
   return sortTours(
     tours.filter((t) => matchesFilters(t, filters)),

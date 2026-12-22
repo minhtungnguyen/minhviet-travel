@@ -66,6 +66,8 @@ const LABELS: Record<string, string> = {
   images: 'Ảnh',
   photos: 'Ảnh',
   backgroundImage: 'Ảnh nền',
+  scenes: 'Cảnh nền (điện thoại chỉ hiện ảnh đầu tiên)',
+  video: 'Video nền .mp4 (chỉ chạy trên máy tính, để trống = chỉ hiện ảnh)',
   heroImage: 'Ảnh bìa',
   ogImage: 'Ảnh khi chia sẻ (đường dẫn)',
   items: 'Danh sách',

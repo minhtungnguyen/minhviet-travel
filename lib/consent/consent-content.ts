@@ -43,10 +43,10 @@ export const consentContentSeed: ConsentContent = {
   settings: { showBar: true },
   bar: {
     title: 'Bạn có đồng ý dùng cookie?',
-    message: 'Minh Việt Travel dùng cookie để đo lượt truy cập và cải thiện website, giúp bạn tìm tour, khách sạn nhanh hơn. Bạn có thể đồng ý hoặc từ chối, và đổi lại bất cứ lúc nào ở cuối trang.',
+    message: 'Minh Việt Travel dùng cookie để đo lượt truy cập và cải thiện website. Bạn có thể đổi lựa chọn ở cuối trang.',
     acceptLabel: 'Đồng ý',
     rejectLabel: 'Từ chối',
-    policyLabel: 'Xem chính sách quyền riêng tư',
+    policyLabel: 'Chính sách riêng tư',
     policyHref: '/chinh-sach-bao-mat',
   },
   footer: { reopenLabel: 'Cài đặt cookie' },

@@ -1,80 +1,34 @@
 import { SITE_URL, ORGANIZATION_BRAND_NAME } from '@/constants/seo'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { buildTravelAgencySchema, travelAgencyRef } from '@/lib/seo/organization-schema'
-import type { HomepageContent, JourneyContent } from '@/types/homepage'
-import { buildTourCardViewModel } from '@/lib/tours/availability'
-import type { TourAvailabilityStatus } from '@/types/tour-availability'
+import { getHomepageTourCards } from '@/lib/group-tours/homepage-tours'
 import type { FlightAirport, FlightDetail, FlightHomeContent } from '@/types/flight'
 import type { InsuranceArticle, InsuranceLandingContent } from '@/types/insurance'
 
 /**
- * schema.org's ItemAvailability doesn't have a direct match for CHECKING
- * (unconfirmed, not literally out of stock) — InStock is the closest
- * accurate signal since we haven't confirmed the opposite. CLOSED means
- * the sale window itself ended, which reads to a shopper the same as
- * SoldOut even though the tour "resumes" aren't ruled out.
+ * Homepage tour list for search engines: exactly the tour ghép cards shown
+ * on the page (`homepageTourCards`), each pointing to its own detail page,
+ * which carries the full price and dates. The business and the website are
+ * described once for every page by `SiteJsonLd`.
  */
-const SCHEMA_AVAILABILITY: Record<TourAvailabilityStatus, string> = {
-  AVAILABLE: 'https://schema.org/InStock',
-  LIMITED: 'https://schema.org/LimitedAvailability',
-  CHECKING: 'https://schema.org/InStock',
-  SOLD_OUT: 'https://schema.org/SoldOut',
-  CLOSED: 'https://schema.org/SoldOut',
-}
-
-/**
- * Server-rendered JSON-LD. Structured data lives here, not scattered
- * across sections, so the schema stays a single reviewable artifact —
- * see the redesign plan's SEO Structure section.
- */
-export async function HomepageJsonLd({ content }: { content: HomepageContent }) {
-  const site = await getSiteInfo()
-  const { featuredJourneys } = content
-
-  const organization = buildTravelAgencySchema(site)
-
-  const itemList = {
-    '@type': 'ItemList',
-    name: featuredJourneys.title + ' ' + featuredJourneys.titleAccent,
-    itemListElement: featuredJourneys.journeys.map((journey: JourneyContent, index: number) => {
-      const { availability } = buildTourCardViewModel(journey)
-      return {
-        '@type': 'ListItem',
-        position: index + 1,
-        url: `${SITE_URL}${journey.href}`,
-        item: {
-          '@type': 'TouristTrip',
-          name: journey.title,
-          touristType: journey.category,
-          // No Offer without a confirmed public price (brief item 03).
-          ...(journey.priceFrom != null
-            ? {
-                offers: {
-                  '@type': 'Offer',
-                  priceCurrency: journey.currency,
-                  price: journey.priceFrom,
-                  availability: SCHEMA_AVAILABILITY[availability.status],
-                },
-              }
-            : {}),
-        },
-      }
-    }),
-  }
-
+export async function HomepageJsonLd() {
+  const tours = (await Promise.all([getHomepageTourCards('INTERNATIONAL'), getHomepageTourCards('DOMESTIC')])).flat()
+  if (tours.length === 0) return null
   const graph = {
     '@context': 'https://schema.org',
-    '@graph': [organization, itemList],
+    '@type': 'ItemList',
+    '@id': `${SITE_URL}/#tour-ghep`,
+    name: 'Tour ghép đang nhận khách',
+    numberOfItems: tours.length,
+    itemListElement: tours.map((tour, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: `${SITE_URL}${tour.href}`,
+      name: tour.name,
+    })),
   }
-
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
-    />
-  )
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }} />
 }
-
 
 /**
  * Structured data for /ve-may-bay (EPIC-001 §6). Unlike the homepage's

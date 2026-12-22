@@ -13,7 +13,7 @@ import { getHomepageContent } from '@/lib/cms/client'
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import { todayInVietnam } from '@/lib/group-tours/derive'
 import { SCHEDULED_COMBO_CMS_KEY } from '@/lib/scheduled-combos/cms-content'
-import { bookableDepartures, comboHref, comboPriceFrom, shownAvailability } from '@/lib/scheduled-combos/derive'
+import { bookableDepartures, comboHref, comboPriceFrom, seatsCheckedLabel, shownAvailability } from '@/lib/scheduled-combos/derive'
 import { getScheduledCombo, getScheduledCombos } from '@/lib/scheduled-combos/public'
 import type { Combo } from '@/lib/scheduled-combos/schema'
 import { pickSeo, showroomProductAutoSeo } from '@/lib/seo/auto-seo'
@@ -137,6 +137,7 @@ export default async function ScheduledComboPage({ params }: Props) {
             availability={availability}
             askPrice={listing.askPrice}
             zaloHref={SHOWROOM_ZALO_HREF}
+            seatsChecked={seatsCheckedLabel(combo, now)}
             hasFlight={combo.components.includes('FLIGHT')}
           >
             <section className="grid gap-7 rounded-3xl border border-mv-border-soft bg-white p-5 sm:grid-cols-2 sm:p-6">

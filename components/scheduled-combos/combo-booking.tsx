@@ -35,6 +35,7 @@ export function ComboBooking({
   availability,
   askPrice,
   zaloHref,
+  seatsChecked,
   hasFlight,
   children,
 }: {
@@ -45,6 +46,8 @@ export function ComboBooking({
   availability: ScheduledComboContent['availability']
   askPrice: string
   zaloHref: string
+  /** "22:30, 22/12", or empty when unknown. */
+  seatsChecked: string
   hasFlight: boolean
   /** Includes, excludes, conditions: under the calendar on a computer, after the booking box on a phone. */
   children: React.ReactNode
@@ -192,6 +195,7 @@ export function ComboBooking({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-[22px] font-bold text-mv-deep-navy">{dayLabel(picked.departureDate)}</h2>
             <span className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${BADGE[picked.availability]}`}>{availability[picked.availability]}</span>
+            {seatsChecked && <p className="w-full text-[13px] text-mv-slate">{text.seatsChecked.replace('{luc}', seatsChecked)}</p>}
           </div>
           <div className="rounded-2xl bg-mv-ice-blue px-4 py-3.5 text-[15px] leading-relaxed text-mv-deep-navy">
             <p><strong>{text.outbound}</strong> {leg(picked.departureDate, picked.outboundCode, picked.outboundTime)}</p>

@@ -16,6 +16,8 @@ export const scheduledComboContentSchema = z.object({
     dateTitle: line,
     flightTitle: line,
     calendarNote: note,
+    /** {luc} = when the seats were last checked, Vietnam time. */
+    seatsChecked: line.default('Số chỗ cập nhật lúc {luc}'),
     askShort: line,
     outbound: line,
     inbound: line,
@@ -78,6 +80,7 @@ export const scheduledComboContentSeed: ScheduledComboContent = {
     dateTitle: 'Ngày đi',
     flightTitle: 'Giờ bay',
     calendarNote: 'Giá trong lịch là giá người lớn thấp nhất trong ngày theo hạng đã chọn, tính bằng nghìn đồng.',
+    seatsChecked: 'Số chỗ cập nhật lúc {luc}',
     askShort: 'Hỏi giá',
     outbound: 'Đi',
     inbound: 'Về',

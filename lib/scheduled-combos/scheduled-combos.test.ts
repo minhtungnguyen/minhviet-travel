@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatNumber, readStyles } from '@/lib/ai-import/xlsx'
 import { scheduledComboContentSchema, scheduledComboContentSeed } from '@/lib/scheduled-combos/cms-content'
 import { defaultTicked, diffSchedule } from '@/lib/scheduled-combos/diff'
-import { bookableDepartures, comboPriceFrom, estimate, monthGrid, shownAvailability } from '@/lib/scheduled-combos/derive'
+import { bookableDepartures, comboPriceFrom, estimate, monthGrid, seatsCheckedLabel, shownAvailability } from '@/lib/scheduled-combos/derive'
 import { parseAges, parseDateRange, parseMoney, parseSchedule } from '@/lib/scheduled-combos/sheet-parser'
 import { comboInputSchema, type Combo, type ComboDeparture } from '@/lib/scheduled-combos/schema'
 
@@ -181,6 +181,11 @@ describe('what visitors see', () => {
     expect(at('2026-12-22T12:00:00Z')).toBe('OPEN')
     expect(at('2026-12-23T10:00:00Z')).toBe('ASK')
     expect(at('2026-12-23T10:00:00Z', 'FULL')).toBe('FULL')
+  })
+  it('tells when the seats were checked, in Vietnam time, until that is too old', () => {
+    expect(seatsCheckedLabel({ ...combo, seatsCheckedAt: '2026-12-22T17:05:00Z' }, new Date('2026-12-22T17:20:00Z'))).toBe('00:05, 23/12')
+    expect(seatsCheckedLabel(combo, new Date('2026-12-23T10:00:00Z'))).toBe('')
+    expect(seatsCheckedLabel({ ...combo, seatsCheckedAt: undefined }, new Date('2026-12-22T17:20:00Z'))).toBe('')
   })
   it('stops two days before the flight', () => {
     expect(bookableDepartures(combo, '2027-01-03')).toHaveLength(1)

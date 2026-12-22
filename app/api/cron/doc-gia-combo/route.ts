@@ -9,8 +9,8 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 120
 
 /**
- * Combo du lịch: reads the suppliers' Google Sheets every 30 minutes
- * (.github/workflows/doc-gia-combo.yml). Only combos switched on in Admin →
+ * Combo du lịch: reads the suppliers' Google Sheets every 15 minutes
+ * (scripts/vps/doc-gia-combo.sh; .github/workflows/doc-gia-combo.yml is the spare). Only combos switched on in Admin →
  * Combo du lịch are read; the sheets themselves are never written to.
  * Auth: `Authorization: Bearer $CRON_SECRET` (same secret as the other jobs).
  */

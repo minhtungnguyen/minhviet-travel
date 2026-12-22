@@ -37,7 +37,27 @@ export const groupTourPageSchema = z.object({
     emptyText: z.string().min(1),
   }),
   benefits: z.array(textItem).max(6),
-  quote: z.object({ title: z.string().min(1), text: z.string().min(1), note: z.string().min(1) }),
+  quote: z.object({
+    title: z.string().min(1),
+    dateButton: z.string().min(1),
+    dateHint: z.string().min(1),
+    text: z.string().min(1),
+    note: z.string().min(1),
+    /**
+     * Tour (hoặc ngày) đã có giá: khách gửi yêu cầu giữ chỗ, Minh Việt kiểm tra
+     * chỗ rồi mới xác nhận (owner 22/12/2026). Chữ phải nói rõ là chưa giữ chỗ ngay.
+     */
+    booking: z.object({
+      title: z.string().min(1),
+      dateButton: z.string().min(1),
+      dateHint: z.string().min(1),
+      buttonNote: z.string().min(1),
+      eyebrow: z.string().min(1),
+      formNote: z.string().min(1),
+      submitLabel: z.string().min(1),
+      successMessage: z.string().min(1),
+    }),
+  }),
   faq: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).max(12),
   /** Chữ quanh "Quà tặng đặc biệt" và "bữa chính" (owner 14/12/2026). Quà của từng tour sửa trong Admin → Tour ghép. */
   gifts: z.object({
@@ -85,6 +105,22 @@ export const GROUP_TOUR_GIFT_LABELS: GroupTourPageContent['gifts'] = {
   mealsLabel: 'bữa chính',
   kinds: { MEAL: 'Bữa ăn', SHOW: 'Tiết mục nghệ thuật', EXPERIENCE: 'Trải nghiệm', OTHER: 'Quà tặng' },
 }
+
+/** Chữ dùng chung cho hai trang; `{date}` được thay bằng ngày khách chọn. */
+const QUOTE_LABELS = {
+  dateButton: 'Nhận báo giá ngày {date}',
+  dateHint: 'Chọn ngày để nhận báo giá.',
+  booking: {
+    title: 'Gửi yêu cầu giữ chỗ',
+    dateButton: 'Gửi yêu cầu giữ chỗ ngày {date}',
+    dateHint: 'Chọn ngày để gửi yêu cầu giữ chỗ.',
+    buttonNote: 'Chưa cần thanh toán. Minh Việt kiểm tra chỗ rồi gọi lại xác nhận.',
+    eyebrow: 'Yêu cầu giữ chỗ',
+    formNote: 'Chỗ chỉ được giữ sau khi Minh Việt xác nhận với bạn.',
+    submitLabel: 'Gửi yêu cầu giữ chỗ',
+    successMessage: 'Đã nhận yêu cầu. Đây chưa phải là xác nhận giữ chỗ, tư vấn viên sẽ liên hệ báo còn chỗ hay không.',
+  },
+} satisfies Partial<GroupTourPageContent['quote']>
 
 const programText = (marketLabel: string): GroupTourPageContent['program'] => ({
   sectionTitle: 'Chương trình tour chi tiết và giấy tờ cần chuẩn bị',
@@ -159,6 +195,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
     },
     benefits: sharedBenefits,
     quote: {
+      ...QUOTE_LABELS,
       title: 'Nhận báo giá tour này',
       text: 'Chọn ngày khởi hành, để lại số điện thoại. Tư vấn viên gọi lại báo chỗ trống và tổng chi phí.',
       note: 'Giá có thể thay đổi theo tỷ giá, giá vé máy bay và phụ thu lễ Tết tại thời điểm giữ chỗ.',
@@ -210,6 +247,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
     },
     benefits: sharedBenefits,
     quote: {
+      ...QUOTE_LABELS,
       title: 'Nhận báo giá tour này',
       text: 'Chọn ngày khởi hành, để lại số điện thoại. Tư vấn viên gọi lại báo chỗ trống và tổng chi phí.',
       note: 'Giá có thể thay đổi vào dịp lễ Tết và cuối tuần cao điểm.',
@@ -226,7 +264,7 @@ const sectionLabels = {
   homeSection: 'Khối trên trang chủ (tiêu đề, nút, khi chưa có tour)',
   listing: 'Tiêu đề danh sách tour',
   benefits: 'Vì sao đặt qua Minh Việt',
-  quote: 'Hộp nhận báo giá (trang chi tiết)',
+  quote: 'Nút và form trang chi tiết (các ô đầu: tour chưa có giá; khung dưới: tour đã có giá)',
   faq: 'Hỏi đáp',
   gifts: 'Quà tặng đặc biệt và số bữa chính (chữ trên thẻ tour, trang chi tiết)',
   program: 'File chương trình tour (PDF) và mục tải về',

@@ -224,7 +224,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
 
             <section id="lich-khoi-hanh" className="scroll-mt-28">
               <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Lịch khởi hành và giá</h2>
-              <p className="mt-1 mb-4 text-sm text-muted-foreground">Chọn ngày để nhận báo giá. Giá người lớn, chưa gồm các khoản ghi ở mục không bao gồm.</p>
+              <p className="mt-1 mb-4 text-sm text-muted-foreground">{(from ? content.quote.booking : content.quote).dateHint} Giá người lớn, chưa gồm các khoản ghi ở mục không bao gồm.</p>
               {rec && repeating.length > 0 && (
                 <RecurringDeparturePicker
                   recurrence={rec}
@@ -232,7 +232,8 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                   quickDates={repeating.slice(0, 8)}
                   today={today}
                   maxDate={repeating[repeating.length - 1] ?? addDays(today, RECURRENCE_HORIZON_DAYS)}
-                  specialDates={upcoming.map((d) => d.departureDate)}
+                  specialDates={upcoming.map((d) => ({ date: d.departureDate, priced: Boolean(d.priceAdult) }))}
+                  quote={content.quote}
                   spanDays={tripSpanDays(tour.durationDays, tour.durationNights)}
                   fallbackFrom={tour.priceOptions.length > 0 ? from : undefined}
                 />
@@ -240,7 +241,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
               {months.length > 0 && rec && repeating.length > 0 && (
                 <h3 className="mt-6 mb-3 font-display text-lg font-bold text-mv-deep-navy">Ngày lễ và ngày khởi hành riêng</h3>
               )}
-              {(months.length > 0 || !(rec && repeating.length > 0)) && <DepartureCalendar months={months} />}
+              {(months.length > 0 || !(rec && repeating.length > 0)) && <DepartureCalendar months={months} quote={content.quote} />}
               {tour.priceOptions.length > 0 && (
                 <div className="mt-6 overflow-hidden rounded-3xl bg-white ring-1 ring-black/5">
                   <h3 className="bg-mv-cream px-5 py-3 font-display text-lg font-bold text-mv-deep-navy">Bảng giá theo lựa chọn</h3>
@@ -478,8 +479,9 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                 Chọn ngày khởi hành
               </a>
               <a href="#bao-gia" className="mt-2 block rounded-2xl bg-mv-offer-red py-3 text-center font-semibold text-white hover:opacity-95">
-                {content.quote.title}
+                {from ? content.quote.booking.title : content.quote.title}
               </a>
+              {from && <p className="mt-2 text-center text-xs leading-relaxed text-foreground/75">{content.quote.booking.buttonNote}</p>}
               <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
                 <a href={`tel:${site.hotline.tel}`} className="flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold text-mv-deep-navy ring-1 ring-mv-border-soft">
                   <Phone className="size-4" /> {site.hotline.display}
@@ -512,7 +514,13 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
         </section>
       )}
 
-      <GroupTourQuoteForm market={tour.market} title={content.quote.title} text={content.quote.text} tourName={tour.name} />
+      <GroupTourQuoteForm
+        market={tour.market}
+        title={from ? content.quote.booking.title : content.quote.title}
+        text={content.quote.text}
+        tourName={tour.name}
+        booking={from ? content.quote.booking : undefined}
+      />
     </SiteChrome>
   )
 }

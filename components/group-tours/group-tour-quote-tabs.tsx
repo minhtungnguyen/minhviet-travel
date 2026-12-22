@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { ConsultationTabs } from '@/components/homepage/consultation-tabs'
+import { Info } from 'lucide-react'
+import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import type { FinalCtaContent } from '@/types/homepage'
 import type { GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 
@@ -18,12 +20,14 @@ export function GroupTourQuoteTabs({
   market,
   serviceValue,
   tourName,
+  booking,
 }: {
   content: FinalCtaContent
   serviceOptions: { value: string; label: string }[]
   market: GroupTourMarket
   serviceValue: string
   tourName?: string
+  booking?: GroupTourPageContent['quote']['booking']
 }) {
   const [departure, setDeparture] = useState<string>()
   const [comparing, setComparing] = useState<string[]>([])
@@ -59,6 +63,11 @@ export function GroupTourQuoteTabs({
           Ngày bạn chọn: {departure}
         </p>
       )}
+      {booking && (
+        <p className="mb-4 flex items-center justify-center gap-2 rounded-2xl bg-mv-cream px-4 py-3 text-center text-sm text-mv-deep-navy ring-1 ring-mv-gold/30">
+          <Info className="size-4 shrink-0 text-mv-gold-deep" /> {booking.formNote}
+        </p>
+      )}
       <ConsultationTabs
         content={content}
         serviceOptions={serviceOptions}
@@ -69,6 +78,10 @@ export function GroupTourQuoteTabs({
           serviceType: 'GROUP_TOUR',
           defaultServiceInterest: serviceValue,
           aiContext: context || undefined,
+          submitLabel: booking?.submitLabel,
+          successMessage: booking?.successMessage,
+          // The homepage line under the button promises a quote; a priced tour says what happens to the hold request.
+          ...(booking && { nextSteps: booking.buttonNote }),
         }}
       />
     </div>

@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { ArrowRight, CalendarDays } from 'lucide-react'
 import { DEPARTURE_PICKED_EVENT, type DeparturePickedDetail } from '@/components/group-tours/group-tour-quote-tabs'
+import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
+import { dateButtonText } from '@/lib/group-tours/quote-labels'
 import { DEPARTURE_STATUS_LABELS, formatDate, formatVnd, monthLabel } from '@/lib/group-tours/derive'
 import type { DepartureStatus } from '@/modules/group-tours/schemas/group-tour.schema'
 import { cn } from '@/lib/utils'
@@ -27,9 +29,16 @@ const priceText = (amount?: number, note?: string) => (amount ? formatVnd(amount
  * Every upcoming date, one tab per month (as many months as the data has),
  * compact enough for a phone. Picking a date fills the quote form below.
  */
-export function DepartureCalendar({ months }: { months: { month: string; items: CalendarDeparture[] }[] }) {
+export function DepartureCalendar({
+  months,
+  quote,
+}: {
+  months: { month: string; items: CalendarDeparture[] }[]
+  quote: GroupTourPageContent['quote']
+}) {
   const [active, setActive] = useState(months[0]?.month)
   const [picked, setPicked] = useState<string>()
+  const pickedPriced = months.some((m) => m.items.some((d) => d.date === picked && d.priceAdult))
   const current = months.find((m) => m.month === active) ?? months[0]
 
   if (!current) {
@@ -136,12 +145,15 @@ export function DepartureCalendar({ months }: { months: { month: string; items: 
       </ul>
 
       {picked && (
-        <a
-          href="#bao-gia"
-          className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-mv-offer-red px-5 py-3 font-semibold text-white shadow-md hover:opacity-95"
-        >
-          Nhận báo giá ngày {formatDate(picked).dmy} <ArrowRight className="size-4" />
-        </a>
+        <>
+          <a
+            href="#bao-gia"
+            className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-mv-offer-red px-5 py-3 font-semibold text-white shadow-md hover:opacity-95"
+          >
+            {dateButtonText(quote, pickedPriced, formatDate(picked).dmy)} <ArrowRight className="size-4 shrink-0" />
+          </a>
+          {pickedPriced && <p className="mt-2 text-center text-xs text-foreground/75">{quote.booking.buttonNote}</p>}
+        </>
       )}
     </div>
   )

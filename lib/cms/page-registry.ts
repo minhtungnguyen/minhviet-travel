@@ -1,3 +1,4 @@
+import { RELATED_TOURS_CMS_KEY, relatedToursContentSchema, relatedToursContentSeed, relatedToursSectionLabels } from '@/lib/related-tours/content'
 import { BRAND_COVER_CMS_KEY, brandCoverContentSchema, brandCoverContentSeed, brandCoverSectionLabels } from '@/lib/brand-cover/cover-content'
 import type { z } from 'zod'
 import { homepageContentSchema } from '@/lib/cms/schema'
@@ -337,6 +338,16 @@ export const CMS_PAGES = {
     schema: serviceTopicBlockContentSchema,
     seed: serviceTopicBlockContentSeed,
     sectionLabels: serviceTopicBlockSectionLabels,
+  }),
+  // Tour của Minh Việt đến nơi bài viết nói tới (owner 22/12/2026).
+  'tour-theo-bai-viet': definePage({
+    key: RELATED_TOURS_CMS_KEY,
+    label: 'Tour theo địa danh dưới bài viết',
+    path: '/tin-tuc',
+    pageType: 'STATIC_PAGE',
+    schema: relatedToursContentSchema,
+    seed: relatedToursContentSeed,
+    sectionLabels: relatedToursSectionLabels,
   }),
   // Trợ lý truyền thông AI (PR3): công tắc chạy 06:00 và quy tắc viết; Admin only.
   'tro-ly-truyen-thong': definePage({

@@ -13,3 +13,5 @@ Từ 09/12/2026 web chạy trên VPS BKNS (Ubuntu 24.04) thay cho Vercel.
 - Số chỗ combo: crontab của `minhviet` chạy `scripts/vps/doc-gia-combo.sh` mỗi 15 phút (`deploy.sh` tự thêm).
   Xem: `crontab -l`, lỗi nếu có: `journalctl -t doc-gia-combo -n 20`.
 - Dịch vụ: systemd `minhviet-web` (next start, 127.0.0.1:3000), Nginx + Let's Encrypt (certbot tự gia hạn).
+- Sao lưu hằng đêm ra Google Drive (2:15 sáng): xem `docs/van-hanh/sao-luu-google-drive.md`.
+  Chỉ chạy sau khi chủ dự án chạy `scripts/vps/sao-luu/cai-dat.sh` một lần; `deploy.sh` không tự bật.

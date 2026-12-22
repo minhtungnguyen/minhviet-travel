@@ -23,3 +23,20 @@ Cần biết:
   - Số chỗ chỉ nhân viên thấy. Khách thấy Còn chỗ / Sắp hết chỗ / Hết chỗ.
   - Quá 24 giờ chưa tải file mới, web tự đổi "Còn chỗ" thành "Liên hệ xác nhận chỗ".
   - Duyệt giá của combo đang hiển thị cần combo.publish: SUPER_ADMIN, ADMIN, CEO, MANAGER, PRODUCT.
+
+
+Bước 2: tự đọc Google Sheet (owner 22/12/2026: "Tự lên giá ngày mới")
+====================================================================
+  database/migrations/0058_combo_sheet_sync.sql          7 cột mới trên combos, hàm sync_combo_schedule,
+                                                         thay apply_combo_import (không ghi đè số chỗ mới hơn)
+  database/policies/0039_combo_sheet_sync_policies.sql   chỉ combo.publish được chọn Sheet và cách lên giá
+
+Thứ tự: 1-chay-0058-0039.sql, rồi 2-kiem-tra.sql (chỉ đọc). Quay lui: 9-quay-lui.sql.
+  Bộ file dán: /mnt/project-files/combo-du-lich/buoc-2-tu-doc-sheet/
+Merge trước SQL vẫn an toàn: Admin chưa hiện khung tự đọc, lịch chạy trả "Chưa chạy SQL 0058".
+Không cần biến môi trường mới: dùng CRON_SECRET và TELEGRAM_* đang có. VPS phải ra được docs.google.com.
+
+Sau khi merge + deploy (Admin → Combo du lịch → từng combo):
+  1. Dán link Google Sheet, giữ "Tự lên giá ngày mới", bật tự đọc, Lưu, rồi bấm Đọc ngay.
+  2. Xem danh sách chờ duyệt (ngày chưa có chuyến về, số đêm khác thường, giá lệch).
+Tắt khẩn cấp: bỏ tick "Bật tự đọc" rồi Lưu. Web giữ nguyên dữ liệu đang có.

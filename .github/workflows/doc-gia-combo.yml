@@ -1,0 +1,40 @@
+# Combo du lịch: mỗi 30 phút đọc Google Sheet của nhà cung cấp để cập nhật số
+# chỗ và giá (chủ dự án chọn 22/12/2026). Chỉ đọc, không ghi vào Sheet. Combo
+# nào chưa bật "Tự đọc Google Sheet" trong Admin thì được bỏ qua.
+# Needs repository secret CRON_SECRET (same as the other jobs). Optional variable SITE_URL.
+# GitHub may delay scheduled runs by a few minutes at busy times.
+name: Đọc bảng giá combo
+
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: doc-gia-combo
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Gọi /api/cron/doc-gia-combo
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://www.minhviettravel.com' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::Chưa đặt secret CRON_SECRET, bỏ qua."
+            exit 0
+          fi
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 150 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$SITE_URL/api/cron/doc-gia-combo")
+          cat /tmp/out.json; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Trang đọc bảng giá combo trả mã $code"
+            exit 1
+          fi

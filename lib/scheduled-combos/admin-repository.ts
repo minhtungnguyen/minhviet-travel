@@ -29,7 +29,7 @@ export const COMBO_PUBLIC_COLUMNS =
 const COMBO_STAFF_COLUMNS = `${COMBO_PUBLIC_COLUMNS}, website_id, supplier_id, source_match, internal_note`
 export const DEPARTURE_COLUMNS =
   'id, combo_id, departure_date, return_date, outbound_code, outbound_time, return_code, return_time, prices, availability, is_open'
-const IMPORT_LIST_COLUMNS = 'id, combo_id, source_name, status, summary, applied_keys, created_at, applied_at'
+const IMPORT_LIST_COLUMNS = 'id, combo_id, source_kind, source_name, status, summary, applied_keys, created_at, applied_at'
 
 const undef = <T>(v: T | null | undefined) => v ?? undefined
 
@@ -254,6 +254,7 @@ function mapImport(row: Row): Omit<ComboImport, 'changes'> {
     id: String(row.id),
     comboId: String(row.combo_id),
     sourceName: String(row.source_name),
+    fromSheet: row.source_kind === 'GOOGLE_SHEET',
     status: row.status as ComboImport['status'],
     createdAt: String(row.created_at),
     appliedAt: undef(row.applied_at as string | null),

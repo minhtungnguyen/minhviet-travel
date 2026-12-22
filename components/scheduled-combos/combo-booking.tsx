@@ -31,6 +31,7 @@ export function ComboBooking({
   departures,
   priceClasses,
   ageBands,
+  cutoffDays,
   text,
   availability,
   askPrice,
@@ -42,6 +43,7 @@ export function ComboBooking({
   departures: PublicDeparture[]
   priceClasses: Pick<PriceClass, 'key' | 'label' | 'detail'>[]
   ageBands: AgeBand[]
+  cutoffDays: number
   text: ScheduledComboContent['detail']
   availability: ScheduledComboContent['availability']
   askPrice: string
@@ -160,7 +162,7 @@ export function ComboBooking({
                   )
                 })}
               </div>
-              <p className="mt-4 text-sm leading-normal text-mv-slate">{text.calendarNote}</p>
+              <p className="mt-4 text-sm leading-normal text-mv-slate">{cutoffDays > 0 && <strong className="text-mv-deep-navy">{text.cutoffNote.replace('{ngay}', String(cutoffDays))} </strong>}{text.calendarNote}</p>
 
               {hasFlight && sameDay.length > 1 && (
                 <>

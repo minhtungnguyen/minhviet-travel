@@ -133,6 +133,7 @@ export default async function ScheduledComboPage({ params }: Props) {
             departures={departures}
             priceClasses={combo.priceClasses.map(({ key, label, detail: d }) => ({ key, label, detail: d }))}
             ageBands={combo.ageBands}
+            cutoffDays={combo.bookingCutoffDays}
             text={detail}
             availability={availability}
             askPrice={listing.askPrice}

@@ -42,7 +42,7 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn doanh nghiệp, xe 16 – 45 chỗ',
     summary:
       'Chương trình doanh nghiệp trọn vẹn trong 2 ngày: chiều Team Building trên bãi biển Cát Cò/Tùng Thu, tối Gala Dinner có phát biểu lãnh đạo, mini game và văn nghệ nội bộ, sáng hôm sau du ngoạn Vịnh Lan Hạ và làng chài Cái Bèo. Lưu trú khách sạn/resort trên đảo, khác với dòng tour ngủ đêm homestay làng Việt Hải.',
-    image: { src: `${CTM}/cat-ba-team-building-bai-tung-thu.webp`, alt: 'Đoàn doanh nghiệp áo đồng phục chụp ảnh trước giờ Team Building trên bãi biển Cát Bà' },
+    image: { src: `${CTM}/cat-ba-team-building-bai-tam-doan.webp`, alt: 'Đoàn doanh nghiệp áo đồng phục chụp ảnh trước giờ Team Building trên bãi biển Cát Bà' },
     gallery: [
       { src: `${CTM}/cat-ba-gala-dinner-san-khau.webp`, alt: 'Cả đoàn chụp ảnh trên sân khấu đêm Gala Dinner tại Cát Bà' },
       { src: `${TB}/khoi-dong-bai-bien.webp`, alt: 'Cả đoàn khởi động trước giờ Team Building trên bãi biển' },
@@ -114,7 +114,7 @@ export const sampleProgramsSeed: SampleProgram[] = [
     groupSize: 'Đoàn 10 – 42 khách',
     summary:
       'Tuyến ngủ đêm ngay trong làng cổ Việt Hải, khoảng 19 tiếng giữa lõi rừng quốc gia Cát Bà, khác với các tour chỉ ghé làng 2 tiếng ban ngày. Chèo kayak Hang Sáng – Hang Tối, tắm biển Ba Trái Đào, đạp xe xuyên rừng vào làng, bữa tối đặc sản núi rừng và sáng hôm sau trekking Đỉnh Hải Quân ngắm toàn cảnh vịnh.',
-    image: { src: `${CTM}/cat-ba-team-building-bai-tam-doan.webp`, alt: 'Đoàn khách Minh Việt Travel chụp ảnh Team Building trên bãi biển Cát Bà' },
+    image: { src: `${CTM}/lan-ha-kayak-vach-da.webp`, alt: 'Khách chèo kayak giữa vách núi đá trên Vịnh Lan Hạ' },
     gallery: [
       { src: `${CTM}/viet-hai-doan-cong-lang.webp`, alt: 'Đoàn khách Minh Việt Travel chụp ảnh dưới cổng làng sinh thái Việt Hải' },
       { src: `${CTM}/lan-ha-kayak-gia-dinh.webp`, alt: 'Gia đình chèo kayak trên Vịnh Lan Hạ' },

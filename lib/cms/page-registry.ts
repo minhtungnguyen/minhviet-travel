@@ -80,6 +80,8 @@ export interface CmsPageDefinition<S extends z.ZodObject = z.ZodObject> {
   sectionLabels?: Record<string, string>
   /** Product/rate data or settings owned elsewhere: shown read-only, never saved from this editor. */
   readOnlyKeys?: string[]
+  /** Sections edited on their own Admin screen: this editor links there and never overwrites them. */
+  managedKeys?: Record<string, { label: string; href: string }>
 }
 
 const definePage = <S extends z.ZodObject>(def: CmsPageDefinition<S>) => def
@@ -273,6 +275,7 @@ export const CMS_PAGES = {
     schema: sampleProgramsContentSchema,
     seed: sampleProgramsContentSeed,
     sectionLabels: sampleProgramsSectionLabels,
+    managedKeys: { programs: { label: 'Tour đoàn thiết kế riêng', href: '/admin/tour-doan' } },
   }),
   'hai-phong': definePage({
     key: 'hai-phong',

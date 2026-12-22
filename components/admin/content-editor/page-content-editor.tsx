@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { AlertCircle, CheckCircle2, ChevronDown, ExternalLink, Lock, RotateCcw } from 'lucide-react'
+import { AlertCircle, ArrowRight, CheckCircle2, ChevronDown, ExternalLink, Lock, RotateCcw } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { SchemaField, humanize, type FieldErrors } from '@/components/admin/content-editor/schema-form'
 import { CMS_PAGES, type CmsPageDefinition, type CmsPageKey } from '@/lib/cms/page-registry'
@@ -105,6 +105,16 @@ export function PageContentEditor({
 
       <div className="space-y-3">
         {keys.map((key) => {
+          const managed = def.managedKeys?.[key]
+          if (managed) {
+            return (
+              <Link key={key} href={managed.href} className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 hover:bg-secondary/40">
+                <span className="font-display text-base font-semibold text-foreground">{managed.label}</span>
+                <span className="text-sm text-muted-foreground">Sửa ở mục riêng</span>
+                <ArrowRight className="ml-auto size-5 text-muted-foreground" />
+              </Link>
+            )
+          }
           const isOpen = open === key
           const locked = readOnly.has(key)
           const changed = stableStringify(content[key]) !== stableStringify(seed[key])

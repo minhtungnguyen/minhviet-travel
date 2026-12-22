@@ -5,8 +5,8 @@ import { z } from 'zod'
  * sự tổ chức (owner gửi 17 file ngày 21/12/2026), đưa lên web làm "kho
  * chương trình mẫu" của nhóm Tour đoàn thiết kế riêng.
  *
- * Mọi chữ và ảnh: Admin → Nội dung trang → "Chương trình mẫu tour đoàn"
- * (cms_pages slug `chuong-trinh-mau`). Owner chọn lưu trong Nội dung trang,
+ * Từng chương trình: Admin → Dịch vụ → "Tour đoàn thiết kế riêng". Chữ chung của
+ * trang: Nội dung trang → "Chương trình mẫu tour đoàn" (cms_pages slug `chuong-trinh-mau`). Owner chọn lưu trong Nội dung trang,
  * không tạo bảng mới (21/12): không có migration. Khung dữ liệu mỗi chương
  * trình được giữ gọn để sau này chuyển sang bảng riêng (Nhập AI) mà không
  * đổi giao diện.
@@ -29,7 +29,7 @@ const slug = z.string().regex(/^[a-z0-9-]+$/, 'Chỉ dùng chữ thường khôn
 export const SAMPLE_PROGRAM_REGIONS = ['Hải Phòng – Cát Bà', 'Miền Bắc', 'Miền Trung', 'Tây Nguyên', 'Miền Nam', 'Liên tuyến'] as const
 export const SAMPLE_PROGRAM_AUDIENCES = ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình', 'Học sinh – Sinh viên'] as const
 
-const programSchema = z.object({
+export const programSchema = z.object({
   /** Địa chỉ trang: /tour-thiet-ke/chuong-trinh-mau/<slug>. */
   slug,
   /** Bỏ chọn = ẩn khỏi web (vẫn giữ nội dung). */

@@ -2,6 +2,7 @@ import 'server-only'
 import { AppError } from '@/shared/errors/app-error'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { loadActor } from '@/shared/auth/load-actor'
+import { getMfaMode, hasVerifiedFactor, isTwoFactorMandatory, needsTwoFactorCode, readAuthLevel } from '@/shared/auth/mfa'
 import type { AccountStatus, ActorContext } from '@/shared/auth/guards'
 
 export type { AccountStatus, ActorContext }
@@ -13,14 +14,30 @@ export {
   requireWebsiteAccess,
 } from '@/shared/auth/guards'
 
-/** Auth-only check (no profile/permission resolution) — used by the password-update route. */
-export async function requireAuthenticatedUser() {
+/**
+ * Who is signed in and how far (password only, or password + code). Does
+ * NOT refuse a session that still owes a code: only the two-factor pages
+ * and their actions may use it directly.
+ */
+export async function readSignIn() {
   const supabase = await getServerSupabaseClient()
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) {
     throw AppError.unauthenticated()
   }
-  return data.user
+  // Same token `getUser()` just had Supabase Auth verify; `factors` comes
+  // from that verified answer, never from the editable cookie.
+  const { data: current } = await supabase.auth.getSession()
+  const level = readAuthLevel(current.session?.access_token)
+  const enrolled = hasVerifiedFactor(data.user)
+  return { user: data.user, level, enrolled, needsCode: needsTwoFactorCode({ mode: getMfaMode(), level, enrolled }) }
+}
+
+/** Auth-only check (no profile/permission resolution) — used by the password-update route. */
+export async function requireAuthenticatedUser() {
+  const { user, needsCode } = await readSignIn()
+  if (needsCode) throw AppError.mfaRequired('code')
+  return user
 }
 
 /**
@@ -28,7 +45,8 @@ export async function requireAuthenticatedUser() {
  * session -> `user_profiles` -> `user_organization_memberships` ->
  * `user_roles` -> `role_permissions` -> `user_website_access`. Throws
  * `UNAUTHENTICATED` if there's no session or no application profile,
- * `ACCOUNT_DISABLED` if the profile is suspended/disabled/terminated.
+ * `ACCOUNT_DISABLED` if the profile is suspended/disabled/terminated,
+ * `MFA_REQUIRED` if two-factor is still owed (docs/security/xac-thuc-2-lop.md).
  * Does NOT throw for missing organization membership — see `ActorContext`
  * in `shared/auth/guards.ts`.
  */
@@ -36,7 +54,9 @@ export async function resolveActor(): Promise<ActorContext> {
   const supabase = await getServerSupabaseClient()
   const user = await requireAuthenticatedUser()
 
-  return loadActor(supabase, user.id)
+  const actor = await loadActor(supabase, user.id)
+  if (isTwoFactorMandatory(getMfaMode(), actor.roles) && !hasVerifiedFactor(user)) throw AppError.mfaRequired('setup')
+  return actor
 }
 
 /** `resolveActor()` plus the profile fields `/api/v1/auth/me` returns. */

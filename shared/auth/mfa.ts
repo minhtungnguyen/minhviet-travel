@@ -1,0 +1,74 @@
+/**
+ * Two-factor sign-in (TOTP, e.g. Google Authenticator) rules. Pure logic,
+ * no Supabase or `server-only` import, so proxy.ts and unit tests can use it.
+ *
+ * Supabase Auth marks a session `aal1` after the password and `aal2` after
+ * a 6-digit code. A person who turned two-factor on must reach `aal2`
+ * before anything in /admin or /api/v1 answers.
+ */
+
+export const TWO_FACTOR_PATH = '/xac-thuc-2-lop'
+export const TWO_FACTOR_SETUP_PATH = '/xac-thuc-2-lop/thiet-lap'
+export const SECURITY_PATH = '/admin/bao-mat'
+
+/** Roles that must have two-factor once `ADMIN_MFA_MODE=required`. */
+export const MFA_REQUIRED_ROLES = ['SUPER_ADMIN', 'ADMIN']
+
+/**
+ * - `optional` (default): only people who turned two-factor on are asked for a code.
+ * - `required`: SUPER_ADMIN and ADMIN must also turn it on before using /admin.
+ * - `off`: emergency switch, nobody is asked. Set on the server only.
+ */
+export type MfaMode = 'optional' | 'required' | 'off'
+
+export function getMfaMode(value: string | undefined = process.env.ADMIN_MFA_MODE): MfaMode {
+  const mode = value?.trim().toLowerCase()
+  return mode === 'required' || mode === 'off' ? mode : 'optional'
+}
+
+export type AuthLevel = 'aal1' | 'aal2'
+
+/**
+ * Reads `aal` from an access token. Only call it with a token that
+ * `auth.getUser()` has just accepted: this does not check the signature.
+ * Anything unreadable counts as the lower level.
+ */
+export function readAuthLevel(accessToken: string | null | undefined): AuthLevel {
+  try {
+    const payload = (accessToken ?? '').split('.')[1]
+    if (!payload) return 'aal1'
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+    return (JSON.parse(json) as { aal?: unknown }).aal === 'aal2' ? 'aal2' : 'aal1'
+  } catch {
+    return 'aal1'
+  }
+}
+
+type FactorLike = { status: string }
+
+export function hasVerifiedFactor(user: { factors?: FactorLike[] | null } | null | undefined): boolean {
+  return (user?.factors ?? []).some((factor) => factor.status === 'verified')
+}
+
+/** The person turned two-factor on but has not typed a code in this session. */
+export function needsTwoFactorCode(input: { mode: MfaMode; level: AuthLevel; enrolled: boolean }): boolean {
+  return input.mode !== 'off' && input.enrolled && input.level !== 'aal2'
+}
+
+export function isTwoFactorMandatory(mode: MfaMode, roles: string[]): boolean {
+  return mode === 'required' && roles.some((role) => MFA_REQUIRED_ROLES.includes(role))
+}
+
+/**
+ * After a recovery code removed two-factor: finish a password reset that was
+ * under way, otherwise go to the screen that asks to turn it on again.
+ */
+export function afterRecoveryPath(next: string): string {
+  return next.startsWith('/reset-password') ? next : `${SECURITY_PATH}?khoi-phuc=1`
+}
+
+/** Digits only, so "123 456" (how Google Authenticator shows it) works. */
+export function normalizeTotpCode(raw: string): string | null {
+  const code = raw.replace(/\s+/g, '')
+  return /^\d{6}$/.test(code) ? code : null
+}

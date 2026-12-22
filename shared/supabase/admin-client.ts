@@ -68,6 +68,11 @@ import { getServiceRoleEnv } from '@/shared/env'
  *      signed-in user. Called after the CRON_SECRET check, or after
  *      `ScheduledComboService.canReadSheetNow` for the "Đọc ngay" button.
  *
+ *  10. Xác thực 2 lớp (modules/access-control/infrastructure/
+ *      two-factor-admin.ts): store the hash of a recovery code and remove
+ *      two-factor after a lost phone. Called only after a valid TOTP code,
+ *      a valid recovery code, or the SUPER_ADMIN check in `StaffAccountService`.
+ *
  * Never use this client for an ordinary authenticated user's own action —
  * that goes through `getServerSupabaseClient()` so RLS remains the actual
  * gate, per docs/security/security-model.md's two-layer model.

@@ -10,6 +10,7 @@ export type AppErrorCode =
   | 'NOT_FOUND'
   | 'UNAUTHENTICATED'
   | 'ACCOUNT_DISABLED'
+  | 'MFA_REQUIRED'
   | 'MEMBERSHIP_REQUIRED'
   | 'FORBIDDEN'
   | 'WEBSITE_ACCESS_DENIED'
@@ -43,6 +44,15 @@ export class AppError extends Error {
 
   static accountDisabled(message = 'This account is disabled or suspended') {
     return new AppError('ACCOUNT_DISABLED', message)
+  }
+
+  /** `step`: type today's code, or turn two-factor on first (shared/auth/mfa.ts). */
+  static mfaRequired(step: 'code' | 'setup') {
+    return new AppError(
+      'MFA_REQUIRED',
+      step === 'code' ? 'Cần nhập mã xác thực 2 lớp trước khi tiếp tục.' : 'Tài khoản này phải bật xác thực 2 lớp trước khi tiếp tục.',
+      { step },
+    )
   }
 
   static membershipRequired(message = 'Organization membership required') {

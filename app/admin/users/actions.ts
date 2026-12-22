@@ -81,6 +81,17 @@ export async function changeStaffStatusAction(
   }
 }
 
+export async function resetTwoFactorAction(userProfileId: string, reason: string): Promise<ActionResult> {
+  try {
+    const actor = await resolveActor()
+    await (await getStaffService()).resetTwoFactor(actor, userProfileId, reason, newRequestId())
+    revalidatePath(`/admin/users/${userProfileId}`)
+    return { ok: true }
+  } catch (error) {
+    return failure(error)
+  }
+}
+
 export async function updateEmployeeAction(userProfileId: string, input: EmployeeUpdateInput): Promise<ActionResult> {
   try {
     const actor = await resolveActor()

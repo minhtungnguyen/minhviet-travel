@@ -5,6 +5,7 @@ import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { SupabaseStaffRepository } from '@/modules/access-control/infrastructure/staff.repository'
 import { lookupAuthEmails } from '@/modules/access-control/infrastructure/auth-email-lookup'
+import { isTwoFactorOn } from '@/modules/access-control/infrastructure/two-factor-admin'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { StaffAccountCard } from '@/components/admin/staff/staff-account-card'
 import { StaffProfileForm } from '@/components/admin/staff/staff-profile-form'
@@ -62,11 +63,12 @@ export default async function AdminUserDetailPage({
 
   let body: React.ReactNode = null
   if (tab === 'ho-so') {
-    const [employee, departments, positions, managers] = await Promise.all([
+    const [employee, departments, positions, managers, twoFactorOn] = await Promise.all([
       repo.findEmployee(id),
       repo.listDepartments(),
       repo.listPositions(),
       repo.listManagerOptions(),
+      isTwoFactorOn(id),
     ])
     const managerUserId = employee?.managerId ? managers.find((m) => m.employeeId === employee.managerId)?.userProfileId ?? null : null
     body = (
@@ -93,6 +95,8 @@ export default async function AdminUserDetailPage({
           createdAt={staff.createdAt}
           isSelf={isSelf}
           canManage={canManage}
+          twoFactorOn={twoFactorOn}
+          canResetTwoFactor={canManage && actor.roles.includes('SUPER_ADMIN')}
         />
       </div>
     )

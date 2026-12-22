@@ -143,6 +143,8 @@ export type ComboImport = {
   id: string
   comboId: string
   sourceName: string
+  /** Written by the Google Sheet sync, not by an uploaded file. */
+  fromSheet: boolean
   status: 'PENDING' | 'APPLIED' | 'DISCARDED'
   createdAt: string
   appliedAt?: string

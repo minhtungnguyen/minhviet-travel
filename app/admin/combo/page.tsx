@@ -23,7 +23,7 @@ export default async function AdminCombosPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">Combo du lịch có lịch và giá</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Mỗi điểm khởi hành là một combo riêng. Mở combo để tải file Excel của nhà cung cấp, xem thay đổi và duyệt giá trước khi lên web.
+            Mỗi điểm khởi hành là một combo riêng. Mở combo để nối Google Sheet của nhà cung cấp hoặc tải file Excel, xem thay đổi và duyệt giá.
           </p>
         </div>
         {ready && hasPermission(actor, 'combo.manage') && (

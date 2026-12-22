@@ -3,6 +3,7 @@ import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import type { ActorContext } from '@/shared/auth/guards'
 import { ComboAdminRepository } from '@/lib/scheduled-combos/admin-repository'
+import { SheetSyncStore } from '@/lib/scheduled-combos/sheet-sync-store'
 import { ScheduledComboService } from '@/lib/scheduled-combos/service'
 import { SupplierRepository } from '@/lib/suppliers/repository'
 import { SupplierService } from '@/lib/suppliers/service'
@@ -15,7 +16,7 @@ export async function loadComboAdmin() {
   const { data } = await client.from('websites').select('id, domain').is('deleted_at', null).order('created_at')
   const websiteId = data?.find((w) => w.domain === 'minhviettravel.com')?.id ?? data?.[0]?.id
   const repo = new ComboAdminRepository(client)
-  return { websiteId, ready: await repo.ready(), service: new ScheduledComboService(repo, client, recordAuditLog) }
+  return { websiteId, ready: await repo.ready(), service: new ScheduledComboService(repo, client, recordAuditLog, new SheetSyncStore(client)) }
 }
 
 /** null = this person may not see suppliers. */

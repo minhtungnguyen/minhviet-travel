@@ -8,7 +8,8 @@ Bảng tin khuyến mãi của Minh Việt Travel. Mỗi ưu đãi là **một b
 |---|---|
 | Thêm / sửa / gỡ ưu đãi, ảnh bìa, nhãn, hạn chót, điều kiện, nút | Admin → **Ưu đãi** |
 | Tiêu đề trang, ảnh đầu trang, link + tên nhóm Zalo, hotline | Admin → Ưu đãi → *Cài đặt trang Ưu đãi* (lưu ở `content_categories.landing`) |
-| Ảnh mới | Admin → Media (ảnh công khai), rồi chọn trong form ưu đãi |
+| Ảnh bìa, ảnh voucher, logo, ảnh đầu trang | Nút **Tải ảnh lên** ngay trong form (hoặc Chọn từ Thư viện). Ảnh tự vào Thư viện ảnh; tải lại đúng tệp cũ thì dùng lại ảnh đã có |
+| Ảnh trong bài | Form ưu đãi → **Tải / chèn ảnh** trên ô Nội dung, chọn kiểu xếp như Tin tức (cùng một trình soạn: `components/admin/content-editor/article-body-editor.tsx`) |
 
 - Hết hạn chót: ưu đãi tự chuyển xuống mục "Đã kết thúc" (trang tự làm mới tối đa 5 phút/lần; lưu trong Admin làm mới ngay).
 - Có ngày bắt đầu trong tương lai: hiện nhãn "Sắp mở" và đếm ngược tới ngày mở.

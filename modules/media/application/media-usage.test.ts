@@ -62,6 +62,19 @@ describe('matchMediaUsages', () => {
     expect(result.get(A.id)?.[0]).toMatchObject({ kind: 'deal', href: '/admin/uu-dai/art-1' })
   })
 
+  it('finds partner logos and the header photos of the Ưu đãi page', () => {
+    const result = matchMediaUsages(
+      [A, B],
+      sources({
+        dealCategoryIds: ['cat-deal'],
+        dealLandings: [{ id: 'cat-deal', landing: { heroImages: ['/images/x.jpg', `${BASE}${B.storagePath}`] } }],
+        articles: [article({ primary_category_id: 'cat-deal', deal: { partner: { logo: `${BASE}uploads/2026/ha%20long%20bay.jpg` } } })],
+      }),
+    )
+    expect(result.get(A.id)).toEqual([{ kind: 'deal', label: 'Cẩm nang vé máy bay', detail: 'Logo đối tác · Đã đăng', href: '/admin/uu-dai/art-1' }])
+    expect(result.get(B.id)).toEqual([{ kind: 'deal', label: 'Trang Ưu đãi', detail: 'Ảnh đầu trang Ưu đãi', href: '/admin/uu-dai' }])
+  })
+
   it('finds a photo pasted by URL into an article body', () => {
     const result = matchMediaUsages([B], sources({ articles: [article({ body: [{ type: 'image', url: `${BASE}${B.storagePath}` }] })] }))
     expect(result.get(B.id)?.[0].detail).toBe('Ảnh trong bài · Đã đăng')

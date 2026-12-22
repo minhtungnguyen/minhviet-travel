@@ -4,9 +4,11 @@ import {
   aiNewsDraftSchema,
   buildArticleBody,
   categoryFor,
+  ctaPath,
   findBannedPhrases,
   hasBlockingCheck,
   pickTopics,
+  readDraftAnswer,
   runDraftChecks,
   urlKey,
   vietnamWeekStart,
@@ -155,5 +157,40 @@ describe('prompt and CMS settings', () => {
   it('ships with auto-run OFF and 3 drafts a day', () => {
     const seed = aiAssistantContentSchema.parse(aiAssistantContentSeed)
     expect(seed.run).toEqual({ autoRun: false, draftsPerDay: 3 })
+  })
+})
+
+describe('first live run (22/12/2026)', () => {
+  it('accepts a no-news answer full of nulls', () => {
+    const r = readDraftAnswer({ status: 'no_news', reason: 'Không có tin mới', scope: null, place: null, title: null, excerpt: null, sections: null, tips: null, sources: null, social: null, hashtags: null })
+    expect('draft' in r && r.draft.status).toBe('no_news')
+  })
+  it('tidies harmless slips but never cuts what visitors read', () => {
+    const src = draft().sources[0]
+    const ok = readDraftAnswer({ ...draft(), sources: [{ ...src, publishedOn: '2026-12-10T08:00:00+07:00', usedFor: 'x'.repeat(900) }], hashtags: Array(10).fill('#DuLich'), social: { ...draft().social, tiktok: null } })
+    expect('draft' in ok && ok.draft.sources[0].publishedOn).toBe('2026-12-10')
+    const long = readDraftAnswer({ ...draft(), title: 'a'.repeat(130) })
+    expect('problems' in long && long.problems).toContain('title')
+    expect('problems' in readDraftAnswer(undefined)).toBe(true)
+  })
+  it('blocks a note meant for the editors', () => {
+    const d = draft()
+    d.sections[1].paragraphs.push('Khách nên đặt sớm. Tour ghép đang mở bán đến khu vực này (nếu có) sẽ được biên tập viên gắn kèm ở cuối bài.')
+    const found = runDraftChecks(d, ctx).find((c) => c.code === 'internal_note')
+    expect(found?.level).toBe('error')
+    expect(found?.message).not.toContain('Khách nên đặt sớm')
+    expect(runDraftChecks(draft(), ctx).map((c) => c.code)).not.toContain('internal_note')
+  })
+  it('does not take visitor numbers for money', () => {
+    const codes = (text: string) => runDraftChecks(draft({ excerpt: text }), ctx).map((c) => c.code)
+    expect(codes('Đón hơn 5 triệu lượt khách, 2,3 triệu ghế.')).not.toContain('price')
+    expect(codes('Vé từ 2 triệu mỗi khách.')).toContain('price')
+    expect(codes('Phí 1,2 triệu đồng.')).toContain('price')
+  })
+  it('sends a domestic story to the domestic tours', () => {
+    expect(ctaPath('/tour-ghep-quoc-te', 'domestic')).toBe('/tour-ghep-trong-nuoc')
+    expect(ctaPath('/tour-ghep-quoc-te', 'international')).toBe('/tour-ghep-quoc-te')
+    expect(ctaPath('/visa', 'domestic')).toBe('/visa')
+    expect(ctaPath(null, 'domestic')).toBeNull()
   })
 })

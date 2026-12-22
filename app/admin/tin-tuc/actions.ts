@@ -7,10 +7,9 @@ import { resolveActor, hasPermission } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { newRequestId } from '@/shared/http/request-id'
 import { getContentService } from '@/lib/content/get-content-service'
-import { CONTENT_BASE_PATH } from '@/constants/content'
 import { articleCreateSchema, articleUpdateSchema, categoryCreateSchema, categoryUpdateSchema } from '@/modules/content/schemas/content.schema'
 import { articleZodErrorMessage } from '@/lib/content/article-body-issues'
-import { SERVICE_TOPIC_BLOCK_PATHS } from '@/lib/content/service-topic-routes'
+import { revalidateNews } from '@/lib/content/revalidate-news'
 import { SELF_APPROVAL_MESSAGE, selfApprovalBlocked } from '@/lib/pipelines/evaluate'
 
 export type NewsActionResult = { ok: true; id?: string; warning?: string } | { ok: false; message: string }
@@ -55,16 +54,6 @@ function toMessage(error: unknown, input?: unknown): string {
   if (/Cần ghi lý do|Lý do tối đa/i.test(message)) return message
   if (/Cannot move an article/i.test(message)) return 'Bài đang ở trạng thái không thể chuyển như vậy. Tải lại trang để xem trạng thái mới.'
   return message
-}
-
-function revalidateNews(slug?: string) {
-  revalidatePath(CONTENT_BASE_PATH, 'layout')
-  if (slug) revalidatePath(`${CONTENT_BASE_PATH}/${slug}`)
-  revalidatePath('/')
-  revalidatePath('/sitemap.xml')
-  revalidatePath('/admin/tin-tuc', 'layout')
-  // Service pages that show a "bài viết theo dịch vụ" block (lib/content/service-topic-routes.ts).
-  for (const path of SERVICE_TOPIC_BLOCK_PATHS) revalidatePath(path)
 }
 
 async function saveSeo(websiteId: string, articleId: string, slug: string, fallbackTitle: string, input: z.infer<typeof seoInputSchema>) {

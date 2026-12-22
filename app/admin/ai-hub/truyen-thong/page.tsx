@@ -7,6 +7,8 @@ import { aiMarketingClient, loadRuns, loadSourcesAndTopics } from '@/app/admin/a
 import { cmsWebsiteId, getCmsPageContent } from '@/lib/cms/page-content'
 import { AI_ASSISTANT_CMS_KEY, type AiAssistantContent } from '@/lib/ai-marketing/assistant-content'
 import { aiMarketingBudgetUsd, aiMarketingConfigured } from '@/lib/ai-marketing/claude'
+import { TelegramConnect } from '@/components/admin/ai-marketing/telegram-connect'
+import { isLinked, mayApproveOnTelegram } from '@/lib/ai-marketing/telegram/links'
 import { aiMarketingBudget } from '@/lib/ai-marketing/jobs'
 
 export const metadata: Metadata = { title: 'Trợ lý truyền thông | Minh Việt Travel Admin' }
@@ -30,6 +32,7 @@ export default async function AiMarketingPage() {
         getCmsPageContent(AI_ASSISTANT_CMS_KEY) as unknown as Promise<AiAssistantContent>,
       ])
     : [[], { spentUsd: 0, capUsd: aiMarketingBudgetUsd(), exhausted: false }, null]
+  const telegram = mayApproveOnTelegram(actor) ? { linked: await isLinked(actor.userId).catch(() => false) } : null
   return (
     <div className="space-y-8">
       {ready && assistant && (
@@ -42,6 +45,7 @@ export default async function AiMarketingPage() {
           canEditSettings={hasPermission(actor, 'cms.page.update')}
         />
       )}
+      {telegram && <TelegramConnect linked={telegram.linked} />}
       <AiMarketingSettingsView ready={ready} sources={sources} topics={topics} canManage={canManage} canRun={canRun && aiMarketingConfigured() && !budget.exhausted} />
     </div>
   )

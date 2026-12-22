@@ -18,6 +18,7 @@ import { buildArticleBody, categoryFor, hasBlockingCheck, pickTopics, runDraftCh
 import { buildHashtags, defaultCampaign, buildShareUrl, CHANNEL_SPECS, type ShareChannel } from '@/lib/share-kit/share-kit'
 import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
 import { BRAND_COVER_CMS_KEY, type BrandCoverContent } from '@/lib/brand-cover/cover-content'
+import { sendDraft } from '@/lib/ai-marketing/telegram/approval'
 import { chooseCoverPhoto, coverPath, coverPhotoOfPath, placeLabels, type CoverChoice } from '@/lib/brand-cover/cover'
 
 /**
@@ -318,6 +319,8 @@ export async function processAiMarketingJob(jobId: string): Promise<void> {
       source: 'system',
       reason: draft.title.slice(0, 200),
     }).catch(() => undefined)
+    // The draft is saved: a Telegram problem must not mark the run as failed.
+    await sendDraft(jobId).catch((error) => console.error('[telegram-duyet-bai] send failed', { jobId, error: error instanceof Error ? error.message : 'unknown' }))
   } catch (error) {
     await fail(db, jobId, error)
   }

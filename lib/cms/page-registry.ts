@@ -96,7 +96,7 @@ export const CMS_PAGES = {
     seed: homepageContentSeed as z.infer<typeof homepageContentSchema>,
     sectionLabels: {
       seo: 'SEO (tiêu đề, mô tả khi chia sẻ)',
-      hero: 'Ảnh bìa đầu trang',
+      hero: 'Ảnh bìa đầu trang (ảnh, video, tiêu đề, nút)',
       trustStrip: 'Dải số liệu & đối tác',
       coreServices: 'Dịch vụ cốt lõi',
       enterpriseMice: 'Doanh nghiệp & MICE',

@@ -35,12 +35,10 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export default async function HomePage() {
-  const content = await getHomepageContent()
-
+export default function HomePage() {
   return (
     <SiteChrome>
-      <HomepageJsonLd content={content} />
+      <HomepageJsonLd />
       <HeroSection />
       <TrustStripSection />
       <CoreServicesSection />

@@ -144,7 +144,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
     },
     homeSection: {
       eyebrow: 'Tour ghép quốc tế',
-      title: 'Lịch khởi hành sắp tới',
+      title: 'Tour ghép quốc tế: lịch khởi hành sắp tới',
       description: 'Đoàn ghép đi Nhật Bản, Hàn Quốc, Đài Loan, Trung Quốc và xa hơn. Giá theo từng ngày khởi hành.',
       ctaLabel: 'Xem tất cả tour quốc tế',
       emptyTitle: 'Lịch mới đang được cập nhật',
@@ -195,7 +195,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
     },
     homeSection: {
       eyebrow: 'Tour ghép trong nước',
-      title: 'Khám phá Việt Nam cùng đoàn',
+      title: 'Tour ghép trong nước khởi hành hằng tuần',
       description: 'Lịch khởi hành theo ngày tới các điểm đến trong nước, giá rõ ràng cho từng đợt.',
       ctaLabel: 'Xem tour trong nước',
       emptyTitle: 'Lịch tour trong nước sắp lên',

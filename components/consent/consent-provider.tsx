@@ -91,6 +91,8 @@ export function ConsentProvider({ content, children }: { content: ConsentContent
  * Compact bar at the bottom. "Đồng ý" and the refusal button have the same
  * size and weight, so neither choice is pushed. While it shows, the page
  * gets the same bottom padding, so the bar never hides the end of the page.
+ * On phones it sits above the Zalo · Gọi · Messenger bar (`.mv-consent-bar`
+ * in globals.css), so a first-time visitor can contact us before choosing.
  */
 function ConsentBar({ content, onChoose }: { content: ConsentContent; onChoose: (s: ConsentStatus) => void }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -110,13 +112,14 @@ function ConsentBar({ content, onChoose }: { content: ConsentContent; onChoose: 
       body.style.paddingBottom = before
     }
   }, [])
-  const button = 'flex-1 rounded-lg bg-mv-journey-blue px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 sm:flex-none sm:min-w-28'
+  const button = 'flex-1 rounded-lg bg-mv-journey-blue px-5 py-2.5 max-sm:py-2 text-sm font-semibold text-white hover:brightness-110 sm:flex-none sm:min-w-28'
   return (
-    <div ref={ref} role="region" aria-label={content.bar.title} className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:gap-6">
+    <div ref={ref} role="region" aria-label={content.bar.title} className="mv-consent-bar fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:py-3 sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:gap-6">
         <div className="flex-1">
-          <p className="text-sm font-bold text-foreground sm:text-base">{content.bar.title}</p>
-          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground sm:text-sm">
+          {/* Phones: the region label already says it, so the bar stays short. */}
+          <p className="hidden text-base font-bold text-foreground sm:block">{content.bar.title}</p>
+          <p className="text-[13px] sm:mt-0.5 leading-snug text-muted-foreground sm:text-sm">
             {content.bar.message}{' '}
             <Link href={content.bar.policyHref} className="font-medium text-mv-journey-blue hover:underline">
               {content.bar.policyLabel}

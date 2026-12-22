@@ -13,19 +13,28 @@ import type { HomepageContent } from '@/types/homepage'
  */
 export const homepageContentSeed: HomepageContent = {
   hero: {
-    eyebrow: 'Du lịch doanh nghiệp & MICE',
-    headline: 'Kiến tạo hành trình, nâng tầm trải nghiệm',
-    headlineAccent: 'doanh nghiệp',
+    eyebrow: 'Công ty du lịch tại Hải Phòng',
+    headline: 'Tour du lịch và sự kiện doanh nghiệp,',
+    headlineAccent: 'thiết kế theo đoàn của bạn',
     subhead:
       'Du lịch, sự kiện và công tác trọn gói cho doanh nghiệp và tổ chức. Mỗi chương trình do chuyên viên Minh Việt trực tiếp thiết kế và theo sát đến ngày đoàn về.',
     primaryCta: { label: 'Thiết kế chương trình riêng', href: '/tour-thiet-ke' },
-    secondaryCta: { label: 'Khám phá tour có sẵn', href: '#tour-ghep-quoc-te' },
-    backgroundImage: {
-      src: '/images/ho-so-nang-luc/hero.webp',
-      alt: 'Đoàn khách Minh Việt Travel chơi team building trên bãi biển',
-      width: 1580,
-      height: 1054,
-    },
+    secondaryCta: { label: 'Xem lịch tour ghép', href: '#tour-ghep-quoc-te' },
+    // Real drone footage of Vietnam (not stock/AI imagery).
+    scenes: [
+      {
+        image: { src: '/images/hero/ha-long-bay.jpg', alt: 'Flycam vịnh Hạ Long với các đảo đá vôi trải dài trên mặt biển xanh ngọc' },
+        video: '/videos/hero/ha-long-bay.mp4',
+      },
+      {
+        image: { src: '/images/hero/sapa-terraces.jpg', alt: 'Flycam ruộng bậc thang Sa Pa mùa lúa xanh giữa núi rừng Tây Bắc' },
+        video: '/videos/hero/sapa-terraces.mp4',
+      },
+      {
+        image: { src: '/images/hero/ninh-binh.jpg', alt: 'Flycam núi đá vôi và sông nước Ninh Bình nhìn từ trên cao' },
+        video: '/videos/hero/ninh-binh.mp4',
+      },
+    ],
     // Brief item 02: a milestone, not a brand age ("5+ năm" was removed).
     proofStat: {
       id: 'founded-year',
@@ -474,9 +483,9 @@ export const homepageContentSeed: HomepageContent = {
     },
   },
   seo: {
-    title: 'Minh Việt Travel | Kiến tạo hành trình, kết nối giá trị',
+    title: 'Tour du lịch, MICE tại Hải Phòng | Minh Việt Travel',
     description:
-      'Đối tác du lịch của doanh nghiệp và tổ chức: tour đoàn, MICE và sự kiện, khách sạn, du thuyền, vé máy bay, visa.',
+      'Công ty du lịch tại Hải Phòng: tour ghép trong nước, quốc tế có lịch khởi hành, tour đoàn, team building, MICE, vé máy bay. Gọi 0934 368 132.',
     canonicalPath: '/',
     organizationName: 'Công ty Cổ phần Thương mại và Dịch vụ Du lịch Minh Việt (Minh Việt Travel)',
     organizationLogo: '/logo-minhviet.png',

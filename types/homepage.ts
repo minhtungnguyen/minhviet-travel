@@ -2,6 +2,12 @@ import type { SERVICE_COLOR_KEYS, SERVICE_ICON_KEYS } from '@/lib/cms/schema'
 import type { CmsImage, CmsLink, ConfidenceLevel, PriceType, VerifiedStat } from '@/types/cms'
 import type { TourDeparture } from '@/types/tour-availability'
 
+/** One hero background: a photo, plus an optional video that only computers play. */
+export interface HeroScene {
+  image: { src: string; alt: string }
+  video?: string
+}
+
 export interface HeroContent {
   eyebrow: string
   headline: string
@@ -9,7 +15,7 @@ export interface HeroContent {
   subhead: string
   primaryCta: CmsLink
   secondaryCta: CmsLink
-  backgroundImage: CmsImage
+  scenes: HeroScene[]
   proofStat: VerifiedStat
 }
 

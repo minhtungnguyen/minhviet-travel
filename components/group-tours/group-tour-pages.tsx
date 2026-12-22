@@ -137,6 +137,7 @@ export async function GroupTourListingPage({ market }: { market: GroupTourMarket
             emptyTitle={content.listing.emptyTitle}
             emptyText={content.listing.emptyText}
             tags={tags}
+            compareText={content.compare}
           />
         </div>
       </section>

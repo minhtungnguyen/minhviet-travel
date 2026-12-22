@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { ArrowRight, CalendarDays, Repeat } from 'lucide-react'
 import { DEPARTURE_PICKED_EVENT, type DeparturePickedDetail } from '@/components/group-tours/group-tour-quote-tabs'
+import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
+import { dateButtonText } from '@/lib/group-tours/quote-labels'
 import { addDays, formatDate, formatVnd, recurrenceRunsOn } from '@/lib/group-tours/derive'
 import type { GroupTourRecurrence } from '@/modules/group-tours/schemas/group-tour.schema'
 import { cn } from '@/lib/utils'
@@ -23,6 +25,7 @@ export function RecurringDeparturePicker({
   specialDates,
   spanDays,
   fallbackFrom,
+  quote,
 }: {
   recurrence: GroupTourRecurrence
   label: string
@@ -30,14 +33,18 @@ export function RecurringDeparturePicker({
   today: string
   maxDate: string
   /** Dated departures (Tết, holidays) priced separately below. */
-  specialDates: string[]
+  specialDates: { date: string; priced: boolean }[]
   /** Days from leaving to coming back (tripSpanDays). */
   spanDays: number
   /** "Giá từ" when the price depends on the hotel class (table below). */
   fallbackFrom?: number
+  quote: GroupTourPageContent['quote']
 }) {
   const [picked, setPicked] = useState<string>()
   const [error, setError] = useState<string>()
+  const specialOf = (date?: string) => specialDates.find((s) => s.date === date)
+  // A holiday has its own price (or none yet); any other day uses the tour's.
+  const pickedPriced = specialOf(picked)?.priced ?? Boolean(recurrence.priceAdult || fallbackFrom)
   const child = priceText(recurrence.priceChild, recurrence.priceChildNote)
   const infant = priceText(recurrence.priceInfant, recurrence.priceInfantNote)
 
@@ -50,7 +57,7 @@ export function RecurringDeparturePicker({
     setError(undefined)
     setPicked(date)
     const f = formatDate(date)
-    const special = specialDates.includes(date)
+    const special = Boolean(specialOf(date))
     const price = !special && recurrence.priceAdult ? ` (${formatVnd(recurrence.priceAdult)})` : ''
     window.dispatchEvent(new CustomEvent<DeparturePickedDetail>(DEPARTURE_PICKED_EVENT, { detail: { label: `${f.weekday}, ${f.dmy}${price}` } }))
   }
@@ -135,14 +142,15 @@ export function RecurringDeparturePicker({
         <>
           <p className="mt-3 text-sm text-foreground/75">
             {formatDate(picked).dmy} <ArrowRight className="inline size-3" /> {formatDate(addDays(picked, spanDays)).dmy}
-            {specialDates.includes(picked) && ' · Ngày lễ, giá riêng ở bảng bên dưới'}
+            {specialOf(picked) && ' · Ngày lễ, giá riêng ở bảng bên dưới'}
           </p>
           <a
             href="#bao-gia"
             className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-mv-offer-red px-5 py-3 font-semibold text-white shadow-md hover:opacity-95"
           >
-            Nhận báo giá ngày {formatDate(picked).dmy} <ArrowRight className="size-4" />
+            {dateButtonText(quote, pickedPriced, formatDate(picked).dmy)} <ArrowRight className="size-4 shrink-0" />
           </a>
+          {pickedPriced && <p className="mt-2 text-center text-xs text-foreground/75">{quote.booking.buttonNote}</p>}
         </>
       )}
     </div>

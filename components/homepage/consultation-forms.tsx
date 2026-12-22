@@ -24,6 +24,10 @@ type FormPrefill = {
   aiContext?: string
   /** Hotel pages: stay boxes (dates, rooms, guests). */
   stayFields?: StayFieldsText
+  /** Replaces the default submit button text / thank-you message (tour ghép: hold request, not a confirmed seat). */
+  submitLabel?: string
+  nextSteps?: string
+  successMessage?: string
 }
 
 function ConsultationFormPanel({

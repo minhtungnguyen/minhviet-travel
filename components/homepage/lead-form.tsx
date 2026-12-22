@@ -97,6 +97,8 @@ export function LeadForm({
   groupProfile,
   nextSteps,
   stayFields,
+  submitLabel,
+  successMessage,
 }: {
   intent: 'corporate' | 'individual'
   serviceOptions: { value: string; label: string }[]
@@ -128,6 +130,9 @@ export function LeadForm({
   nextSteps?: string
   /** Hotel pages: adds the stay boxes (dates, rooms, adults, children). */
   stayFields?: StayFieldsText
+  /** Replaces the default submit button text / thank-you message (tour ghép: hold request, not a confirmed seat). */
+  submitLabel?: string
+  successMessage?: string
 }) {
   const { state, formAction, isPending } = useLeadForm()
   // Checked in the browser first: a server round-trip would reset the form
@@ -166,8 +171,8 @@ export function LeadForm({
           }
         />
         <p className="font-display text-lg font-bold text-mv-deep-navy">Đã ghi nhận yêu cầu</p>
-        <p className="max-w-sm text-sm text-muted-foreground">{state.message}</p>
-        {nextSteps && <p className="max-w-sm text-pretty text-sm text-mv-deep-navy">{nextSteps}</p>}
+        <p className="max-w-sm text-sm text-muted-foreground">{successMessage ?? state.message}</p>
+        {!successMessage && nextSteps && <p className="max-w-sm text-pretty text-sm text-mv-deep-navy">{nextSteps}</p>}
       </div>
     )
   }
@@ -333,7 +338,7 @@ export function LeadForm({
       <MarketingConsentField />
 
       <Button type="submit" variant="journey" size="lg" className="mt-2 w-full sm:w-auto" disabled={isPending}>
-        {isPending ? 'Đang gửi...' : 'Gửi yêu cầu tư vấn'}
+        {isPending ? 'Đang gửi...' : (submitLabel ?? 'Gửi yêu cầu tư vấn')}
       </Button>
       {nextSteps && <p className="text-pretty text-xs leading-relaxed text-muted-foreground">{nextSteps}</p>}
     </form>

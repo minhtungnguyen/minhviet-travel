@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatNumber, readStyles } from '@/lib/ai-import/xlsx'
+import { scheduledComboContentSchema, scheduledComboContentSeed } from '@/lib/scheduled-combos/cms-content'
 import { defaultTicked, diffSchedule } from '@/lib/scheduled-combos/diff'
 import { bookableDepartures, comboPriceFrom, estimate, monthGrid, shownAvailability } from '@/lib/scheduled-combos/derive'
 import { parseAges, parseDateRange, parseMoney, parseSchedule } from '@/lib/scheduled-combos/sheet-parser'
@@ -137,6 +138,18 @@ describe('comparing with the website', () => {
     const r = diff([HN], [departure()])
     expect(r.changes).toEqual([])
     expect(r.summary.unchanged).toBe(1)
+  })
+  it('flags a trip length that differs from nearly every other row', () => {
+    const row = (day: number, nights: number) => ({ ...departure(), departureDate: `2027-01-${String(day).padStart(2, '0')}`, returnDate: `2027-01-${String(day + nights).padStart(2, '0')}`, warnings: [], where: 'x' })
+    const rows = [...Array.from({ length: 20 }, (_, i) => row(i + 1, 3)), row(25, 1)]
+    const { changes } = diffSchedule({ rows, sheets: [{ name: 'x', rows: 21 }], pastRows: 0, skipped: [] }, [], '2026-12-22')
+    expect(changes.filter((c) => c.warnings.length).map((c) => c.row.departureDate)).toEqual(['2027-01-25'])
+    // Two trip lengths that are both common are both fine.
+    const mixed = rows.map((r, i) => (i % 2 ? r : { ...r, returnDate: r.departureDate }))
+    expect(diffSchedule({ rows: mixed, sheets: [], pastRows: 0, skipped: [] }, [], '2026-12-22').changes.every((c) => !c.warnings.length)).toBe(true)
+  })
+  it('CMS text seed is valid', () => {
+    expect(scheduledComboContentSchema.parse(scheduledComboContentSeed)).toEqual(scheduledComboContentSeed)
   })
   it('names what changed', () => {
     expect(diff([HN], []).changes[0].kinds).toEqual(['NEW'])

@@ -1,3 +1,5 @@
+import { comboHref } from '@/lib/scheduled-combos/derive'
+import { getScheduledCombos } from '@/lib/scheduled-combos/public'
 import type { MetadataRoute } from 'next'
 import { getShowroom } from '@/lib/showroom/showroom-repository'
 import { getGroupTours } from '@/lib/group-tours/repository'
@@ -116,6 +118,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
     )
   }
+
+  // Combo có lịch và giá (empty before migration 0057).
+  tourRoutes.push(
+    ...(await getScheduledCombos()).map((combo) => ({ url: `${SITE_URL}${comboHref(combo.slug)}`, changeFrequency: 'daily' as const, priority: 0.8 })),
+  )
 
   // Tour ghép: both listing pages and every published tour.
   for (const market of ['INTERNATIONAL', 'DOMESTIC'] as const) {

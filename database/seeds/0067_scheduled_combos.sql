@@ -47,7 +47,10 @@ select v.id::uuid, w.id, v.slug, v.name, v.summary, v.city, 'Phú Quốc', array
   '["Xe đón, tiễn sân bay","Bữa trưa, bữa tối và chi phí cá nhân","Vé tham quan, vui chơi","Phụ thu phòng đơn khi đi lẻ"]'::jsonb,
   '["Giờ nhận phòng sau 14:00, trả phòng trước 12:00","Mỗi phòng tối đa 4 người, không quá 3 người lớn","Giờ bay có thể thay đổi theo thông báo của hãng"]'::jsonb,
   '["Vé và phòng không đổi ngày, không hoàn hủy sau khi xác nhận","Được đổi tên miễn phí 1 lần, báo trước giờ bay ít nhất 48 giờ trong giờ làm việc","Nhóm dưới 10 khách thanh toán đủ khi xác nhận chỗ"]'::jsonb,
-  '[{"src":"/images/combo/phu-quoc-sunset.jpg","alt":"Hoàng hôn trên biển Phú Quốc"},{"src":"/images/tour-ghep/phu-quoc/01.webp","alt":"Phú Quốc"}]'::jsonb,
+  case v.position
+    when 1 then '[{"src":"/images/tour-ghep/phu-quoc/03.webp","alt":"Bến tàu và nước biển xanh ở Phú Quốc nhìn từ trên cao"},{"src":"/images/combo/phu-quoc-sunset.jpg","alt":"Hoàng hôn trên biển Phú Quốc"}]'::jsonb
+    else '[{"src":"/images/tour-ghep/phu-quoc/01.webp","alt":"Vịnh nước xanh và thuyền ở Phú Quốc"},{"src":"/images/combo/phu-quoc-sunset.jpg","alt":"Hoàng hôn trên biển Phú Quốc"}]'::jsonb
+  end,
   v.source_match,
   'Điều kiện hủy, đổi, thanh toán lấy từ tab "ĐK PQuốc" của file nhà cung cấp (22/12/2026). Kiểm tra lại trước khi đăng. Chưa có: giá bé dưới 2 tuổi, mức phụ thu phòng đơn.',
   true, v.position, 'DRAFT'

@@ -140,7 +140,7 @@ export const siteMenuSeed: SiteMenu = {
               { label: 'Du thuyền cao cấp', href: '/cruises' },
               { label: 'Khách sạn & resort', href: '/hotels' },
               { label: 'Vé vui chơi giải trí', href: '/ve-vui-choi' },
-              { label: 'Combo nghỉ dưỡng', href: '/combo' },
+              { label: 'Combo du lịch', href: '/combo' },
             ],
           },
           {

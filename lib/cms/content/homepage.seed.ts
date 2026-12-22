@@ -137,7 +137,7 @@ export const homepageContentSeed: HomepageContent = {
           { id: 'tours', title: 'Tour du lịch trong và ngoài nước', icon: 'map', color: 'emerald', href: '/tours' },
           { id: 'hotels', title: 'Khách sạn & resort', icon: 'hotel', color: 'violet', href: '/hotels' },
           { id: 'tickets', title: 'Vé vui chơi giải trí', icon: 'ferris', color: 'rose', href: '/ve-vui-choi' },
-          { id: 'combo', title: 'Combo nghỉ dưỡng', icon: 'palm', color: 'amber', href: '/combo' },
+          { id: 'combo', title: 'Combo du lịch', icon: 'palm', color: 'amber', href: '/combo' },
           { id: 'visa', title: 'Visa', icon: 'stamp', color: 'indigo', href: '/visa' },
           { id: 'insurance', title: 'Bảo hiểm du lịch', icon: 'shield', color: 'emerald', href: '/insurance' },
           {
@@ -466,7 +466,7 @@ export const homepageContentSeed: HomepageContent = {
         { value: 'tour-ghep-trong-nuoc', label: 'Tour ghép trong nước' },
         { value: 'tour-ghep-quoc-te', label: 'Tour ghép quốc tế' },
         { value: 'custom-tour-design', label: 'Tour gia đình thiết kế riêng' },
-        { value: 'combo', label: 'Combo nghỉ dưỡng' },
+        { value: 'combo', label: 'Combo du lịch' },
         { value: 'flights', label: 'Vé máy bay' },
         { value: 'hotels', label: 'Khách sạn & resort' },
         { value: 'cruises', label: 'Du thuyền' },

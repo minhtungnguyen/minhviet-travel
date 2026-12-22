@@ -1,4 +1,5 @@
 import { rowKey, type ParseResult } from '@/lib/scheduled-combos/sheet-parser'
+import { nightsOf } from '@/lib/scheduled-combos/derive'
 import type { ChangeKind, ComboDeparture, DepartureRow, ImportChange, ImportSummary, Prices } from '@/lib/scheduled-combos/schema'
 
 /**
@@ -28,6 +29,14 @@ function bigMoves(before: Prices, after: Prices): string[] {
   return [...new Set(out)].slice(0, 1)
 }
 
+/** The usual number of nights in the file, when nearly every row (95%) has it. */
+function usualNights(rows: DepartureRow[]): number | undefined {
+  const counts = new Map<number, number>()
+  for (const r of rows) counts.set(nightsOf(r), (counts.get(nightsOf(r)) ?? 0) + 1)
+  const [top] = [...counts].sort((a, b) => b[1] - a[1])
+  return top && rows.length >= 20 && top[1] / rows.length >= 0.95 ? top[0] : undefined
+}
+
 const toRow = (d: DepartureRow): DepartureRow => ({
   departureDate: d.departureDate,
   returnDate: d.returnDate,
@@ -43,6 +52,7 @@ export function diffSchedule(parsed: ParseResult, current: ComboDeparture[], tod
   const live = new Map(current.filter((d) => d.departureDate >= today).map((d) => [rowKey(d), d]))
   const changes: ImportChange[] = []
   let unchanged = 0
+  const usual = usualNights(parsed.rows)
 
   for (const next of parsed.rows) {
     const key = rowKey(next)
@@ -51,6 +61,7 @@ export function diffSchedule(parsed: ParseResult, current: ComboDeparture[], tod
     const row = toRow(next)
     const warnings = [...next.warnings]
     if (!old) {
+      if (usual !== undefined && nightsOf(next) !== usual) warnings.push(`Hành trình ${nightsOf(next)} đêm, các ngày khác trong file là ${usual} đêm`)
       changes.push({ key, kinds: ['NEW'], row, warnings })
       continue
     }

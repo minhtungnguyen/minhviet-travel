@@ -43,6 +43,7 @@ import {
   Headset,
   Clapperboard,
   PlugZap,
+  TicketsPlane,
 } from 'lucide-react'
 
 /**
@@ -76,6 +77,7 @@ export const ADMIN_NAV_ICONS = {
   faqs: MessageCircleQuestion,
   showroom: Ship,
   groupTours: PlaneTakeoff,
+  combos: TicketsPlane,
   customTours: Route,
   aiImport: Sparkles,
   visa: Stamp,
@@ -174,6 +176,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Nhà cung cấp', group: 'operations', href: '/admin/nha-cung-cap', icon: 'suppliers', permission: ['supplier.read', 'supplier.manage', 'supplier.docs.read', 'supplier.rates.read', 'supplier.docs.manage'] },
 
   { label: 'Tour ghép', group: 'catalog', href: '/admin/tour-ghep', icon: 'groupTours', permission: 'group_tour.read' },
+  { label: 'Combo du lịch', group: 'catalog', href: '/admin/combo', icon: 'combos', permission: 'combo.read' },
   { label: 'Tour đoàn thiết kế riêng', group: 'catalog', href: '/admin/tour-doan', icon: 'customTours', permission: 'cms.page.read' },
   { label: 'Du thuyền & Khách sạn', group: 'catalog', href: '/admin/showroom', icon: 'showroom', permission: 'showroom.read' },
   { label: 'Danh mục visa', group: 'catalog', href: '/admin/cms/visa', icon: 'visa', permission: 'cms.page.update' },

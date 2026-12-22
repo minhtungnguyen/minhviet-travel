@@ -33,7 +33,7 @@ describe('service catalog (brief mục 13)', () => {
       'Tour du lịch trong và ngoài nước',
       'Khách sạn & resort',
       'Vé vui chơi giải trí',
-      'Combo nghỉ dưỡng',
+      'Combo du lịch',
       'Visa',
       'Bảo hiểm du lịch',
       'Thuê xe',

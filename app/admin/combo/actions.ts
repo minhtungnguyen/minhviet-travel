@@ -47,14 +47,19 @@ export async function approveComboImportAction(comboId: string, importId: string
 export async function discardComboImportAction(comboId: string, importId: string) {
   return run(async () => (await loadComboAdmin()).service.discard(await resolveActor(), comboId, importId, newRequestId()))
 }
+async function readSheet(comboId: string, prefix = '') {
+  const combo = await (await loadComboAdmin()).service.canReadSheetNow(await resolveActor(), comboId)
+  const [outcome] = (await syncComboSheets(combo.websiteId, comboId)) ?? []
+  if (!outcome) throw new Error('Combo này chưa bật tự đọc Google Sheet.')
+  if (!outcome.ok) throw new Error(prefix + outcome.error)
+}
 export async function saveComboSheetAction(comboId: string, settings: { link: string; sheetSync: boolean; priceSync: string }) {
-  return run(async () => (await loadComboAdmin()).service.saveSheetSettings(await resolveActor(), comboId, settings, newRequestId()))
+  return run(async () => {
+    await (await loadComboAdmin()).service.saveSheetSettings(await resolveActor(), comboId, settings, newRequestId())
+    // Read at once: a combo just switched on would otherwise show no dates until the next scheduled run.
+    if (settings.sheetSync) await readSheet(comboId, 'Đã lưu, nhưng chưa đọc được bảng: ')
+  })
 }
 export async function readComboSheetNowAction(comboId: string) {
-  return run(async () => {
-    const combo = await (await loadComboAdmin()).service.canReadSheetNow(await resolveActor(), comboId)
-    const [outcome] = (await syncComboSheets(combo.websiteId, comboId)) ?? []
-    if (!outcome) throw new Error('Combo này chưa bật tự đọc Google Sheet.')
-    if (!outcome.ok) throw new Error(outcome.error)
-  })
+  return run(() => readSheet(comboId))
 }

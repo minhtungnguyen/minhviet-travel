@@ -24,7 +24,7 @@ function cheapestOn(all: PublicDeparture[], iso: string | undefined, cls: string
   const priced = day.filter((d) => d.availability !== 'FULL' && d.prices[cls]?.[band] !== undefined)
   return priced.sort((a, b) => a.prices[cls][band] - b.prices[cls][band])[0] ?? day.find((d) => d.availability !== 'FULL') ?? day[0]
 }
-/** Shown below the priced ages; always "Liên hệ". */
+/** Shown below the priced ages. Never an amount: the total says it is not included yet. */
 const INFANT = '_infant'
 
 export function ComboBooking({
@@ -203,7 +203,7 @@ export function ComboBooking({
             <div key={b.key} className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[15px] font-semibold text-mv-deep-navy">{b.label}</p>
-                <p className="text-sm text-mv-slate">{prices?.[b.key] === undefined ? askPrice : vnd(prices[b.key])}</p>
+                <p className="text-sm text-mv-slate">{prices?.[b.key] !== undefined ? vnd(prices[b.key]) : b.key === INFANT && hasFlight ? text.infantPrice : askPrice}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button type="button" aria-label={`Bớt ${b.label}`} onClick={() => step(b.key, -1)} className="size-11 rounded-xl border border-[#c5d9ec] text-xl text-mv-deep-navy">−</button>

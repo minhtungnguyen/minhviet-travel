@@ -21,6 +21,8 @@ export const scheduledComboContentSchema = z.object({
     inbound: line,
     returnUnknown: line,
     totalLabel: line,
+    /** {so} = number of guests, so the total is never read as the price of one person. */
+    totalFor: line.default('cho {so} khách'),
     included: note,
     missing: line,
     soloNote: note,
@@ -38,6 +40,8 @@ export const scheduledComboContentSchema = z.object({
     formText: note,
     /** {tuoi} = lowest age that has a price. */
     infant: line,
+    /** Flight combos only: the share of the air fare, because the file has no amount. */
+    infantPrice: line.default('10% giá vé máy bay'),
     extrasTitle: line,
     extras: z.array(z.object({ label: line, href: z.string().trim().min(1).max(500) })).max(6),
   }),
@@ -79,6 +83,7 @@ export const scheduledComboContentSeed: ScheduledComboContent = {
     inbound: 'Về',
     returnUnknown: 'Giờ bay về báo khi xác nhận chỗ',
     totalLabel: 'Tạm tính',
+    totalFor: 'cho {so} khách',
     included: 'Đã tính cho tất cả khách đã chọn.',
     missing: 'Chưa gồm giá của',
     soloNote: 'Đi một mình có thể thêm phụ thu phòng đơn, tư vấn viên sẽ báo.',
@@ -95,6 +100,7 @@ export const scheduledComboContentSeed: ScheduledComboContent = {
     formTitle: 'Gửi yêu cầu giữ chỗ',
     formText: 'Để lại số điện thoại. Tư vấn viên gọi lại báo chỗ và tổng chi phí.',
     infant: 'Bé dưới {tuoi} tuổi',
+    infantPrice: '10% giá vé máy bay',
     extrasTitle: 'Mua thêm',
     extras: [
       { label: 'Tour ghép trong nước', href: '/tour-ghep-trong-nuoc' },

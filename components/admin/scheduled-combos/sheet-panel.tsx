@@ -72,7 +72,7 @@ export function SheetPanel({ comboId, settings, waitingId, canEdit, canRead }: {
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-3">
-        {canEdit && <button type="button" className={PRIMARY} disabled={pending} onClick={() => run(() => saveComboSheetAction(comboId, { link, sheetSync, priceSync }), 'Đã lưu.')}>{pending ? 'Đang xử lý…' : 'Lưu cài đặt đọc bảng'}</button>}
+        {canEdit && <button type="button" className={PRIMARY} disabled={pending} onClick={() => run(() => saveComboSheetAction(comboId, { link, sheetSync, priceSync }), sheetSync ? 'Đã lưu và đọc bảng xong.' : 'Đã lưu.')}>{pending ? 'Đang xử lý…' : 'Lưu cài đặt đọc bảng'}</button>}
         {canRead && settings.sheetSync && <button type="button" className={SECONDARY} disabled={pending} onClick={() => run(() => readComboSheetNowAction(comboId), 'Đã đọc xong.')}><RefreshCw className="size-4" /> Đọc ngay</button>}
         {message && <p role={message.ok ? 'status' : 'alert'} className={`text-sm ${message.ok ? 'text-emerald-700' : 'text-red-700'}`}>{message.text}</p>}
       </div>

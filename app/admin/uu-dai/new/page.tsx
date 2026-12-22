@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { DealForm } from '@/components/admin/deals/deal-form'
-import { listMediaOptions, loadDealAdmin } from '@/app/admin/uu-dai/load'
+import { loadDealAdmin } from '@/app/admin/uu-dai/load'
 import { resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { SupplierDocRepository } from '@/lib/suppliers/documents/repository'
@@ -26,7 +26,7 @@ export default async function NewDealPage({ searchParams }: { searchParams: Prom
   if (!ctx.can.create || !ctx.website || !ctx.category) return <AdminUnauthorized />
   const params = await searchParams
   const fromPromo = typeof params['tu-khuyen-mai'] === 'string' ? params['tu-khuyen-mai'] : undefined
-  const [media, prefill] = await Promise.all([listMediaOptions(ctx.db), promotionPrefill(fromPromo)])
+  const prefill = await promotionPrefill(fromPromo)
   return (
     <div className="max-w-6xl space-y-4">
       <h1 className="font-display text-2xl font-bold text-foreground">Thêm ưu đãi</h1>
@@ -36,7 +36,7 @@ export default async function NewDealPage({ searchParams }: { searchParams: Prom
           <b>không chép giá net, hoa hồng hay tên đại lý</b>. Bài vẫn là bản nháp cho đến khi được duyệt đăng.
         </p>
       )}
-      <DealForm websiteId={ctx.website.id} categoryId={ctx.category.id} media={media} can={ctx.can} prefill={prefill} />
+      <DealForm websiteId={ctx.website.id} categoryId={ctx.category.id} can={ctx.can} prefill={prefill} />
     </div>
   )
 }

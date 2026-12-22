@@ -2,7 +2,7 @@ import { ARTICLE_TEXT_LIMITS, type ArticleBlock, type ArticleImageLayout } from 
 import { LAYOUT_LABELS } from '@/lib/content/article-images'
 
 /**
- * Plain-text ↔ article blocks for Admin → Tin tức. Staff write a post the
+ * Plain-text ↔ article blocks for Admin → Tin tức and Admin → Ưu đãi. Staff write a post the
  * way they would in Zalo or Word:
  *
  *   ## Tiêu đề mục        → heading (### = sub-heading)
@@ -134,6 +134,14 @@ export function splitArticleBody(blocks: ArticleBlock[]): SplitArticleBody {
     }
   }
   return { text: parts.join('\n\n'), kept, sources }
+}
+
+/** Admin → Ưu đãi has no "Nguồn tham khảo" field: the list stays in the text. */
+export function splitDealBody(blocks: ArticleBlock[]): BodyEdit {
+  const { text, kept, sources } = splitArticleBody(blocks)
+  if (!sources) return { text, kept }
+  const list = sources.split('\n').map((s) => `- ${s}`).join('\n')
+  return { text: [text, `## ${SOURCES_HEADING}`, list].filter(Boolean).join('\n\n'), kept }
 }
 
 export function textToArticleBlocks(text: string, kept: ArticleBlock[] = []): ArticleBlock[] {

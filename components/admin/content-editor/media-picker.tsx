@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { AlertCircle, Check, CheckCircle2, ImageIcon, Loader2, Search, Upload, X } from 'lucide-react'
-import { MAX_IMAGE_UPLOAD_MB, UPLOAD_CONCURRENCY, runWithLimit, uploadFileToLibrary } from '@/components/admin/content-editor/media-upload'
+import { MAX_IMAGE_UPLOAD_MB, UPLOAD_CONCURRENCY, findIdenticalImage, runWithLimit, uploadFileToLibrary, type UploadedMedia } from '@/components/admin/content-editor/media-upload'
 import { listMediaImagesAction, type MediaImageOption } from '@/app/admin/noi-dung/media-actions'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +21,21 @@ const EXTRA_KEY_LABELS: Record<string, string> = {
 }
 
 export type ImageValue = { src: string; alt: string; width?: number; height?: number } & Record<string, unknown>
+
+/**
+ * Uploads a photo to the Media Library unless the very same file is already
+ * there; then the existing photo is used (`reused`). The check is only a
+ * help: if it fails for any reason the photo is uploaded as usual.
+ */
+export async function uploadImageOnce(file: File): Promise<UploadedMedia & { reused: boolean }> {
+  const candidates = await listMediaImagesAction(undefined, 0, file.size).then(
+    (page) => page.items.slice(0, 3),
+    () => [],
+  )
+  const existing = await findIdenticalImage(file, candidates)
+  if (existing) return { ...existing, reused: true }
+  return { ...(await uploadFileToLibrary(file)), reused: false }
+}
 
 type UploadRow = { key: string; name: string; state: 'waiting' | 'uploading' | 'done' | 'error'; message?: string }
 
@@ -91,24 +106,29 @@ export function LibraryDialog({
     const batch = files.map((f, i) => ({ key: `${Date.now()}-${i}-${f.name}`, name: f.name, state: 'waiting' as const }))
     setUploads((prev) => [...prev.filter((u) => u.state !== 'done'), ...batch])
     const update = (key: string, patch: Partial<UploadRow>) => setUploads((prev) => prev.map((u) => (u.key === key ? { ...u, ...patch } : u)))
-    const added: MediaImageOption[] = []
+    const added: (MediaImageOption | undefined)[] = files.map(() => undefined)
     await runWithLimit(files, UPLOAD_CONCURRENCY, async (file, i) => {
       const key = batch[i].key
       update(key, { state: 'uploading' })
       try {
-        const option = await uploadFileToLibrary(file)
-        added.push(option)
-        setItems((prev) => [option, ...(prev ?? [])])
-        setTotal((t) => t + 1)
-        if (multi) setSelected((prev) => [...prev, option])
-        update(key, { state: 'done' })
+        const { reused, ...option } = await uploadImageOnce(file)
+        added[i] = option
+        setItems((prev) => [option, ...(prev ?? []).filter((p) => p.id !== option.id)])
+        if (!reused) setTotal((t) => t + 1)
+        if (multi) setSelected((prev) => (prev.some((p) => p.id === option.id) ? prev : [...prev, option]))
+        update(key, { state: 'done', message: reused ? 'Đã có trong Thư viện, dùng lại' : undefined })
       } catch (e) {
         update(key, { state: 'error', message: e instanceof Error ? e.message : 'Lỗi không rõ' })
       }
     })
     if (fileRef.current) fileRef.current.value = ''
     // Single-image fields: one uploaded file is the answer.
-    if (!multi && files.length === 1 && added.length === 1) onPick(added[0])
+    if (!multi && files.length === 1 && added[0]) onPick(added[0])
+    // Small files finish first: put the batch back in the order it was chosen.
+    if (multi) {
+      const order = new Map(added.map((option, i) => [option?.id, i]))
+      setSelected((prev) => [...prev.filter((p) => !order.has(p.id)), ...prev.filter((p) => order.has(p.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!)])
+    }
   }
 
   const doneCount = uploads.filter((u) => u.state === 'done').length
@@ -133,18 +153,21 @@ export function LibraryDialog({
       >
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
           <h3 className="font-display text-lg font-semibold">{multi ? 'Chọn ảnh (chọn được nhiều)' : 'Chọn ảnh'}</h3>
-          <form
-            className="ml-auto flex items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              load(search)
-            }}
-          >
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm theo tên ảnh" className="h-9 w-44 rounded-lg border border-border bg-background pl-8 pr-2 text-sm" />
-            </div>
-          </form>
+          <div className="relative ml-auto">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              // Not a <form>: the dialog opens inside the editor's own form, and Enter here must not save the article.
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault()
+                load(search)
+              }}
+              placeholder="Tìm theo tên ảnh"
+              className="h-9 w-44 rounded-lg border border-border bg-background pl-8 pr-2 text-sm"
+            />
+          </div>
           <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void handleFiles(e.target.files)} />
           <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3 text-sm font-semibold text-white disabled:opacity-60">
             {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />} Tải ảnh lên
@@ -172,7 +195,7 @@ export function LibraryDialog({
                 )}
                 <span className="truncate">{u.name}</span>
                 <span className={cn('ml-auto shrink-0', u.state === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
-                  {u.state === 'waiting' ? 'Chờ' : u.state === 'uploading' ? 'Đang tải' : u.state === 'done' ? 'Xong' : u.message}
+                  {u.state === 'waiting' ? 'Chờ' : u.state === 'uploading' ? 'Đang tải' : u.state === 'done' ? (u.message ?? 'Xong') : u.message}
                 </span>
               </p>
             ))}

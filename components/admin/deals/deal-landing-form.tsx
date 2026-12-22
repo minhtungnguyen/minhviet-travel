@@ -5,12 +5,15 @@ import { useRouter } from 'next/navigation'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { saveDealLandingAction } from '@/app/admin/uu-dai/actions'
-import { parseLines } from '@/lib/deals/deal-form-codec'
+import { ImageUploadField } from '@/components/admin/content-editor/image-upload-field'
 import type { DealLanding } from '@/modules/content/schemas/deal.schema'
 import { DEFAULT_DEAL_LANDING as D } from '@/lib/deals/deal-config'
 
 const INPUT = 'h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm outline-none focus:border-primary disabled:opacity-60'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-primary disabled:opacity-60'
+
+/** The three photos beside the page title (dealLandingSchema.heroImages). */
+const HERO_SLOTS = ['Ảnh lớn', 'Ảnh nhỏ 1', 'Ảnh nhỏ 2']
 
 /** Texts at the top of /uu-dai and the Zalo group the buttons point to. */
 export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId: string; landing: DealLanding; canWrite: boolean }) {
@@ -22,7 +25,6 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
     heroTitle: landing.heroTitle,
     heroHighlight: landing.heroHighlight ?? '',
     heroSubtitle: landing.heroSubtitle ?? '',
-    heroImages: landing.heroImages.join('\n'),
     zaloGroupUrl: landing.zaloGroupUrl ?? '',
     zaloGroupName: landing.zaloGroupName ?? '',
     zaloGroupPitch: landing.zaloGroupPitch ?? '',
@@ -42,6 +44,12 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
     partnerIntro: landing.partnerIntro ?? D.partnerIntro ?? '',
     partnerNote: landing.partnerNote ?? D.partnerNote ?? '',
   })
+  /** Position matters on the page: the first photo is the big one. */
+  const [heroImages, setHeroImages] = useState<string[]>(() => HERO_SLOTS.map((_, i) => landing.heroImages[i] ?? ''))
+  const setHero = (index: number, src: string) => {
+    setSaved(false)
+    setHeroImages((prev) => prev.map((old, i) => (i === index ? src : old)))
+  }
   const bind = (key: keyof typeof f) => ({
     value: f[key],
     disabled: !canWrite,
@@ -60,7 +68,7 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
         heroTitle: f.heroTitle.trim(),
         heroHighlight: opt(f.heroHighlight),
         heroSubtitle: opt(f.heroSubtitle),
-        heroImages: parseLines(f.heroImages),
+        heroImages: heroImages.map((src) => src.trim()).filter(Boolean),
         zaloGroupUrl: opt(f.zaloGroupUrl),
         zaloGroupName: opt(f.zaloGroupName),
         zaloGroupPitch: opt(f.zaloGroupPitch),
@@ -103,11 +111,23 @@ export function DealLandingForm({ categoryId, landing, canWrite }: { categoryId:
         <span className="text-sm font-medium">Mô tả dưới tiêu đề</span>
         <textarea className={AREA} rows={3} maxLength={400} {...bind('heroSubtitle')} />
       </label>
-      <label className="block space-y-1.5">
-        <span className="text-sm font-medium">Ảnh đầu trang (tối đa 3, mỗi dòng một ảnh)</span>
-        <textarea className={`${AREA} font-mono text-[13px]`} rows={3} {...bind('heroImages')} />
-        <span className="block text-xs text-muted-foreground">Đường dẫn ảnh có sẵn (/images/...) hoặc link ảnh copy từ mục Media.</span>
-      </label>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Ảnh đầu trang (tối đa 3 ảnh)</legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {HERO_SLOTS.map((label, i) => (
+            <ImageUploadField
+              key={label}
+              label={label}
+              src={heroImages[i]}
+              readOnly={!canWrite}
+              onPick={(image) => setHero(i, image.url)}
+              onClear={() => setHero(i, '')}
+              onPath={(path) => setHero(i, path)}
+              pathPlaceholder="/images/combo/phu-quoc.jpg"
+            />
+          ))}
+        </div>
+      </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">Link nhóm Zalo</span>

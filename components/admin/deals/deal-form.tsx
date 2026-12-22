@@ -1,18 +1,22 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, ArrowLeft, CheckCircle2, ExternalLink, ImageIcon, Tag } from 'lucide-react'
+import { AlertCircle, ArrowLeft, CheckCircle2, ExternalLink, Tag } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { deleteDealAction, saveDealAction, unpublishDealAction, type DealIntent } from '@/app/admin/uu-dai/actions'
 import { DEAL_GROUPS, DEAL_TONE_CLASSES, PARTNER_SEGMENTS, dealPath } from '@/lib/deals/deal-config'
 import { partnerKind } from '@/lib/deals/partner-kind'
-import { isoToVnLocal, joinBody, parseLines, splitBody, vnLocalToIso } from '@/lib/deals/deal-form-codec'
+import { isoToVnLocal, parseLines, vnLocalToIso } from '@/lib/deals/deal-form-codec'
 import { DEAL_TONES, type Deal, type DealGroup, type DealTone, type PartnerSegment } from '@/modules/content/schemas/deal.schema'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
-import type { MediaOption } from '@/app/admin/uu-dai/load'
+import { ArticleBodyEditor, isLibraryId } from '@/components/admin/content-editor/article-body-editor'
+import { ImageUploadField } from '@/components/admin/content-editor/image-upload-field'
+import type { BodyMediaInfo } from '@/components/admin/news/body-images-panel'
+import { articleBodyIssues } from '@/lib/content/article-body-issues'
+import { joinArticleBody, splitDealBody, type BodyEdit } from '@/lib/content/article-form-codec'
 import { cn } from '@/lib/utils'
 import { SeoAutoPreview } from '@/components/admin/seo/seo-auto-preview'
 import { bodyLeadParagraphs, dealAutoSeo, vnDate } from '@/lib/seo/auto-seo'
@@ -58,6 +62,8 @@ export type DealFormArticle = {
   body: ArticleBlock[]
   featuredMediaId: string | null
   coverImagePath: string | null
+  /** URL of the current cover, from the Library or the site. */
+  coverUrl: string | null
   isFeatured: boolean
   status: ContentLifecycleStatus
   updatedAt: string
@@ -66,14 +72,14 @@ export type DealFormArticle = {
 /**
  * One promotion = one Content Hub article (category "Ưu đãi") + its deal
  * sticker. Plain-text fields on purpose: staff can paste from Zalo or a
- * supplier's message. Body syntax is explained under the textarea.
+ * supplier's message. The body and its photos use the same editor as Tin tức.
  */
 export function DealForm({
   websiteId,
   categoryId,
   article,
   deal,
-  media,
+  bodyMedia,
   can,
   prefill,
 }: {
@@ -81,7 +87,8 @@ export function DealForm({
   categoryId: string
   article?: DealFormArticle
   deal?: Deal | null
-  media: MediaOption[]
+  /** URL and pixel size of the photos already in the body. */
+  bodyMedia?: BodyMediaInfo
   can: { create: boolean; update: boolean; publish: boolean; delete: boolean }
   /** New deal started from a supplier promotion (Nhà cung cấp → Hồ sơ → "Tạo bài Ưu đãi"). */
   prefill?: DealPrefill | null
@@ -92,15 +99,17 @@ export function DealForm({
   const [saved, setSaved] = useState<string | null>(null)
   const isLive = article?.status === 'PUBLISHED' || article?.status === 'SCHEDULED'
   const readOnly = article ? !can.update || (isLive && !can.publish) : !can.create
-  const body = splitBody(article?.body ?? [])
+  const [body, setBody] = useState<BodyEdit>(() => splitDealBody(article?.body ?? []))
+  const blocks = useMemo(() => joinArticleBody(body.text, body.kept, ''), [body])
+  const bodyIssues = useMemo(() => articleBodyIssues(blocks), [blocks])
 
   const [f, setF] = useState({
     title: article?.title ?? prefill?.title ?? '',
     slug: article?.slug ?? '',
     excerpt: article?.excerpt ?? '',
-    bodyText: body.text,
     featuredMediaId: article?.featuredMediaId ?? '',
-    coverImagePath: article?.coverImagePath ?? '',
+    coverImagePath: article?.featuredMediaId ? '' : article?.coverImagePath ?? '',
+    coverUrl: article?.coverUrl ?? '',
     isFeatured: article?.isFeatured ?? false,
     group: (deal?.group ?? 'combo-le-tet') as DealGroup,
     badge: deal?.badge ?? '',
@@ -138,7 +147,7 @@ export function DealForm({
     excerpt: f.excerpt,
     travelPeriod: f.travelPeriod,
     endsOn: vnDate(vnLocalToIso(f.endsAt)),
-    firstParagraphs: bodyLeadParagraphs(joinBody(f.bodyText, [])),
+    firstParagraphs: bodyLeadParagraphs(blocks),
   })
   const text = (key: keyof typeof f) => ({
     value: f[key] as string,
@@ -146,11 +155,16 @@ export function DealForm({
     disabled: readOnly,
   })
 
-  const coverPreview = f.featuredMediaId ? media.find((m) => m.id === f.featuredMediaId)?.url : f.coverImagePath || undefined
+  const coverPreview = (f.featuredMediaId ? f.coverUrl : f.coverImagePath) || undefined
+  function setCover(patch: { featuredMediaId?: string; coverImagePath?: string; coverUrl?: string }) {
+    setSaved(null)
+    setF((prev) => ({ ...prev, featuredMediaId: '', coverImagePath: '', coverUrl: '', ...patch }))
+  }
 
   function submit(intent: DealIntent) {
     setError(null)
     const opt = (value: string) => value.trim() || undefined
+    if (bodyIssues.length) return setError(`Nội dung bài chưa lưu được: ${bodyIssues[0]}`)
     const endsAt = vnLocalToIso(f.endsAt)
     if (!endsAt) {
       setError('Hãy chọn hạn chót của ưu đãi.')
@@ -195,7 +209,7 @@ export function DealForm({
       title: f.title.trim(),
       slug: opt(f.slug),
       excerpt: article ? f.excerpt.trim() || null : opt(f.excerpt),
-      body: joinBody(f.bodyText, body.kept),
+      body: blocks,
       featuredMediaId: f.featuredMediaId || (article ? null : undefined),
       coverImagePath: f.featuredMediaId ? (article ? null : undefined) : opt(f.coverImagePath) ?? (article ? null : undefined),
       isFeatured: f.isFeatured,
@@ -279,7 +293,7 @@ export function DealForm({
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <Card title="Bài viết" description="Tiêu đề, mô tả ngắn và nội dung chi tiết của ưu đãi.">
             <Field label="Tiêu đề *">
@@ -291,13 +305,21 @@ export function DealForm({
             <Field label="Mô tả ngắn" hint="Hiện trên thẻ ưu đãi và khi chia sẻ Facebook/Zalo. Tối đa 500 ký tự.">
               <textarea className={AREA} rows={3} maxLength={500} {...text('excerpt')} />
             </Field>
-            <Field
-              label="Nội dung chi tiết"
-              hint="Mỗi đoạn cách nhau một dòng trống. “## ” ở đầu dòng = tiêu đề mục, “- ” = gạch đầu dòng, “! ” = ô ghi chú nổi bật."
-            >
-              <textarea className={cn(AREA, 'font-mono text-[13px]')} rows={12} {...text('bodyText')} />
-            </Field>
-            {body.kept.length > 0 && <p className="text-xs text-muted-foreground">Bài có {body.kept.length} khối ảnh/FAQ khác, được giữ nguyên ở cuối bài.</p>}
+            <div className="space-y-1.5">
+              <span className="text-sm font-medium text-foreground">Nội dung chi tiết</span>
+              <ArticleBodyEditor
+                value={body}
+                onChange={(next) => {
+                  setSaved(null)
+                  setBody(next)
+                }}
+                initialMedia={bodyMedia}
+                issues={bodyIssues}
+                readOnly={readOnly}
+                onError={setError}
+                rows={12}
+              />
+            </div>
           </Card>
 
           <Card title="SEO trên Google (tự động)" description="Không cần điền gì: tiêu đề và mô tả Google được tự viết từ tiêu đề, mô tả ngắn, thời gian áp dụng và đoạn đầu bài.">
@@ -344,9 +366,17 @@ export function DealForm({
                 <Field label="Đối tượng áp dụng *" hint="VD: “Doanh nghiệp đặt tour đoàn từ 20 khách”." className="sm:col-span-2">
                   <input className={INPUT} maxLength={200} {...text('partnerAudience')} />
                 </Field>
-                <Field label={`Logo ${who}`} hint="Chỉ dùng khi đã được phép. Đường dẫn /images/... hoặc link ảnh copy từ Media. Để trống: hiện chữ viết tắt.">
-                  <input className={INPUT} {...text('partnerLogo')} placeholder="/images/doi-tac/..." />
-                </Field>
+                <ImageUploadField
+                  label={`Logo ${who}`}
+                  hint="Chỉ dùng khi đã được phép. Để trống: hiện chữ viết tắt."
+                  src={f.partnerLogo}
+                  readOnly={readOnly}
+                  layout="row"
+                  onPick={(image) => set('partnerLogo', image.url)}
+                  onClear={() => set('partnerLogo', '')}
+                  onPath={(path) => set('partnerLogo', path)}
+                  pathPlaceholder="/images/doi-tac/ten-logo.png"
+                />
                 <Field label={`Website / trang của ${who}`}>
                   <input className={INPUT} {...text('partnerWebsite')} placeholder="https://..." />
                 </Field>
@@ -430,46 +460,34 @@ export function DealForm({
         </div>
 
         <div className="space-y-6">
-          <Card title="Ảnh bìa">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-muted">
-              {coverPreview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={coverPreview} alt="" className="size-full object-cover" />
-              ) : (
-                <div className="grid size-full place-items-center text-muted-foreground">
-                  <ImageIcon className="size-8" />
-                </div>
-              )}
-              {f.badge && (
-                <span className={cn('absolute left-3 top-3 inline-flex items-center gap-1 rounded-lg bg-gradient-to-br px-2.5 py-1.5 text-sm font-extrabold text-white', tone.badge)}>
-                  <Tag className="size-3.5" />
-                  {f.badge}
-                </span>
-              )}
-            </div>
-            {media.length > 0 && (
-              <div>
-                <p className="mb-2 text-xs text-muted-foreground">Chọn ảnh từ Media (ảnh công khai):</p>
-                <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto">
-                  {media.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      disabled={readOnly}
-                      onClick={() => set('featuredMediaId', f.featuredMediaId === m.id ? '' : m.id)}
-                      className={cn('aspect-square overflow-hidden rounded-md ring-offset-1', f.featuredMediaId === m.id && 'ring-2 ring-primary')}
-                      title={m.alt}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={m.url} alt={m.alt} className="size-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            <Field label="Hoặc đường dẫn ảnh có sẵn" hint="VD: /images/combo/phu-quoc.jpg. Tải ảnh mới ở mục Media.">
-              <input className={INPUT} {...text('coverImagePath')} disabled={readOnly || Boolean(f.featuredMediaId)} />
-            </Field>
+          <Card
+            title={isPartner ? 'Ảnh bìa / ảnh voucher' : 'Ảnh bìa'}
+            description={isPartner ? 'Ảnh voucher hiện nguyên vẹn trên trang ưu đãi, không bị cắt chữ.' : 'Nên dùng ảnh ngang, tối thiểu 1200×750. Để trống: dùng ảnh mặc định của trang Ưu đãi.'}
+          >
+            <ImageUploadField
+              label="Ảnh bìa"
+              hideLabel
+              src={coverPreview ?? ''}
+              readOnly={readOnly}
+              fit={isPartner ? 'contain' : 'cover'}
+              previewClassName={isPartner ? 'aspect-[4/3]' : 'aspect-[16/10]'}
+              overlay={
+                f.badge && (
+                  <span className={cn('absolute left-3 top-3 inline-flex items-center gap-1 rounded-lg bg-gradient-to-br px-2.5 py-1.5 text-sm font-extrabold text-white', tone.badge)}>
+                    <Tag className="size-3.5" />
+                    {f.badge}
+                  </span>
+                )
+              }
+              onPick={(image) => {
+                if (!isLibraryId(image.id)) return setError('Ảnh đã tải lên nhưng chưa vào được Thư viện ảnh. Hãy thử lại hoặc chọn ảnh khác.')
+                setCover({ featuredMediaId: image.id, coverUrl: image.url })
+              }}
+              onClear={() => setCover({})}
+              path={f.coverImagePath}
+              onPath={(path) => setCover({ coverImagePath: path })}
+              pathPlaceholder="/images/combo/phu-quoc.jpg"
+            />
           </Card>
 
           <Card title="Hiển thị">

@@ -54,6 +54,7 @@ export async function uploadFileToLibrary(
   const visibility = opts.visibility ?? 'PUBLIC'
   const maxMb = opts.maxMb ?? MAX_IMAGE_UPLOAD_MB
   if ((opts.imagesOnly ?? true) && !file.type.startsWith('image/')) throw new Error('Chỉ nhận tệp ảnh (JPG, PNG, WebP, SVG).')
+  if ((opts.imagesOnly ?? true) && isHeic(file)) throw new Error('Ảnh iPhone dạng HEIC không hiện được trên web. Hãy lưu thành JPG rồi tải lại.')
   if (file.size > maxMb * 1024 * 1024) throw new Error(`Vượt quá ${maxMb}MB.`)
   const bucket = visibility === 'PUBLIC' ? 'media-public' : 'media-private'
   const storagePath = `${crypto.randomUUID()}-${safeFileName(file.name)}`
@@ -88,6 +89,28 @@ export async function uploadFileToLibrary(
     width: dims?.width ?? null,
     height: dims?.height ?? null,
   }
+}
+
+/** iPhone originals: Chrome, Edge and Firefox cannot show them. */
+export function isHeic(file: { type: string; name: string }): boolean {
+  return /^image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name)
+}
+
+/** The candidate whose public file has exactly the same bytes as `file`, if any. */
+export async function findIdenticalImage<T extends { url: string }>(file: Blob, candidates: T[], fetchFile: (url: string) => Promise<Response> = fetch): Promise<T | null> {
+  if (!candidates.length) return null
+  const mine = new Uint8Array(await file.arrayBuffer())
+  for (const candidate of candidates) {
+    try {
+      const res = await fetchFile(candidate.url)
+      if (!res.ok) continue
+      const theirs = new Uint8Array(await res.arrayBuffer())
+      if (theirs.length === mine.length && theirs.every((byte, i) => byte === mine[i])) return candidate
+    } catch {
+      // Unreadable candidate: treat it as a different photo.
+    }
+  }
+  return null
 }
 
 /** Runs `worker` over `items`, at most `limit` at a time. One failure never stops the others. */

@@ -2,6 +2,7 @@ import 'server-only'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { getContentService } from '@/lib/content/get-content-service'
+import { loadArticleEditorMedia } from '@/lib/content/admin-article-media'
 import { DEAL_CATEGORY_SLUG } from '@/lib/deals/deal-config'
 import { dealLandingSchema, dealSchema, type Deal, type DealLanding } from '@/modules/content/schemas/deal.schema'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
@@ -15,8 +16,6 @@ export type AdminDealRow = {
   updatedAt: string
   deal: Deal | null
 }
-
-export type MediaOption = { id: string; url: string; alt: string }
 
 /**
  * Everything Admin → Ưu đãi needs, read as the signed-in user (RLS).
@@ -87,26 +86,10 @@ export async function loadAdminDeal(id: string) {
   const service = await getContentService()
   const ctx = await loadDealAdmin()
   const article = await service.getArticle(ctx.actor, id)
-  const { data } = await ctx.db.from('content_articles').select('deal').eq('id', id).maybeSingle()
+  const [{ data }, editorMedia] = await Promise.all([
+    ctx.db.from('content_articles').select('deal').eq('id', id).maybeSingle(),
+    loadArticleEditorMedia(ctx.db, article),
+  ])
   const deal = dealSchema.safeParse((data as { deal?: unknown } | null)?.deal)
-  return { ...ctx, article, deal: deal.success ? deal.data : null }
-}
-
-/** Recent PUBLIC images of the Media Library, for the cover picker. */
-export async function listMediaOptions(db: import('@supabase/supabase-js').SupabaseClient): Promise<MediaOption[]> {
-  const { data, error } = await db
-    .from('media_assets')
-    .select('id, storage_path, alt_text, original_filename')
-    .eq('visibility', 'PUBLIC')
-    .like('mime_type', 'image/%')
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .limit(48)
-  if (error || !data) return []
-  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/`
-  return data.map((m: Record<string, unknown>) => ({
-    id: m.id as string,
-    url: base + String(m.storage_path).split('/').map(encodeURIComponent).join('/'),
-    alt: (m.alt_text as string | null) ?? (m.original_filename as string),
-  }))
+  return { ...ctx, ...editorMedia, article, deal: deal.success ? deal.data : null }
 }

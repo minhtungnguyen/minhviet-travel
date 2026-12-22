@@ -70,6 +70,8 @@ const LABELS: Record<string, string> = {
   ogImage: 'Ảnh khi chia sẻ (đường dẫn)',
   items: 'Danh sách',
   steps: 'Các bước',
+  meals: 'Bữa ăn (vd: Ăn trưa, tối)',
+  time: 'Giờ hoặc buổi (để trống được)',
   cards: 'Thẻ',
   points: 'Ý chính',
   question: 'Câu hỏi',

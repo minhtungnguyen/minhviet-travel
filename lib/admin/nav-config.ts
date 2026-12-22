@@ -33,6 +33,7 @@ import {
   Workflow,
   FileSignature,
   Bus,
+  Route,
   Truck,
   Mail,
   BrainCircuit,
@@ -75,6 +76,7 @@ export const ADMIN_NAV_ICONS = {
   faqs: MessageCircleQuestion,
   showroom: Ship,
   groupTours: PlaneTakeoff,
+  customTours: Route,
   aiImport: Sparkles,
   visa: Stamp,
   news: Newspaper,
@@ -172,6 +174,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Nhà cung cấp', group: 'operations', href: '/admin/nha-cung-cap', icon: 'suppliers', permission: ['supplier.read', 'supplier.manage', 'supplier.docs.read', 'supplier.rates.read', 'supplier.docs.manage'] },
 
   { label: 'Tour ghép', group: 'catalog', href: '/admin/tour-ghep', icon: 'groupTours', permission: 'group_tour.read' },
+  { label: 'Tour đoàn thiết kế riêng', group: 'catalog', href: '/admin/tour-doan', icon: 'customTours', permission: 'cms.page.read' },
   { label: 'Du thuyền & Khách sạn', group: 'catalog', href: '/admin/showroom', icon: 'showroom', permission: 'showroom.read' },
   { label: 'Danh mục visa', group: 'catalog', href: '/admin/cms/visa', icon: 'visa', permission: 'cms.page.update' },
   { label: 'Dịch vụ khác', group: 'catalog', href: '/admin/products', icon: 'products', permission: null, comingSoon: true },

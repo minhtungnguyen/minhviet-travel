@@ -21,6 +21,22 @@ as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
 $$;
 
+-- Same contract as Supabase's auth.jwt(): all claims of the current request.
+create or replace function auth.jwt()
+returns jsonb
+language sql
+stable
+as $$
+  select nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+$$;
+
+-- Two-factor devices, only the columns policies/0041 reads.
+create table if not exists auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  status text not null check (status in ('unverified', 'verified'))
+);
+
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then
@@ -35,7 +51,7 @@ begin
 end $$;
 
 grant usage on schema auth to anon, authenticated, service_role;
-grant execute on function auth.uid() to anon, authenticated, service_role;
+grant execute on function auth.uid(), auth.jwt() to anon, authenticated, service_role;
 
 -- Supabase grants table/function privileges broadly and relies on RLS.
 grant usage on schema public to anon, authenticated, service_role;

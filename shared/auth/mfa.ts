@@ -11,19 +11,22 @@ export const TWO_FACTOR_PATH = '/xac-thuc-2-lop'
 export const TWO_FACTOR_SETUP_PATH = '/xac-thuc-2-lop/thiet-lap'
 export const SECURITY_PATH = '/admin/bao-mat'
 
-/** Roles that must have two-factor once `ADMIN_MFA_MODE=required`. */
+/** Roles that must have two-factor (unless `ADMIN_MFA_MODE` relaxes it). */
 export const MFA_REQUIRED_ROLES = ['SUPER_ADMIN', 'ADMIN']
 
 /**
- * - `optional` (default): only people who turned two-factor on are asked for a code.
- * - `required`: SUPER_ADMIN and ADMIN must also turn it on before using /admin.
- * - `off`: emergency switch, nobody is asked. Set on the server only.
+ * - `required` (default): SUPER_ADMIN and ADMIN must turn two-factor on before
+ *   using /admin; anyone else who turned it on is asked for a code.
+ * - `optional`: only people who turned two-factor on are asked for a code.
+ * - `off`: the web server asks nobody. Set on the server only. The database
+ *   still gives no data to a password-only session of someone who turned
+ *   two-factor on (policies/0041).
  */
 export type MfaMode = 'optional' | 'required' | 'off'
 
 export function getMfaMode(value: string | undefined = process.env.ADMIN_MFA_MODE): MfaMode {
   const mode = value?.trim().toLowerCase()
-  return mode === 'required' || mode === 'off' ? mode : 'optional'
+  return mode === 'optional' || mode === 'off' ? mode : 'required'
 }
 
 export type AuthLevel = 'aal1' | 'aal2'

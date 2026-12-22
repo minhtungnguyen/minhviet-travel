@@ -74,6 +74,7 @@ function RunRow({ run }: { run: AiRun }) {
           <span>{run.cover.note || 'Ảnh bìa'} · đổi ảnh trong trang sửa bài</span>
         </div>
       )}
+      {run.editNote && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Cần sửa (từ Telegram): {run.editNote}</p>}
       {run.noNewsReason && <p className="text-sm text-muted-foreground">AI không viết bài: {run.noNewsReason}</p>}
       {run.error && <p className="text-sm text-red-700">{run.error}</p>}
       {(errors.length > 0 || warns.length > 0) && (

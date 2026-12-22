@@ -81,6 +81,8 @@ export type AiRun = {
   articleStatus: string
   noNewsReason: string
   socialCount: number
+  /** "Cần sửa" note sent from Telegram. */
+  editNote: string
   /** Brand cover chosen by the run (lib/brand-cover), shown as a small preview. */
   cover: { note: string; path: string } | null
   citations: { url: string; domain: string; title: string; tier: 'official' | 'news' }[]
@@ -142,6 +144,7 @@ export async function loadRuns(limit = 30): Promise<AiRun[]> {
         articleStatus: typeof article?.status === 'string' ? article.status : '',
         noNewsReason: result.noNews ? String(result.reason ?? '') : '',
         socialCount: Number(result.socialCount) || 0,
+        editNote: typeof result.editNote === 'string' ? result.editNote : '',
         cover: coverOf(result.cover, article?.cover_image_path),
         citations: byJob.get(String(r.id)) ?? [],
       },

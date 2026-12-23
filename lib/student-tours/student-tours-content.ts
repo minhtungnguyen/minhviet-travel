@@ -247,7 +247,19 @@ export const studentToursContentSchema = z
       titleAccent: optionalText(80),
       description: optionalText(300),
       layers: z.array(z.object({ icon: text(8), title: text(60), points: z.array(text(160)).min(1).max(6) })).max(4),
-      pledge: z.object({ enabled: z.boolean(), quote: optionalText(600), name: optionalText(80), role: optionalText(80) }),
+      pledge: z.object({
+        enabled: z.boolean(),
+        /**
+         * Tắt = khối chỉ có chữ. Cần công tắc riêng vì nội dung CMS được ghép
+         * lên nội dung mẫu: gỡ ảnh thì ảnh mẫu lại hiện ra.
+         */
+        showPhoto: z.boolean(),
+        photo: image,
+        eyebrow: optionalText(60),
+        quote: optionalText(600),
+        name: optionalText(80),
+        role: optionalText(80),
+      }),
     }),
     gallery: z.object({
       eyebrow: text(60),

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Building2, Download, ExternalLink, Mail, MessageCircle, Phone, Search, UserRound } from 'lucide-react'
+import { Building2, Download, ExternalLink, Mail, MessageCircle, Phone, Search, Sparkles, UserRound } from 'lucide-react'
 import { LeadActions } from '@/components/admin/leads/lead-actions'
 import { LeadProductPicker } from '@/components/admin/leads/lead-product-picker'
 import type { ProductOption } from '@/lib/product-tags/product-ref'
@@ -59,10 +59,12 @@ type Props = {
   /** Products staff can pick for a lead (migration 0070); productsReady false hides the control before it. */
   productOptions?: ProductOption[]
   productsReady?: boolean
+  /** sales_assistant.run: "Trả lời nhanh" on each lead. */
+  canUseAssistant?: boolean
 }
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false, productOptions = [], productsReady = false }: Props) {
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false, productOptions = [], productsReady = false, canUseAssistant = false }: Props) {
   const now = new Date()
   const labels = pipeline.labels
   const tabLabel = (t: LeadTab) => (t === 'all' || t === 'spam' ? LEAD_TAB_LABEL[t] : labels[t])
@@ -253,6 +255,11 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
                   <a href={`https://zalo.me/${zalo}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">
                     <MessageCircle className="size-3.5" aria-hidden /> Zalo
                   </a>
+                )}
+                {canUseAssistant && !l.isSpam && (
+                  <Link href={`/admin/ai-hub/ban-hang?lead=${l.id}`} className="inline-flex items-center gap-1 font-semibold text-fuchsia-700 hover:underline">
+                    <Sparkles className="size-3.5" aria-hidden /> Trả lời nhanh
+                  </Link>
                 )}
                 {l.email && (
                   <a href={`mailto:${l.email}`} className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">

@@ -1,0 +1,23 @@
+Trợ lý bán hàng "Trả lời nhanh" và nút dừng AI (owner chọn 23/12/2026: "Trả lời nhanh, kèm nút dừng AI")
+====================================================================================================
+
+Nội dung SQL (chỉ THÊM 3 bảng và 2 quyền, không đổi dữ liệu đang có):
+  database/migrations/0059_ai_control_sales_assistant.sql          ai_switches, ai_runs, sales_assist_requests
+  database/policies/0042_ai_control_sales_assistant_policies.sql   RLS, quyền cột, phạm vi xem theo phòng
+  database/seeds/0068_ai_control_sales_assistant.sql               ai_hub.control, sales_assistant.run
+
+Thứ tự trên production (Supabase SQL Editor, mỗi file một lần Run, chạy lại an toàn):
+  1-bang-du-lieu-0059.sql, 2-quyen-0042-0068.sql, 3-kiem-tra.sql (chỉ đọc)
+  Bộ file dán: /mnt/project-files/tro-ly-ban-hang/sql/   Quay lui: 9-quay-lui.sql
+
+Merge: nên chạy SQL trước. Merge trước vẫn an toàn: công tắc coi như đang bật, trang Trợ lý bán hàng báo "chưa bật".
+
+Biến môi trường (không bắt buộc, có sẵn giá trị mặc định):
+  AI_SALES_MONTHLY_BUDGET_USD   trần riêng mỗi tháng, mặc định 10
+  AI_SALES_MODEL                mặc định claude-sonnet-5-5
+  Dùng chung ANTHROPIC_API_KEY đang có. Cả hai lượt gọi của một câu hỏi đều dưới 50 giây.
+
+Sau khi deploy:
+  1. AI Hub → Tổng quan: thử tắt rồi bật lại một AI.
+  2. AI Hub → Trợ lý bán hàng: dán một câu hỏi thật đã xóa tên khách, xem giá có khớp web.
+  3. Nội dung trang → Trợ lý bán hàng AI: dán 2, 3 tin mẫu viết hay để AI học giọng văn.

@@ -25,6 +25,7 @@ import { tourGate, WRITE_MODE_LABEL } from '@/lib/ai-import/group-tours/decide'
 import { verifyImportedTour, type VerifyResult } from '@/lib/ai-import/group-tours/verify'
 import { buildVerifyMismatchTelegram } from '@/lib/ai-import/ops-alert'
 import { getOpsTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
+import { aiStoppedReason } from '@/lib/ai-hub/switches'
 import { AI_IMPORT_PIPELINE } from '@/lib/pipelines/definitions'
 import { checkReason, findAction } from '@/lib/pipelines/evaluate'
 
@@ -85,6 +86,8 @@ export async function rerunJobAction(id: string, options: { confirmCost?: boolea
     const actor = await resolveActor()
     const canApprove = hasPermission(actor, 'ai_import.approve')
     if (!hasPermission(actor, 'ai_import.run') && !canApprove) return { ok: false, message: 'Bạn không có quyền.' }
+    const stopped = await aiStoppedReason('ai-import')
+    if (stopped) return { ok: false, message: stopped }
     const [breaker, budget] = await Promise.all([breakerState(), budgetState()])
     if (!canRetryAfter({ breakerOpen: breaker.open, budgetExhausted: budget.exhausted })) {
       const reason = breaker.open && breaker.error ? aiErrorHint(breaker.error, canApprove) : 'Đã dùng hết hạn mức AI tháng này.'

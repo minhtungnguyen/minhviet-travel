@@ -23,24 +23,11 @@ export type AiCapability = {
 
 export const AI_CAPABILITIES: AiCapability[] = [
   {
-    key: 'ai-policy',
-    name: 'Chi phí & giới hạn',
-    purpose: 'Sổ ghi mỗi lần chạy, công tắc từng bộ máy và nút dừng tất cả AI.',
-    step: 'S4',
-  },
-  {
     key: 'knowledge',
     name: 'Kho tri thức',
     purpose: 'Tài liệu đã xác minh có nguồn, phiên bản, người chịu trách nhiệm và hạn rà soát. Chỉ tài liệu đã xác minh mới cho AI đọc.',
     step: 'S6',
     dependsOn: 'Việc & quy trình (S2, S3) và danh mục dịch vụ chuẩn',
-  },
-  {
-    key: 'ai-sale',
-    name: 'Trợ lý bán hàng',
-    purpose: 'Gợi ý trả lời khách cho nhân viên kinh doanh, có trích nguồn; không tự quyết giá hay booking.',
-    step: 'S8',
-    dependsOn: 'Kho tri thức + hồ sơ khách và báo giá đủ tin cậy',
   },
   {
     key: 'ai-care',
@@ -51,8 +38,8 @@ export const AI_CAPABILITIES: AiCapability[] = [
   },
   {
     key: 'mascot',
-    name: 'Phượng (trợ lý trên web)',
-    purpose: 'Hiện Phượng chỉ là nút liên hệ. Trả lời bằng AI chỉ mở sau khi trợ lý nội bộ chạy thử đạt chất lượng.',
+    name: 'Phượng (nói chuyện với khách trên web)',
+    purpose: 'Khách hỏi thẳng trên web, chỉ dùng thông tin công khai. Hiện Phượng chỉ là nút liên hệ. Trả lời bằng AI chỉ mở sau khi trợ lý nội bộ chạy thử đạt chất lượng.',
     step: 'S9',
     dependsOn: 'Trợ lý nội bộ đạt chất lượng + quy trình chuyển người thật',
   },

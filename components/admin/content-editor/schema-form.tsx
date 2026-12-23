@@ -288,6 +288,14 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['veVuiChoi.moreLabel', 'Nhãn liên kết “xem thêm” (để trống = không hiện)'],
   ['veVuiChoi.moreHref', 'Đường dẫn “xem thêm” (bắt đầu bằng /tin-tuc)'],
   ['expiredNotice.text', 'Ghi chú khi bài đã hết hạn ({date} = ngày hết hạn)'],
+  // Tour học sinh, sinh viên: khối cam kết của người sáng lập
+  ['pledge', 'Lời cam kết của người sáng lập'],
+  ['pledge.enabled', 'Hiện khối cam kết'],
+  ['pledge.showPhoto', 'Hiện ảnh chân dung (tắt = khối chỉ có chữ)'],
+  ['pledge.photo', 'Ảnh chân dung (ảnh đứng, mặt ở nửa trên)'],
+  ['pledge.quote', 'Lời cam kết (không cần gõ dấu ngoặc kép)'],
+  ['pledge.name', 'Họ và tên'],
+  ['pledge.role', 'Chức danh'],
   // Tour ghép: nút và form trên trang chi tiết (lib/group-tours/cms-content.ts)
   ['compare.label', 'Chữ cạnh ô tick trên thẻ tour'],
   ['compare.checkedLabel', 'Chữ khi đã tick'],

@@ -48,6 +48,11 @@ describe('team table', () => {
     expect(teamRows([input({}, [run({ createdAt: '2026-12-22T03:36:00Z' })])], [six], now)[0].attention).toBe(true)
   })
 
+  it('says so when an AI is switched off, and does not call it late', () => {
+    const late = [run({ createdAt: '2026-12-22T03:36:00Z' })]
+    expect(teamRows([{ ...input({}, late), off: true }], [six], now)[0]).toMatchObject({ attention: false, state: { label: 'Đang tắt', late: false } })
+  })
+
   it('leaves out an AI the person may not see', () => {
     expect(teamRows([{ worker: worker(), report: null, spend: { spentUsd: 1, capUsd: 10 } }], [six], now)).toEqual([])
   })

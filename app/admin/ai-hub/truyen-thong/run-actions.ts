@@ -8,6 +8,7 @@ import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { aiMarketingConfigured } from '@/lib/ai-marketing/claude'
 import { aiMarketingBudget, failStaleAiMarketingJobs, processAiMarketingJob } from '@/lib/ai-marketing/jobs'
+import { aiStoppedReason } from '@/lib/ai-hub/switches'
 import { aiMarketingClient } from '@/app/admin/ai-hub/truyen-thong/load'
 import type { AiMarketingActionResult } from '@/app/admin/ai-hub/truyen-thong/actions'
 
@@ -27,6 +28,8 @@ export async function runTopicNowAction(topicId: string): Promise<AiMarketingAct
     if (!aiMarketingConfigured()) return { ok: false, message: 'Máy chủ chưa có khóa Claude API (ANTHROPIC_API_KEY).' }
     const db = await aiMarketingClient()
     const websiteId = cmsWebsiteId()
+    const stopped = await aiStoppedReason('ai-marketing')
+    if (stopped) return { ok: false, message: stopped }
     await failStaleAiMarketingJobs()
     const budget = await aiMarketingBudget(db, websiteId)
     if (budget.exhausted) return { ok: false, message: `Đã dùng hết ngân sách tháng (${budget.spentUsd.toFixed(2)}/${budget.capUsd} USD).` }
@@ -57,6 +60,8 @@ export async function retryJobAction(jobId: string): Promise<AiMarketingActionRe
   try {
     const actor = await resolveActor()
     if (!hasPermission(actor, 'ai_marketing.run')) return { ok: false, message: 'Bạn không có quyền chạy Trợ lý truyền thông.' }
+    const stopped = await aiStoppedReason('ai-marketing')
+    if (stopped) return { ok: false, message: stopped }
     const db = await aiMarketingClient()
     const budget = await aiMarketingBudget(db, cmsWebsiteId())
     if (budget.exhausted) return { ok: false, message: `Đã dùng hết ngân sách tháng (${budget.spentUsd.toFixed(2)}/${budget.capUsd} USD).` }

@@ -1,11 +1,12 @@
 import Link from 'next/link'
-import { ArrowRight, ChevronRight, Clock, Quote } from 'lucide-react'
+import { ArrowRight, ChevronRight, Clock } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
 import { PromoSlot } from '@/components/promo/promo-slot'
 import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import { StudentConsultationForm } from '@/components/student-tours/student-consultation-form'
+import { FounderPledge } from '@/components/student-tours/founder-pledge'
 import { DecoDefs, DecoSet } from '@/components/student-tours/deco-icons'
 import { ProgramCard, ProgramChip, LEVEL_STYLES, TONE_HEX } from '@/components/student-tours/program-card'
 import { getCmsPageContent } from '@/lib/cms/page-content'
@@ -428,20 +429,7 @@ export async function StudentToursPage() {
                 </Reveal>
               ))}
             </div>
-            {c.safety.pledge.enabled && c.safety.pledge.quote && (
-              <Reveal className="mt-10">
-                <figure className="relative mx-auto max-w-3xl rounded-3xl bg-mv-deep-navy p-8 text-white shadow-xl md:p-10">
-                  <Quote className="absolute -top-5 left-8 size-10 rounded-full bg-mv-gold p-2 text-mv-deep-navy" aria-hidden />
-                  <blockquote className="text-lg leading-relaxed md:text-xl">“{c.safety.pledge.quote}”</blockquote>
-                  {c.safety.pledge.name && (
-                    <figcaption className="mt-5 text-sm">
-                      <span className="font-bold text-mv-gold">{c.safety.pledge.name}</span>
-                      {c.safety.pledge.role && <span className="text-white/75"> · {c.safety.pledge.role}</span>}
-                    </figcaption>
-                  )}
-                </figure>
-              </Reveal>
-            )}
+            <FounderPledge pledge={c.safety.pledge} />
           </div>
         </section>
       )}

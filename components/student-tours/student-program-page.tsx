@@ -6,6 +6,7 @@ import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
 import { StudentConsultationForm } from '@/components/student-tours/student-consultation-form'
+import { LetterFloatingButton } from '@/components/student-tours/letter-floating-button'
 import { DecoDefs, DecoSet } from '@/components/student-tours/deco-icons'
 import { LEVEL_STYLES, ProgramChip, TONE_HEX } from '@/components/student-tours/program-card'
 import { getCmsPageContent } from '@/lib/cms/page-content'
@@ -266,6 +267,7 @@ export async function StudentProgramPage({ slug }: { slug: string }) {
           </div>
         </div>
       </section>
+      {c.letter.enabled && <LetterFloatingButton label={c.letter.floatingLabel} />}
     </SiteChrome>
   )
 }

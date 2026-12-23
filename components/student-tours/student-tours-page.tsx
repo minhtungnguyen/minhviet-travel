@@ -1,11 +1,14 @@
 import Link from 'next/link'
-import { ArrowRight, ChevronRight, Clock, Quote } from 'lucide-react'
+import { ArrowRight, ChevronRight, Clock, Mail, Quote } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
 import { PromoSlot } from '@/components/promo/promo-slot'
 import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import { StudentConsultationForm } from '@/components/student-tours/student-consultation-form'
+import { LetterBlock } from '@/components/student-tours/letter-block'
+import { LetterFloatingButton } from '@/components/student-tours/letter-floating-button'
+import { LETTER_PATH } from '@/lib/student-tours/letter/model'
 import { DecoDefs, DecoSet } from '@/components/student-tours/deco-icons'
 import { ProgramCard, ProgramChip, LEVEL_STYLES, TONE_HEX } from '@/components/student-tours/program-card'
 import { getCmsPageContent } from '@/lib/cms/page-content'
@@ -118,6 +121,11 @@ export async function StudentToursPage() {
                 {c.hero.secondaryCta.label}
               </Link>
             </div>
+            {c.letter.enabled && (
+              <Link href={LETTER_PATH} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-mv-gold underline-offset-4 hover:underline">
+                <Mail className="size-4" /> {c.letter.floatingLabel}
+              </Link>
+            )}
             {c.hero.stats.length > 0 && (
               <dl className="mt-9 flex flex-wrap gap-8">
                 {c.hero.stats.map((s) => (
@@ -446,6 +454,9 @@ export async function StudentToursPage() {
         </section>
       )}
 
+      {/* ───── Thư ngỏ gửi nhà trường ───── */}
+      <LetterBlock letter={c.letter} programCount={publishedProgramCount(c)} />
+
       {/* ───── Ảnh thực tế ───── */}
       {c.gallery.images.length > 0 && (
         <section className="bg-white py-16 md:py-24">
@@ -536,6 +547,7 @@ export async function StudentToursPage() {
           </div>
         </div>
       </section>
+      {c.letter.enabled && <LetterFloatingButton label={c.letter.floatingLabel} />}
     </SiteChrome>
   )
 }

@@ -14,10 +14,10 @@ describe('two-factor rules', () => {
     expect(ask('off', true, 'aal1')).toBe(false)
   })
 
-  it('a missing or misspelled mode is optional, so a typo cannot lock anyone out or switch it off', () => {
-    expect(getMfaMode('')).toBe('optional')
-    expect(getMfaMode('requird')).toBe('optional')
-    expect(getMfaMode(' Required ')).toBe('required')
+  it('two-factor is required by default, so a missing or misspelled mode cannot relax it', () => {
+    expect(getMfaMode('')).toBe('required')
+    expect(getMfaMode('optionl')).toBe('required')
+    expect(getMfaMode(' Optional ')).toBe('optional')
     expect(getMfaMode('off')).toBe('off')
   })
 

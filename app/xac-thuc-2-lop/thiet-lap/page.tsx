@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 /**
  * Set-up outside /admin, for roles that may not enter /admin before they
- * turn two-factor on (ADMIN_MFA_MODE=required). Never redirects away once
+ * turn two-factor on (the default, see getMfaMode). Never redirects away once
  * two-factor is on: the recovery code is still on screen at that moment.
  */
 export default async function TwoFactorSetupPage() {

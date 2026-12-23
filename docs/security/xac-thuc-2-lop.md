@@ -1,37 +1,40 @@
 # Xác thực 2 lớp cho /admin
 
-Đăng nhập bằng mật khẩu, sau đó nhập mã 6 số (TOTP) từ Google Authenticator hoặc ứng dụng tương tự. Dùng Supabase Auth MFA, không có bảng hay migration mới.
+Đăng nhập bằng mật khẩu, sau đó nhập mã 6 số (TOTP) từ Google Authenticator hoặc ứng dụng tương tự. Dùng Supabase Auth MFA; không có bảng mới, chỉ có hàm quyền trong `database/policies/0041_mfa_aal2_enforcement.sql`.
 
 ## Cách hoạt động
 
 - Supabase ghi mức của phiên trong token: `aal1` (chỉ mật khẩu), `aal2` (đã nhập mã).
 - Người đã bật mà phiên còn `aal1`: `proxy.ts` đưa `/admin/**` và `/reset-password` về `/xac-thuc-2-lop`; `resolveActor()` / `requireAuthenticatedUser()` trả `MFA_REQUIRED` (403) cho mọi API và server action.
 - Trạng thái "đã bật" lấy từ `auth.getUser()` (Supabase xác nhận), không lấy từ cookie.
+- Database cũng tự kiểm tra (policies 0041): phiên `aal1` của người đã bật 2 lớp không có quyền nhân viên nào, kể cả khi gọi thẳng API của Supabase. Phiên đó chỉ đọc được hồ sơ, vai trò của chính mình để màn hình nhập mã chạy được.
 - Luật nằm ở `shared/auth/mfa.ts`; thao tác ở `app/xac-thuc-2-lop/actions.ts`; màn hình tự quản lý ở `/admin/bao-mat`.
 
-## Hai giai đoạn: biến `ADMIN_MFA_MODE`
+## Biến `ADMIN_MFA_MODE`
 
 | Giá trị | Ý nghĩa |
 |---|---|
-| trống / `optional` | Mặc định. Ai tự bật thì bị hỏi mã, người khác đăng nhập như cũ. |
-| `required` | SUPER_ADMIN và ADMIN phải bật mới vào được Admin. |
-| `off` | Công tắc khẩn: không hỏi mã ai. Bật xong việc phải bỏ ngay. |
+| trống / `required` | Mặc định. SUPER_ADMIN và ADMIN phải bật mới vào được Admin; chưa bật thì được đưa tới màn hình quét QR. Người khác bật thì bị hỏi mã. |
+| `optional` | Ai tự bật thì bị hỏi mã, người khác đăng nhập như cũ. |
+| `off` | Máy chủ web không hỏi mã ai. Người đã bật 2 lớp vẫn không thấy dữ liệu vì database còn chặn, nên đây không phải đường cứu khi mất điện thoại. |
 
-Đặt trong `~/shared/.env.production.local` trên VPS rồi `sudo systemctl restart minhviet-web`. Gõ sai giá trị thì coi như `optional`.
+Đặt trong `~/shared/.env.production.local` trên VPS rồi `sudo systemctl restart minhviet-web`. Gõ sai giá trị thì coi như `required`.
 
-Chỉ chuyển sang `required` sau khi chủ dự án xác nhận đã đăng xuất, đăng nhập lại bằng mã thành công.
+Giai đoạn 1 (tự nguyện) chạy từ 22/12/2026; giai đoạn 2 (bắt buộc) sau khi chủ dự án xác nhận đăng nhập bằng mã thành công.
 
 ## Mất điện thoại
 
 1. **Mã khôi phục**: hiện một lần khi bật. Mật khẩu + mã này gỡ 2 lớp để quét QR mới. Chỉ lưu bản băm SHA-256 trong `app_metadata.mfa_recovery` của Supabase Auth (chỉ service role ghi được); dùng xong bị xóa.
 2. **SUPER_ADMIN khác**: Admin → Nhân viên → hồ sơ → "Đặt lại xác thực 2 lớp", bắt buộc ghi lý do. Không tự làm cho chính mình được.
-3. **Người giữ VPS**: `ADMIN_MFA_MODE=off`, đăng nhập, vào Bảo mật để tạo lại, rồi bỏ dòng đó.
-4. **Người giữ tài khoản Supabase**: gỡ thiết bị MFA của người dùng trong Authentication → Users.
+3. **Người giữ tài khoản Supabase**: gỡ thiết bị MFA của người dùng trong Authentication → Users. Lần đăng nhập sau, web đưa tới màn hình quét QR mới.
+4. **Database chặn nhầm**: chạy `database/production/rollback_policies_0041.sql`.
 
 Mọi lần bật, tắt, dùng mã khôi phục, đặt lại đều ghi vào `audit_logs`; nhập sai ghi vào `security_events`.
 
 ## Giới hạn đã biết
 
-- Lớp chặn hiện ở máy chủ web. Người có mật khẩu và gọi thẳng API của Supabase (khóa anon là công khai) vẫn có phiên `aal1` với quyền RLS của tài khoản. Muốn chặn cả đường này phải thêm điều kiện `aal2` vào các hàm quyền trong database (`auth_has_permission`, `auth_is_active_account`...): việc của giai đoạn 2, cần SQL và duyệt riêng.
+- Tài khoản quản trị CHƯA bật 2 lớp: web bắt bật trước khi vào, nhưng database chưa chặn phiên chỉ có mật khẩu của người đó cho tới khi họ bật xong. Nên bật ngay sau khi được mời.
+- Phiên `aal1` vẫn sửa được phần thông tin cá nhân của chính người đó (tên hiển thị, ảnh), không đụng được dữ liệu khác.
+- Chạy lại policies 0001, 0007 hoặc 0022 sẽ bỏ mất điều kiện này; phải chạy lại 0041 sau đó.
 - Duyệt bài qua Telegram không đi qua phiên đăng nhập nên không hỏi mã.
 - Số lần thử mã do Supabase giới hạn.

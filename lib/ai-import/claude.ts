@@ -7,8 +7,8 @@ import { GROUP_TOUR_SYSTEM_PROMPT, groupTourUserMessage } from '@/lib/ai-import/
 import { HOTEL_IMPORT_FORMAT, aiHotelExtractionSchema, type AiHotelExtraction } from '@/lib/ai-import/hotels/ai-schema'
 import { HOTEL_SYSTEM_PROMPT, hotelUserMessage } from '@/lib/ai-import/hotels/prompt'
 import type { PreparedSource } from '@/lib/ai-import/extract'
-import { extractJsonObject, sortBadRequest } from '@/lib/ai-import/json-reply'
-import type { ClassifiedAiError } from '@/lib/ai-import/errors'
+import { extractJsonObject, isUsageLimit, sortBadRequest } from '@/lib/ai-import/json-reply'
+import { usageLimitMessage, type ClassifiedAiError } from '@/lib/ai-import/errors'
 import { AiImportError, type Usage } from '@/lib/ai-import/ai-error'
 import { assertAiOn } from '@/lib/ai-hub/switches'
 
@@ -63,6 +63,8 @@ export function classifyClaudeError(error: unknown): AiImportError {
   if (error instanceof Anthropic.PermissionDeniedError) return new AiImportError('config', 'model_not_allowed', 'Tài khoản Claude không có quyền dùng mô hình này.')
   if (error instanceof Anthropic.NotFoundError) return new AiImportError('config', 'model_not_found', `Không tìm thấy mô hình "${aiImportModel()}". Kiểm tra biến AI_IMPORT_MODEL trên máy chủ (ví dụ claude-sonnet-5-5).`)
   if (error instanceof Anthropic.PaymentRequiredError) return new AiImportError('config', 'credit_low', 'Tài khoản Claude hết tín dụng hoặc chạm hạn mức chi tiêu. Kiểm tra trong Claude Console.')
+  // Before the status classes: this fault is about money, whatever status it comes with (seen as 400).
+  if (error instanceof Anthropic.APIError && isUsageLimit(error.message)) return new AiImportError('config', 'usage_limit', usageLimitMessage(error.message))
   if (error instanceof Anthropic.RateLimitError) return new AiImportError('provider', 'rate_limited', 'Claude đang giới hạn số yêu cầu. Thử lại sau ít phút.')
   if (error instanceof Anthropic.OverloadedError || error instanceof Anthropic.ServiceUnavailableError || error instanceof Anthropic.InternalServerError)
     return new AiImportError('provider', 'overloaded', 'Claude đang quá tải. Thử lại sau ít phút.')
@@ -82,15 +84,18 @@ export function classifyClaudeError(error: unknown): AiImportError {
 }
 
 /**
- * "Kiểm tra kết nối": asks the API about the configured model. Free (no
- * tokens), and fails with the same classes as a real call when the key,
- * the model name or the account is wrong.
+ * "Kiểm tra kết nối": asks the API about the configured model (free), then
+ * sends one tiny message (well under 0.001 USD). The model lookup alone does
+ * not spend money, so it cannot prove that a reached spend limit or an empty
+ * balance has been fixed.
  */
 export async function checkClaudeConnection(): Promise<{ ok: true; model: string } | { ok: false; error: ClassifiedAiError }> {
   if (!aiImportConfigured()) return { ok: false, error: { category: 'config', code: 'key_missing', message: 'Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY).' } }
   try {
     const client = new Anthropic({ maxRetries: 1, timeout: 20_000 })
     const info = await client.models.retrieve(aiImportModel())
+    await assertAiOn('ai-import')
+    await client.messages.create({ model: info.id, max_tokens: 16, messages: [{ role: 'user', content: 'ok' }] })
     return { ok: true, model: info.id }
   } catch (error) {
     return { ok: false, error: classifyClaudeError(error).classified }

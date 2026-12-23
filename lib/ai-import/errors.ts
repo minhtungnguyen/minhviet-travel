@@ -24,6 +24,7 @@ export type AiErrorCode =
   | 'model_not_allowed'
   | 'model_not_found'
   | 'credit_low'
+  | 'usage_limit'
   | 'budget_exhausted'
   | 'switched_off'
   // provider: Claude is busy / unreachable; trying later usually works
@@ -81,12 +82,39 @@ export const AI_ERROR_LABEL: Record<AiErrorCategory, string> = {
   system: 'Lỗi hệ thống',
 }
 
+const SPENDING_CODES: readonly AiErrorCode[] = ['usage_limit', 'credit_low', 'budget_exhausted']
+
+/** Group name for people; money faults get their own name, "Lỗi cấu hình" would send them to the wrong place. */
+export function aiErrorLabel(error: Pick<ClassifiedAiError, 'category' | 'code'>): string {
+  return SPENDING_CODES.includes(error.code) ? 'Hết hạn mức AI' : AI_ERROR_LABEL[error.category]
+}
+
+/** The message for a reached Console spend limit, with the reopening time (the API says it in UTC) in Vietnam time. */
+export function usageLimitMessage(apiMessage: string): string {
+  const match = /regain access on (\d{4}-\d{2}-\d{2})(?: at (\d{2}:\d{2}) UTC)?/i.exec(apiMessage)
+  const at = match ? Date.parse(`${match[1]}T${match[2] ?? '00:00'}:00Z`) : NaN
+  const base = 'Tài khoản Claude đã chạm hạn mức chi tiêu tháng đặt trong Claude Console.'
+  if (Number.isNaN(at)) return base
+  const [day, time] = new Date(at + 7 * 3600_000).toISOString().slice(0, 16).split('T')
+  return `${base} Tự mở lại lúc ${time} ngày ${day.split('-').reverse().join('/')} (giờ Việt Nam).`
+}
+
+/** Reads the reopening time back from usageLimitMessage (ms); null = not known. */
+export function usageLimitEndsAt(message: string): number | null {
+  const match = /Tự mở lại lúc (\d{2}:\d{2}) ngày (\d{2})\/(\d{2})\/(\d{4})/.exec(message)
+  return match ? Date.parse(`${match[4]}-${match[3]}-${match[2]}T${match[1]}:00+07:00`) : null
+}
+
 /** What the person should do next. `approver` = holds ai_import.approve (sees technical detail, never the key). */
 export function aiErrorHint(error: ClassifiedAiError, approver: boolean): string {
   switch (error.category) {
     case 'config':
       if (error.code === 'budget_exhausted') return 'Đã dùng hết hạn mức AI tháng này. Việc mới mở lại đầu tháng sau, hoặc khi chủ dự án nâng hạn mức.'
       if (error.code === 'switched_off') return 'AI đang được tắt trong AI Hub, không phải lỗi file. Khi AI bật lại, bấm "Chạy lại".'
+      if (error.code === 'usage_limit' || error.code === 'credit_low')
+        return approver
+          ? `Không phải lỗi file: không cần sửa hay tải lại file. Muốn dùng ngay: vào Claude Console (console.anthropic.com), ${error.code === 'usage_limit' ? 'mở workspace của web → Limits → nâng Spend limit' : 'mục Billing → nạp thêm tín dụng'}, rồi bấm "Kiểm tra kết nối" ở trang Nhập bằng AI. File đã lưu, lần này không bị tính phí.`
+          : 'Hệ thống đọc bằng AI đang tạm dừng vì hết hạn mức chi phí, không phải do file của bạn. File đã được lưu và chưa bị tính phí; khi hệ thống bật lại, bấm "Chạy lại".'
       return approver
         ? 'Đây là lỗi cấu hình máy chủ, không phải lỗi file. Sửa theo hướng dẫn docs/ai-import/cai-khoa-claude-api.md trên VPS, rồi bấm "Kiểm tra kết nối" ở trang Nhập bằng AI. Lỗi này không bị tính phí.'
         : 'Hệ thống đọc bằng AI đang tạm dừng do cấu hình, không phải do file của bạn. Quản trị đã thấy cảnh báo. File đã được lưu và chưa bị tính phí; khi hệ thống bật lại, bấm "Chạy lại".'

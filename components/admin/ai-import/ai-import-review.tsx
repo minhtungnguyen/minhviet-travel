@@ -12,7 +12,7 @@ import { REASON_MIN } from '@/lib/pipelines/evaluate'
 import type { PipelineView } from '@/lib/pipelines/types'
 import { importTourAction, rejectJobAction, rejectTourAction, rerunJobAction, saveReviewAction, type AiImportActionResult } from '@/app/admin/nhap-ai/actions'
 import { flagKey, type AiImportJob } from '@/lib/ai-import/job-model'
-import { AI_ERROR_LABEL, aiErrorHint } from '@/lib/ai-import/errors'
+import { aiErrorHint, aiErrorLabel } from '@/lib/ai-import/errors'
 import { countFlags, flagKind, isTickable, type FlagKind, type ImportFlag } from '@/lib/ai-import/group-tours/checks'
 import type { TourGate } from '@/lib/ai-import/group-tours/decide'
 import { AI_EVENT_STEP_LABEL, describeEvent, type AiImportEvent, type AiImportItem } from '@/lib/ai-import/item-model'
@@ -462,7 +462,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-display text-2xl font-bold text-foreground">{isHotel ? 'Bản nháp AI: Khách sạn & Resort' : 'Bản nháp AI'}</h1>
-          <JobStatusBadge status={job.status} errorCategory={job.errorInfo?.category} />
+          <JobStatusBadge status={job.status} error={job.errorInfo} />
         </div>
         <p className="text-xs text-muted-foreground">
           {job.model && `Mô hình ${job.model} · `}
@@ -504,7 +504,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           )}
         >
           <p>
-            <b>{job.errorInfo ? AI_ERROR_LABEL[job.errorInfo.category] : 'Lỗi'}:</b>{' '}
+            <b>{job.errorInfo ? aiErrorLabel(job.errorInfo) : 'Lỗi'}:</b>{' '}
             {job.errorInfo?.category === 'config' && !canApprove ? 'Hệ thống đọc bằng AI chưa sẵn sàng.' : job.error || 'Không rõ'}
           </p>
           {job.errorInfo && <p>{aiErrorHint(job.errorInfo, canApprove)}</p>}

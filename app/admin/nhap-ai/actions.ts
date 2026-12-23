@@ -16,7 +16,7 @@ import { aiExtractionSchema } from '@/lib/ai-import/group-tours/ai-schema'
 import { DA_NANG_MARKUP, countFlags, isTickable, type MarkupRule } from '@/lib/ai-import/group-tours/checks'
 import { breakerState, budgetState, existingTourRefs, getJob, processJob, runChecks } from '@/lib/ai-import/jobs'
 import { checkClaudeConnection } from '@/lib/ai-import/claude'
-import { AI_ERROR_LABEL, aiErrorHint, canRetryAfter } from '@/lib/ai-import/errors'
+import { aiErrorHint, aiErrorLabel, canRetryAfter } from '@/lib/ai-import/errors'
 import { flagKey, vietnamToday, type AiImportJob, type JobOptions } from '@/lib/ai-import/job-model'
 import { listItems, logEvent } from '@/lib/ai-import/items'
 import type { AiImportItem } from '@/lib/ai-import/item-model'
@@ -109,7 +109,7 @@ export async function rerunJobAction(id: string, options: { confirmCost?: boolea
     const { error } = await client.from('ai_import_jobs').update({ status: 'queued' }).eq('id', id)
     if (error) return failure(error)
     await logEvent(client, { jobId: id, step: 'rerun', detail: job.errorInfo ? { error: `${job.errorInfo.category}/${job.errorInfo.code}` } : {} })
-    await audit(actor, 'ai_import.rerun', id, job.errorInfo ? `sau ${AI_ERROR_LABEL[job.errorInfo.category]} (${job.errorInfo.code})` : undefined)
+    await audit(actor, 'ai_import.rerun', id, job.errorInfo ? `sau ${aiErrorLabel(job.errorInfo)} (${job.errorInfo.code})` : undefined)
     after(() => processJob(id))
     refresh(id)
     return { ok: true, message: 'Đã gửi AI đọc lại. Trang sẽ tự cập nhật.' }
@@ -119,7 +119,7 @@ export async function rerunJobAction(id: string, options: { confirmCost?: boolea
 }
 
 /**
- * "Kiểm tra kết nối" (people with ai_import.approve): free call that checks
+ * "Kiểm tra kết nối" (people with ai_import.approve): near-free call that checks
  * the key, the model name and the account. Success closes the "cầu dao".
  */
 export async function checkConnectionAction(): Promise<AiImportActionResult> {

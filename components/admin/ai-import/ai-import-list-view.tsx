@@ -6,7 +6,7 @@ import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
 import { countFlags } from '@/lib/ai-import/group-tours/checks'
 import { AI_PRODUCT_LABEL, type AiImportJob } from '@/lib/ai-import/job-model'
-import { aiErrorHint, type ClassifiedAiError } from '@/lib/ai-import/errors'
+import { aiErrorHint, aiErrorLabel, type ClassifiedAiError } from '@/lib/ai-import/errors'
 
 type Props = {
   ready: boolean
@@ -66,7 +66,7 @@ export function AiImportListView({ ready, configured, model, budget, breaker, jo
             <div className="flex gap-3 rounded-xl border border-orange-300 bg-orange-50 p-4 text-sm text-orange-950" role="status">
               <PauseCircle className="mt-0.5 size-5 shrink-0" />
               <div className="space-y-2">
-                <p className="font-semibold">Tạm dừng nhận file mới từ {time(breaker.since)}: lỗi cấu hình, không phải lỗi file.</p>
+                <p className="font-semibold">Tạm dừng nhận file mới từ {time(breaker.since)}: {aiErrorLabel(breaker.error).replace(/^./, (c) => c.toLowerCase())}, không phải lỗi file.</p>
                 {canApprove && <p>{breaker.error.message}</p>}
                 <p>{aiErrorHint(breaker.error, canApprove)}</p>
                 {canApprove && <ConnectionCheckButton />}
@@ -133,7 +133,7 @@ export function AiImportListView({ ready, configured, model, budget, breaker, jo
                           {names.length > 0 && <p className="mt-1 text-xs text-muted-foreground">→ {names.join(' · ')}</p>}
                         </td>
                         <td className="px-4 py-3">
-                          <JobStatusBadge status={job.status} errorCategory={job.errorInfo?.category} />
+                          <JobStatusBadge status={job.status} error={job.errorInfo} />
                           {job.status === 'failed' && job.errorInfo && (
                             <p className="mt-1 max-w-xs text-xs text-muted-foreground">
                               {job.errorInfo.category === 'config' && !canApprove ? 'Không phải lỗi file. File đã lưu, chưa bị tính phí.' : job.error}

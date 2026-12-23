@@ -2,7 +2,8 @@ import 'server-only'
 import { AppError } from '@/shared/errors/app-error'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { loadActor } from '@/shared/auth/load-actor'
-import { getMfaMode, hasVerifiedFactor, isTwoFactorMandatory, needsTwoFactorCode, readAuthLevel } from '@/shared/auth/mfa'
+import { mustTurnOnTwoFactor } from '@/shared/auth/two-factor-policy'
+import { getMfaMode, hasVerifiedFactor, needsTwoFactorCode, readAuthLevel } from '@/shared/auth/mfa'
 import type { AccountStatus, ActorContext } from '@/shared/auth/guards'
 
 export type { AccountStatus, ActorContext }
@@ -55,7 +56,7 @@ export async function resolveActor(): Promise<ActorContext> {
   const user = await requireAuthenticatedUser()
 
   const actor = await loadActor(supabase, user.id)
-  if (isTwoFactorMandatory(getMfaMode(), actor.roles) && !hasVerifiedFactor(user)) throw AppError.mfaRequired('setup')
+  if (!hasVerifiedFactor(user) && (await mustTurnOnTwoFactor(supabase, actor))) throw AppError.mfaRequired('setup')
   return actor
 }
 

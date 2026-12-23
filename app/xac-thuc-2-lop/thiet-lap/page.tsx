@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * Set-up outside /admin, for roles that may not enter /admin before they
+ * Set-up outside /admin, for people who may not enter /admin before they
  * turn two-factor on (the default, see getMfaMode). Never redirects away once
  * two-factor is on: the recovery code is still on screen at that moment.
  */
@@ -30,7 +30,7 @@ export default async function TwoFactorSetupPage() {
     <SiteChrome>
       <AuthPanel
         title="Bật xác thực 2 lớp"
-        subtitle="Tài khoản quản trị cần thêm mã trên điện thoại trước khi vào trang Admin. Chỉ làm một lần, khoảng 2 phút."
+        subtitle="Tài khoản quản trị và trưởng phòng cần thêm mã trên điện thoại trước khi vào trang Admin. Chỉ làm một lần, khoảng 2 phút."
         panelText={staffLogin.panelText}
         image={page.image}
         footer={null}

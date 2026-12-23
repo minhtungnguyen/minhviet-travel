@@ -5,8 +5,9 @@ import { AuthPanel } from '@/components/site/auth-panel'
 import { TwoFactorLoginForm } from '@/components/auth/two-factor-login-form'
 import { getBusinessAccountContent } from '@/lib/business-account/get-business-account'
 import { readSignIn } from '@/shared/auth/session'
-import { TWO_FACTOR_SETUP_PATH, afterRecoveryPath, getMfaMode, isTwoFactorMandatory } from '@/shared/auth/mfa'
+import { TWO_FACTOR_SETUP_PATH, afterRecoveryPath } from '@/shared/auth/mfa'
 import { loadActor } from '@/shared/auth/load-actor'
+import { mustTurnOnTwoFactor } from '@/shared/auth/two-factor-policy'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { safeRedirectPath } from '@/shared/http/safe-redirect'
 
@@ -23,10 +24,11 @@ export default async function TwoFactorPage({ searchParams }: { searchParams: Pr
   if (!signIn) redirect(`/login?next=${encodeURIComponent(next)}`)
 
   if (!signIn.needsCode) {
-    const actor = await loadActor(await getServerSupabaseClient(), signIn.user.id).catch(() => null)
+    const supabase = await getServerSupabaseClient()
+    const actor = await loadActor(supabase, signIn.user.id).catch(() => null)
     if (!actor) redirect('/login')
     if (signIn.enrolled) redirect(next)
-    if (isTwoFactorMandatory(getMfaMode(), actor.roles) && !next.startsWith('/reset-password')) redirect(TWO_FACTOR_SETUP_PATH)
+    if (!next.startsWith('/reset-password') && (await mustTurnOnTwoFactor(supabase, actor))) redirect(TWO_FACTOR_SETUP_PATH)
     // Also reached when this page re-renders right after a recovery code was
     // used, so it must lead to the same place as the action.
     redirect(afterRecoveryPath(next))

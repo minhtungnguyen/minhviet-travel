@@ -14,9 +14,18 @@
 
 | Giá trị | Ý nghĩa |
 |---|---|
-| trống / `required` | Mặc định. SUPER_ADMIN và ADMIN phải bật mới vào được Admin; chưa bật thì được đưa tới màn hình quét QR. Người khác bật thì bị hỏi mã. |
+| trống / `required` | Mặc định. Nhóm bắt buộc (bảng dưới) phải bật mới vào được Admin; chưa bật thì được đưa tới màn hình quét QR. Người khác bật thì bị hỏi mã. |
 | `optional` | Ai tự bật thì bị hỏi mã, người khác đăng nhập như cũ. |
 | `off` | Máy chủ web không hỏi mã ai. Người đã bật 2 lớp vẫn không thấy dữ liệu vì database còn chặn, nên đây không phải đường cứu khi mất điện thoại. |
+
+Nhóm bắt buộc:
+
+| Theo | Ai |
+|---|---|
+| Vai trò | SUPER_ADMIN, ADMIN, CEO, MANAGER, SALES_MANAGER, OPS_MANAGER, CHIEF_ACCOUNTANT (`MFA_REQUIRED_ROLES`) |
+| Chức vụ trong hồ sơ nhân viên | Cấp 1 của phòng (Trưởng phòng) hoặc tên bắt đầu bằng "Trưởng phòng", dù vai trò giống nhân viên trong phòng (`shared/auth/two-factor-policy.ts`) |
+
+Trưởng phòng chưa được điền chức vụ trong hồ sơ và chỉ có vai trò thường thì hệ thống không nhận ra.
 
 Đặt trong `~/shared/.env.production.local` trên VPS rồi `sudo systemctl restart minhviet-web`. Gõ sai giá trị thì coi như `required`.
 
@@ -33,7 +42,7 @@ Mọi lần bật, tắt, dùng mã khôi phục, đặt lại đều ghi vào `
 
 ## Giới hạn đã biết
 
-- Tài khoản quản trị CHƯA bật 2 lớp: web bắt bật trước khi vào, nhưng database chưa chặn phiên chỉ có mật khẩu của người đó cho tới khi họ bật xong. Nên bật ngay sau khi được mời.
+- Tài khoản thuộc nhóm bắt buộc CHƯA bật 2 lớp: web bắt bật trước khi vào, nhưng database chưa chặn phiên chỉ có mật khẩu của người đó cho tới khi họ bật xong. Nên bật ngay sau khi được mời.
 - Phiên `aal1` vẫn sửa được phần thông tin cá nhân của chính người đó (tên hiển thị, ảnh), không đụng được dữ liệu khác.
 - Chạy lại policies 0001, 0007 hoặc 0022 sẽ bỏ mất điều kiện này; phải chạy lại 0041 sau đó.
 - Duyệt bài qua Telegram không đi qua phiên đăng nhập nên không hỏi mã.

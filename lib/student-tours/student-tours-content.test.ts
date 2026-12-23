@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { applyContentOverrides } from '@/lib/cms/page-overrides'
 import { CMS_PAGES } from '@/lib/cms/page-registry'
 import { programsByLevel, publishedProgramCount, studentToursContentSchema } from '@/lib/student-tours/student-tours-content'
 import { studentToursContentSeed as seed } from '@/lib/student-tours/student-tours-seed'
@@ -44,12 +45,21 @@ describe('Tour học sinh, sinh viên: nội dung mẫu', () => {
     expect(new Set(covers).size).toBe(covers.length)
   })
 
+  it('khối cam kết: tắt ảnh trong Admin thì ảnh mẫu không hiện lại, sửa một ô vẫn giữ các ô khác', () => {
+    const { content, rejected } = applyContentOverrides(studentToursContentSchema, seed, [
+      { sectionKey: 'safety', blocks: [{ config: { pledge: { showPhoto: false } } }] },
+    ])
+    expect(rejected).toEqual([])
+    expect(content.safety.pledge).toEqual({ ...seed.safety.pledge, showPhoto: false })
+  })
+
   it('mọi ảnh và tờ giới thiệu trỏ tới file có thật trong public/', () => {
     const srcs = new Set<string>()
     const add = (s: string) => s && s.startsWith('/') && srcs.add(s)
     seed.hero.images.forEach((i) => add(i.src))
     seed.gallery.images.forEach((i) => add(i.src))
     add(seed.seo.ogImage)
+    add(seed.safety.pledge.photo.src)
     for (const p of seed.programs.items) {
       add(p.cover.src)
       add(p.posterUrl)

@@ -11,12 +11,17 @@ export const TWO_FACTOR_PATH = '/xac-thuc-2-lop'
 export const TWO_FACTOR_SETUP_PATH = '/xac-thuc-2-lop/thiet-lap'
 export const SECURITY_PATH = '/admin/bao-mat'
 
-/** Roles that must have two-factor (unless `ADMIN_MFA_MODE` relaxes it). */
-export const MFA_REQUIRED_ROLES = ['SUPER_ADMIN', 'ADMIN']
+/**
+ * Roles that must have two-factor (unless `ADMIN_MFA_MODE` relaxes it):
+ * administrators, company leaders and the roles only a department head holds.
+ * Heads whose role is shared with their team are found by position, see
+ * `two-factor-policy.ts`.
+ */
+export const MFA_REQUIRED_ROLES = ['SUPER_ADMIN', 'ADMIN', 'CEO', 'MANAGER', 'SALES_MANAGER', 'OPS_MANAGER', 'CHIEF_ACCOUNTANT']
 
 /**
- * - `required` (default): SUPER_ADMIN and ADMIN must turn two-factor on before
- *   using /admin; anyone else who turned it on is asked for a code.
+ * - `required` (default): administrators, company leaders and department heads
+ *   must turn two-factor on before using /admin; anyone else who turned it on is asked for a code.
  * - `optional`: only people who turned two-factor on are asked for a code.
  * - `off`: the web server asks nobody. Set on the server only. The database
  *   still gives no data to a password-only session of someone who turned
@@ -60,6 +65,12 @@ export function needsTwoFactorCode(input: { mode: MfaMode; level: AuthLevel; enr
 
 export function isTwoFactorMandatory(mode: MfaMode, roles: string[]): boolean {
   return mode === 'required' && roles.some((role) => MFA_REQUIRED_ROLES.includes(role))
+}
+
+/** Level 1 is the top position of a department ("Trưởng phòng"); titles added by hand may have no level. */
+export function isDepartmentHeadPosition(position: { title: string; level: number | null } | null | undefined): boolean {
+  if (!position) return false
+  return position.level === 1 || position.title.normalize('NFC').trim().toLowerCase().startsWith('trưởng phòng')
 }
 
 /**

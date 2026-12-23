@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterRecoveryPath, getMfaMode, hasVerifiedFactor, isTwoFactorMandatory, needsTwoFactorCode, normalizeTotpCode, readAuthLevel } from '@/shared/auth/mfa'
+import { afterRecoveryPath, getMfaMode, hasVerifiedFactor, isDepartmentHeadPosition, isTwoFactorMandatory, needsTwoFactorCode, normalizeTotpCode, readAuthLevel } from '@/shared/auth/mfa'
 import { generateRecoveryCode, hashRecoveryCode, matchesRecoveryCode, readRecoveryRecord } from '@/shared/auth/mfa-recovery-code'
 
 const token = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`
@@ -21,10 +21,18 @@ describe('two-factor rules', () => {
     expect(getMfaMode('off')).toBe('off')
   })
 
-  it('is mandatory only in required mode and only for SUPER_ADMIN and ADMIN', () => {
+  it('is mandatory only in required mode, for administrators, leaders and head-of-department roles', () => {
     expect(isTwoFactorMandatory('optional', ['SUPER_ADMIN'])).toBe(false)
     expect(isTwoFactorMandatory('required', ['SALES'])).toBe(false)
     expect(isTwoFactorMandatory('required', ['SALES', 'ADMIN'])).toBe(true)
+    for (const role of ['CEO', 'MANAGER', 'SALES_MANAGER', 'OPS_MANAGER', 'CHIEF_ACCOUNTANT']) expect(isTwoFactorMandatory('required', [role])).toBe(true)
+  })
+
+  it('knows a department head by level, or by title when the level is missing', () => {
+    expect(isDepartmentHeadPosition({ title: 'Trưởng phòng', level: 1 })).toBe(true)
+    expect(isDepartmentHeadPosition({ title: ' trưởng phòng Tour'.normalize('NFD'), level: null })).toBe(true)
+    expect(isDepartmentHeadPosition({ title: 'Phó phòng', level: 2 })).toBe(false)
+    expect(isDepartmentHeadPosition(null)).toBe(false)
   })
 
   it('reads the level from the token and treats anything unreadable as password only', () => {

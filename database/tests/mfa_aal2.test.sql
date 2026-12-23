@@ -86,6 +86,17 @@ select tests.eq('aal1 reads own membership', tests.as_level(:one, 'aal1', 'selec
 select tests.eq('aal1 saves own last sign-in', tests.as_level(:one, 'aal1',
   'with u as (update user_profiles set last_login_at = now() where id = auth.uid() returning 1) select count(*)::text from u'), '1');
 
+-- The web server recognises a department head by position before two-factor is on.
+insert into departments (id, organization_id, name, code) select '00000000-0000-0000-0000-0000000000d1', id, 'Test', 'TEST_MFA' from organizations limit 1;
+insert into positions (id, department_id, title, level) values ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000d1', 'Trưởng phòng', 1);
+insert into auth.users (id) values ('00000000-0000-0000-0000-000000000004');
+insert into user_profiles (id, display_name, account_status) values ('00000000-0000-0000-0000-000000000004', 'head', 'ACTIVE');
+insert into user_roles (user_profile_id, role_id) select '00000000-0000-0000-0000-000000000004', id from roles where key = 'MARKETING';
+insert into user_organization_memberships (user_profile_id, organization_id, status) select '00000000-0000-0000-0000-000000000004', id, 'ACTIVE' from organizations limit 1;
+insert into employee_profiles (user_profile_id, department_id, position_id) values ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000e1');
+select tests.eq('head without two-factor: own position is readable', tests.as_level('00000000-0000-0000-0000-000000000004', 'aal1',
+  'select p.level::text from employee_profiles e join positions p on p.id = e.position_id where e.user_profile_id = auth.uid()'), '1');
+
 -- Writes to other people and staff data.
 select tests.eq('aal1 cannot suspend a colleague', tests.as_level(:one, 'aal1',
   'with u as (update user_profiles set account_status = ''SUSPENDED'' where id = ''00000000-0000-0000-0000-000000000002'' returning 1) select count(*)::text from u'), '0');

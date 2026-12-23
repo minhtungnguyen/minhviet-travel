@@ -737,6 +737,9 @@ export const studentToursContentSeed: StudentToursContent = {
     ],
     pledge: {
       enabled: true,
+      showPhoto: true,
+      photo: { src: '/images/hoc-sinh/nguoi-sang-lap.webp', alt: 'Nguyễn Minh Tùng, người sáng lập Minh Việt Travel' },
+      eyebrow: 'Lời cam kết của người sáng lập',
       quote:
         'Tại Minh Việt Travel, chúng tôi không chỉ tổ chức những chuyến đi, chúng tôi bảo vệ những nụ cười và tương lai của các em học sinh. Với tư cách là người đứng đầu và cũng là một người cha, tôi cam kết đặt sự an toàn của học sinh lên trên mọi mục tiêu lợi nhuận.',
       name: 'Nguyễn Minh Tùng',

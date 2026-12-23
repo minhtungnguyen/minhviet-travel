@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { BedDouble, Copy, Map as MapIcon, RotateCcw, Sparkles, Upload } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
+import { uploadSizeProblem } from '@/lib/ai-import/limits'
 import { AI_JOB_STATUS_LABEL, type AiJobStatus } from '@/lib/ai-import/job-model'
 
 type DuplicateHit = { jobId: string; status: string; createdAt: string; fileName: string }
@@ -34,6 +35,8 @@ export function AiImportUploadForm({ canApprove = false, defaultType = 'group_to
     const form = formRef.current
     if (!form) return
     if (files.length === 0 && !(isHotel && websiteUrl.trim())) return setMessage({ ok: false, text: isHotel ? 'Chọn ít nhất một file hoặc dán link trang web chính thức.' : 'Chọn ít nhất một file.' })
+    const tooBig = uploadSizeProblem(files)
+    if (tooBig) return setMessage({ ok: false, text: tooBig })
     setPending(true)
     setMessage(null)
     setDuplicates(null)

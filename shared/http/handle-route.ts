@@ -3,6 +3,10 @@ import { AppError } from '@/shared/errors/app-error'
 import { fail } from '@/shared/http/response'
 import { newRequestId } from '@/shared/http/request-id'
 
+/** Shown to people, so in Vietnamese; the code finds the real error in the server log. */
+const unexpected = (requestId: string) =>
+  new AppError('INTERNAL_ERROR', `Hệ thống gặp lỗi ngoài dự kiến, chưa xử lý được. Hãy thử lại; nếu vẫn lỗi, gửi mã ${requestId} cho người quản trị.`)
+
 /**
  * Every /api/v1/* route handler wraps its body in this instead of its
  * own try/catch, so the error envelope (docs/api/api-conventions.md) and
@@ -24,7 +28,7 @@ export function withRoute(
         return fail(error, requestId)
       }
       console.error(`[${requestId}] Unhandled route error:`, error)
-      return fail(new AppError('INTERNAL_ERROR', 'Something went wrong. Please try again.'), requestId)
+      return fail(unexpected(requestId), requestId)
     }
   }
 }
@@ -49,7 +53,7 @@ export function withParamsRoute<P extends Record<string, string>>(
         return fail(error, requestId)
       }
       console.error(`[${requestId}] Unhandled route error:`, error)
-      return fail(new AppError('INTERNAL_ERROR', 'Something went wrong. Please try again.'), requestId)
+      return fail(unexpected(requestId), requestId)
     }
   }
 }

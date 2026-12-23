@@ -5,6 +5,13 @@ const IMAGE_OPTIMIZATION_ON = process.env.IMAGE_OPTIMIZATION === 'on'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    // proxy.ts also runs on /api, and Next then keeps only the first 10 MB of
+    // a request body by default: bigger uploads reached the route cut off
+    // (AI Import, 23/12/2026). Kept just above Nginx's client_max_body_size
+    // (25m on the VPS), so Nginx stays the real outer limit.
+    proxyClientMaxBodySize: 26 * 1024 * 1024,
+  },
   images: {
     // Since 09/12/2026 the site runs on the BKNS VPS (scripts/vps/), where
     // Next's own optimizer (sharp) has no monthly quota. IMAGE_OPTIMIZATION=on

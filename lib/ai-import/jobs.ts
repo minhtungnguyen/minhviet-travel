@@ -110,6 +110,7 @@ export async function breakerState(websiteId = cmsWebsiteId()): Promise<BreakerS
     .eq('status', 'failed')
     .like('error', '[config:%')
     .not('error', 'like', '[config:budget_exhausted]%')
+    .not('error', 'like', '[config:switched_off]%')
     .not('finished_at', 'is', null)
     .order('finished_at', { ascending: false })
     .limit(1)

@@ -18,6 +18,7 @@ import { buildArticleBody, categoryFor, ctaPath, hasBlockingCheck, pickTopics, r
 import { buildHashtags, defaultCampaign, buildShareUrl, CHANNEL_SPECS, type ShareChannel } from '@/lib/share-kit/share-kit'
 import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
 import { BRAND_COVER_CMS_KEY, type BrandCoverContent } from '@/lib/brand-cover/cover-content'
+import { aiStoppedReason } from '@/lib/ai-hub/switches'
 import { notifyAiFailures, type AiFailure } from '@/lib/ai-hub/ops-alert'
 import { sendDraft } from '@/lib/ai-marketing/telegram/approval'
 import { chooseCoverPhoto, coverPath, coverPhotoOfPath, placeLabels, type CoverChoice } from '@/lib/brand-cover/cover'
@@ -352,6 +353,8 @@ export async function planDailyRun(websiteId: string, now = new Date()): Promise
   await failStaleAiMarketingJobs(db)
   const assistant = (await getCmsPageContent(AI_ASSISTANT_CMS_KEY)) as unknown as AiAssistantContent
   if (!assistant.run.autoRun) return { skipped: 'Chạy tự động đang TẮT (Admin → Nội dung trang → Trợ lý truyền thông AI).', jobIds: [] }
+  const stopped = await aiStoppedReason('ai-marketing')
+  if (stopped) return { skipped: stopped, jobIds: [] }
   const budget = await aiMarketingBudget(db, websiteId, now)
   if (budget.exhausted) return { skipped: `Hết ngân sách tháng (${budget.spentUsd.toFixed(2)}/${budget.capUsd} USD).`, jobIds: [] }
   const [{ data: topicRows, error }, { data: weekJobs }] = await Promise.all([

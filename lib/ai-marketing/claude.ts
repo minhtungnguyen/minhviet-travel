@@ -1,5 +1,6 @@
 import 'server-only'
 import { aiWorker, workerCapUsd } from '@/lib/ai-hub/registry'
+import { assertAiOn } from '@/lib/ai-hub/switches'
 import Anthropic from '@anthropic-ai/sdk'
 import { AiImportError, aiImportConfigured, classifyClaudeError, costUsd, type Usage } from '@/lib/ai-import/claude'
 import { extractJsonObject } from '@/lib/ai-import/json-reply'
@@ -71,6 +72,7 @@ export const runSpend = (error: unknown): RunSpend | null => (error && typeof er
 
 export async function writeNewsDraft(input: NewsPromptInput & { domains: string[] }): Promise<NewsDraftResult> {
   if (!aiMarketingConfigured()) throw new AiImportError('config', 'key_missing', 'Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY).')
+  await assertAiOn('ai-marketing')
   if (input.domains.length === 0) throw new AiImportError('config', 'request_invalid', 'Chưa bật nguồn tin nào: vào "Nguồn tin được phép" bật ít nhất một nguồn.')
   const client = new Anthropic({ maxRetries: 2, timeout: 8 * 60 * 1000 })
   const model = aiMarketingModel()

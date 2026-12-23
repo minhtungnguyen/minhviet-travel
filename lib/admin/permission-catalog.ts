@@ -104,6 +104,11 @@ export const PERMISSION_META: Record<string, PermissionMeta> = {
   'ai_import.accept_incomplete': { area: 'ai', label: 'Chấp nhận bản AI còn thiếu, nhập và đăng ngay', sensitive: true },
   'ai_import.self_approve': { area: 'ai', label: 'Tự nhập tour từ file mình tải lên', sensitive: true },
 
+  'ai_marketing.run': { area: 'ai', label: 'Chạy Trợ lý truyền thông' },
+  'ai_marketing.manage': { area: 'ai', label: 'Sửa chủ đề và nguồn tin của Trợ lý truyền thông' },
+  'sales_assistant.run': { area: 'ai', label: 'Dùng Trợ lý bán hàng (soạn tin trả lời khách)' },
+  'ai_hub.control': { area: 'ai', label: 'Bật/tắt từng AI, dừng tất cả AI', sensitive: true },
+
   'finance.cost.read': { area: 'finance', label: 'Xem giá vốn', sensitive: true },
   'finance.cost.update': { area: 'finance', label: 'Sửa giá vốn', sensitive: true },
 

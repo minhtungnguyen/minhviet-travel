@@ -9,8 +9,10 @@ import SCHEDULES_JSON from '@/lib/ai-hub/schedules.json'
  *
  * To add an AI:
  *  1. add an entry here;
- *  2. add its reader in lib/ai-hub/sources.ts (TypeScript refuses to build
- *     without one) that turns its own table into WorkerRun rows;
+ *  2. add its entry in lib/ai-hub/sources.ts (TypeScript refuses to build
+ *     without one). An AI that writes to the shared run log (run-log.ts) and
+ *     calls Claude through ask-claude.ts gets its reader, monthly cap and
+ *     on/off switch from there;
  *  3. if it runs by the clock, add a line in schedules.json: the next deploy
  *     puts it in the VPS crontab, and a test keeps two AIs from starting at
  *     the same time.
@@ -79,12 +81,27 @@ export const AI_WORKERS = [
     cap: { env: 'AI_MARKETING_MONTHLY_BUDGET_USD', defaultUsd: 15 },
     offSwitchHref: '/admin/noi-dung/tro-ly-truyen-thong',
   },
+  {
+    key: 'ai-sale',
+    name: 'Trợ lý bán hàng',
+    duty: 'Đọc câu hỏi của khách, tìm sản phẩm và soạn tin trả lời cho nhân viên',
+    href: '/admin/ai-hub/ban-hang',
+    permissions: ['sales_assistant.run'],
+    products: ['group_tour', 'hotel'],
+    schedule: null,
+    waitingLabel: 'Tin chờ gửi khách',
+    cap: { env: 'AI_SALES_MONTHLY_BUDGET_USD', defaultUsd: 10 },
+    offSwitchHref: null,
+  },
 ] as const satisfies readonly AiWorker[]
 
 export type AiWorkerKey = (typeof AI_WORKERS)[number]['key']
 
-/** Anyone who may see at least one AI may open the control room. */
-export const AI_HUB_PERMISSIONS: string[] = [...new Set(AI_WORKERS.flatMap((w) => [...w.permissions]))]
+/** Bật/tắt từng AI và "Dừng tất cả AI" (seeds/0068). */
+export const AI_CONTROL_PERMISSION = 'ai_hub.control'
+
+/** Anyone who may see at least one AI, or hold the switches, may open the control room. */
+export const AI_HUB_PERMISSIONS: string[] = [...new Set([...AI_WORKERS.flatMap((w) => [...w.permissions]), AI_CONTROL_PERMISSION])]
 
 export const aiWorker = (key: AiWorkerKey): AiWorker => AI_WORKERS.find((w) => w.key === key)!
 

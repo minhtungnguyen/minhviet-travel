@@ -6,7 +6,9 @@ import { aiMarketingBudget } from '@/lib/ai-marketing/jobs'
 import { isProductArea, type ProductArea } from '@/lib/ai-marketing/config'
 import { AI_ASSISTANT_CMS_KEY, type AiAssistantContent } from '@/lib/ai-marketing/assistant-content'
 import { lastProductTagRun } from '@/lib/product-tags/run'
+import { sharedLogReport, sharedLogSpend } from '@/lib/ai-hub/run-log'
 import { AI_WORKERS, workerCapUsd, type AiWorkerKey } from '@/lib/ai-hub/registry'
+import { allStopped, switchOf, type AiSwitchBoard } from '@/lib/ai-hub/switch-rules'
 import type { WorkerInput, WorkerReport, WorkerRun, WorkerSpend } from '@/lib/ai-hub/control-room'
 
 /**
@@ -114,14 +116,19 @@ const SOURCES: Record<AiWorkerKey, Source> = {
     },
     spend: (admin) => aiMarketingBudget(admin, cmsWebsiteId()),
   },
+
+  'ai-sale': {
+    report: (client) => sharedLogReport(client, 'ai-sale', { words: { waiting: 'Soạn xong, chờ gửi khách', published: 'Đã gửi khách', failed: 'Soạn tin lỗi' }, staleHours: 48 }),
+    spend: (admin) => sharedLogSpend('ai-sale', admin),
+  },
 }
 
-export async function loadWorkers(client: SupabaseClient, admin: SupabaseClient, can: (permission: string) => boolean): Promise<WorkerInput[]> {
+export async function loadWorkers(client: SupabaseClient, admin: SupabaseClient, can: (permission: string) => boolean, board: AiSwitchBoard): Promise<WorkerInput[]> {
   return Promise.all(
     AI_WORKERS.map(async (worker): Promise<WorkerInput> => {
       const source = SOURCES[worker.key]
       const [report, spend] = await Promise.all([worker.permissions.some(can) ? source.report(client) : null, source.spend(admin).catch(() => ({ spentUsd: 0, capUsd: workerCapUsd(worker) }))])
-      return { worker, report, spend }
+      return { worker, report, spend, off: allStopped(board) || switchOf(board, worker.key)?.on === false }
     }),
   )
 }

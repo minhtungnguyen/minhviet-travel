@@ -35,7 +35,7 @@ export type WorkerReport = {
 
 export type WorkerSpend = { spentUsd: number; capUsd: number }
 /** `report` null = this person may not see that AI: it is left out, never shown as 0. */
-export type WorkerInput = { worker: AiWorker; report: WorkerReport | null; spend: WorkerSpend }
+export type WorkerInput = { worker: AiWorker; report: WorkerReport | null; spend: WorkerSpend; /** Switched off, alone or with every AI. */ off?: boolean }
 
 const DAY_MS = 86_400_000
 
@@ -116,12 +116,13 @@ export const recentFailures = (runs: WorkerRun[], now = new Date()) => runs.filt
 
 /** Every AI the person may see, the ones that need somebody first. */
 export function teamRows(inputs: WorkerInput[], schedules: Schedule[], now = new Date()): TeamRow[] {
-  const rows = inputs.flatMap(({ worker: w, report, spend }): TeamRow[] => {
+  const rows = inputs.flatMap(({ worker: w, report, spend, off }): TeamRow[] => {
     if (!report) return []
     const schedule = schedules.find((s) => s.key === w.schedule)
     const timed = schedule ? report.runs.filter((r) => r.auto) : report.runs
     let state: Punctuality = { tone: 'none', label: 'Chạy khi có người bấm', late: false }
-    if (schedule && !report.autoRun) state = { tone: 'none', label: 'Đang tắt chạy tự động', late: false }
+    if (off) state = { tone: 'none', label: 'Đang tắt', late: false }
+    else if (schedule && !report.autoRun) state = { tone: 'none', label: 'Đang tắt chạy tự động', late: false }
     else if (schedule) {
       state = punctuality(schedule, timed.map((r) => r.createdAt), now)
       // An AI may rightly find nothing to do that day, so a missing run is grey, not red.

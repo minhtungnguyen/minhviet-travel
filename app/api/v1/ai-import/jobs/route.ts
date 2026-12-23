@@ -2,13 +2,15 @@ import { createHash } from 'node:crypto'
 import { after, type NextRequest } from 'next/server'
 import { withRoute } from '@/shared/http/handle-route'
 import { ok } from '@/shared/http/response'
+import { readUploadForm } from '@/shared/http/form-data'
 import { AppError } from '@/shared/errors/app-error'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { safeStorageName } from '@/lib/ai-import/text'
-import { AI_IMPORT_MAX_FILES, AI_IMPORT_MAX_FILE_MB, AI_IMPORT_MAX_TOTAL_MB, detectSourceKind } from '@/lib/ai-import/extract'
+import { detectSourceKind } from '@/lib/ai-import/extract'
+import { AI_IMPORT_MAX_FILES, uploadSizeProblem } from '@/lib/ai-import/limits'
 import { aiImportConfigured } from '@/lib/ai-import/claude'
 import { aiStoppedReason } from '@/lib/ai-hub/switches'
 import { breakerState, budgetState, failStaleJobs, findDuplicateFiles, processJob, storeSourceFile } from '@/lib/ai-import/jobs'
@@ -46,7 +48,7 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
   if (breaker.open && breaker.error) throw AppError.conflict(aiErrorHint(breaker.error, canApprove), { breaker: true })
   await failStaleJobs().catch(() => undefined)
 
-  const form = await req.formData()
+  const form = await readUploadForm(req)
   const productType = String(form.get('productType') ?? 'group_tour') === 'hotel' ? 'hotel' : 'group_tour'
   // Owner Q1 15/12/2026: hotels may add the hotel's official page (fetched later by the server, after a safety check).
   let websiteUrl: string | undefined
@@ -58,13 +60,11 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
   const files = form.getAll('files').filter((f): f is File => typeof f === 'object' && f !== null && 'arrayBuffer' in f && (f as File).size > 0)
   if (files.length === 0 && !websiteUrl) throw AppError.validation(productType === 'hotel' ? 'Chọn ít nhất một file hoặc dán link trang web chính thức của khách sạn.' : 'Chọn ít nhất một file.')
   if (files.length > AI_IMPORT_MAX_FILES) throw AppError.validation(`Tối đa ${AI_IMPORT_MAX_FILES} file mỗi lần (cùng một tour).`)
-  let total = 0
   for (const file of files) {
-    total += file.size
     if (!detectSourceKind(file.name, file.type)) throw AppError.validation(`Chưa đọc được loại file "${file.name}". Nhận .docx, .xlsx, .pdf, ảnh JPG/PNG/WebP, .txt. File .doc / .xls cũ: mở bằng Word / Excel rồi lưu lại thành .docx / .xlsx.`)
-    if (file.size > AI_IMPORT_MAX_FILE_MB * 1024 * 1024) throw AppError.validation(`File "${file.name}" lớn hơn ${AI_IMPORT_MAX_FILE_MB}MB.`)
   }
-  if (total > AI_IMPORT_MAX_TOTAL_MB * 1024 * 1024) throw AppError.validation(`Tổng dung lượng vượt ${AI_IMPORT_MAX_TOTAL_MB}MB.`)
+  const tooBig = uploadSizeProblem(files)
+  if (tooBig) throw AppError.validation(tooBig)
 
   // Fingerprint on the server (never trust a hash sent by the browser).
   const buffers = await Promise.all(files.map(async (file) => Buffer.from(await file.arrayBuffer())))

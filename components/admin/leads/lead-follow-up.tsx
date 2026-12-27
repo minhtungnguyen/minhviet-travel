@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlarmClock, CalendarClock, MessageSquarePlus } from 'lucide-react'
 import { addLeadInteractionAction, setNextActionAction, type LeadActionResult } from '@/app/admin/leads/actions'
-import { assigneeLabel, DUE_LABEL, formatLeadTime, INTERACTION_KINDS, INTERACTION_LABEL, type AssigneeNames, type DueState, type InteractionKind, type LeadInteraction } from '@/lib/leads/admin-leads'
+import { assigneeLabel, DUE_LABEL, formatLeadTime, INTERACTION_KINDS, INTERACTION_LABEL, toLocalInput, type AssigneeNames, type DueState, type InteractionKind, type LeadInteraction } from '@/lib/leads/admin-leads'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -15,15 +15,6 @@ type Props = {
   interactions: LeadInteraction[]
   names: AssigneeNames
   me: string
-}
-
-/** ISO → value for <input type="datetime-local"> in the browser's own time zone. */
-function toLocalInput(iso: string): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 const DUE_TONE: Record<Exclude<DueState, 'none'>, string> = {

@@ -92,7 +92,7 @@ function OptionCard({ o, locked, onToggle, onDate }: { o: Option; locked: boolea
 export function QuickReply({ opened, lead, stopped, changed, bannedPhrases, canEditWriting }: Props) {
   const router = useRouter()
   const [text, setText] = useState(opened?.customerText ?? lead?.question ?? '')
-  const [channel, setChannel] = useState<Channel>(opened?.channel ?? (lead ? 'web' : 'zalo'))
+  const [channel, setChannel] = useState<Channel>(opened?.channel ?? lead?.channel ?? 'zalo')
   const [minutesAgo, setMinutesAgo] = useState(0)
   const [id, setId] = useState(opened?.id ?? '')
   const [need, setNeed] = useState<Need | null>(opened?.need ?? null)

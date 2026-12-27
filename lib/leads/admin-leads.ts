@@ -136,7 +136,7 @@ export type AdminLead = {
 const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v))
 
 /** Payload keys never shown: internal, duplicated in columns, or noisy. */
-const HIDDEN_KEYS = new Set(['sessionId', 'serviceInterestLabel', 'formSource', 'attribution', 'pageTitle', 'pageUrl', 'submittedAt', 'spamCheck', 'ipHash'])
+const HIDDEN_KEYS = new Set(['sessionId', 'serviceInterestLabel', 'formSource', 'attribution', 'pageTitle', 'pageUrl', 'submittedAt', 'spamCheck', 'ipHash', 'channel'])
 
 function autoSpamReasons(payload: Record<string, unknown>): string[] {
   const check = payload.spamCheck
@@ -264,6 +264,15 @@ export function dueState(lead: Pick<AdminLead, 'nextActionDueAt' | 'stage' | 'is
 }
 
 export const DUE_LABEL: Record<Exclude<DueState, 'none'>, string> = { overdue: 'Quá hạn', today: 'Đến hạn hôm nay', upcoming: 'Hẹn' }
+
+/** ISO → value for <input type="datetime-local"> in the browser's own time zone. */
+export function toLocalInput(iso: string): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
 
 /** Timeline entry kinds (lead_interactions.kind). */
 export const INTERACTION_KINDS = ['call', 'zalo', 'email', 'meeting', 'note'] as const

@@ -10,6 +10,7 @@ import { sharedLogReport, sharedLogSpend } from '@/lib/ai-hub/run-log'
 import { AI_WORKERS, workerCapUsd, type AiWorkerKey } from '@/lib/ai-hub/registry'
 import { minutesBetween } from '@/lib/ai-hub/kpi'
 import { allStopped, switchOf, type AiSwitchBoard } from '@/lib/ai-hub/switch-rules'
+import { CHAT_READ_TITLE } from '@/lib/leads/chat-paste'
 import type { WorkerInput, WorkerReport, WorkerRun, WorkerSpend } from '@/lib/ai-hub/control-room'
 
 /**
@@ -137,9 +138,10 @@ const SOURCES: Record<AiWorkerKey, Source> = {
         client.from('sales_assist_requests').select('run_id, received_at, sent_at').eq('website_id', cmsWebsiteId()).not('sent_at', 'is', null).order('created_at', { ascending: false }).limit(600),
       ])
       if (!report) return null
+      // Reading a chat to fill the Lead form is not a draft: nothing to count as used or not used.
       // From the customer's message to our answer. Somebody who may not read requests gets no time, not a wrong one.
       const waited = new Map(((sent.data ?? []) as { run_id: string | null; received_at: string; sent_at: string }[]).map((r) => [r.run_id, minutesBetween(r.received_at, r.sent_at)]))
-      return { ...report, waitedFor: 'trả lời khách', runs: report.runs.map((r) => ({ ...r, waitedMin: waited.get(r.id) ?? null })) }
+      return { ...report, waitedFor: 'trả lời khách', runs: report.runs.map((r) => ({ ...r, waitedMin: waited.get(r.id) ?? null, ...(r.title === CHAT_READ_TITLE && r.state === 'closed' ? { outcome: 'none' as const } : {}) })) }
     },
     spend: (admin) => sharedLogSpend('ai-sale', admin),
   },

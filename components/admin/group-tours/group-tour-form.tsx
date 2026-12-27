@@ -22,6 +22,7 @@ import { GROUP_TOUR_PATHS, todayInVietnam, TRANSPORT_LABELS } from '@/lib/group-
 import { SeoAutoPreview } from '@/components/admin/seo/seo-auto-preview'
 import { groupTourAutoSeo, groupTourSeoInput } from '@/lib/seo/auto-seo'
 import { slugify } from '@/lib/group-tours/slugify'
+import type { PickupSummary } from '@/lib/group-tour-pickups/schema'
 import { tourCompleteness } from '@/lib/group-tours/completeness'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
 import { VisaFormsEditor, toVisaFormsValue, visaFormsPayload, type VisaFormsValue } from '@/components/admin/group-tours/visa-forms-editor'
@@ -148,6 +149,7 @@ export function GroupTourForm({
   suppliers = [],
   canPickSupplier = false,
   visaReady = false,
+  pickupSummary,
 }: {
   websiteId: string
   market: GroupTourMarket
@@ -160,6 +162,8 @@ export function GroupTourForm({
   canPickSupplier?: boolean
   /** Migration 0053 is on the database: show visa / ảnh mẫu hộ chiếu / form tải về. */
   visaReady?: boolean
+  /** Điểm đón are edited in their own panel below this form (migration 0062); only counted here. */
+  pickupSummary?: PickupSummary
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -317,7 +321,7 @@ export function GroupTourForm({
   const visibleDepartures = showPast ? sorted : sorted.filter((d) => !d.departureDate || d.departureDate >= today)
 
   const galleryImages = useMemo(() => parseGallery(f.gallery).filter((img) => img.src), [f.gallery])
-  const completeness = tourCompleteness(buildPayload(), today)
+  const completeness = tourCompleteness({ ...buildPayload(), pickups: pickupSummary }, today)
 
   function buildPayload() {
     return {
@@ -498,7 +502,7 @@ export function GroupTourForm({
           <Field label="Số đêm *">
             <input required type="number" min={0} className={INPUT} {...text('durationNights')} />
           </Field>
-          <Field label="Khởi hành từ" hint="Cách nhau dấu phẩy" className="sm:col-span-2">
+          <Field label="Khởi hành từ" hint="Cách nhau dấu phẩy. Chỗ đón, giờ đón nhập ở khung Điểm đón khách, cuối trang sửa tour." className="sm:col-span-2">
             <input className={INPUT} {...text('departureCities')} />
           </Field>
         </div>

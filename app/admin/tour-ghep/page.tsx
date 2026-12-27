@@ -1,13 +1,18 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ExternalLink, Layers, Plus, Sparkles, Upload } from 'lucide-react'
+import { ExternalLink, Layers, MapPin, Plus, Sparkles, Upload } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { loadGroupTourAdmin, isMissingTable } from '@/app/admin/tour-ghep/load'
 import { anyTourCode } from '@/lib/group-tours/tour-code'
 import { formatDate, formatMillions, GROUP_TOUR_PATHS, recurrenceLabel, todayInVietnam, tourPriceFrom, upcomingDepartures } from '@/lib/group-tours/derive'
 import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
+import { getServerSupabaseClient } from '@/shared/supabase/server-client'
+import { PickupRepository } from '@/lib/group-tour-pickups/repository'
+import { needsPickupWork } from '@/lib/group-tour-pickups/schema'
 import { pendingSuggestions } from '@/lib/group-tours/compare'
+
+const MISSING_PICKUPS = 'diem-don'
 
 export const metadata: Metadata = { title: 'Tour ghép | Minh Việt Travel Admin' }
 
@@ -22,7 +27,7 @@ const MARKETS: { value: GroupTourMarket; label: string }[] = [
   { value: 'DOMESTIC', label: 'Trong nước' },
 ]
 
-export default async function AdminGroupToursPage({ searchParams }: { searchParams: Promise<{ market?: string; websiteId?: string }> }) {
+export default async function AdminGroupToursPage({ searchParams }: { searchParams: Promise<{ market?: string; websiteId?: string; thieu?: string }> }) {
   const params = await searchParams
   const market: GroupTourMarket = params.market === 'DOMESTIC' ? 'DOMESTIC' : 'INTERNATIONAL'
   const actor = await resolveActor()
@@ -43,6 +48,11 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
   // Same shared AI Import queue as AI Hub › Nhập bằng AI — a shortcut, not a second engine.
   const canAiImport = hasPermission(actor, 'ai_import.run')
   const today = todayInVietnam()
+  // Migration 0062: null = not on this database yet, the filter stays hidden.
+  const pickups = tours.length ? await new PickupRepository(await getServerSupabaseClient()).summaries(tours.map((t) => t.id)) : null
+  const missingPickups = pickups ? tours.filter((t) => needsPickupWork(pickups.get(t.id))) : []
+  const onlyMissing = Boolean(pickups) && params.thieu === MISSING_PICKUPS
+  const shown = onlyMissing ? missingPickups : tours
   const suggestionCount = pendingSuggestions(tours).length
 
   return (
@@ -76,6 +86,13 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
                   <Layers className="size-4" /> Gợi ý gom nhóm{suggestionCount > 0 && <span className="rounded-full bg-sky-600 px-2 text-xs text-white">{suggestionCount}</span>}
                 </Link>
                 <Link
+                  href="/admin/tour-ghep/diem-don"
+                  title="Khu vực và địa điểm đón dùng chung cho mọi tour"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary"
+                >
+                  <MapPin className="size-4" /> Danh mục điểm đón
+                </Link>
+                <Link
                   href="/admin/tour-ghep/nhap"
                   title="Nhập hoặc xuất nhiều tour bằng file JSON theo định dạng minhviet.group-tours.v1"
                   className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary"
@@ -106,6 +123,23 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
         ))}
       </div>
 
+      {pickups && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Link
+            href={`/admin/tour-ghep?market=${market}`}
+            className={`rounded-lg border px-3 py-1.5 ${onlyMissing ? 'border-border text-muted-foreground' : 'border-primary bg-primary text-primary-foreground'}`}
+          >
+            Tất cả ({tours.length})
+          </Link>
+          <Link
+            href={`/admin/tour-ghep?market=${market}&thieu=${MISSING_PICKUPS}`}
+            className={`rounded-lg border px-3 py-1.5 ${onlyMissing ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground'}`}
+          >
+            Còn thiếu điểm đón ({missingPickups.length})
+          </Link>
+        </div>
+      )}
+
       {setupMissing && (
         <p className="rounded-lg bg-warning/15 px-4 py-3 text-sm text-foreground">
           Cơ sở dữ liệu chưa có bảng tour ghép (migration 0031). Website đang hiển thị dữ liệu mẫu trong code. Sau khi chạy migration 0031,
@@ -127,14 +161,15 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
               </tr>
             </thead>
             <tbody>
-              {tours.length === 0 && (
+              {shown.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                    Chưa có tour nào. Thêm tay, dùng Nhập bằng AI hoặc Nhập JSON hàng loạt.
+                    {onlyMissing ? 'Mọi tour đã đủ điểm đón, giờ đón và giá.' : 'Chưa có tour nào. Thêm tay, dùng Nhập bằng AI hoặc Nhập JSON hàng loạt.'}
                   </td>
                 </tr>
               )}
-              {tours.map((tour) => {
+              {shown.map((tour) => {
+                const pickup = pickups?.get(tour.id)
                 const upcoming = upcomingDepartures(tour.departures, today)
                 const from = tourPriceFrom(upcoming, tour.recurrence, tour.priceOptions)
                 return (
@@ -148,6 +183,11 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
                         {tour.durationDays}N{tour.durationNights}Đ{tour.isFeatured ? ' · Nổi bật' : ''}
                         {tour.internalNote ? ' · Có ghi chú nội bộ' : ''}
                       </p>
+                      {pickups && needsPickupWork(pickup) && (
+                        <Link href={`/admin/tour-ghep/${tour.id}#diem-don`} className="text-xs text-amber-800 hover:underline">
+                          {pickup?.total ? `${pickup.incomplete}/${pickup.total} điểm đón còn thiếu thông tin` : 'Chưa có điểm đón'}
+                        </Link>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{tour.countries.join(', ') || tour.region}</td>
                     <td className="px-4 py-3 text-muted-foreground">

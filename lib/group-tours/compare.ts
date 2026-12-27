@@ -1,7 +1,7 @@
 import { anyTourCode, mvTourCode } from '@/lib/group-tours/tour-code'
 import type { GroupTour, TipCurrency } from '@/modules/group-tours/schemas/group-tour.schema'
 import { mainMealsOf } from '@/lib/group-tours/meals'
-import { durationLabel, fold, formatVnd, hotelLabel, tourHref, tourPriceFrom, upcomingDepartures } from '@/lib/group-tours/derive'
+import { durationLabel, fold, formatVnd, hotelLabel, tourHref, tourPriceFrom, transportLabels, upcomingDepartures } from '@/lib/group-tours/derive'
 import { slugify } from '@/lib/group-tours/slugify'
 
 /**
@@ -224,9 +224,9 @@ function flightCell(t: Tour): CompareCell {
 }
 
 function roadCell(t: Tour): CompareCell {
-  if (t.transportModes.includes('FLIGHT') && !t.transportModes.includes('BUS')) return { lines: ['Không'], empty: false }
-  if (!t.transportModes.includes('BUS')) return cell([])
-  return cell(['Ô tô', !t.transportModes.includes('FLIGHT') ? t.transportNote : undefined])
+  const road = [t.transportModes.includes('BUS') ? 'Ô tô' : undefined, t.transportModes.includes('SLEEPER_BUS') ? 'Xe giường nằm' : undefined].filter(Boolean)
+  if (!road.length) return t.transportModes.includes('FLIGHT') ? { lines: ['Không'], empty: false } : cell([])
+  return cell([road.join(', '), !t.transportModes.includes('FLIGHT') ? t.transportNote : undefined])
 }
 
 function sightNotes(tours: Tour[]): (string | undefined)[] {
@@ -250,7 +250,7 @@ function uniqueBest(values: (number | undefined)[], pick: 'min' | 'max'): number
 const sameCells = (cells: CompareCell[]) => cells.every((c) => c.lines.join('|') === cells[0].lines.join('|') && !c.note)
 
 /**
- * Side-by-side table of 2–4 tours: 10 criteria (owner 14/12/2026). Rows where
+ * Side-by-side table of 2–4 tours: 10 criteria (owner 14/12/2026) plus the vehicles used (27/12/2026). Rows where
  * every tour says the same go to `same` ("Giống nhau"); rows no tour knows
  * anything about are dropped. Badges are rules, never AI: each says why.
  */
@@ -275,6 +275,7 @@ export function buildComparison(tours: Tour[], today: string): Comparison {
     },
     { key: 'shopping', label: 'Mua sắm', cells: list.map((t) => cell(shoppingLines(t))) },
     { key: 'tip', label: 'Tiền tip', cells: list.map((t) => cell(tipLines(t))) },
+    { key: 'transport', label: 'Phương tiện', cells: list.map((t) => cell(transportLabels(t.transportModes))) },
     { key: 'flight', label: 'Bay', cells: list.map(flightCell) },
     { key: 'road', label: 'Đường bộ', cells: list.map(roadCell) },
     {

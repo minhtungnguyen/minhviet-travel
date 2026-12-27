@@ -11,6 +11,7 @@ import {
   returnDateOf,
   tourPriceFrom,
   TRANSPORT_LABELS,
+  transportLabels,
   upcomingDepartures,
 } from '@/lib/group-tours/derive'
 import { anyTourCode } from '@/lib/group-tours/tour-code'
@@ -103,6 +104,9 @@ export function buildProgramModel(
   const counted = countMeals(tour.itinerary)
   const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
   const firstMode = tour.transportModes[0]
+  const otherVehicles = transportLabels(tour.transportModes.slice(1))
+  const direct = tour.spec?.directFlight === true
+  const directOnly = direct && otherVehicles.length === 0
   const gifts = tour.spec?.gifts ?? []
   const giftDays = new Set(gifts.map((g) => g.day).filter(Boolean))
 
@@ -113,7 +117,11 @@ export function buildProgramModel(
   const facts: ProgramFact[] = [
     { icon: 'clock', label: 'Thời gian', value: durationLong(tour.durationDays, tour.durationNights) },
     firstMode
-      ? { icon: firstMode === 'FLIGHT' ? 'plane' : 'bus', label: tour.spec?.directFlight ? 'Bay thẳng' : 'Phương tiện', value: tour.carrier ?? TRANSPORT_LABELS[firstMode] }
+      ? {
+          icon: firstMode === 'FLIGHT' ? 'plane' : 'bus',
+          label: directOnly ? 'Bay thẳng' : 'Phương tiện',
+          value: [`${tour.carrier ?? TRANSPORT_LABELS[firstMode]}${direct && !directOnly ? ' (bay thẳng)' : ''}`, ...otherVehicles].join(', '),
+        }
       : null,
     hotel ? { icon: 'bed' as const, label: 'Khách sạn', value: hotel.replace(/^Khách sạn /, '').replace('★', ' sao') } : null,
     meals ? { icon: 'meal' as const, label: 'Ăn uống', value: meals } : null,

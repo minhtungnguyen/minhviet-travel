@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import type { PublicProductTag } from '@/lib/product-tags/product-ref'
 import { PopularityBadge } from '@/components/product-tags/popularity-badge'
-import { CalendarDays, Clock3, Gift, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship, UtensilsCrossed } from 'lucide-react'
+import { CalendarDays, Clock3, Gift, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { FastFerryIcon, HighSpeedTrainIcon, SleeperBusIcon, SpeedboatIcon } from '@/components/group-tours/transport-icons'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import {
   DEPARTURE_STATUS_LABELS,
@@ -16,7 +17,16 @@ import type { TransportMode } from '@/modules/group-tours/schemas/group-tour.sch
 import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import { cn } from '@/lib/utils'
 
-export const TRANSPORT_ICONS: Record<TransportMode, typeof Plane> = { FLIGHT: Plane, TRAIN: TrainFront, BUS: Bus, CRUISE: Ship }
+export const TRANSPORT_ICONS: Record<TransportMode, LucideIcon> = {
+  FLIGHT: Plane,
+  TRAIN: TrainFront,
+  HIGH_SPEED_TRAIN: HighSpeedTrainIcon,
+  BUS: Bus,
+  SLEEPER_BUS: SleeperBusIcon,
+  CRUISE: Ship,
+  FAST_FERRY: FastFerryIcon,
+  SPEEDBOAT: SpeedboatIcon,
+}
 
 const FALLBACK_IMAGE = '/images/combo/airplane-window.jpg'
 
@@ -47,7 +57,7 @@ export function TourCard({
   const next = tour.departures.slice(0, 4)
   const more = tour.departures.length - next.length
   const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
-  const mode = tour.transportModes[0]
+  const [mode, ...otherModes] = tour.transportModes
   const ModeIcon = mode ? TRANSPORT_ICONS[mode] : Plane
   const lowSeats = tour.departures.find((d) => d.status === 'LIMITED')
 
@@ -103,6 +113,15 @@ export function TourCard({
           <li className="flex items-center gap-1.5">
             <ModeIcon className="size-3.5 text-mv-journey-blue" />
             {tour.carrier ?? (mode ? TRANSPORT_LABELS[mode] : 'Máy bay')}
+            {otherModes.map((m) => {
+              const Icon = TRANSPORT_ICONS[m]
+              return (
+                <span key={m} title={TRANSPORT_LABELS[m]}>
+                  <Icon className="size-3.5 text-mv-journey-blue" aria-hidden />
+                  <span className="sr-only">, {TRANSPORT_LABELS[m]}</span>
+                </span>
+              )
+            })}
           </li>
           {hotel && (
             <li className="flex items-center gap-1.5">

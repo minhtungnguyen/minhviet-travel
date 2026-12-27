@@ -39,7 +39,7 @@ import {
   tripSpanDays,
   todayInVietnam,
   toCardModel,
-  TRANSPORT_LABELS,
+  transportLabels,
   upcomingDepartures,
 } from '@/lib/group-tours/derive'
 import { buildComparison, sameRouteChoices, shoppingSummary, tipLines } from '@/lib/group-tours/compare'
@@ -136,7 +136,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
     {
       icon: TRANSPORT_ICONS[tour.transportModes[0] ?? 'FLIGHT'] ?? PlaneTakeoff,
       label: 'Phương tiện',
-      value: [tour.carrier, ...tour.transportModes.map((m) => TRANSPORT_LABELS[m])].filter(Boolean).slice(0, 2).join(' · '),
+      value: [tour.carrier, ...transportLabels(tour.transportModes)].filter(Boolean).join(' · '),
     },
     hotel ? { icon: Hotel, label: 'Lưu trú', value: hotel } : null,
     mainMeals !== undefined ? { icon: UtensilsCrossed, label: 'Ăn uống', value: `${mainMeals} ${content.gifts.mealsLabel}` } : null,

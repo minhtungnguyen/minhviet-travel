@@ -12,6 +12,16 @@ import {
 } from '@/modules/showroom/schemas/showroom.schema'
 import { findMoneyText } from '@/lib/showroom/hotel-spec'
 import { SupplierService } from '@/lib/suppliers/service'
+import { cruiseGroupOf } from '@/lib/showroom/cruise-groups'
+import {
+  ADMIN_PAGE_SIZE,
+  MIN_PHOTOS,
+  STATUS_FILTERS,
+  computeShowroomStats,
+  matchAreaIds,
+  searchWords,
+  type ShowroomAdminFilters,
+} from '@/lib/showroom/admin-filters'
 
 /** Next free KS_<KÝ HIỆU>_NNN from the codes already used. */
 export function nextHotelCode(supplierCode: string, usedCodes: string[]) {
@@ -48,6 +58,43 @@ export class ShowroomService {
       this.repository.listAreas(websiteId, kind),
     ])
     return { items, areas }
+  }
+
+  /**
+   * Admin list with search, filters, stats and paging (mục F). Areas come
+   * first because the area filter, the cruise group and the search by area
+   * name are all resolved to area ids before the item query.
+   */
+  async listAdminPage(actor: ActorContext, websiteId: string, filters: ShowroomAdminFilters) {
+    requirePermission(actor, 'showroom.read')
+    const kind = filters.kind
+    const [areas, statRows, otherKindCount] = await Promise.all([
+      this.repository.listAreas(websiteId, kind),
+      this.repository.listAdminStats(websiteId, kind, MIN_PHOTOS),
+      this.repository.countItems(websiteId, kind === 'HOTEL' ? 'CRUISE' : 'HOTEL'),
+    ])
+    const stats = computeShowroomStats(statRows)
+
+    let areaIds: string[] | undefined
+    if (filters.area) areaIds = areas.filter((area) => area.slug === filters.area).map((area) => area.id)
+    if (filters.group) {
+      const inGroup = areas.filter((area) => (cruiseGroupOf(area) === 'RIVER') === (filters.group === 'song')).map((area) => area.id)
+      areaIds = areaIds ? areaIds.filter((id) => inGroup.includes(id)) : inGroup
+    }
+
+    const { rows, total } = await this.repository.listAdminPage(websiteId, kind, {
+      status: STATUS_FILTERS.find((option) => option.value === filters.status)?.status,
+      propertyType: filters.type,
+      stars: filters.stars,
+      supplierId: filters.supplier && SupplierService.canPick(actor) ? filters.supplier : undefined,
+      areaIds,
+      onlyIds: filters.missingPhotos ? stats.missingPhotoIds : undefined,
+      words: searchWords(filters.q).map((word) => ({ ...word, areaIds: matchAreaIds(areas, word.name) })),
+      page: filters.page,
+      pageSize: ADMIN_PAGE_SIZE,
+    })
+    const counts = { [kind]: stats.total, [kind === 'HOTEL' ? 'CRUISE' : 'HOTEL']: otherKindCount } as Record<ShowroomKind, number>
+    return { areas, stats, rows, total, counts }
   }
 
   async getForAdmin(actor: ActorContext, id: string) {

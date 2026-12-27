@@ -1,46 +1,54 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ExternalLink, Plus, Sparkles } from 'lucide-react'
+import { redirect } from 'next/navigation'
+import { Plus, Sparkles } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { ShowroomAreaForm } from '@/components/admin/showroom/showroom-area-form'
 import { ShowroomAreaList } from '@/components/admin/showroom/showroom-area-editor'
-import { loadShowroomAdmin, isMissingTable } from '@/app/admin/showroom/load'
+import { loadHotelSupplierPicks, loadShowroomAdmin, isMissingTable } from '@/app/admin/showroom/load'
+import { ShowroomAdminStatsCards } from '@/components/admin/showroom/showroom-admin-stats'
+import { ShowroomAdminFilterBar } from '@/components/admin/showroom/showroom-admin-filters'
+import { ShowroomAdminTable } from '@/components/admin/showroom/showroom-admin-table'
+import { pageCount, parseShowroomAdminFilters, showroomAdminHref } from '@/lib/showroom/admin-filters'
 import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
-import type { ShowroomArea, ShowroomItem, ShowroomKind } from '@/modules/showroom/schemas/showroom.schema'
+import type { ShowroomArea, ShowroomKind } from '@/modules/showroom/schemas/showroom.schema'
 
 export const metadata: Metadata = { title: 'Du thuyền & Khách sạn | Minh Việt Travel Admin' }
 
-const STATUS_LABEL: Record<string, { label: string; className: string }> = {
-  PUBLISHED: { label: 'Đang hiển thị', className: 'bg-success/15 text-success' },
-  DRAFT: { label: 'Nháp', className: 'bg-secondary text-secondary-foreground' },
-  ARCHIVED: { label: 'Đã ẩn', className: 'bg-muted text-muted-foreground' },
-}
-
-export default async function AdminShowroomPage({ searchParams }: { searchParams: Promise<{ kind?: string; websiteId?: string }> }) {
+export default async function AdminShowroomPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams
-  const kind: ShowroomKind = params.kind === 'HOTEL' ? 'HOTEL' : 'CRUISE'
+  const filters = parseShowroomAdminFilters(params)
+  const kind: ShowroomKind = filters.kind
   const config = SHOWROOM_CONFIG[kind]
   const actor = await resolveActor()
   if (!hasPermission(actor, 'showroom.read')) return <AdminUnauthorized />
 
-  const { service, websiteId } = await loadShowroomAdmin(params.websiteId)
-  let items: ShowroomItem[] = []
-  let areas: ShowroomArea[] = []
+  const websiteIdParam = typeof params.websiteId === 'string' ? params.websiteId : undefined
+  const { service, websiteId } = await loadShowroomAdmin(websiteIdParam)
+  let data: Awaited<ReturnType<typeof service.listAdminPage>> | null = null
   let setupMissing = false
   if (websiteId) {
     try {
-      ;({ items, areas } = await service.listForAdmin(actor, websiteId, kind))
+      data = await service.listAdminPage(actor, websiteId, filters)
     } catch (error) {
       if (!isMissingTable(error)) throw error
       setupMissing = true
     }
   }
+  // A page number past the end (after a filter or a delete) jumps to the last page.
+  if (data && data.rows.length === 0 && data.total > 0 && filters.page > 1) {
+    redirect(showroomAdminHref(filters, { page: pageCount(data.total) }))
+  }
+  const areas: ShowroomArea[] = data?.areas ?? []
   const canManage = hasPermission(actor, 'showroom.manage')
-  const areaName = new Map(areas.map((area) => [area.id, area.name]))
+  const supplierPicks = kind === 'HOTEL' && websiteId ? await loadHotelSupplierPicks(actor, websiteId) : { canPickSupplier: false, suppliers: [] }
+  const suppliers = supplierPicks.canPickSupplier ? supplierPicks.suppliers.map((s) => ({ id: s.id, code: s.code, name: s.name })) : null
+  const supplierCodes = suppliers ? new Map(suppliers.map((s) => [s.id, s.code])) : null
+  const noun = kind === 'HOTEL' ? 'khách sạn' : 'du thuyền'
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="max-w-7xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">Du thuyền &amp; Khách sạn</h1>
@@ -73,9 +81,11 @@ export default async function AdminShowroomPage({ searchParams }: { searchParams
           <Link
             key={k}
             href={`/admin/showroom?kind=${k}`}
+            aria-current={k === kind ? 'page' : undefined}
             className={`rounded-full px-4 py-1.5 font-medium ${k === kind ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
           >
             {SHOWROOM_CONFIG[k].label}
+            {data && <span className="ml-1.5 font-semibold text-primary">{data.counts[k]}</span>}
           </Link>
         ))}
       </div>
@@ -87,49 +97,25 @@ export default async function AdminShowroomPage({ searchParams }: { searchParams
         </p>
       )}
 
-      {!setupMissing && (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <table className="w-full text-sm">
-            <thead className="bg-secondary/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">Tên</th>
-                <th className="px-4 py-2.5 font-medium">Khu vực</th>
-                <th className="px-4 py-2.5 font-medium">Trạng thái</th>
-                <th className="px-4 py-2.5 font-medium">Cần xác nhận</th>
-                <th className="px-4 py-2.5" />
-              </tr>
-            </thead>
-            <tbody>
-              {items.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Chưa có {config.noun} nào.</td>
-                </tr>
-              )}
-              {items.map((item) => (
-                <tr key={item.id} className="border-t border-border">
-                  <td className="px-4 py-3">
-                    <Link href={`/admin/showroom/${item.id}`} className="font-medium text-foreground hover:text-primary">{item.name}</Link>
-                    <p className="text-xs text-muted-foreground">/{config.basePath.slice(1)}/{item.slug}</p>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{areaName.get(item.areaId) ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_LABEL[item.status]?.className}`}>
-                      {STATUS_LABEL[item.status]?.label ?? item.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{item.verificationNote ? 'Có ghi chú' : ''}</td>
-                  <td className="px-4 py-3 text-right">
-                    {item.status === 'PUBLISHED' && (
-                      <a href={`${config.basePath}/${item.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex text-muted-foreground hover:text-primary" aria-label="Xem trên web">
-                        <ExternalLink className="size-4" />
-                      </a>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {data && (
+        <>
+          <ShowroomAdminStatsCards filters={filters} stats={data.stats} noun={noun} />
+          <ShowroomAdminFilterBar
+            key={kind}
+            filters={filters}
+            areas={areas.map((area) => ({ slug: area.slug, name: area.name }))}
+            suppliers={suppliers}
+          />
+          <ShowroomAdminTable
+            filters={filters}
+            rows={data.rows}
+            total={data.total}
+            areas={areas}
+            supplierCodes={supplierCodes}
+            basePath={config.basePath}
+            noun={noun}
+          />
+        </>
       )}
 
       {!setupMissing && websiteId && (

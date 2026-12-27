@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: `${SITE_URL}${path}`,
       locale: 'vi_VN',
       type: 'article',
-      images: [{ url: program.image.src || c.seo.ogImage }],
+      images: [{ url: shareImage(program.image.src || c.seo.ogImage) }],
     },
   }
 }

@@ -1,10 +1,12 @@
 import 'server-only'
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { CONTENT_BASE_PATH } from '@/constants/content'
 import { SERVICE_TOPIC_BLOCK_PATHS } from '@/lib/content/service-topic-routes'
 
 /** Pages to refresh after an article is saved, published or taken down (Admin and Telegram). */
 export function revalidateNews(slug?: string) {
+  expirePublicData('content')
   revalidatePath(CONTENT_BASE_PATH, 'layout')
   if (slug) revalidatePath(`${CONTENT_BASE_PATH}/${slug}`)
   revalidatePath('/')

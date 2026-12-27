@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { ShowroomListing } from '@/components/showroom/showroom-listing'
 import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
 import { getCmsPageContent } from '@/lib/cms/page-content'
@@ -19,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: seo.title,
       description: seo.description,
       url: `${SITE_URL}${config.basePath}`,
-      images: [{ url: hero.image.src, alt: hero.image.alt }],
+      images: [{ url: shareImage(hero.image.src), alt: hero.image.alt }],
       locale: 'vi_VN',
       type: 'website',
     },

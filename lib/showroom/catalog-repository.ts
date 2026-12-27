@@ -1,6 +1,8 @@
 import 'server-only'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
+import { ALL_CMS_PAGES_CACHE_TAG } from '@/lib/cms/homepage-cache'
+import { PROCESS_START, PUBLIC_DATA_SECONDS } from '@/shared/cache/public-data'
 import { createClient } from '@supabase/supabase-js'
 import { SupabaseCmsRepository } from '@/modules/cms/infrastructure/cms.repository'
 import type { Database } from '@/shared/supabase/database.types'
@@ -11,7 +13,6 @@ import type { ShowroomCatalog, ShowroomDestination, ShowroomKind, ShowroomProduc
 /** `website_id` of "Minh Việt Travel" in database/seeds/0002_organization.sql. */
 const SEED_MAIN_WEBSITE_ID = '00000000-0000-4000-8000-000000000003'
 const LOCALE = 'vi'
-export const SHOWROOM_CMS_REVALIDATE_SECONDS = 300
 
 /** Same tag the Admin page editor expires on "Xuất bản". */
 export const showroomCacheTag = (kind: ShowroomKind) => `cms-page:${kind}`
@@ -39,8 +40,8 @@ function publishedSections(kind: ShowroomKind) {
           blocks: [...section.blocks].sort((a, b) => a.position - b.position).map((b) => ({ config: b.config })),
         }))
     },
-    ['showroom-cms-published-sections', kind],
-    { tags: [showroomCacheTag(kind)], revalidate: SHOWROOM_CMS_REVALIDATE_SECONDS },
+    ['showroom-cms-published-sections', kind, PROCESS_START],
+    { tags: [showroomCacheTag(kind), ALL_CMS_PAGES_CACHE_TAG], revalidate: PUBLIC_DATA_SECONDS },
   )
 }
 

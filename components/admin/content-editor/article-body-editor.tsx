@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { AlertCircle, Heading2, Heading3, ImagePlus, Lightbulb, List, ListOrdered } from 'lucide-react'
 import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
 import { BodyImagesPanel, LayoutPicker, type BodyMediaInfo } from '@/components/admin/news/body-images-panel'
@@ -203,7 +204,7 @@ export function ArticleBodyEditor({
             <div className="flex gap-2 overflow-x-auto pb-1">
               {pendingGroup.map((o) => (
                 // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail
-                <img key={o.id} src={o.url} alt="" className="h-16 w-auto shrink-0 rounded-md bg-muted object-contain" />
+                <img key={o.id} src={optimizedSrc(o.url, 256)} alt="" className="h-16 w-auto shrink-0 rounded-md bg-muted object-contain" />
               ))}
             </div>
             <LayoutPicker onChange={chooseLayout} />

@@ -3,6 +3,7 @@
 export { toVisaFormsValue, visaFormsPayload, type VisaFormsValue } from '@/lib/group-tours/visa-forms'
 
 import { useRef, useState, useTransition } from 'react'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { FileText, ImageIcon, Loader2, Trash2, Upload, Wand2, X } from 'lucide-react'
 import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
 import { uploadFileToLibrary } from '@/components/admin/content-editor/media-upload'
@@ -104,7 +105,7 @@ export function VisaFormsEditor({
           {value.passportSample ? (
             <div className="relative overflow-hidden rounded-xl border border-border">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={value.passportSample.src} alt={value.passportSample.alt} className="aspect-[4/3] w-full object-contain bg-muted" />
+              <img src={optimizedSrc(value.passportSample.src, 640)} alt={value.passportSample.alt} className="aspect-[4/3] w-full object-contain bg-muted" />
               {!readOnly && (
                 <button type="button" aria-label="Bỏ ảnh" onClick={() => set({ passportSample: null })} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-red-700">
                   <X className="h-4 w-4" />

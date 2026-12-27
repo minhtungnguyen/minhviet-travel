@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { ArrowDown, ArrowUp, ImagePlus, Star, Trash2 } from 'lucide-react'
 import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
 import type { MediaImageOption } from '@/app/admin/noi-dung/media-actions'
@@ -85,7 +86,7 @@ export function GalleryEditor<T extends { src: string; alt: string } = GroupTour
             <li key={`${img.src}-${i}`} className="overflow-hidden rounded-xl border border-border bg-background">
               <div className="relative aspect-[4/3] bg-secondary">
                 {/* eslint-disable-next-line @next/next/no-img-element -- preview of a Library URL or a site path */}
-                <img src={img.src} alt={img.alt} className="size-full object-cover" />
+                <img src={optimizedSrc(img.src, 640)} alt={img.alt} className="size-full object-cover" />
                 <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">
                   {i === 0 ? (
                     <>

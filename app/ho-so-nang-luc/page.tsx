@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -34,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: seo.title,
     description: seo.description,
     alternates: { canonical: '/ho-so-nang-luc' },
-    openGraph: { title: seo.title, description: seo.description, images: [{ url: hero.image.src, alt: hero.image.alt }] },
+    openGraph: { title: seo.title, description: seo.description, images: [{ url: shareImage(hero.image.src), alt: hero.image.alt }] },
   }
 }
 

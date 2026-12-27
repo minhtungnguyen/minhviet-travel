@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { MessageCircle, Phone, X } from 'lucide-react'
 import { useSiteInfo } from '@/components/site/site-info-provider'
 import { useMascot } from '@/components/mascot/mascot-provider'
@@ -123,7 +124,7 @@ export function MascotDock() {
           <div className="flex items-end gap-3 bg-gradient-to-br from-sky-50 via-white to-amber-50 px-4 pt-4">
             {/* eslint-disable-next-line @next/next/no-img-element -- small static mascot, no optimizer (VPS hosting) */}
             <img
-              src={panel.image.src}
+              src={optimizedSrc(panel.image.src, 640)}
               alt={panel.image.alt}
               width={112}
               height={112}
@@ -193,7 +194,7 @@ export function MascotDock() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- 512 px WebP so the 96 px disc stays sharp, no optimizer (VPS hosting) */}
           <img
-            src={button.image.src}
+            src={optimizedSrc(button.image.src, 640)}
             alt=""
             width={84}
             height={84}

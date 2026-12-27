@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
+import type { PhotoSize } from '@/lib/media/compress-image'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { AlertCircle, Check, CheckCircle2, ImageIcon, Loader2, Search, Upload, X } from 'lucide-react'
-import { MAX_IMAGE_UPLOAD_MB, UPLOAD_CONCURRENCY, findIdenticalImage, runWithLimit, uploadFileToLibrary, type UploadedMedia } from '@/components/admin/content-editor/media-upload'
+import { MAX_IMAGE_UPLOAD_MB, UPLOAD_CONCURRENCY, findIdenticalImage, preparePhoto, runWithLimit, uploadFileToLibrary, type UploadedMedia } from '@/components/admin/content-editor/media-upload'
 import { listMediaImagesAction, type MediaImageOption } from '@/app/admin/noi-dung/media-actions'
 import { cn } from '@/lib/utils'
 
@@ -24,17 +26,31 @@ export type ImageValue = { src: string; alt: string; width?: number; height?: nu
 
 /**
  * Uploads a photo to the Media Library unless the very same file is already
- * there; then the existing photo is used (`reused`). The check is only a
- * help: if it fails for any reason the photo is uploaded as usual.
+ * there, as chosen (older uploads) or in its light version; then the existing
+ * photo is used (`reused`). The check is only a help: if it fails for any
+ * reason the photo is uploaded as usual.
  */
-export async function uploadImageOnce(file: File): Promise<UploadedMedia & { reused: boolean }> {
-  const candidates = await listMediaImagesAction(undefined, 0, file.size).then(
-    (page) => page.items.slice(0, 3),
-    () => [],
+export async function uploadImageOnce(file: File, photoSize?: PhotoSize): Promise<UploadedMedia & { reused: boolean }> {
+  const light = await preparePhoto(file, photoSize)
+  for (const version of light === file ? [file] : [file, light]) {
+    const candidates = await listMediaImagesAction(undefined, 0, version.size).then(
+      (page) => page.items.slice(0, 3),
+      () => [],
+    )
+    const existing = await findIdenticalImage(version, candidates)
+    if (existing) return { ...existing, reused: true }
+  }
+  return { ...(await uploadFileToLibrary(light, { prepared: true })), reused: false }
+}
+
+/** Photos are stored light (1600 px); a page header or banner needs more to stay sharp on big screens. */
+export function LargePhotoOption({ checked, onChange, disabled }: { checked: boolean; onChange: (large: boolean) => void; disabled?: boolean }) {
+  return (
+    <label className="mt-1 flex items-center gap-2 text-foreground">
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span>Ảnh đầu trang hoặc banner lớn: giữ rộng đến 2560px. Ảnh khác tự nén còn 1600px, khoảng 300KB.</span>
+    </label>
   )
-  const existing = await findIdenticalImage(file, candidates)
-  if (existing) return { ...existing, reused: true }
-  return { ...(await uploadFileToLibrary(file)), reused: false }
 }
 
 type UploadRow = { key: string; name: string; state: 'waiting' | 'uploading' | 'done' | 'error'; message?: string }
@@ -65,6 +81,7 @@ export function LibraryDialog({
   const [uploads, setUploads] = useState<UploadRow[]>([])
   const [dragging, setDragging] = useState(false)
   const [isPending, startTransition] = useTransition()
+  const [large, setLarge] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const uploading = uploads.some((u) => u.state === 'waiting' || u.state === 'uploading')
 
@@ -111,7 +128,7 @@ export function LibraryDialog({
       const key = batch[i].key
       update(key, { state: 'uploading' })
       try {
-        const { reused, ...option } = await uploadImageOnce(file)
+        const { reused, ...option } = await uploadImageOnce(file, large ? 'large' : 'normal')
         added[i] = option
         setItems((prev) => [option, ...(prev ?? []).filter((p) => p.id !== option.id)])
         if (!reused) setTotal((t) => t + 1)
@@ -178,6 +195,7 @@ export function LibraryDialog({
         </div>
         <p className="border-b border-border bg-secondary/40 px-4 py-2 text-xs text-muted-foreground">
           Chọn hoặc kéo thả nhiều ảnh cùng lúc (giữ Ctrl/Shift khi chọn tệp). Mỗi ảnh tối đa {MAX_IMAGE_UPLOAD_MB}MB, tải {UPLOAD_CONCURRENCY} ảnh song song.
+          <LargePhotoOption checked={large} onChange={setLarge} disabled={uploading} />
         </p>
         {uploads.length > 0 && (
           <div className="max-h-40 space-y-1 overflow-y-auto border-b border-border px-4 py-2 text-xs">
@@ -223,7 +241,7 @@ export function LibraryDialog({
                       )}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a remote Library file */}
-                      <img src={item.url} alt={item.alt || item.name} loading="lazy" className="aspect-[4/3] w-full bg-secondary object-cover" />
+                      <img src={optimizedSrc(item.url, 640)} alt={item.alt || item.name} loading="lazy" className="aspect-[4/3] w-full bg-secondary object-cover" />
                       {multi && (
                         <span
                           className={cn(
@@ -321,7 +339,7 @@ export function ImageField({
         <div className={cn('relative grid aspect-[4/3] w-full shrink-0 place-items-center overflow-hidden rounded-lg bg-secondary sm:w-48', !current.src && 'border border-dashed border-border')}>
           {current.src ? (
             // eslint-disable-next-line @next/next/no-img-element -- preview of any path or Library URL
-            <img src={current.src} alt={current.alt} className="size-full object-cover" />
+            <img src={optimizedSrc(current.src, 640)} alt={current.alt} className="size-full object-cover" />
           ) : (
             <ImageIcon className="size-8 text-muted-foreground" />
           )}

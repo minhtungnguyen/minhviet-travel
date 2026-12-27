@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { AlertCircle, CheckCircle2, ImageIcon, Images, Loader2, Upload, X } from 'lucide-react'
 import { LibraryDialog, uploadImageOnce } from '@/components/admin/content-editor/media-picker'
 import { MAX_IMAGE_UPLOAD_MB } from '@/components/admin/content-editor/media-upload'
@@ -109,10 +110,10 @@ export function ImageUploadField({
               <>
                 {fit === 'contain' && !row && (
                   // eslint-disable-next-line @next/next/no-img-element -- blurred backdrop, as on the website
-                  <img src={src} alt="" aria-hidden className="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-xl" />
+                  <img src={optimizedSrc(src, 640)} alt="" aria-hidden className="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-xl" />
                 )}
                 {/* eslint-disable-next-line @next/next/no-img-element -- preview of a Library URL or a site path */}
-                <img src={src} alt="" className={cn('relative size-full', row ? 'object-contain p-2' : fit === 'contain' ? 'object-contain' : 'object-cover')} />
+                <img src={optimizedSrc(src, 640)} alt="" className={cn('relative size-full', row ? 'object-contain p-2' : fit === 'contain' ? 'object-contain' : 'object-cover')} />
               </>
             ) : (
               <div className="grid size-full place-items-center p-2 text-center text-xs text-muted-foreground">

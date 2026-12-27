@@ -1,3 +1,4 @@
+import { shareImage } from '@/lib/media/optimized-image'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -43,13 +44,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { title, description } = seoOf(combo)
   const path = comboHref(combo.slug)
   const image = combo.gallery[0]
-  const images = image ? [{ url: image.src, alt: image.alt }] : undefined
+  const images = image ? [{ url: shareImage(image.src), alt: image.alt }] : undefined
   return {
     title,
     description,
     alternates: { canonical: path },
     openGraph: { title, description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'website', images },
-    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, images: image && [image.src] },
+    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, images: image && [shareImage(image.src)] },
   }
 }
 

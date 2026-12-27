@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import { ExternalLink, ImageOff, Star, StickyNote } from 'lucide-react'
 import { formatDate, formatMillions, GROUP_TOUR_PATHS, recurrenceLabel } from '@/lib/group-tours/derive'
@@ -25,7 +26,7 @@ function Thumb({ src, className }: { src?: string; className: string }) {
   }
   if (optimizable(src)) return <Image src={src} alt="" width={128} height={96} className={cn('object-cover', className)} />
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" loading="lazy" className={cn('object-cover', className)} />
+  return <img src={optimizedSrc(src, 256)} alt="" loading="lazy" className={cn('object-cover', className)} />
 }
 
 const gapText = (t: TourListItem, gap: TourGap) =>

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { shareImage } from '@/lib/media/optimized-image'
 import { getPublicProductTags } from '@/lib/product-tags/public'
 import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import { CalendarCheck2, Headset, ReceiptText, ShieldCheck } from 'lucide-react'
@@ -32,7 +33,7 @@ export async function groupTourListingMetadata(market: GroupTourMarket) {
       title: seo.title,
       description: seo.description,
       url: `${SITE_URL}${path}`,
-      images: [{ url: seo.ogImage }],
+      images: [{ url: shareImage(seo.ogImage) }],
       locale: 'vi_VN',
       type: 'website' as const,
     },

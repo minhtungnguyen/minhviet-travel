@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { ExternalLink, ImageOff, MessageSquareWarning } from 'lucide-react'
 import { PROPERTY_TYPE_LABELS } from '@/lib/showroom/hotel-spec'
 import { cruiseGroupOf } from '@/lib/showroom/cruise-groups'
@@ -63,7 +64,7 @@ function Thumb({ src, className }: { src?: string; className: string }) {
   }
   // Plain <img>: staff-only thumbnail, photos come from many hosts (Supabase, supplier sites).
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" loading="lazy" className={`${className} object-cover`} />
+  return <img src={optimizedSrc(src, 256)} alt="" loading="lazy" className={`${className} object-cover`} />
 }
 
 /**

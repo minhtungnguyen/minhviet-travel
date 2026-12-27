@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { StudentProgramPage } from '@/components/student-tours/student-program-page'
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import { studentProgramPath } from '@/lib/student-tours/student-tours-content'
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: `${SITE_URL}${path}`,
       locale: 'vi_VN',
       type: 'website',
-      ...(p.cover.src ? { images: [{ url: p.cover.src }] } : {}),
+      ...(p.cover.src ? { images: [{ url: shareImage(p.cover.src) }] } : {}),
     },
   }
 }

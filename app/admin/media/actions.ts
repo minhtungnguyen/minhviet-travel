@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { resolveActor } from '@/shared/auth/session'
 import { AppError } from '@/shared/errors/app-error'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
@@ -30,6 +31,7 @@ export async function createFolderAction(name: string, parentFolderId?: string):
     const actor = await resolveActor()
     const service = await getService()
     await service.createFolder(actor, { name, parentFolderId }, newRequestId())
+    expirePublicData('content')
     revalidatePath('/admin/media')
     return { ok: true }
   } catch (error) {
@@ -42,6 +44,7 @@ export async function updateAssetAction(id: string, input: MediaAssetUpdateInput
     const actor = await resolveActor()
     const service = await getService()
     await service.updateAsset(actor, id, input, newRequestId())
+    expirePublicData('content')
     revalidatePath('/admin/media')
     return { ok: true }
   } catch (error) {
@@ -66,6 +69,7 @@ export async function trashAssetsAction(ids: string[]): Promise<{ ok: true; resu
     const actor = await resolveActor()
     const service = await getService()
     const results = await service.trashAssets(actor, ids, newRequestId())
+    expirePublicData('content')
     revalidatePath('/admin/media')
     return { ok: true, results }
   } catch (error) {
@@ -78,6 +82,7 @@ export async function restoreAssetAction(id: string): Promise<{ ok: true; outcom
     const actor = await resolveActor()
     const service = await getService()
     const outcome = await service.restoreAsset(actor, id, newRequestId())
+    expirePublicData('content')
     revalidatePath('/admin/media')
     return { ok: true, outcome }
   } catch (error) {

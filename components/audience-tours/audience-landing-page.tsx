@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import Link from 'next/link'
 import {
@@ -136,7 +137,7 @@ export async function audiencePageMetadata(key: AudiencePageKey): Promise<Metada
       url: `${SITE_URL}${path}`,
       locale: 'vi_VN',
       type: 'website',
-      images: [{ url: hero.images[0].src, alt: hero.images[0].alt }],
+      images: [{ url: shareImage(hero.images[0].src), alt: hero.images[0].alt }],
     },
   }
 }

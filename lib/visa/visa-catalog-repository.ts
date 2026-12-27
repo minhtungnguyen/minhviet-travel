@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { publicDataFetch } from '@/shared/cache/public-data'
 import { MAIN_SITE_WEBSITE_ID } from '@/lib/faq/faq-pages'
 import { visaCatalog, visaSupportServices, type VisaCatalogCountry, type VisaSupportService } from '@/lib/visa/visa-catalog'
 import {
@@ -45,7 +46,7 @@ async function readActiveRows(): Promise<VisaCatalogRow[]> {
   if (!url || !anonKey) return []
 
   try {
-    const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: publicDataFetch('visa') } })
     const { data, error } = await client
       .from('visa_catalog_entries')
       .select(VISA_CATALOG_COLUMNS)

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMascot } from '@/components/mascot/mascot-provider'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import type { MascotSpot } from '@/lib/mascot/mascot-content'
 import { cn } from '@/lib/utils'
 
@@ -56,7 +57,7 @@ export function MascotSpotImage({
   return (
     // eslint-disable-next-line @next/next/no-img-element -- static 512 px WebP, no optimizer (VPS hosting)
     <img
-      src={place.image.src}
+      src={optimizedSrc(place.image.src, 640)}
       alt={place.image.alt}
       width={144}
       height={144}

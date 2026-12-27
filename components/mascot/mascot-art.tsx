@@ -1,6 +1,7 @@
 'use client'
 
 import { useMascot } from '@/components/mascot/mascot-provider'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { cn } from '@/lib/utils'
 
 /**
@@ -24,7 +25,7 @@ export function MascotArt({
   return (
     // eslint-disable-next-line @next/next/no-img-element -- static 512 px WebP, no optimizer (VPS hosting)
     <img
-      src={image.src}
+      src={optimizedSrc(image.src, 640)}
       alt={image.alt}
       width={160}
       height={160}

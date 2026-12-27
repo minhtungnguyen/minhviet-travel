@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { ZodError } from 'zod'
 import { resolveActor, hasPermission } from '@/shared/auth/session'
 import { newRequestId } from '@/shared/http/request-id'
@@ -29,6 +30,7 @@ function toMessage(error: unknown): string {
 }
 
 function revalidateDeals() {
+  expirePublicData('content')
   revalidatePath(DEALS_BASE_PATH, 'layout')
   revalidatePath('/tin-tuc', 'layout')
   revalidatePath('/sitemap.xml')

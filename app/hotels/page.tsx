@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { ShowroomListing } from '@/components/showroom/showroom-listing'
 import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
 import { SITE_URL } from '@/constants/seo'
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     title: config.seoTitle,
     description: config.seoDescription,
     url: `${SITE_URL}${config.basePath}`,
-    images: [{ url: config.heroImage }],
+    images: [{ url: shareImage(config.heroImage) }],
     locale: 'vi_VN',
     type: 'website',
   },

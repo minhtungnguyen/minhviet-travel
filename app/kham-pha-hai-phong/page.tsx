@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ChevronRight, Clock, Landmark, MapPin, Sparkles, Users } from 'lucide-react'
@@ -32,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${SITE_URL}${PATH}`,
       locale: 'vi_VN',
       type: 'website',
-      images: [{ url: hero.image.src, alt: hero.image.alt }],
+      images: [{ url: shareImage(hero.image.src), alt: hero.image.alt }],
     },
   }
 }

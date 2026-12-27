@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
@@ -80,7 +81,7 @@ export default async function AdminBannerList() {
                   return (
                     <li key={b.id} className="flex flex-wrap items-center gap-4 px-4 py-3">
                       {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
-                      <img src={b.imageDesktop} alt="" className="h-14 w-32 shrink-0 rounded-md bg-secondary object-cover" />
+                      <img src={optimizedSrc(b.imageDesktop, 256)} alt="" className="h-14 w-32 shrink-0 rounded-md bg-secondary object-cover" />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link href={`/admin/banner/${b.id}`} className="font-semibold text-foreground hover:underline">

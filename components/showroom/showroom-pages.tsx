@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { notFound } from 'next/navigation'
 import { TrackViewItem } from '@/components/analytics/track-view-item'
 import { TrackProductEngagement } from '@/components/analytics/track-product-engagement'
@@ -38,8 +39,8 @@ function pageMetadata(path: string, title: string, description: string, image: s
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'website', images: [{ url: image }] },
-    twitter: { card: 'summary_large_image', title, description, images: [image] },
+    openGraph: { title, description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'website', images: [{ url: shareImage(image) }] },
+    twitter: { card: 'summary_large_image', title, description, images: [shareImage(image)] },
   }
 }
 

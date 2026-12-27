@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { PLACEMENT_INFO, bannerHref, bannerRel, type PromoBanner } from '@/lib/promo/promo-banners'
 import { cn } from '@/lib/utils'
@@ -71,9 +72,9 @@ export function BannerCreative({
       )}
     >
       <picture>
-        {banner.imageMobile && <source media="(max-width: 767px)" srcSet={banner.imageMobile} />}
+        {banner.imageMobile && <source media="(max-width: 767px)" srcSet={optimizedSrc(banner.imageMobile, 1200)} />}
         <img
-          src={banner.imageDesktop}
+          src={optimizedSrc(banner.imageDesktop, 1920)}
           alt={banner.alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"

@@ -2,6 +2,7 @@
 
 import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
@@ -476,6 +477,7 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
       revalidatePath('/admin/tour-ghep')
       // A published tour is a new public URL: refresh its listing pages and the sitemap now, not in an hour.
       if (published) {
+        expirePublicData('group-tours')
         revalidatePath('/', 'page')
         revalidatePath('/tour-ghep-quoc-te', 'layout')
         revalidatePath('/tour-ghep-trong-nuoc', 'layout')

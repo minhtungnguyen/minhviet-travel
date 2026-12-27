@@ -26,8 +26,10 @@ function NavLink({ item, active, onClick }: { item: AdminNavItem; active: boolea
     )
   }
   return (
+    // prefetch={false}: 30-50 menu links would each run the /admin gate on every page view.
     <Link
       href={item.href}
+      prefetch={false}
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cn(
@@ -48,7 +50,7 @@ function SidebarContent({ navItems, pathname, onNavigate }: { navItems: AdminNav
   return (
     <>
       <div className="flex h-16 items-center border-b border-white/10 px-4">
-        <Link href="/admin" className="flex items-center gap-2" onClick={onNavigate}>
+        <Link href="/admin" prefetch={false} className="flex items-center gap-2" onClick={onNavigate}>
           <Logo height={30} onDark />
         </Link>
       </div>
@@ -138,7 +140,7 @@ export function AdminShell({
           </button>
 
           <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-sm text-slate-600 sm:flex">
-            <Link href="/admin" className="font-medium hover:text-[#1e4fa8]">
+            <Link href="/admin" prefetch={false} className="font-medium hover:text-[#1e4fa8]">
               Admin
             </Link>
             {breadcrumbLabel && (
@@ -166,6 +168,7 @@ export function AdminShell({
             </div>
             <Link
               href="/admin/bao-mat"
+              prefetch={false}
               title="Bảo mật tài khoản: xác thực 2 lớp"
               aria-label="Bảo mật tài khoản"
               className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:border-[#1e4fa8]/40 hover:bg-secondary hover:text-[#1e4fa8]"

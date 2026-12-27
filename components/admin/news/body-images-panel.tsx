@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment } from 'react'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { ChevronLeft, ChevronRight, Images, Ungroup, X } from 'lucide-react'
 import { ArticleImageGroup } from '@/components/content/article-image-group'
 import { LAYOUT_LABELS, type ArticleImage } from '@/lib/content/article-images'
@@ -202,7 +203,7 @@ export function BodyImagesPanel({
                 <div key={`${image.mediaId ?? image.src}-${i}`} className="w-24 shrink-0 space-y-1">
                   <div className="relative h-20 overflow-hidden rounded-md bg-muted">
                     {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
-                    {shown && <img src={shown.src} alt="" className="size-full object-contain" />}
+                    {shown && <img src={optimizedSrc(shown.src, 640)} alt="" className="size-full object-contain" />}
                     <button
                       type="button"
                       aria-label="Bỏ ảnh khỏi nhóm"

@@ -4,6 +4,9 @@
  */
 export const HOMEPAGE_CMS_CACHE_TAG = 'cms-page:home' // = cmsPageCacheTag('home')
 
+/** On every cached CMS page: the general CMS editor and /api/v1/cms save any page, not only the homepage. */
+export const ALL_CMS_PAGES_CACHE_TAG = 'cms-pages'
+
 /** Fallback refresh interval if an on-demand revalidation is ever missed. */
 export const HOMEPAGE_CMS_REVALIDATE_SECONDS = 300
 
@@ -19,10 +22,11 @@ export function isHomepageCmsEnabled(): boolean {
 
 /**
  * For Route Handlers (the `/api/v1/cms/**` write endpoints), where
- * `updateTag` is not allowed: expire the homepage CMS cache immediately.
- * Server actions use `updateTag(HOMEPAGE_CMS_CACHE_TAG)` instead.
+ * `updateTag` is not allowed: expire the cached CMS pages immediately.
+ * Server actions use `updateTag(...)` instead.
  */
 export async function expireHomepageCmsCache(): Promise<void> {
   const { revalidateTag } = await import('next/cache')
   revalidateTag(HOMEPAGE_CMS_CACHE_TAG, { expire: 0 })
+  revalidateTag(ALL_CMS_PAGES_CACHE_TAG, { expire: 0 })
 }

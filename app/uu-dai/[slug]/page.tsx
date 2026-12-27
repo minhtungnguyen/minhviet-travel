@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
@@ -33,8 +34,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: item.seo.description,
     alternates: { canonical: path },
     robots: item.seo.isIndexed && item.state !== 'ended' ? undefined : { index: false, follow: true },
-    openGraph: { title: item.seo.title, description: item.seo.description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'article', siteName: 'Minh Việt Travel', images: [{ url: item.image.src, alt: item.image.alt }] },
-    twitter: { card: 'summary_large_image', title: item.seo.title, description: item.seo.description, images: [item.image.src] },
+    openGraph: { title: item.seo.title, description: item.seo.description, url: `${SITE_URL}${path}`, locale: 'vi_VN', type: 'article', siteName: 'Minh Việt Travel', images: [{ url: shareImage(item.image.src), alt: item.image.alt }] },
+    twitter: { card: 'summary_large_image', title: item.seo.title, description: item.seo.description, images: [shareImage(item.image.src)] },
   }
 }
 

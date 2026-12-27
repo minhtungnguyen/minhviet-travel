@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import { getMicePage } from '@/lib/mice/mice-repository'
 import type { MicePageContent } from '@/lib/mice/mice-page-content'
@@ -31,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `https://www.minhviettravel.com${seo.canonicalPath}`,
       locale: 'vi_VN',
       type: 'website',
-      images: [{ url: seo.ogImage }],
+      images: [{ url: shareImage(seo.ogImage) }],
     },
   }
 }

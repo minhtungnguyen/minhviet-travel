@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
@@ -34,6 +35,7 @@ export async function refreshProductTagsAction(): Promise<RefreshResult> {
       source: 'admin-ui',
       reason: `tags=${r.tags}`,
     })
+    expirePublicData('product-tags')
     revalidatePath('/admin/san-pham-quan-tam')
     for (const p of ['/tour-ghep-quoc-te', '/tour-ghep-trong-nuoc', '/hotels', '/cruises', '/ve-vui-choi']) revalidatePath(p, 'layout')
     if (!r.enabled) return { ok: true, message: 'Nhãn đang tắt trong Cài đặt, web không hiện nhãn nào.' }

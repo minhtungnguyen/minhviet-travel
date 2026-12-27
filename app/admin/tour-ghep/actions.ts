@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { ZodError } from 'zod'
 import { resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
@@ -20,6 +21,7 @@ async function getService() {
 
 /** Public pages are ISR: refresh them right away instead of waiting for `revalidate`. */
 function revalidatePublic() {
+  expirePublicData('group-tours')
   revalidatePath('/', 'page')
   revalidatePath('/tour-ghep-quoc-te', 'layout')
   revalidatePath('/tour-ghep-trong-nuoc', 'layout')

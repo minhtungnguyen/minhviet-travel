@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
@@ -94,13 +95,13 @@ export async function generateMetadata({ params, searchParams }: { params: Param
       publishedTime: article.publishedAt,
       modifiedTime: article.modifiedAt ?? undefined,
       section: article.category?.name,
-      images: [{ url: image, alt: article.image.alt }],
+      images: [{ url: shareImage(image), alt: article.image.alt }],
     },
     twitter: {
       card: 'summary_large_image',
       title: article.seo.ogTitle ?? article.seo.title,
       description: article.seo.ogDescription ?? article.seo.description,
-      images: [image],
+      images: [shareImage(image)],
     },
   }
 }

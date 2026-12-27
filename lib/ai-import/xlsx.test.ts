@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
-import { cellRef, formatNumber, readStyles, serialToDate, xlsxToText } from '@/lib/ai-import/xlsx'
+import { cellAsShown, cellRef, formatNumber, readStyles, readWorkbook, readWorkbookAsShown, serialToDate, xlsxToText } from '@/lib/ai-import/xlsx'
 import { buildCorpus, priceInQuote, verifyQuote } from '@/lib/ai-import/group-tours/checks'
 
 // Hand-built .xlsx files (fake supplier price tables): what Excel writes, minus the extras.
@@ -97,5 +97,37 @@ describe('xlsxToText', () => {
 
   it('refuses a file that is not .xlsx', async () => {
     await expect(xlsxToText(Buffer.from('not a zip'))).rejects.toThrow(/không phải Excel/)
+  })
+})
+
+describe('readWorkbookAsShown', () => {
+  // 46351 = 25/11/2026: what Google Sheets stores when a person types the day list "11, 25".
+  it('writes a day list the way it was typed', () => {
+    expect(cellAsShown(46351, 'm", "d')).toBe('11, 25')
+    expect(cellAsShown(43597, 'm, d, yy')).toBe('5, 12, 19')
+    expect(cellAsShown(46128, 'd/m')).toBe('16/4')
+    expect(cellAsShown(46128, 'dd" tháng "mm')).toBeNull()
+    expect(cellAsShown(46128, '')).toBeNull()
+  })
+
+  it('leaves out hidden and squeezed rows, keeps line breaks, reads links on merged cells', async () => {
+    const styles = `<styleSheet><numFmts count="1"><numFmt numFmtId="164" formatCode="m&quot;, &quot;d"/></numFmts><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="164"/></cellXfs></styleSheet>`
+    const xml = `<sheetData>
+      <row r="1" ht="30">${s('A1', 0)}${n('B1', 46351, 1)}${s('C1', 1)}</row>
+      <row r="2"/>
+      <row r="3" ht="30">${s('B3', 1)}</row>
+      <row r="4" hidden="1">${s('B4', 1)}</row>
+      <row r="5" ht="1.5" customHeight="1">${s('B5', 1)}</row>
+    </sheetData><mergeCells><mergeCell ref="C1:C3"/></mergeCells><hyperlinks><hyperlink r:id="rId1" ref="C1"/></hyperlinks>`
+    const file = await workbook([{ name: 'LKH', xml }], ['TUYẾN A\n\n2 BỮA  LẨU', 'WORD'], styles)
+    const zip = await JSZip.loadAsync(file)
+    zip.file('xl/worksheets/_rels/sheet1.xml.rels', '<Relationships><Relationship Id="rId1" Target="https://docs.google.com/document/d/FAKE/edit?a=1&amp;b=2"/></Relationships>')
+    const buffer = await zip.generateAsync({ type: 'nodebuffer' })
+    const [sheet] = await readWorkbookAsShown(buffer)
+    expect(sheet.rows).toEqual([['TUYẾN A\n2 BỮA LẨU', '11, 25', 'WORD'], ['', '', 'WORD'], ['', 'WORD', 'WORD']])
+    expect(sheet.links.map((r) => r[2])).toEqual(Array(3).fill('https://docs.google.com/document/d/FAKE/edit?a=1&b=2'))
+    // Every other reader keeps what it had.
+    const [plain] = await readWorkbook(buffer)
+    expect(plain).toEqual({ name: 'LKH', rows: [['TUYẾN A 2 BỮA LẨU', '25/11/2026', 'WORD'], ['', '', 'WORD'], ['', 'WORD', 'WORD'], ['', 'WORD'], ['', 'WORD']] })
   })
 })

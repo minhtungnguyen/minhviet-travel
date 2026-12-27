@@ -1,5 +1,6 @@
 import 'server-only'
 import { readWorkbook, type SheetData } from '@/lib/ai-import/xlsx'
+import { downloadSheetFile } from '@/lib/google-sheets/download'
 import { todayInVietnam } from '@/lib/group-tours/derive'
 import { escapeTelegramHtml, getOpsTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
 import { ComboAdminRepository } from '@/lib/scheduled-combos/admin-repository'
@@ -8,35 +9,12 @@ import { newlyWaiting, notYetDeclined, planSheetSync, sameWaiting, type SyncCoun
 import { SheetSyncStore, type SheetState } from '@/lib/scheduled-combos/sheet-sync-store'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 
-const MAX_BYTES = 10 * 1024 * 1024
-const FETCH_TIMEOUT_MS = 60_000
 /** The same trouble is reported once a day, not every half hour. */
 const REPEAT_ALERT_MS = 24 * 3600_000
 
 export type SyncOutcome = { comboId: string; name: string; ok: boolean; error?: string; counts?: SyncCounts; importId?: string }
 
-/** Downloads the sheet the way "Tệp → Tải xuống → .xlsx" does. Read only: works for any sheet shared by link. */
-export async function downloadSheet(sheetId: string): Promise<SheetData[]> {
-  let res: Response
-  try {
-    res = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx`, { cache: 'no-store', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
-  } catch {
-    throw new Error('Không tải được bảng từ Google.')
-  }
-  if ([401, 403, 404].includes(res.status)) throw new Error('Không có quyền xem bảng. Nhà cung cấp có thể đã tắt chia sẻ bằng link hoặc đổi link.')
-  if (!res.ok) throw new Error(`Google trả lỗi ${res.status} khi tải bảng.`)
-  if (Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) throw new Error('Bảng lớn hơn 10 MB.')
-  let data: Buffer
-  try {
-    data = Buffer.from(await res.arrayBuffer())
-  } catch {
-    throw new Error('Tải bảng từ Google bị ngắt giữa chừng.')
-  }
-  if (data.length > MAX_BYTES) throw new Error('Bảng lớn hơn 10 MB.')
-  // A private sheet answers 200 with a sign-in page.
-  if (data.subarray(0, 2).toString('latin1') !== 'PK') throw new Error('Không có quyền xem bảng. Nhà cung cấp có thể đã tắt chia sẻ bằng link hoặc đổi link.')
-  return readWorkbook(data)
-}
+const downloadSheet = async (sheetId: string): Promise<SheetData[]> => readWorkbook(await downloadSheetFile(sheetId))
 
 async function notify(lines: string[]) {
   const config = getOpsTelegramConfig()

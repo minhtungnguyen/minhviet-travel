@@ -1,0 +1,151 @@
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClientLike } from '@/shared/supabase/types'
+import { mapDatabaseError } from '@/shared/errors/db-error-mapper'
+import { AppError } from '@/shared/errors/app-error'
+import { programChangesSchema, sheetProgramsSchema, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetProgram } from '@/lib/supplier-sheets/model'
+import { forgetBefore, stepOf, type RunningOut, type SentReminder, type WebTour } from '@/lib/supplier-sheets/reminders'
+
+type Row = Record<string, unknown>
+const COLUMNS = 'id, website_id, supplier_id, category_key, label, sheet_id, tabs, skipped_tabs, enabled, remind_days, programs, checked_at, changed_at, error, alerted_at'
+/** Migration 0071 is not on this database yet. */
+const missing = (e: PostgrestError | null) => e?.code === '42P01' || e?.code === 'PGRST205'
+const text = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
+
+const toSheet = (r: Row): PriceSheet => ({
+  id: String(r.id),
+  websiteId: String(r.website_id),
+  supplierId: String(r.supplier_id),
+  categoryKey: String(r.category_key),
+  label: text(r.label),
+  sheetId: String(r.sheet_id),
+  tabs: (r.tabs as string[] | null) ?? [],
+  skippedTabs: (r.skipped_tabs as string[] | null) ?? [],
+  enabled: r.enabled === true,
+  remindDays: Number(r.remind_days),
+  programs: r.programs ? sheetProgramsSchema.catch([]).parse(r.programs) : undefined,
+  checkedAt: text(r.checked_at),
+  changedAt: text(r.changed_at),
+  error: text(r.error),
+  alertedAt: text(r.alerted_at),
+})
+
+const toChange = (r: Row): SheetChangeRow => ({ id: String(r.id), priceSheetId: String(r.price_sheet_id), foundAt: String(r.found_at), changes: programChangesSchema.catch([]).parse(r.changes), notifiedAt: text(r.notified_at) })
+
+export type PriceSheetConfig = Pick<PriceSheet, 'categoryKey' | 'label' | 'sheetId' | 'skippedTabs' | 'enabled' | 'remindDays'>
+
+/** Session client: RLS of policies/0051. Admin client: the daily reading. */
+export class PriceSheetStore {
+  private readonly db: SupabaseClient
+  constructor(client: SupabaseClientLike | SupabaseClient) {
+    this.db = client as unknown as SupabaseClient
+  }
+
+  /** null = migration 0071 is not on this database yet. */
+  async list(where: { websiteId: string } | { supplierId: string }): Promise<PriceSheet[] | null> {
+    const [column, value] = 'websiteId' in where ? ['website_id', where.websiteId] : ['supplier_id', where.supplierId]
+    const { data, error } = await this.db.from('supplier_price_sheets').select(COLUMNS).eq(column, value).order('created_at')
+    if (missing(error)) return null
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+    return ((data ?? []) as Row[]).map(toSheet)
+  }
+
+  async save(websiteId: string, supplierId: string, id: string | null, c: PriceSheetConfig): Promise<string> {
+    const values = { category_key: c.categoryKey, label: c.label ?? null, sheet_id: c.sheetId, skipped_tabs: c.skippedTabs, enabled: c.enabled, remind_days: c.remindDays }
+    const query = id
+      ? this.db.from('supplier_price_sheets').update(values).eq('id', id).eq('supplier_id', supplierId)
+      : this.db.from('supplier_price_sheets').insert({ ...values, website_id: websiteId, supplier_id: supplierId })
+    const { data, error } = await query.select('id')
+    if (error?.code === '23505') throw AppError.validation('Link này đã có trong hồ sơ nhà cung cấp.')
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+    const saved = (data as Row[] | null)?.[0]
+    if (!saved) throw AppError.forbidden('Không lưu được: bạn chưa có quyền sửa giá vốn.')
+    return String(saved.id)
+  }
+
+  async history(sheetIds: string[], limit = 10): Promise<SheetChangeRow[]> {
+    if (!sheetIds.length) return []
+    const { data, error } = await this.db.from('supplier_price_sheet_changes').select('id, price_sheet_id, found_at, changes, notified_at').in('price_sheet_id', sheetIds).order('found_at', { ascending: false }).limit(limit)
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+    return ((data ?? []) as Row[]).map(toChange)
+  }
+
+  // Admin client only from here on -------------------------------------------------
+
+  /** The change is written before the new reading: a crash in between repeats news, never loses it. */
+  async saveReading(sheet: PriceSheet, programs: SheetProgram[], changes: ProgramChange[], tabs: string[], at: string) {
+    if (changes.length) {
+      const { error } = await this.db.from('supplier_price_sheet_changes').insert({ website_id: sheet.websiteId, price_sheet_id: sheet.id, changes, found_at: at })
+      if (error) throw mapDatabaseError(error, 'PriceSheet')
+    }
+    await this.patch(sheet, { programs, tabs, checked_at: at, error: null, alerted_at: null, ...(changes.length ? { changed_at: at } : {}) })
+  }
+
+  async saveChecked(sheet: PriceSheet, at: string) {
+    await this.patch(sheet, { checked_at: at, error: null, alerted_at: null })
+  }
+
+  async saveError(sheet: PriceSheet, message: string, alertedAt?: string) {
+    await this.patch(sheet, { error: message.slice(0, 500), ...(alertedAt ? { alerted_at: alertedAt } : {}) })
+  }
+
+  /** Same sheet_id as when it was read: a link changed meanwhile keeps its own fresh start. */
+  private async patch(sheet: PriceSheet, values: Row) {
+    const { error } = await this.db.from('supplier_price_sheets').update(values).eq('id', sheet.id).eq('sheet_id', sheet.sheetId)
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+  }
+
+  async unsent(websiteId: string, since: string): Promise<SheetChangeRow[]> {
+    const { data, error } = await this.db.from('supplier_price_sheet_changes').select('id, price_sheet_id, found_at, changes, notified_at').eq('website_id', websiteId).is('notified_at', null).gte('found_at', since).order('found_at').limit(50)
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+    return ((data ?? []) as Row[]).map(toChange)
+  }
+
+  async markSent(id: string, at: string) {
+    const { error } = await this.db.from('supplier_price_sheet_changes').update({ notified_at: at }).eq('id', id)
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+  }
+
+  async sentReminders(websiteId: string, today: string): Promise<SentReminder[]> {
+    const { data, error } = await this.db.from('supplier_schedule_reminders').select('item_key, last_date, days').eq('website_id', websiteId).gte('last_date', forgetBefore(today)).order('sent_at', { ascending: false }).limit(1000)
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+    return ((data ?? []) as Row[]).map((r) => ({ itemKey: String(r.item_key), lastDate: String(r.last_date), days: Number(r.days) }))
+  }
+
+  async markReminded(websiteId: string, items: RunningOut[]) {
+    if (!items.length) return
+    const { error } = await this.db.from('supplier_schedule_reminders').upsert(items.map((i) => ({ website_id: websiteId, item_key: i.key, last_date: i.lastDate, days: stepOf(i) })), { onConflict: 'website_id,item_key,last_date,days', ignoreDuplicates: true })
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+  }
+
+  /** Published tour ghép with their last date that still runs. */
+  async webTours(websiteId: string): Promise<WebTour[]> {
+    const { data, error } = await this.db
+      .from('group_tours')
+      .select('id, name, recurrence, supplier_id, suppliers(short_name, full_name), group_tour_departures(departure_date)')
+      .eq('website_id', websiteId)
+      .eq('status', 'PUBLISHED')
+      .is('deleted_at', null)
+      .neq('group_tour_departures.status', 'CANCELLED')
+      .order('departure_date', { referencedTable: 'group_tour_departures', ascending: false })
+      .limit(1, { referencedTable: 'group_tour_departures' })
+      .limit(1000)
+    if (error) throw mapDatabaseError(error, 'GroupTour')
+    return ((data ?? []) as Row[]).map((r) => {
+      const supplier = r.suppliers as { short_name: string | null; full_name: string } | null
+      return {
+        id: String(r.id),
+        name: String(r.name),
+        supplierId: text(r.supplier_id),
+        supplierName: supplier ? supplier.short_name || supplier.full_name : undefined,
+        lastDate: (r.group_tour_departures as { departure_date: string }[])[0]?.departure_date,
+        recurrence: r.recurrence as WebTour['recurrence'],
+      }
+    })
+  }
+
+  async supplierNames(websiteId: string): Promise<Record<string, string>> {
+    const { data, error } = await this.db.from('suppliers').select('id, short_name, full_name').eq('website_id', websiteId)
+    if (error) throw mapDatabaseError(error, 'Supplier')
+    return Object.fromEntries(((data ?? []) as Row[]).map((r) => [String(r.id), text(r.short_name) ?? String(r.full_name)]))
+  }
+}

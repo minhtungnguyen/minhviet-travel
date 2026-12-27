@@ -1,0 +1,267 @@
+import type { LinkedSheet } from '@/lib/ai-import/xlsx'
+import { daysBetween, type SheetDeparture, type SheetProgram } from '@/lib/supplier-sheets/model'
+
+/**
+ * A supplier's overview table → programmes with dated prices. Pure, tested.
+ * Columns are found by their headings, so a supplier may order them freely.
+ * A blank price stays blank ("chưa có giá"); a value merged over several rows
+ * was already repeated by the workbook reader.
+ */
+export const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim()
+
+type Column = 'name' | 'duration' | 'transport' | 'month' | 'dates' | 'price' | 'com' | 'link' | 'note'
+const HEADINGS: [Column, RegExp][] = [
+  ['link', /^(link|file)\b/],
+  ['name', /^(hanh trinh|cung duong|ten (tour|chuong trinh)|chuong trinh|tuyen|tour)\b/],
+  ['dates', /^(ngay|lich) ?(kh\b|khoi hanh|di\b)|^khoi hanh/],
+  ['duration', /^(thoi gian|so ngay|thoi luong)/],
+  ['transport', /^(phuong tien|hang (hang khong|bay)|chuyen bay)/],
+  ['month', /^thang\b/],
+  ['com', /^(com\b|hoa hong|chiet khau)/],
+  ['price', /^gia\b/],
+  ['note', /^ghi chu/],
+]
+
+type Columns = Partial<Record<Column, number>>
+
+function headerOf(cells: string[]): Columns | null {
+  const found: Columns = {}
+  cells.forEach((cell, i) => {
+    const text = fold(cell)
+    if (!text || text.length > 40) return
+    const hit = HEADINGS.find(([key, re]) => found[key] === undefined && re.test(text))
+    if (hit) found[hit[0]] = i
+  })
+  return found.name !== undefined && found.dates !== undefined && found.price !== undefined ? found : null
+}
+
+/** "7.990.000", "5.490k", "800K", "600" (nghìn) → đồng. `thousandsBelow`: a bare number under this is in thousands. */
+export function money(text: string, thousandsBelow: number): number | undefined {
+  const m = /(\d[\d.,\s]*)\s*(k\b|nghin|ngan|tr\b|trieu)?/.exec(fold(text))
+  if (!m) return undefined
+  const unit = m[2] ?? ''
+  if (unit.startsWith('tr')) return Math.round(Number(m[1].replace(/\s/g, '').replace(',', '.')) * 1_000_000) || undefined
+  const n = Number(m[1].replace(/\D/g, ''))
+  if (!n) return undefined
+  return unit || n < thousandsBelow ? n * 1000 : n
+}
+
+type Day = { day: number; month: number; year?: number }
+
+const monthIn = (text: string): { month: number; year?: number } | null => {
+  const m = /(?:\bthang|\bt)\s*(\d{1,2})(?:\s*[/.-]\s*(\d{4}))?/.exec(text) ?? /^(\d{1,2})(?:\s*[/.-]\s*(\d{4}))?$/.exec(text)
+  return m && Number(m[1]) >= 1 && Number(m[1]) <= 12 ? { month: Number(m[1]), year: m[2] ? Number(m[2]) : undefined } : null
+}
+
+const slashRuns = (text: string) => (text.match(/\d{1,2}(?:\s*\/\s*\d+)+/g) ?? []).map((r) => r.split('/').map(Number))
+
+/**
+ * "THÁNG 1: 3/10/11/17": here the slash separates days, not day and month.
+ * Written out with commas, so that 3/10 does not become 3 October.
+ */
+function openSlashLists(text: string, hasMonth: boolean): string {
+  const parts = text.split(/(?=\bthang\s*\d)/)
+  const isDate = (r: number[]) => r[1] >= 1 && r[1] <= 12 && (r.length === 2 || (r.length === 3 && (r[2] >= 2000 || (r[2] >= 24 && r[2] <= 40))))
+  const isList = parts.some((part) => {
+    const month = /^thang\s*(\d{1,2})(?!\d)/.exec(part)
+    const runs = slashRuns(month ? part.replace(/^thang\s*\d{1,2}(\s*\/\s*\d{4})?/, '') : part)
+    if (runs.some((r) => !isDate(r))) return hasMonth || parts.length > 1 || Boolean(month)
+    // "Tháng 2: 6/8" is the 6th and the 8th; "Tháng 2: 6/2" is one date.
+    return Boolean(month) && runs.length > 0 && runs.every((r) => r[1] !== Number(month![1]) || (r.length === 3 && r[2] < 2000))
+  })
+  return isList ? text.replace(/(\d{1,2})\s*\/\s*(?=\d{1,2}(?!\d))/g, '$1, ') : text
+}
+
+/** "2 (26 tết), 9 (M4 tết)", "30/08; 03/09", "Tháng 4: 15, 29", "Tối 18-19/2", "THÁNG 1: 3/10/17" → days. */
+export function parseDays(raw: string, label: { month: number; year?: number } | null, endsToo: boolean): Day[] {
+  let text = fold(raw)
+    .replace(/：/g, ':')
+    .replace(/\([^)]*\)?/g, ' ')
+    // Clock times, counts and lunar days are not departure dates.
+    .replace(/(?<!thang\s*)\b\d{1,2}\s*(?:h\b|h\d{2}|:\d{2}|g\d{2})/g, ' ')
+    .replace(/\b\d+\s*(?:cho|khach|pax|xe|sao|slot)\b/g, ' ')
+    .replace(/\b(?:mung|m|al)\s*\d{1,2}\b/g, ' ')
+  // "NGÀY KH - KẾT THÚC": only the first date is a departure.
+  if (endsToo) text = text.replace(/(\d{1,2})\s*(?:-|den)\s*\d{1,2}(\/\d{1,2}(?:\/\d{4})?)/g, '$1$2').replace(/(\d{1,2}\/\d{1,2}(?:\/\d{4})?)\s*(?:-|den)\s*\d{1,2}\/\d{1,2}(?:\/\d{4})?/g, '$1')
+  // "29/10 - 03/11" alone: departure and return, whatever the heading says.
+  text = text.replace(/^\s*(\d{1,2}\/\d{1,2}(?:\/\d{4})?)\s*[-–]\s*\d{1,2}\/\d{1,2}(?:\/\d{4})?\s*$/gm, '$1')
+  text = openSlashLists(text, label !== null)
+  let current = label
+  const out: Day[] = []
+  // Bare days waiting for the month written after them: "18, 19/2".
+  let waiting: number[] = []
+  for (const t of text.matchAll(/thang\s*(\d{1,2})(?:\s*\/\s*(\d{4}))?\s*:?|(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{4}|\d{2})\b)?|(\d{1,2})(?!\d)/g)) {
+    if (t[1]) current = { month: Number(t[1]), year: t[2] ? Number(t[2]) : undefined }
+    else if (t[3]) {
+      const year = t[5] ? Number(t[5].length === 2 ? `20${t[5]}` : t[5]) : undefined
+      for (const day of waiting) out.push({ day, month: Number(t[4]), year })
+      waiting = []
+      out.push({ day: Number(t[3]), month: Number(t[4]), year })
+    } else if (current) out.push({ day: Number(t[6]), month: current.month, year: current.year })
+    else waiting.push(Number(t[6]))
+  }
+  return out.filter((d) => (d.year === undefined || (d.year >= 2024 && d.year <= 2040)) && d.month >= 1 && d.month <= 12 && d.day >= 1 && d.day <= new Date(Date.UTC(2028, d.month, 0)).getUTCDate())
+}
+
+const iso = (d: Day, year: number) => `${year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`
+
+/** Lists keep a few passed months at the top; anything older is the next season. */
+const PASSED_DAYS_MAX = 120
+
+/** Suppliers write years when a list runs longer than this. */
+const SEASON_DAYS_MAX = 330
+
+/** The first year in which this day is still ahead, or passed only a short while ago. */
+function likelyYear(d: Day, today: string): number {
+  const now = Number(today.slice(0, 4))
+  return [now - 1, now].find((y) => daysBetween(iso(d, y), today) <= PASSED_DAYS_MAX) ?? now + 1
+}
+
+type Entry = { days: Day[]; /** A row that belongs to a month, not "Lễ", "Tết Tây", "Noel". */ inOrder: boolean; price?: number; com?: number; comNote?: string }
+
+/** Gives every day its year: months run on through the rows, December → January is the next year. */
+function dated(entries: Entry[], today: string, firstYear?: number): { departures: SheetDeparture[]; firstDay?: string } {
+  const first = entries.flatMap((e) => e.days)[0]
+  if (!first) return { departures: [] }
+  let year = first.year ?? firstYear ?? likelyYear(first, today)
+  const firstDay = iso(first, year)
+  let month = first.month
+  const byDate = new Map<string, SheetDeparture>()
+  for (const entry of entries) {
+    for (const day of entry.days) {
+      let y = day.year ?? year
+      if (day.year === undefined && month - day.month > 6) {
+        // Holiday rows often stand at the end of the list: only roll over when this year's date has passed.
+        if (entry.inOrder || iso(day, y) < today) y++
+      }
+      // A second price group starts again at the first month: same season, not a year later.
+      if (day.year === undefined && daysBetween(firstDay, iso(day, y)) > SEASON_DAYS_MAX) y--
+      if (entry.inOrder || day.year !== undefined) {
+        year = y
+        month = day.month
+      }
+      const date = iso(day, y)
+      const old = byDate.get(date)
+      byDate.set(date, { date, price: entry.price ?? old?.price, com: entry.com ?? old?.com, comNote: entry.comNote ?? old?.comNote })
+    }
+  }
+  return { departures: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)), firstDay }
+}
+
+const keyOf = (name: string, duration?: string) => fold(`${name} ${duration ?? ''}`).replace(/[^a-z0-9]+/g, ' ').trim()
+
+/** Two rows of one name stay apart: by tab first, then by number. */
+function freeKey(key: string, tab: string, used: Map<string, string>): string {
+  const owner = used.get(key)
+  let free = owner === undefined || owner === tab ? key : `${key} @${fold(tab)}`
+  for (let n = 2; used.has(free); n++) free = `${key}${owner === tab ? '' : ` @${fold(tab)}`} #${n}`
+  used.set(free, tab)
+  return free
+}
+
+export type SheetReading = { ok: true; programs: SheetProgram[]; tabs: string[] } | { ok: false; error: string }
+
+export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previous: SheetProgram[] = [], skippedTabs: string[] = []): SheetReading {
+  const programs: SheetProgram[] = []
+  const used = new Map<string, string>()
+  const tabs: string[] = []
+
+  for (const sheet of sheets) {
+    if (!sheet.rows.some((cells) => headerOf(cells))) continue
+    tabs.push(sheet.name.slice(0, 100))
+    if (skippedTabs.includes(tabs.at(-1)!)) continue
+
+    let columns: Columns | null = null
+    let endsToo = false
+    let section: string | undefined
+    let open: { cell: string; stt: string; program: Omit<SheetProgram, 'departures'>; entries: Entry[] } | null = null
+
+    /** Some suppliers number every date, not every programme: same name, same file, another date. */
+    const continues = (o: NonNullable<typeof open>, r: number) => {
+      const url = columns?.link === undefined ? undefined : sheet.links[r]?.[columns.link]
+      if (url && o.program.links.length && !o.program.links.includes(cleanLink(url))) return false
+      const cells = sheet.rows[r]
+      const days = parseDays(cells[columns!.dates!] ?? '', monthIn(fold(columns!.month === undefined ? '' : (cells[columns!.month] ?? ''))), endsToo)
+      const seen = new Set(o.entries.flatMap((e) => e.days).map((d) => `${d.day}/${d.month}/${d.year}`))
+      return days.length > 0 && !days.some((d) => seen.has(`${d.day}/${d.month}/${d.year}`))
+    }
+
+    const close = () => {
+      if (!open) return
+      const { program, entries } = open
+      program.key = freeKey(program.key, sheet.name, used)
+      const before = previous.find((p) => p.key === program.key)
+      const first = entries.flatMap((e) => e.days)[0]
+      // Same first day as last time: same year, also when a finished list stays in the sheet for months.
+      const sameStart = first && before?.firstDay?.slice(5) === iso(first, 2000).slice(5)
+      let result = dated(entries, today, sameStart ? Number(before!.firstDay!.slice(0, 4)) : undefined)
+      const text = (list: SheetDeparture[]) => list.map((d) => d.date.slice(5)).join()
+      if (sameStart && result.departures.length && result.departures.at(-1)!.date < today && text(result.departures) !== text(before!.departures)) result = dated(entries, today)
+      // A date written with its year that is long gone: old seasons only make the list heavy.
+      const written = new Set(entries.flatMap((e) => e.days).flatMap((d) => (d.year ? [iso(d, d.year)] : [])))
+      const departures = result.departures.filter((d) => !written.has(d.date) || daysBetween(d.date, today) <= PASSED_DAYS_MAX)
+      if (departures.length || !written.size) programs.push({ ...program, ...result, departures })
+      open = null
+    }
+
+    sheet.rows.forEach((cells, r) => {
+      const header = headerOf(cells)
+      if (header) {
+        close()
+        columns = header
+        endsToo = /ket thuc|ngay ve/.test(fold(cells[header.dates!] ?? ''))
+        return
+      }
+      if (!columns) return
+      const at = (c: Column) => (columns![c] === undefined ? '' : (cells[columns![c]!] ?? ''))
+      const filled = cells.filter(Boolean)
+      // A title across the table: "QUẢNG ĐÔNG".
+      if (filled.length === 1 && !at('dates')) {
+        close()
+        section = filled[0].split('\n')[0].slice(0, 160)
+        return
+      }
+      const cell = at('name')
+      const stt = cells[0] ?? ''
+      if (cell && (!open || open.cell !== cell || (open.stt !== stt && !continues(open, r)))) {
+        close()
+        const [name, ...rest] = cell.split('\n').map((l) => l.trim()).filter(Boolean)
+        const duration = at('duration').replace(/\n/g, ' ') || undefined
+        open = {
+          cell,
+          stt,
+          program: { key: keyOf(cell, duration), name: name.slice(0, 200), tab: sheets.length > 1 ? sheet.name.slice(0, 100) : undefined, remark: rest.join(' · ').slice(0, 300) || undefined, section, duration, transport: at('transport').replace(/\n/g, ' · ').slice(0, 300) || undefined, links: [], note: undefined },
+          entries: [],
+        }
+      }
+      if (!open) return
+      const { program, entries } = open
+      const url = columns.link === undefined ? undefined : sheet.links[r]?.[columns.link]
+      if (url && /^https:\/\//.test(url) && !program.links.includes(cleanLink(url))) program.links.push(cleanLink(url))
+      const note = at('note').replace(/\n/g, ' ')
+      if (note && !program.note?.includes(note)) program.note = [program.note, note].filter(Boolean).join(' · ').slice(0, 500)
+
+      const label = monthIn(fold(at('month')))
+      const days = parseDays(at('dates'), label, endsToo)
+      if (!days.length) return
+      const price = money(at('price'), 100_000)
+      const comText = at('com').replace(/\n/g, ' ')
+      // "NL: 700k. TE: 600k": the adult one counts, the whole text is kept.
+      const com = money(comText.replace(/^.*?\bNL\b\s*:?/i, ''), 10_000)
+      const plain = /^[\d.,\s]+(k|đ|vnd|vnđ)?$/i.test(comText)
+      const sane = com !== undefined && (price === undefined || com < price / 2)
+      entries.push({ days, inOrder: columns.month === undefined || label !== null, price, com: sane ? com : undefined, comNote: comText && !(plain && sane) ? comText.slice(0, 120) : undefined })
+    })
+    close()
+  }
+
+  if (!tabs.length) return { ok: false, error: 'Chưa nhận ra bảng: cần một dòng tiêu đề có cột Hành trình, Ngày khởi hành và Giá.' }
+  if (!programs.some((p) => p.departures.length)) return { ok: false, error: 'Bảng không có ngày khởi hành nào đọc được.' }
+  return { ok: true, programs, tabs }
+}
+
+/** Google adds sharing marks to the address; the file is the same without them. */
+export function cleanLink(url: string): string {
+  const doc = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([A-Za-z0-9_-]+)/.exec(url)
+  return doc ? `https://docs.google.com/${doc[1]}/d/${doc[2]}/edit` : url.slice(0, 500)
+}

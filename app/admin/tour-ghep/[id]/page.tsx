@@ -4,6 +4,7 @@ import { hasPermission, resolveActor } from "@/shared/auth/session";
 import { AdminUnauthorized } from "@/components/admin/admin-unauthorized";
 import { GroupTourForm } from "@/components/admin/group-tours/group-tour-form";
 import { CostPanel } from "@/components/admin/group-tours/cost-panel";
+import { SupplierSeatsPanel } from "@/components/admin/group-tours/supplier-seats-panel";
 import { PickupPanel } from "@/components/admin/group-tour-pickups/pickup-panel";
 import { PickupCostPanel } from "@/components/admin/group-tour-pickups/pickup-cost-panel";
 import { pickupPriceText, summarizePickups } from "@/lib/group-tour-pickups/schema";
@@ -16,6 +17,7 @@ import {
   loadTourCosts,
   loadTourFormExtras,
   loadTourPickups,
+  loadTourSeats,
 } from "@/app/admin/tour-ghep/load";
 
 export const metadata: Metadata = {
@@ -38,6 +40,7 @@ export default async function EditGroupTourPage({
   const extras = await loadTourFormExtras(actor, tour.websiteId);
   const costs = await loadTourCosts(actor, tour.id);
   const pickup = await loadTourPickups(actor, tour.websiteId, tour.id);
+  const seats = await loadTourSeats(tour.id);
   const sameMarket = await service.listForAdmin(actor, tour.websiteId, tour.market);
   const canManage = hasPermission(actor, "group_tour.manage");
   const canPublish = hasPermission(actor, "group_tour.publish");
@@ -70,6 +73,11 @@ export default async function EditGroupTourPage({
   return (
     <div className="space-y-6">
       {form}
+      <SupplierSeatsPanel
+        seats={seats.rows}
+        webDates={tour.departures.map((d) => d.departureDate)}
+        now={seats.now}
+      />
       {pickup && (
         <PickupPanel
           websiteId={tour.websiteId}

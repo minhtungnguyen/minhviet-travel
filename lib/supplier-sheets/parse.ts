@@ -1,5 +1,6 @@
 import type { LinkedSheet } from '@/lib/ai-import/xlsx'
-import { daysBetween, type SheetDeparture, type SheetProgram } from '@/lib/supplier-sheets/model'
+import { daysBetween, type SheetDeparture, type SheetProgram, type SheetSeats } from '@/lib/supplier-sheets/model'
+import { rowSeats } from '@/lib/supplier-sheets/seats'
 
 /**
  * A supplier's overview table → programmes with dated prices. Pure, tested.
@@ -9,7 +10,7 @@ import { daysBetween, type SheetDeparture, type SheetProgram } from '@/lib/suppl
  */
 export const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim()
 
-type Column = 'name' | 'duration' | 'transport' | 'month' | 'dates' | 'price' | 'com' | 'link' | 'note'
+type Column = 'name' | 'duration' | 'transport' | 'month' | 'dates' | 'price' | 'com' | 'link' | 'note' | 'seats' | 'state'
 const HEADINGS: [Column, RegExp][] = [
   ['link', /^(link|file)\b/],
   ['name', /^(hanh trinh|cung duong|ten (tour|chuong trinh)|chuong trinh|tuyen|tour)\b/],
@@ -20,6 +21,8 @@ const HEADINGS: [Column, RegExp][] = [
   ['com', /^(com\b|hoa hong|chiet khau)/],
   ['price', /^gia\b/],
   ['note', /^ghi chu/],
+  ['state', /^(tinh trang( cho| tour)?$|(so )?cho con|so cho (con|trong)|con (nhan|cho|lai|trong))/],
+  ['seats', /^(so cho|tong (so )?cho|sl$|sl (cho|khach)|so luong|so khach)/],
 ]
 
 type Columns = Partial<Record<Column, number>>
@@ -117,7 +120,7 @@ function likelyYear(d: Day, today: string): number {
   return [now - 1, now].find((y) => daysBetween(iso(d, y), today) <= PASSED_DAYS_MAX) ?? now + 1
 }
 
-type Entry = { days: Day[]; /** A row that belongs to a month, not "Lễ", "Tết Tây", "Noel". */ inOrder: boolean; price?: number; com?: number; comNote?: string }
+type Entry = { days: Day[]; /** A row that belongs to a month, not "Lễ", "Tết Tây", "Noel". */ inOrder: boolean; price?: number; com?: number; comNote?: string; /** One per day. */ seats: (SheetSeats | undefined)[] }
 
 /** Gives every day its year: months run on through the rows, December → January is the next year. */
 function dated(entries: Entry[], today: string, firstYear?: number): { departures: SheetDeparture[]; firstDay?: string } {
@@ -128,7 +131,7 @@ function dated(entries: Entry[], today: string, firstYear?: number): { departure
   let month = first.month
   const byDate = new Map<string, SheetDeparture>()
   for (const entry of entries) {
-    for (const day of entry.days) {
+    for (const [i, day] of entry.days.entries()) {
       let y = day.year ?? year
       if (day.year === undefined && month - day.month > 6) {
         // Holiday rows often stand at the end of the list: only roll over when this year's date has passed.
@@ -142,7 +145,7 @@ function dated(entries: Entry[], today: string, firstYear?: number): { departure
       }
       const date = iso(day, y)
       const old = byDate.get(date)
-      byDate.set(date, { date, price: entry.price ?? old?.price, com: entry.com ?? old?.com, comNote: entry.comNote ?? old?.comNote })
+      byDate.set(date, { date, price: entry.price ?? old?.price, com: entry.com ?? old?.com, comNote: entry.comNote ?? old?.comNote, ...((seats) => seats && { seats })(entry.seats[i] ?? old?.seats) })
     }
   }
   return { departures: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)), firstDay }
@@ -250,7 +253,7 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
       const com = money(comText.replace(/^.*?\bNL\b\s*:?/i, ''), 10_000)
       const plain = /^[\d.,\s]+(k|đ|vnd|vnđ)?$/i.test(comText)
       const sane = com !== undefined && (price === undefined || com < price / 2)
-      entries.push({ days, inOrder: columns.month === undefined || label !== null, price, com: sane ? com : undefined, comNote: comText && !(plain && sane) ? comText.slice(0, 120) : undefined })
+      entries.push({ days, inOrder: columns.month === undefined || label !== null, price, com: sane ? com : undefined, comNote: comText && !(plain && sane) ? comText.slice(0, 120) : undefined, seats: rowSeats({ seats: at('seats'), state: at('state'), date: at('dates') }, days.length) })
     })
     close()
   }

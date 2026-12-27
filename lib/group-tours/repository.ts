@@ -1,12 +1,15 @@
 import 'server-only'
 import { cache } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { publicDataFetch } from '@/shared/cache/public-data'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 import { groupToursSeed } from '@/lib/group-tours/group-tours-seed'
+import { todayInVietnam } from '@/lib/group-tours/derive'
+import type { SeatStatus } from '@/lib/supplier-sheets/model'
 import { publicSpec } from '@/lib/group-tours/compare'
 import { PickupRepository } from '@/lib/group-tour-pickups/repository'
+import { withSeatStatus } from '@/lib/supplier-sheets/seats'
 import { withPickups, type PublicPickup, type WithPickups } from '@/lib/group-tour-pickups/public'
 
 /**
@@ -39,6 +42,23 @@ function fromSeed(market: GroupTourMarket): GroupTourData {
   }
 }
 
+type SeatRow = { tour_id: string; departure_date: string; status: SeatStatus | null; checked_at: string }
+
+/** Status told by the suppliers' tables. An extra: before migration 0072, or when the read fails, tours show as before. */
+async function publicSeats(client: SupabaseClient): Promise<Map<string, { date: string; status?: SeatStatus; checkedAt: string }[]>> {
+  const byTour = new Map<string, { date: string; status?: SeatStatus; checkedAt: string }[]>()
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client.from('group_tour_seats').select('tour_id, departure_date, status, checked_at').not('status', 'is', null).gte('departure_date', todayInVietnam()).order('tour_id').order('departure_date').range(from, from + 999)
+    if (error) {
+      if (error.code !== '42P01' && error.code !== 'PGRST205') console.error('[group-tours] seats not read:', error.message)
+      return byTour
+    }
+    const rows = (data ?? []) as SeatRow[]
+    for (const r of rows) byTour.set(r.tour_id, [...(byTour.get(r.tour_id) ?? []), { date: r.departure_date, status: r.status ?? undefined, checkedAt: r.checked_at }])
+    if (rows.length < 1000) return byTour
+  }
+}
+
 async function fromDatabase(market: GroupTourMarket): Promise<GroupTourData | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -61,7 +81,9 @@ async function fromDatabase(market: GroupTourMarket): Promise<GroupTourData | nu
         console.error('[group-tours] pickup points not read:', error instanceof Error ? error.message : error)
         return new Map<string, PublicPickup[]>()
       })
-    return { market, source: 'database', tours: tours.map((t) => withPickups(t, pickups.get(t.id) ?? [])) }
+    const seats = await publicSeats(client)
+    const now = Date.now()
+    return { market, source: 'database', tours: tours.map((t) => withPickups(withSeatStatus(t, seats.get(t.id) ?? [], now), pickups.get(t.id) ?? [])) }
   } catch (error) {
     // Most likely migration 0031 is not applied on this database yet.
     console.warn('[group-tours] falling back to the code seed:', error instanceof Error ? error.message : error)

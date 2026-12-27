@@ -14,7 +14,7 @@ const baseKey = (p: SheetProgram) => p.key.replace(/ [@#].*$/, '')
  * the same Word file. Among rows of one name the same file and the most shared
  * dates win, so removing one row does not make news of all the rows below it.
  */
-function pairs(before: SheetProgram[], after: SheetProgram[]) {
+export function diffPairs(before: SheetProgram[], after: SheetProgram[]) {
   const free = new Set(before)
   const match = new Map<SheetProgram, SheetProgram>()
   const sameFile = (a: SheetProgram, b: SheetProgram) => docsOf(a).some((l) => docsOf(b).includes(l))
@@ -52,7 +52,7 @@ function values(before: Map<string, SheetDeparture>, after: SheetDeparture[], pi
 }
 
 export function diffPrograms(before: SheetProgram[], after: SheetProgram[], today: string): ProgramChange[] {
-  const { match, gone } = pairs(before, after)
+  const { match, gone } = diffPairs(before, after)
   const out: ProgramChange[] = []
   const base = (p: SheetProgram) => ({ key: p.key, name: [p.name, p.remark].filter(Boolean).join(' · ').slice(0, 200), duration: p.duration, added: [], removed: [], prices: [], coms: [], newLinks: [] })
 

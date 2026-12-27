@@ -13,6 +13,7 @@ import { vietnamToday } from '@/lib/ai-import/job-model'
 import { GroupTags } from '@/components/admin/suppliers/group-tags'
 import { SupplierWorkInfo } from '@/components/admin/suppliers/supplier-work-info'
 import { SupplierPriceSheets } from '@/components/admin/suppliers/supplier-price-sheets'
+import { TourSeatLinks } from '@/components/admin/suppliers/tour-seat-links'
 import { SupplierProfile } from '@/components/admin/suppliers/supplier-profile'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 
@@ -42,6 +43,9 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
   const sheetStore = new PriceSheetStore(client)
   const sheets = hasPermission(actor, 'group_tour.cost.read') ? await sheetStore.list({ supplierId: id }) : null
   const sheetHistory = sheets ? await sheetStore.history(sheets.map((s) => s.id)) : []
+  // null = SQL 0072 has not run.
+  const seatLinks = sheets?.some((s) => s.programs?.length) ? await sheetStore.tourLinks({ sheetIds: sheets.map((s) => s.id) }) : null
+  const seatTours = seatLinks ? await sheetStore.supplierTours(id, vietnamToday()) : []
 
   const canDocs = SupplierDocService.canRead(actor)
   const docs = canDocs ? await service.list(actor, id) : []
@@ -94,6 +98,7 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
           canEdit={hasPermission(actor, 'group_tour.cost.update')}
         />
       )}
+      {sheets && seatLinks && <TourSeatLinks supplierId={supplier.id} tours={seatTours} sheets={sheets} links={seatLinks} today={vietnamToday()} canEdit={hasPermission(actor, 'group_tour.cost.update')} />}
       {!canDocs ? (
         <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">Bạn xem được danh sách nhà cung cấp nhưng chưa được giao quyền xem hồ sơ tài liệu.</p>
       ) : docs === null ? (

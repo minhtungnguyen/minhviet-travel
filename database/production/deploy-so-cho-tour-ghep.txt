@@ -1,0 +1,26 @@
+SỐ CHỖ TOUR GHÉP THEO BẢNG NHÀ CUNG CẤP
+=======================================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Merge trước
+cũng không hỏng: web ghi tình trạng như cũ, hồ sơ nhà cung cấp chưa hiện mục
+"Số chỗ cho tour trên web". Cần SQL 0071 (nhắc lịch nhà cung cấp) đã chạy.
+
+Dán một lần vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/nha-cung-cap/sql-so-cho/SO-CHO-TOUR-GHEP-CHAY-1-LAN.sql
+Chạy lại lần 2 an toàn. Chỉ thêm bảng mới, không sửa dữ liệu đang có.
+
+Nội dung:
+  1. database/migrations/0072_group_tour_seats.sql
+  2. database/policies/0052_group_tour_seats_policies.sql
+  3. dòng schema_migrations 20261228100001 và 20261228100002
+Không seed, không quyền mới.
+
+File tự in kết quả, mong đợi: so_bang 2, bang_bat_bao_mat 2, so_chinh_sach 6,
+khach_xem_tinh_trang true, khach_xem_con_so false.
+
+Sau khi deploy: mở hồ sơ nhà cung cấp có bảng ghi số chỗ, mục "Số chỗ cho tour
+trên web", nối từng tour với chương trình trong bảng. Tour phải được gắn nhà
+cung cấp trước (Nhà cung cấp > Gắn sản phẩm).
+
+Quay lui: đưa code về bản trước, rồi chạy SO-CHO-TOUR-GHEP-QUAY-LUI.sql cùng
+thư mục. Mất phần nối tour và tình trạng đã đọc; tour, ngày, giá giữ nguyên.

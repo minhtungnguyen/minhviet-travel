@@ -199,7 +199,6 @@ export interface TourCardDeparture {
   date: string
   priceAdult?: number
   status: DepartureStatus
-  seatsAvailable?: number
   note?: string
 }
 
@@ -296,7 +295,6 @@ export function toCardModel(
       date: d.departureDate,
       priceAdult: d.priceAdult,
       status: effectiveStatus(d),
-      seatsAvailable: d.seatsAvailable,
       note: d.note,
     })),
     recurrence: rec && repeating.length > 0 ? { label: recurrenceLabel(rec), next: repeating[0], note: rec.note } : undefined,

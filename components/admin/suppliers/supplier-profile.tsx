@@ -19,7 +19,6 @@ import {
   type SupplierDoc,
   type SupplierDocKind,
 } from '@/lib/suppliers/documents/model'
-import { SUPPLIER_RELATION_LABELS, SUPPLIER_SERVICE_LABELS, type Supplier } from '@/lib/suppliers/schema'
 import { cn } from '@/lib/utils'
 
 const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary'
@@ -78,20 +77,24 @@ const toDraft = (d: SupplierDoc): Draft => ({
 
 const formatSize = (bytes?: number) => (bytes ? (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`) : '')
 
+/** Tài liệu của nhà cung cấp: ngăn khóa, hồ sơ chung, link ảnh, nhắc hạn. */
 export function SupplierProfile({
-  supplier,
+  supplierId,
   docs,
   hotels,
   today,
   canManage,
   canReadLocked,
+  licenseReady,
 }: {
-  supplier: Supplier
+  supplierId: string
   docs: SupplierDoc[]
   hotels: { id: string; name: string }[]
   today: string
   canManage: boolean
   canReadLocked: boolean
+  /** Giấy phép: a document kind of migration 0065. */
+  licenseReady: boolean
 }) {
   const router = useRouter()
   const [editing, setEditing] = useState<{ id: string | null; draft: Draft; hasFile: boolean } | null>(null)
@@ -105,7 +108,7 @@ export function SupplierProfile({
   const reminders = useMemo(() => docReminders(active, today), [active, today])
   const driveLinks = active.filter((d) => d.kind === 'PHOTO_LINK').flatMap((d) => d.links.map((l) => ({ ...l, doc: d.title })))
   const hotelName = (id?: string) => hotels.find((h) => h.id === id)?.name
-  const kinds = SUPPLIER_DOC_KINDS.filter((k) => canReadLocked || !isLockedKind(k))
+  const kinds = SUPPLIER_DOC_KINDS.filter((k) => (canReadLocked || !isLockedKind(k)) && (licenseReady || k !== 'LICENSE'))
 
   function startNew(kind: SupplierDocKind) {
     setFile(null)
@@ -126,7 +129,7 @@ export function SupplierProfile({
     if (editing.id) form.set('docId', editing.id)
     if (file) form.set('file', file)
     startTransition(async () => {
-      const res = await fetch(`/api/v1/suppliers/${supplier.id}/documents`, { method: 'POST', body: form })
+      const res = await fetch(`/api/v1/suppliers/${supplierId}/documents`, { method: 'POST', body: form })
       const body = await res.json().catch(() => null)
       if (!res.ok) {
         setMessage({ ok: false, text: body?.error?.message ?? (res.status === 413 ? 'File quá lớn.' : 'Chưa lưu được tài liệu.') })
@@ -141,7 +144,7 @@ export function SupplierProfile({
 
   function archive(doc: SupplierDoc, value: boolean) {
     startTransition(async () => {
-      const result = await setDocArchivedAction(supplier.id, doc.id, value)
+      const result = await setDocArchivedAction(supplierId, doc.id, value)
       setMessage(result.ok ? { ok: true, text: value ? `Đã lưu trữ "${doc.title}".` : `Đã dùng lại "${doc.title}".` } : { ok: false, text: result.message })
       if (result.ok) router.refresh()
     })
@@ -176,7 +179,7 @@ export function SupplierProfile({
           <div className="flex flex-wrap gap-1.5">
             {doc.kind === 'PROMOTION' && doc.status === 'ACTIVE' && (
               <Link
-                href={`/admin/uu-dai/new?tu-khuyen-mai=${doc.id}&ncc=${supplier.id}`}
+                href={`/admin/uu-dai/new?tu-khuyen-mai=${doc.id}&ncc=${supplierId}`}
                 className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs"
               >
                 <Megaphone className="h-3.5 w-3.5" /> Tạo bài Ưu đãi
@@ -212,7 +215,7 @@ export function SupplierProfile({
             ))}
             {doc.file && (
               <a
-                href={`/admin/nha-cung-cap/${supplier.id}/tai-lieu/${doc.id}/file`}
+                href={`/admin/nha-cung-cap/${supplierId}/tai-lieu/${doc.id}/file`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
@@ -259,51 +262,7 @@ export function SupplierProfile({
     <div className="space-y-5">
       {message && <p className={cn('rounded-lg p-3 text-sm', message.ok ? 'bg-success/10 text-success' : 'bg-red-50 text-red-800')}>{message.text}</p>}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-2xl border border-border bg-card p-5 lg:col-span-2">
-          <h2 className="font-semibold">Thông tin chuẩn</h2>
-          <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-muted-foreground">Tên đầy đủ (theo hợp đồng / hóa đơn)</dt>
-              <dd>{supplier.fullName}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Mã số thuế</dt>
-              <dd>{supplier.taxCode ?? '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Quan hệ</dt>
-              <dd>{supplier.relation ? SUPPLIER_RELATION_LABELS[supplier.relation] : '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Thương hiệu / tập đoàn</dt>
-              <dd>{supplier.brandGroup ?? '—'}</dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-muted-foreground">Loại dịch vụ</dt>
-              <dd className="mt-1 flex flex-wrap gap-1.5">
-                {(supplier.serviceTypes ?? []).length === 0
-                  ? '—'
-                  : supplier.serviceTypes.map((t) => (
-                      <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                        {SUPPLIER_SERVICE_LABELS[t]}
-                      </span>
-                    ))}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-muted-foreground">Đầu mối</dt>
-              <dd>{[supplier.contactName, supplier.contactPhone, supplier.contactEmail].filter(Boolean).join(' · ') || '—'}</dd>
-            </div>
-          </dl>
-          {supplier.promoRequirements && (
-            <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              <b>Yêu cầu quảng bá:</b> {supplier.promoRequirements}
-            </p>
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-border bg-card p-5">
+      <section className="rounded-2xl border border-border bg-card p-5">
           <h2 className="flex items-center gap-2 font-semibold">
             <FolderOpen className="h-4 w-4 text-primary" /> Ảnh của nhà cung cấp
           </h2>
@@ -320,7 +279,6 @@ export function SupplierProfile({
           )}
           <p className="mt-3 text-xs text-muted-foreground">Hệ thống chỉ lưu link, không tự tải ảnh. Chọn ảnh rồi tải lên Thư viện ảnh khi dùng cho web.</p>
         </section>
-      </div>
 
       {reminders.length > 0 && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
@@ -468,7 +426,7 @@ export function SupplierProfile({
           <Lock className="h-4 w-4" /> Giá TA, chính sách bán hàng và hợp đồng nằm trong ngăn khóa. Bạn chưa được giao quyền mở ngăn này.
         </section>
       )}
-      {section('Hồ sơ chung: ảnh Drive, khuyến mại, tài liệu giới thiệu', ['PHOTO_LINK', 'PROMOTION', 'BROCHURE', 'OTHER'], <FolderOpen className="h-4 w-4 text-primary" />)}
+      {section('Hồ sơ chung: giấy phép, ảnh Drive, khuyến mại, tài liệu giới thiệu', [...(licenseReady ? (['LICENSE'] as const) : []), 'PHOTO_LINK', 'PROMOTION', 'BROCHURE', 'OTHER'], <FolderOpen className="h-4 w-4 text-primary" />)}
 
       {archived.length > 0 && (
         <section>

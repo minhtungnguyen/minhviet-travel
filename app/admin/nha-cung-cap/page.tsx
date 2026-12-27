@@ -10,16 +10,20 @@ import { SupplierManager } from '@/components/admin/suppliers/supplier-manager'
 import { SupplierDocRepository } from '@/lib/suppliers/documents/repository'
 import { SupplierDocService } from '@/lib/suppliers/documents/service'
 import { docReminders } from '@/lib/suppliers/documents/model'
+import { describeSupplier } from '@/lib/suppliers/describe'
+import { loadSupplierLookups } from '@/lib/suppliers/lookups'
 import { vietnamToday } from '@/lib/ai-import/job-model'
 
 export const metadata: Metadata = { title: 'Nhà cung cấp | Minh Việt Travel Admin' }
 
-export default async function SuppliersPage() {
+export default async function SuppliersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams
   const actor = await resolveActor()
   if (!SupplierService.canRead(actor)) return <AdminUnauthorized />
   const { websiteId } = await loadGroupTourAdmin()
   const client = await getServerSupabaseClient()
   const repository = new SupplierRepository(client)
+  const lookups = websiteId ? await loadSupplierLookups(client, repository, websiteId) : null
   const suppliers = websiteId ? await new SupplierService(repository, recordAuditLog).list(actor, websiteId) : null
   // "Nhắc việc": rate sheets / contracts / promotions ending soon, only those this person may see (RLS).
   const reminders =
@@ -42,14 +46,16 @@ export default async function SuppliersPage() {
           </p>
         </details>
       </div>
-      {!websiteId || suppliers === null ? (
+      {!websiteId || !lookups || suppliers === null ? (
         <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
           Danh sách nhà cung cấp chưa bật: cần chạy migration 0052 trên database (chờ chủ dự án duyệt).
         </p>
       ) : (
         <SupplierManager
           websiteId={websiteId}
-          suppliers={suppliers}
+          suppliers={suppliers.map((s) => describeSupplier(s, lookups))}
+          lookups={lookups}
+          editId={typeof params.sua === 'string' ? params.sua : undefined}
           canManage={hasPermission(actor, 'supplier.manage')}
           standardReady={repository.standardReady}
           reminders={reminders}

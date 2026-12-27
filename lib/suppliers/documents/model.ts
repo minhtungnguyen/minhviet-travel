@@ -8,7 +8,7 @@ import { z } from 'zod'
  * Ngăn khóa (TA_RATE, SALES_POLICY, CONTRACT): only supplier.rates.read sees
  * the rows at all (RLS, policies/0036). The rest: supplier.docs.read.
  */
-export const SUPPLIER_DOC_KINDS = ['TA_RATE', 'SALES_POLICY', 'CONTRACT', 'PHOTO_LINK', 'PROMOTION', 'BROCHURE', 'OTHER'] as const
+export const SUPPLIER_DOC_KINDS = ['TA_RATE', 'SALES_POLICY', 'CONTRACT', 'LICENSE', 'PHOTO_LINK', 'PROMOTION', 'BROCHURE', 'OTHER'] as const
 export type SupplierDocKind = (typeof SUPPLIER_DOC_KINDS)[number]
 export const LOCKED_DOC_KINDS: readonly SupplierDocKind[] = ['TA_RATE', 'SALES_POLICY', 'CONTRACT']
 export const isLockedKind = (kind: SupplierDocKind) => LOCKED_DOC_KINDS.includes(kind)
@@ -17,6 +17,7 @@ export const SUPPLIER_DOC_LABELS: Record<SupplierDocKind, string> = {
   TA_RATE: 'Bảng giá TA',
   SALES_POLICY: 'Chính sách bán hàng',
   CONTRACT: 'Hợp đồng',
+  LICENSE: 'Giấy phép',
   PHOTO_LINK: 'Ảnh (Google Drive)',
   PROMOTION: 'Khuyến mại',
   BROCHURE: 'Tài liệu giới thiệu',
@@ -24,7 +25,7 @@ export const SUPPLIER_DOC_LABELS: Record<SupplierDocKind, string> = {
 }
 
 /** Days before the end date when a document shows "Sắp hết hạn". */
-export const EXPIRY_WARN_DAYS: Partial<Record<SupplierDocKind, number>> = { TA_RATE: 30, SALES_POLICY: 30, CONTRACT: 30, PROMOTION: 7 }
+export const EXPIRY_WARN_DAYS: Partial<Record<SupplierDocKind, number>> = { TA_RATE: 30, SALES_POLICY: 30, CONTRACT: 30, LICENSE: 60, PROMOTION: 7 }
 
 /** Files kept in the locked bucket: rate sheets, contracts, brochures. */
 export const SUPPLIER_DOC_MAX_BYTES = 25 * 1024 * 1024
@@ -129,7 +130,7 @@ export function docTiming(doc: Pick<SupplierDoc, 'kind' | 'status' | 'validFrom'
 export type DocReminder = { docId: string; supplierId: string; text: string; tone: 'warn' | 'danger' }
 
 /**
- * "Nhắc việc": rate sheets / contracts ending (or ended) with no newer one of
+ * "Nhắc việc": rate sheets / contracts / licences ending (or ended) with no newer one of
  * the same kind for the same hotel, and promotions about to end.
  */
 export function docReminders(docs: SupplierDoc[], today: string): DocReminder[] {
@@ -141,7 +142,7 @@ export function docReminders(docs: SupplierDoc[], today: string): DocReminder[] 
       if (timing === 'EXPIRING') out.push({ docId: doc.id, supplierId: doc.supplierId, tone: 'warn', text: `Khuyến mại "${doc.title}" hết hạn ${formatVnDate(doc.validTo)}` })
       continue
     }
-    if (!isLockedKind(doc.kind)) continue
+    if (!isLockedKind(doc.kind) && doc.kind !== 'LICENSE') continue
     const replaced = docs.some(
       (other) =>
         other.id !== doc.id &&

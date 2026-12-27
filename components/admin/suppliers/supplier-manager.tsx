@@ -1,18 +1,19 @@
 'use client'
 
-import { useRef, useState, useTransition } from 'react'
+import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { AlertTriangle, Plus } from 'lucide-react'
 import {
   SUPPLIER_RELATION_LABELS,
-  SUPPLIER_SERVICE_LABELS,
-  SUPPLIER_SERVICE_TYPES,
   supplierLabel,
   type Supplier,
-  type SupplierServiceType,
 } from '@/lib/suppliers/schema'
 import { findPossibleDuplicates } from '@/lib/suppliers/duplicates'
+import { SUPPLIER_TIERS, SUPPLIER_TIER_LABELS, pickableCategories } from '@/lib/suppliers/groups'
+import { areaOptions, fromAreaCodes, toAreaCodes } from '@/lib/suppliers/areas'
+import type { SupplierLookups } from '@/lib/suppliers/describe'
+import { CountryPicker } from '@/components/admin/countries/country-picker'
 import { SupplierDirectory } from '@/components/admin/suppliers/supplier-directory'
 import { saveSupplierAction } from '@/app/admin/nha-cung-cap/actions'
 import { cn } from '@/lib/utils'
@@ -21,14 +22,15 @@ const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 te
 
 type Draft = Record<
   | 'code' | 'fullName' | 'shortName' | 'phone' | 'email' | 'website' | 'directorName' | 'contactName' | 'contactPhone' | 'contactEmail' | 'note'
-  | 'taxCode' | 'brandGroup' | 'promoRequirements',
+  | 'taxCode' | 'brandGroup' | 'promoRequirements' | 'address' | 'provinceCode',
   string
-> & { status: 'ACTIVE' | 'INACTIVE'; relation: '' | 'DIRECT' | 'AGENT'; serviceTypes: SupplierServiceType[] }
+> & { status: 'ACTIVE' | 'INACTIVE'; relation: '' | 'DIRECT' | 'AGENT'; serviceTypes: string[]; areas: string[] }
 
 const EMPTY: Draft = {
   code: '', fullName: '', shortName: '', phone: '', email: '', website: '', directorName: '',
   contactName: '', contactPhone: '', contactEmail: '', note: '', status: 'ACTIVE',
   taxCode: '', brandGroup: '', promoRequirements: '', relation: '', serviceTypes: [],
+  address: '', provinceCode: '', areas: [],
 }
 
 const toDraft = (s: Supplier): Draft => ({
@@ -37,9 +39,10 @@ const toDraft = (s: Supplier): Draft => ({
   note: s.note ?? '', status: s.status,
   taxCode: s.taxCode ?? '', brandGroup: s.brandGroup ?? '', promoRequirements: s.promoRequirements ?? '', relation: s.relation ?? '',
   serviceTypes: s.serviceTypes ?? [],
+  address: s.address ?? '', provinceCode: s.provinceCode ?? '', areas: toAreaCodes(s),
 })
 
-const FIELDS: { key: Exclude<keyof Draft, 'status' | 'note' | 'relation' | 'serviceTypes' | 'promoRequirements'>; label: string; hint?: string; wide?: boolean }[] = [
+const FIELDS: { key: Exclude<keyof Draft, 'status' | 'note' | 'relation' | 'serviceTypes' | 'promoRequirements' | 'areas' | 'address' | 'provinceCode'>; label: string; hint?: string; wide?: boolean }[] = [
   { key: 'code', label: 'Ký hiệu *', hint: '2–10 chữ in hoa. Khách sạn: thương hiệu + nơi, vd VPHL' },
   { key: 'fullName', label: 'Tên đầy đủ *', hint: 'Đúng tên pháp nhân trên hợp đồng / hóa đơn', wide: true },
   { key: 'shortName', label: 'Tên ngắn *', hint: 'Tên giao dịch dùng trong Admin, vd Di Sản Việt' },
@@ -54,6 +57,8 @@ const FIELDS: { key: Exclude<keyof Draft, 'status' | 'note' | 'relation' | 'serv
   { key: 'contactEmail', label: 'Email đầu mối' },
 ]
 
+const CONTACT_FIELDS: string[] = ['contactName', 'contactPhone', 'contactEmail']
+
 export function SupplierManager({
   websiteId,
   suppliers,
@@ -61,6 +66,8 @@ export function SupplierManager({
   standardReady = true,
   reminders = [],
   seesAllProducts = true,
+  lookups,
+  editId,
 }: {
   websiteId: string
   suppliers: Supplier[]
@@ -71,17 +78,24 @@ export function SupplierManager({
   reminders?: { supplierId: string; text: string; tone: 'warn' | 'danger' }[]
   /** false = some products are hidden from this person, so "chưa gắn sản phẩm" is not shown. */
   seesAllProducts?: boolean
+  lookups: SupplierLookups
+  /** ?sua=<id>, from "Sửa thông tin" on the profile: the form opens at once. */
+  editId?: string
 }) {
   const router = useRouter()
   const formRef = useRef<HTMLDivElement>(null)
-  const [editing, setEditing] = useState<{ id: string | null; draft: Draft; lockedCode: boolean } | null>(null)
+  const startEdit = (s: Supplier) => ({ id: s.id, draft: toDraft(s), lockedCode: (s.tourCount ?? 0) + (s.hotelCount ?? 0) + (s.cruiseCount ?? 0) > 0 })
+  const [editing, setEditing] = useState<{ id: string | null; draft: Draft; lockedCode: boolean } | null>(() => {
+    const wanted = canManage && editId ? suppliers.find((s) => s.id === editId) : undefined
+    return wanted ? startEdit(wanted) : null
+  })
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [pending, startTransition] = useTransition()
 
   function save() {
     if (!editing) return
     startTransition(async () => {
-      const result = await saveSupplierAction(websiteId, editing.id, editing.draft)
+      const result = await saveSupplierAction(websiteId, editing.id, { ...editing.draft, ...fromAreaCodes(editing.draft.areas) })
       if (result.ok) {
         setMessage({ ok: true, text: `Đã lưu nhà cung cấp ${editing.draft.code.toUpperCase()} · ${editing.draft.shortName}.` })
         setEditing(null)
@@ -98,6 +112,10 @@ export function SupplierManager({
         editing.id,
       )
     : []
+  const places = useMemo(() => areaOptions(lookups.countries, lookups.provinces), [lookups.countries, lookups.provinces])
+  const areaNames = useMemo(() => Object.fromEntries(places.map((p) => [p.code, p.code === 'VN' ? 'Cả nước' : p.name])), [places])
+  // With SQL 0065 the contacts of a saved supplier are edited on its profile, several at a time.
+  const fields = FIELDS.filter((f) => !(lookups.ready && editing?.id && CONTACT_FIELDS.includes(f.key)))
   const byId = new Map(suppliers.map((x) => [x.id, x]))
 
   return (
@@ -132,16 +150,23 @@ export function SupplierManager({
         </section>
       )}
       {canManage && !editing && (
-        <button type="button" onClick={() => setEditing({ id: null, draft: EMPTY, lockedCode: false })} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
-          <Plus className="h-4 w-4" /> Thêm nhà cung cấp
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setEditing({ id: null, draft: EMPTY, lockedCode: false })} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
+            <Plus className="h-4 w-4" /> Thêm nhà cung cấp
+          </button>
+          {lookups.ready && (
+            <Link href="/admin/nha-cung-cap/nhom" className="inline-flex h-10 items-center rounded-lg border border-border bg-card px-4 text-sm font-semibold">
+              Sửa danh sách nhóm
+            </Link>
+          )}
+        </div>
       )}
 
       {editing && (
         <div ref={formRef} className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
           <h2 className="font-semibold">{editing.id ? `Sửa ${editing.draft.code}` : 'Nhà cung cấp mới'}</h2>
           <div className="grid gap-4 sm:grid-cols-3">
-            {FIELDS.map((f) => (
+            {fields.map((f) => (
               <label key={f.key} className={cn('block space-y-1 text-sm', f.wide && 'sm:col-span-2')}>
                 <span className="font-medium">{f.label}</span>
                 <input
@@ -165,22 +190,59 @@ export function SupplierManager({
                 <option value="AGENT">{SUPPLIER_RELATION_LABELS.AGENT}</option>
               </select>
             </label>
-            <fieldset className="min-w-0 space-y-1 text-sm sm:col-span-3">
-              <legend className="font-medium">Loại dịch vụ (chọn nhiều)</legend>
-              <div className="flex flex-wrap gap-3 pt-1">
-                {SUPPLIER_SERVICE_TYPES.map((t) => (
-                  <label key={t} className="inline-flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      checked={editing.draft.serviceTypes.includes(t)}
-                      onChange={(e) =>
-                        set('serviceTypes', e.target.checked ? [...editing.draft.serviceTypes, t] : editing.draft.serviceTypes.filter((x) => x !== t))
-                      }
-                    />
-                    {SUPPLIER_SERVICE_LABELS[t]}
-                  </label>
-                ))}
-              </div>
+            {lookups.ready && (
+              <>
+                <label className="block space-y-1 text-sm sm:col-span-2">
+                  <span className="font-medium">Địa chỉ</span>
+                  <input className={INPUT} maxLength={300} placeholder="Số nhà, đường, phường xã" value={editing.draft.address} onChange={(e) => set('address', e.target.value)} />
+                </label>
+                <label className="block space-y-1 text-sm">
+                  <span className="font-medium">Tỉnh thành</span>
+                  <select className={INPUT} value={editing.draft.provinceCode} onChange={(e) => set('provinceCode', e.target.value)}>
+                    <option value="">Chưa chọn</option>
+                    {lookups.provinces.map((p) => (
+                      <option key={p.code} value={p.code}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="sm:col-span-3">
+                  <CountryPicker
+                    label="Khu vực phục vụ"
+                    countries={places}
+                    value={editing.draft.areas.map((code) => places.find((p) => p.code === code)?.name ?? code)}
+                    onChange={(names) => set('areas', names.map((name) => places.find((p) => p.name === name)?.code ?? name))}
+                    placeholder="Gõ tên nước hoặc tỉnh, vd han quoc, nha trang"
+                    hint="Chọn nhiều nước, nhiều tỉnh. Phục vụ cả nước thì chọn Việt Nam."
+                  />
+                </div>
+              </>
+            )}
+            <fieldset className="min-w-0 space-y-2 text-sm sm:col-span-3">
+              <legend className="font-medium">Nhóm (chọn nhiều)</legend>
+              {SUPPLIER_TIERS.filter((tier) => lookups.categories.some((c) => c.tier === tier)).map((tier) => (
+                <div key={tier}>
+                  <p className="text-xs text-muted-foreground">{SUPPLIER_TIER_LABELS[tier]}</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+                    {pickableCategories(lookups.categories, editing.draft.serviceTypes)
+                      .filter((c) => c.tier === tier)
+                      .map((c) => (
+                        <label key={c.key} className="inline-flex min-h-8 items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={editing.draft.serviceTypes.includes(c.key)}
+                            onChange={(e) =>
+                              set('serviceTypes', e.target.checked ? [...editing.draft.serviceTypes, c.key] : editing.draft.serviceTypes.filter((x) => x !== c.key))
+                            }
+                          />
+                          {c.name}
+                          {!c.active && ' (đang ẩn)'}
+                        </label>
+                      ))}
+                  </div>
+                </div>
+              ))}
             </fieldset>
             <label className="block space-y-1 text-sm">
               <span className="font-medium">Trạng thái</span>
@@ -219,6 +281,21 @@ export function SupplierManager({
               . Mở hồ sơ cũ thay vì tạo mới nếu là cùng một đơn vị.
             </div>
           )}
+          {lookups.ready && (
+            <p className="text-sm text-muted-foreground">
+              {editing.id ? (
+                <>
+                  Đầu mối và điều kiện cọc, hủy sửa ở{' '}
+                  <Link href={`/admin/nha-cung-cap/${editing.id}`} className="font-medium text-primary underline">
+                    hồ sơ nhà cung cấp
+                  </Link>
+                  .
+                </>
+              ) : (
+                'Lưu xong, mở hồ sơ để thêm các đầu mối khác và điều kiện cọc, hủy theo từng mảng.'
+              )}
+            </p>
+          )}
           <div className="flex gap-2">
             <button type="button" disabled={pending} onClick={save} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">
               {pending ? 'Đang lưu...' : 'Lưu'}
@@ -233,10 +310,13 @@ export function SupplierManager({
       <SupplierDirectory
         suppliers={suppliers}
         seesAllProducts={seesAllProducts}
+        categories={lookups.categories}
+        areaNames={areaNames}
+        detailsReady={lookups.ready}
         onEdit={
           canManage
             ? (s) => {
-                setEditing({ id: s.id, draft: toDraft(s), lockedCode: (s.tourCount ?? 0) + (s.hotelCount ?? 0) + (s.cruiseCount ?? 0) > 0 })
+                setEditing(startEdit(s))
                 // The form opens above the list: bring it into view.
                 requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
               }

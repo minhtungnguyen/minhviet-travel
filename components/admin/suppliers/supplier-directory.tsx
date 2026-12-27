@@ -3,8 +3,10 @@
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Pencil, Phone, PhoneOff, PackageOpen, Truck } from 'lucide-react'
-import { SUPPLIER_RELATION_LABELS, SUPPLIER_SERVICE_LABELS, SUPPLIER_SERVICE_TYPES, type Supplier, type SupplierServiceType } from '@/lib/suppliers/schema'
+import { MapPinOff, Pencil, Phone, PhoneOff, PackageOpen, Truck } from 'lucide-react'
+import { SUPPLIER_RELATION_LABELS, type Supplier } from '@/lib/suppliers/schema'
+import type { SupplierCategory } from '@/lib/suppliers/groups'
+import { GroupTags } from '@/components/admin/suppliers/group-tags'
 import {
   SUPPLIER_LIST_PATH,
   filterSuppliers,
@@ -16,6 +18,7 @@ import {
   supplierQuery,
   supplierStats,
   telHref,
+  usedAreas,
 } from '@/lib/suppliers/directory'
 import { ListPager } from '@/components/admin/list/list-pager'
 import { ListStats } from '@/components/admin/list/list-stats'
@@ -26,52 +29,43 @@ import { cn } from '@/lib/utils'
 /** The whole list is already in the browser: only the address changes, and useSearchParams follows it. */
 const navigate: ListNavigate = (href, replace) => window.history[replace ? 'replaceState' : 'pushState'](null, '', href)
 
-const GROUP_TONES: Record<SupplierServiceType, string> = {
-  GROUP_TOUR: 'bg-blue-100 text-blue-900',
-  HOTEL: 'bg-emerald-100 text-emerald-900',
-  CRUISE: 'bg-cyan-100 text-cyan-900',
-  TICKET: 'bg-pink-100 text-pink-900',
-  TRANSPORT: 'bg-orange-100 text-orange-900',
-  VISA: 'bg-violet-100 text-violet-900',
-  OTHER: 'bg-muted text-foreground',
-}
-
-function GroupTags({ types }: { types: SupplierServiceType[] }) {
-  if (types.length === 0) return <span className="text-xs font-semibold text-amber-700">Chưa phân nhóm</span>
-  return (
-    <span className="flex flex-wrap gap-1">
-      {types.map((t) => (
-        <span key={t} className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-xs', GROUP_TONES[t])}>
-          {SUPPLIER_SERVICE_LABELS[t]}
-        </span>
-      ))}
-    </span>
-  )
-}
-
 const Code = ({ children }: { children: string }) => <span className="rounded-md bg-blue-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-blue-900">{children}</span>
 
 /** Stat cards, search box, group chips and the list itself (table on a computer, cards on a phone). */
 export function SupplierDirectory({
   suppliers,
   seesAllProducts,
+  categories,
+  areaNames,
+  detailsReady,
   onEdit,
 }: {
   suppliers: Supplier[]
   seesAllProducts: boolean
+  categories: SupplierCategory[]
+  /** Name of every place some supplier is in or serves, by code. */
+  areaNames: Record<string, string>
+  /** false until SQL 0065: nobody can have an address yet. */
+  detailsReady: boolean
   /** undefined = this person may not edit suppliers. */
   onEdit?: (supplier: Supplier) => void
 }) {
   const params = useSearchParams()
-  const filters = useMemo(() => parseSupplierFilters(Object.fromEntries(params)), [params])
+  const groups = useMemo(() => categories.map((c) => c.key), [categories])
+  const filters = useMemo(() => parseSupplierFilters(Object.fromEntries(params), groups), [params, groups])
   const stats = useMemo(() => supplierStats(suppliers), [suppliers])
-  const counts = useMemo(() => groupCounts(suppliers, filters.status), [suppliers, filters.status])
+  const counts = useMemo(() => groupCounts(suppliers, filters.status, groups), [suppliers, filters.status, groups])
+  const areas = useMemo(
+    () => usedAreas(suppliers).map((code) => ({ value: code.toLowerCase(), label: areaNames[code] ?? code })).sort((a, b) => a.label.localeCompare(b.label, 'vi')),
+    [suppliers, areaNames],
+  )
   const found = useMemo(() => filterSuppliers(suppliers, filters), [suppliers, filters])
   const paged = pageOf(found, filters.page)
   const query = supplierQuery({ ...filters, page: paged.page })
   const only = (gap?: string) => listHref(SUPPLIER_LIST_PATH, { thieu: gap })
 
   const selects: ListSelect[] = [
+    ...(areas.length > 0 ? [{ param: 'khu-vuc', label: 'Khu vực', allLabel: 'Mọi khu vực', options: areas }] : []),
     {
       param: 'quan-he',
       label: 'Quan hệ',
@@ -96,7 +90,7 @@ export function SupplierDirectory({
       param: 'thieu',
       label: 'Còn thiếu',
       allLabel: 'Tất cả',
-      options: [{ value: 'sdt', label: 'Thiếu số điện thoại' }, ...(seesAllProducts ? [{ value: 'san-pham', label: 'Chưa gắn sản phẩm nào' }] : [])],
+      options: [{ value: 'sdt', label: 'Thiếu số điện thoại' }, ...(detailsReady ? [{ value: 'dia-chi', label: 'Thiếu địa chỉ' }] : []), ...(seesAllProducts ? [{ value: 'san-pham', label: 'Chưa gắn sản phẩm nào' }] : [])],
       pills: true,
       phoneOnly: true,
     },
@@ -117,6 +111,9 @@ export function SupplierDirectory({
         stats={[
           { key: 'all', label: 'Đang dùng', hint: 'Bấm để xem tất cả', value: stats.active, Icon: Truck, href: only(), active: !hasSupplierFilters(filters) },
           { key: 'sdt', label: 'Thiếu số điện thoại', hint: 'Bấm để lọc', value: stats.noPhone, Icon: PhoneOff, href: only('sdt'), active: filters.gap === 'sdt', warn: true },
+          ...(detailsReady
+            ? [{ key: 'dia-chi', label: 'Thiếu địa chỉ', hint: 'Bấm để lọc', value: stats.noAddress, Icon: MapPinOff, href: only('dia-chi'), active: filters.gap === 'dia-chi', warn: true }]
+            : []),
           ...(seesAllProducts
             ? [{ key: 'san-pham', label: 'Chưa gắn sản phẩm nào', hint: 'Bấm để lọc', value: stats.noProduct, Icon: PackageOpen, href: only('san-pham'), active: filters.gap === 'san-pham', warn: true }]
             : []),
@@ -135,7 +132,8 @@ export function SupplierDirectory({
           allLabel: 'Tất cả',
           allCount: counts.ALL,
           options: [
-            ...SUPPLIER_SERVICE_TYPES.map((t) => ({ value: t.toLowerCase(), label: SUPPLIER_SERVICE_LABELS[t], count: counts[t] })),
+            // Only groups somebody is in: 17 buttons, most of them 0, would push the list down.
+            ...categories.filter((c) => counts[c.key] > 0 || filters.group === c.key).map((c) => ({ value: c.key.toLowerCase(), label: c.name, count: counts[c.key] })),
             ...(counts.NONE || filters.group === 'NONE' ? [{ value: 'none', label: 'Chưa phân nhóm', count: counts.NONE }] : []),
           ],
           shown: 10,
@@ -171,7 +169,7 @@ export function SupplierDirectory({
                     <td className="max-w-[22rem] px-3 py-2">
                       <SupplierName s={s} />
                     </td>
-                    <td className="px-3 py-2"><GroupTags types={s.serviceTypes} /></td>
+                    <td className="px-3 py-2"><GroupTags keys={s.serviceTypes} categories={categories} /></td>
                     <td className="px-3 py-2"><Contact s={s} /></td>
                     <td className="whitespace-nowrap px-3 py-2">
                       <Products s={s} seesAll={seesAllProducts} />
@@ -195,7 +193,7 @@ export function SupplierDirectory({
                   <div className="min-w-0 flex-1"><SupplierName s={s} /></div>
                   {onEdit && <EditButton s={s} onEdit={onEdit} />}
                 </div>
-                <div className="mt-2"><GroupTags types={s.serviceTypes} /></div>
+                <div className="mt-2"><GroupTags keys={s.serviceTypes} categories={categories} /></div>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <Contact s={s} />
                   <Products s={s} seesAll={seesAllProducts} />
@@ -222,6 +220,7 @@ function SupplierName({ s }: { s: Supplier }) {
           {s.fullName}
         </span>
       )}
+      {s.provinceName && <span className="block text-xs text-muted-foreground">{s.provinceName}</span>}
       {s.status === 'INACTIVE' && <span className="text-xs font-semibold">Ngừng dùng</span>}
     </>
   )
@@ -243,7 +242,11 @@ function Contact({ s }: { s: Supplier }) {
       ) : (
         <span className="text-xs font-semibold text-amber-700">Thiếu số</span>
       )}
-      {s.contactName && <span className="block text-xs text-muted-foreground">{s.contactName}</span>}
+      {(s.contactName || (s.contacts?.length ?? 0) > 1) && (
+        <span className="block text-xs text-muted-foreground">
+          {[s.contactName, (s.contacts?.length ?? 0) > 1 && `thêm ${s.contacts!.length - 1} đầu mối`].filter(Boolean).join(', ')}
+        </span>
+      )}
     </span>
   )
 }

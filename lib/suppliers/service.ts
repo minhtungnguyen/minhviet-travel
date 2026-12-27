@@ -35,12 +35,31 @@ export class SupplierService {
     return hasPermission(actor, 'supplier.read') || hasPermission(actor, 'supplier.manage')
   }
 
+  /**
+   * RLS hides draft tours / hotels and every combo from people without these
+   * permissions, so "chưa gắn sản phẩm" would be wrong for them.
+   */
+  static seesAllProducts(actor: ActorContext) {
+    return ['group_tour.read', 'showroom.read', 'combo.read'].every((key) => hasPermission(actor, key))
+  }
+
   async list(actor: ActorContext, websiteId: string) {
     if (!SupplierService.canRead(actor)) throw AppError.forbidden('Bạn chưa có quyền xem nhà cung cấp (supplier.read).')
     const suppliers = await this.repository.list(websiteId)
     if (!suppliers) return null
-    const [tours, hotels] = await Promise.all([this.repository.tourCounts(websiteId), this.repository.showroomCounts(websiteId)])
-    return suppliers.map((s) => ({ ...s, tourCount: tours.get(s.id) ?? 0, hotelCount: hotels.get(s.id) ?? 0 }))
+    const products = await this.repository.linkedProducts(websiteId)
+    return suppliers.map((s) => {
+      const mine = products.filter((p) => p.supplierId === s.id)
+      const count = (kind: (typeof mine)[number]['kind']) => mine.filter((p) => p.kind === kind).length
+      return {
+        ...s,
+        tourCount: count('TOUR'),
+        hotelCount: count('HOTEL'),
+        cruiseCount: count('CRUISE'),
+        comboCount: count('COMBO'),
+        productNames: mine.map((p) => p.name),
+      }
+    })
   }
 
   async save(actor: ActorContext, websiteId: string, id: string | null, raw: unknown, requestId: string) {

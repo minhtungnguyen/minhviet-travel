@@ -80,8 +80,13 @@ export type Supplier = Omit<SupplierInput, 'shortName'> & {
   shortName?: string
   updatedAt?: string
   tourCount?: number
-  /** Hotels / cruises whose main supplier this is (migration 0054). */
+  /** Hotels whose main supplier this is (migration 0054). */
   hotelCount?: number
+  cruiseCount?: number
+  /** Combo du lịch (migration 0057). */
+  comboCount?: number
+  /** Names of those products, for the search box. */
+  productNames?: string[]
 }
 
 /** "DSV · Di Sản Việt": one way to name a supplier on every Admin screen. */

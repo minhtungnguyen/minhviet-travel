@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { AlertTriangle, FolderOpen, Pencil, Plus } from 'lucide-react'
+import { AlertTriangle, Plus } from 'lucide-react'
 import {
   SUPPLIER_RELATION_LABELS,
   SUPPLIER_SERVICE_LABELS,
@@ -13,6 +13,8 @@ import {
   type SupplierServiceType,
 } from '@/lib/suppliers/schema'
 import { findPossibleDuplicates } from '@/lib/suppliers/duplicates'
+import { EMPTY_SUPPLIER_FILTERS, type SupplierFilters } from '@/lib/suppliers/directory'
+import { SupplierDirectory } from '@/components/admin/suppliers/supplier-directory'
 import { saveSupplierAction } from '@/app/admin/nha-cung-cap/actions'
 import { cn } from '@/lib/utils'
 
@@ -59,6 +61,8 @@ export function SupplierManager({
   canManage,
   standardReady = true,
   reminders = [],
+  initialFilters = EMPTY_SUPPLIER_FILTERS,
+  seesAllProducts = true,
 }: {
   websiteId: string
   suppliers: Supplier[]
@@ -67,8 +71,12 @@ export function SupplierManager({
   standardReady?: boolean
   /** "Nhắc việc" from supplier documents the person may see. */
   reminders?: { supplierId: string; text: string; tone: 'warn' | 'danger' }[]
+  initialFilters?: SupplierFilters
+  /** false = some products are hidden from this person, so "chưa gắn sản phẩm" is not shown. */
+  seesAllProducts?: boolean
 }) {
   const router = useRouter()
+  const formRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState<{ id: string | null; draft: Draft; lockedCode: boolean } | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [pending, startTransition] = useTransition()
@@ -133,7 +141,7 @@ export function SupplierManager({
       )}
 
       {editing && (
-        <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <div ref={formRef} className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
           <h2 className="font-semibold">{editing.id ? `Sửa ${editing.draft.code}` : 'Nhà cung cấp mới'}</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             {FIELDS.map((f) => (
@@ -225,72 +233,20 @@ export function SupplierManager({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-3">Nhà cung cấp</th>
-              <th className="px-4 py-3">Dịch vụ</th>
-              <th className="px-4 py-3">Liên hệ</th>
-              <th className="px-4 py-3">Đầu mối</th>
-              <th className="px-4 py-3">Đang dùng</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {suppliers.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                  Chưa có nhà cung cấp nào. {canManage ? 'Bấm "Thêm nhà cung cấp" để khai.' : ''}
-                </td>
-              </tr>
-            )}
-            {suppliers.map((s) => (
-              <tr key={s.id} className={cn('border-t border-border', s.status === 'INACTIVE' && 'opacity-60')}>
-                <td className="px-4 py-3">
-                  <Link href={`/admin/nha-cung-cap/${s.id}`} className="font-semibold hover:underline">
-                    <span className="font-mono">{s.code}</span> · {s.shortName || <span className="text-amber-700">chưa có tên ngắn</span>}
-                  </Link>
-                  <div className="text-xs text-muted-foreground">
-                    {[
-                      s.fullName,
-                      s.taxCode && `MST ${s.taxCode}`,
-                      s.relation && SUPPLIER_RELATION_LABELS[s.relation],
-                      s.brandGroup,
-                      s.directorName && `GĐ: ${s.directorName}`,
-                      s.status === 'INACTIVE' && 'Ngừng dùng',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-xs">{(s.serviceTypes ?? []).map((t) => SUPPLIER_SERVICE_LABELS[t]).join(', ') || '—'}</td>
-                <td className="px-4 py-3 text-xs">{[s.phone, s.email, s.website].filter(Boolean).join(' · ') || '—'}</td>
-                <td className="px-4 py-3 text-xs">{[s.contactName, s.contactPhone, s.contactEmail].filter(Boolean).join(' · ') || '—'}</td>
-                <td className="px-4 py-3 text-xs">
-                  {[s.tourCount ? `${s.tourCount} tour` : '', s.hotelCount ? `${s.hotelCount} khách sạn` : ''].filter(Boolean).join(' · ') || '—'}
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <div className="flex justify-end gap-1.5">
-                  <Link href={`/admin/nha-cung-cap/${s.id}`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border px-2 py-1 text-xs">
-                    <FolderOpen className="h-3.5 w-3.5" /> Hồ sơ
-                  </Link>
-                  {canManage && (
-                    <button
-                      type="button"
-                      onClick={() => setEditing({ id: s.id, draft: toDraft(s), lockedCode: (s.tourCount ?? 0) > 0 || (s.hotelCount ?? 0) > 0 })}
-                      className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs"
-                    >
-                      <Pencil className="h-3.5 w-3.5" /> Sửa
-                    </button>
-                  )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <SupplierDirectory
+        suppliers={suppliers}
+        initialFilters={initialFilters}
+        seesAllProducts={seesAllProducts}
+        onEdit={
+          canManage
+            ? (s) => {
+                setEditing({ id: s.id, draft: toDraft(s), lockedCode: (s.tourCount ?? 0) + (s.hotelCount ?? 0) + (s.cruiseCount ?? 0) > 0 })
+                // The form opens above the list: bring it into view.
+                requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+              }
+            : undefined
+        }
+      />
     </div>
   )
 }

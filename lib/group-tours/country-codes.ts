@@ -49,7 +49,7 @@ export const COUNTRY_CODES: CountryCode[] = [
   { code: 'DT', label: 'Đông Timor', group: ASIA_SOUTHEAST, aliases: ['Timor-Leste'] },
 
   { code: 'AD', label: 'Ấn Độ', group: ASIA_OTHER, aliases: ['India'] },
-  { code: 'SL', label: 'Sri Lanka', group: ASIA_OTHER, aliases: ['Srilanka', 'Tích Lan'] },
+  { code: 'SRL', label: 'Sri Lanka', group: ASIA_OTHER, aliases: ['Srilanka', 'Tích Lan'] },
   { code: 'MD', label: 'Maldives', group: ASIA_OTHER },
   { code: 'NP', label: 'Nepal', group: ASIA_OTHER },
   { code: 'BT', label: 'Bhutan', group: ASIA_OTHER },

@@ -25,8 +25,8 @@ describe('mã nước của mã tour', () => {
   })
 
   it('suggests from the tour countries', () => {
-    expect(suggestCountryCode(['Sri Lanka'], false)).toBe('SL')
-    expect(suggestCountryCode(['srilanka'], false)).toBe('SL')
+    expect(suggestCountryCode(['Sri Lanka'], false)).toBe('SRL')
+    expect(suggestCountryCode(['srilanka'], false)).toBe('SRL')
     expect(suggestCountryCode(['Hong Kong'], false)).toBe('HK')
     expect(suggestCountryCode(['Các Tiểu vương quốc Ả Rập Thống nhất (UAE)'], false)).toBe('DB')
     expect(suggestCountryCode(['Pháp', 'Ý'], false)).toBe('CA')

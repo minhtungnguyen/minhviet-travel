@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { publicDataFetch } from '@/shared/cache/public-data'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 import { groupToursSeed } from '@/lib/group-tours/group-tours-seed'
@@ -43,7 +44,7 @@ async function fromDatabase(market: GroupTourMarket): Promise<GroupTourData | nu
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !anonKey) return null
   try {
-    const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: publicDataFetch('group-tours') } })
     const { data: website, error } = await client
       .from('websites')
       .select('id')

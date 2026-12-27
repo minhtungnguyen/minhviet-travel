@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { expirePublicData } from '@/shared/cache/public-data'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { timingSafeEqual } from 'node:crypto'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
@@ -34,6 +35,7 @@ export async function GET(req: NextRequest) {
       if (Date.now() - last < 12 * 3600_000) return NextResponse.json({ ok: true, skipped: 'Đã tính trong 12 giờ qua' })
     }
     const result = await refreshProductTags(client, db.websiteId)
+    expirePublicData('product-tags')
     return NextResponse.json({ ok: true, ...result })
   } catch (error) {
     console.error('[tinh-nhan-san-pham] failed', error instanceof Error ? error.message : error)

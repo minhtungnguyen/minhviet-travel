@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { cn } from '@/lib/utils'
 import { Phone, Mail, MapPin, Globe } from 'lucide-react'
 import { Logo } from '@/components/mv/logo'
@@ -171,7 +172,7 @@ export function SiteFooter() {
           {/^https:\/\//.test(footer.bctBadge.href) && /^(https:\/\/|\/)/.test(footer.bctBadge.image) && (
             <a href={footer.bctBadge.href} target="_blank" rel="noopener noreferrer" className="shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element -- ảnh do Bộ Công Thương cấp, giữ nguyên tỉ lệ */}
-              <img src={footer.bctBadge.image} alt={footer.bctBadge.alt} className="h-11 w-auto" loading="lazy" />
+              <img src={optimizedSrc(footer.bctBadge.image, 640)} alt={footer.bctBadge.alt} className="h-11 w-auto" loading="lazy" />
             </a>
           )}
           {footer.bottom.note && <p>{footer.bottom.note}</p>}

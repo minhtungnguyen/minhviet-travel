@@ -2,6 +2,7 @@ import 'server-only'
 import { withReadableAlts } from '@/lib/showroom/image-alt'
 import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { publicDataFetch } from '@/shared/cache/public-data'
 import { ShowroomRepository } from '@/modules/showroom/infrastructure/showroom.repository'
 import type { ShowroomArea, ShowroomItem, ShowroomKind } from '@/modules/showroom/schemas/showroom.schema'
 import { showroomAreasSeed, showroomItemsSeed } from '@/lib/showroom/showroom-seed'
@@ -54,7 +55,7 @@ async function fromDatabase(kind: ShowroomKind): Promise<ShowroomData | null> {
   if (!url || !anonKey) return null
 
   try {
-    const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: publicDataFetch('showroom') } })
     const { data: website, error } = await client
       .from('websites')
       .select('id')

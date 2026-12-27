@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { notFound } from 'next/navigation'
 import { ShowroomDetail } from '@/components/showroom/showroom-detail'
 import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
@@ -44,12 +45,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title,
       description,
       url: `${SITE_URL}${path}`,
-      ...(image ? { images: [{ url: image, alt: item.name }] } : {}),
+      ...(image ? { images: [{ url: shareImage(image), alt: item.name }] } : {}),
       locale: 'vi_VN',
       type: 'website',
       siteName: 'Minh Việt Travel',
     },
-    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, ...(image ? { images: [image] } : {}) },
+    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, ...(image ? { images: [shareImage(image)] } : {}) },
   }
 }
 

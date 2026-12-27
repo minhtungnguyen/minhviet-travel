@@ -2,10 +2,17 @@ import { NextRequest } from 'next/server'
 import { AppError } from '@/shared/errors/app-error'
 import { fail } from '@/shared/http/response'
 import { newRequestId } from '@/shared/http/request-id'
+import { expirePublicData, tagsForApiWrite } from '@/shared/cache/public-data'
 
 /** Shown to people, so in Vietnamese; the code finds the real error in the server log. */
 const unexpected = (requestId: string) =>
   new AppError('INTERNAL_ERROR', `Hệ thống gặp lỗi ngoài dự kiến, chưa xử lý được. Hãy thử lại; nếu vẫn lỗi, gửi mã ${requestId} cho người quản trị.`)
+
+/** A save through the API must show on the website at once, like a save in Admin. */
+function afterWrite(req: NextRequest, res: Response): Response {
+  if (res.ok) expirePublicData(...tagsForApiWrite(req.method, req.nextUrl.pathname))
+  return res
+}
 
 /**
  * Every /api/v1/* route handler wraps its body in this instead of its
@@ -22,7 +29,7 @@ export function withRoute(
   return async (req: NextRequest): Promise<Response> => {
     const requestId = newRequestId()
     try {
-      return await handler(req, requestId)
+      return afterWrite(req, await handler(req, requestId))
     } catch (error) {
       if (error instanceof AppError) {
         return fail(error, requestId)
@@ -47,7 +54,7 @@ export function withParamsRoute<P extends Record<string, string>>(
     const requestId = newRequestId()
     try {
       const params = await context.params
-      return await handler(req, params, requestId)
+      return afterWrite(req, await handler(req, params, requestId))
     } catch (error) {
       if (error instanceof AppError) {
         return fail(error, requestId)

@@ -1,4 +1,5 @@
 import { SITE_URL, ORGANIZATION_NAME, ORGANIZATION_LOGO, ORGANIZATION_SAME_AS } from '@/constants/seo'
+import { shareImage } from '@/lib/media/optimized-image'
 import type { PublicArticleCard, PublicArticleDetail, PublicAuthor } from '@/lib/content/content-public'
 import type { Crumb } from '@/components/content/breadcrumb'
 
@@ -24,7 +25,8 @@ const organization = {
   sameAs: ORGANIZATION_SAME_AS,
 }
 
-function absolute(url: string): string {
+function absolute(raw: string): string {
+  const url = shareImage(raw)
   return url.startsWith('http') ? url : `${SITE_URL}${url}`
 }
 

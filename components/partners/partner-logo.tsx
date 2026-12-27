@@ -1,4 +1,5 @@
 import type { Partner } from '@/lib/partners/partners'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { cn } from '@/lib/utils'
 
 /**
@@ -10,7 +11,7 @@ export function PartnerLogo({ partner, className }: { partner: Partner; classNam
   const body = partner.logoUrl ? (
     // eslint-disable-next-line @next/next/no-img-element -- logo from the Media Library or /public, any aspect ratio
     <img
-      src={partner.logoUrl}
+      src={optimizedSrc(partner.logoUrl, 640)}
       alt={partner.name}
       loading="lazy"
       decoding="async"

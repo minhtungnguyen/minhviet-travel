@@ -1,14 +1,18 @@
 import { getBrowserSupabaseClient } from '@/shared/supabase/browser-client'
+import { compressPhoto, type PhotoSize } from '@/lib/media/compress-image'
 
 /**
  * Browser-side upload to the Media Library, shared by the image picker and
  * the Media page. Files go straight to Supabase Storage (no server hop),
- * then their metadata row is created through /api/v1/media/assets.
+ * then their metadata row is created through /api/v1/media/assets. Photos are
+ * made light first (lib/media/compress-image.ts).
  */
 
 export const MAX_IMAGE_UPLOAD_MB = 10
 /** Files uploaded at the same time: fast on 4G without tripping rate limits. */
 export const UPLOAD_CONCURRENCY = 3
+/** One year: a stored file never changes, a new upload gets a new name. */
+const CACHE_SECONDS = '31536000'
 
 /** "Ảnh Đoàn khách (1).JPG" → "anh-doan-khach-1.jpg". Storage keys stay ASCII and URL-safe. */
 export function safeFileName(name: string): string {
@@ -47,19 +51,32 @@ export function readImageDimensions(file: File): Promise<{ width: number; height
 
 export type UploadedMedia = { id: string; url: string; alt: string; name: string; width: number | null; height: number | null }
 
-export async function uploadFileToLibrary(
-  file: File,
-  opts: { visibility?: 'PUBLIC' | 'PRIVATE'; folderId?: string; maxMb?: number; imagesOnly?: boolean } = {},
-): Promise<UploadedMedia> {
-  const visibility = opts.visibility ?? 'PUBLIC'
+/** Refuses a file the Library cannot take, with the reason in Vietnamese. */
+function assertUploadable(file: File, opts: { maxMb?: number; imagesOnly?: boolean }) {
   const maxMb = opts.maxMb ?? MAX_IMAGE_UPLOAD_MB
   if ((opts.imagesOnly ?? true) && !file.type.startsWith('image/')) throw new Error('Chỉ nhận tệp ảnh (JPG, PNG, WebP, SVG).')
   if ((opts.imagesOnly ?? true) && isHeic(file)) throw new Error('Ảnh iPhone dạng HEIC không hiện được trên web. Hãy lưu thành JPG rồi tải lại.')
   if (file.size > maxMb * 1024 * 1024) throw new Error(`Vượt quá ${maxMb}MB.`)
+}
+
+/** Checked, then light: what `uploadFileToLibrary` would store. */
+export async function preparePhoto(file: File, size?: PhotoSize): Promise<File> {
+  assertUploadable(file, {})
+  return compressPhoto(file, size)
+}
+
+export async function uploadFileToLibrary(
+  original: File,
+  opts: { visibility?: 'PUBLIC' | 'PRIVATE'; folderId?: string; maxMb?: number; imagesOnly?: boolean; photoSize?: PhotoSize; /** Already light: compressing twice loses quality. */ prepared?: boolean } = {},
+): Promise<UploadedMedia> {
+  const visibility = opts.visibility ?? 'PUBLIC'
+  assertUploadable(original, opts)
+  // Private files (contracts, scans) are kept exactly as given.
+  const file = visibility === 'PUBLIC' && !opts.prepared ? await compressPhoto(original, opts.photoSize) : original
   const bucket = visibility === 'PUBLIC' ? 'media-public' : 'media-private'
   const storagePath = `${crypto.randomUUID()}-${safeFileName(file.name)}`
   const supabase = getBrowserSupabaseClient()
-  const { error } = await supabase.storage.from(bucket).upload(storagePath, file, { contentType: file.type || undefined })
+  const { error } = await supabase.storage.from(bucket).upload(storagePath, file, { contentType: file.type || undefined, cacheControl: CACHE_SECONDS })
   if (error) throw new Error(`Tải lên thất bại: ${error.message}`)
   const dims = await readImageDimensions(file)
   const res = await fetch('/api/v1/media/assets', {

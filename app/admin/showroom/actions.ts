@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
@@ -18,6 +19,7 @@ async function getService() {
 
 /** Public pages are ISR: refresh them right away instead of waiting for `revalidate`. */
 function revalidatePublic() {
+  expirePublicData('showroom')
   revalidatePath('/cruises', 'layout')
   revalidatePath('/hotels', 'layout')
   revalidatePath('/sitemap.xml')

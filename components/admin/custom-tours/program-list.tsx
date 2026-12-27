@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, Copy, ExternalLink, ImageIcon, Pencil, Pin, Plus, Search } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
@@ -112,7 +113,7 @@ export function ProgramList({ rows, pinnedMode, pending, canUpdate, canPublish }
                 <span className="grid aspect-[4/3] w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-secondary">
                   {r.image ? (
                     // eslint-disable-next-line @next/next/no-img-element -- preview of any path or Library URL
-                    <img src={r.image} alt="" loading="lazy" className="size-full object-cover" />
+                    <img src={optimizedSrc(r.image, 256)} alt="" loading="lazy" className="size-full object-cover" />
                   ) : (
                     <ImageIcon className="size-6 text-muted-foreground" />
                   )}

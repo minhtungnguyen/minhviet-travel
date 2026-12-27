@@ -1,4 +1,5 @@
 import { ORGANIZATION_BRAND_NAME, SITE_URL } from '@/constants/seo'
+import { shareImage } from '@/lib/media/optimized-image'
 
 /**
  * Structured data for detail pages that had none: Khách sạn/Resort, Du
@@ -68,7 +69,7 @@ export type ShowroomJsonLdInput = {
 export function ShowroomItemJsonLd(i: ShowroomJsonLdInput) {
   const url = absolute(i.path)
   const id = `${url}#${i.kind === 'HOTEL' ? 'hotel' : 'trip'}`
-  const images = i.images.map(absolute)
+  const images = i.images.map((src) => absolute(shareImage(src)))
   const entity =
     i.kind === 'HOTEL'
       ? {
@@ -143,7 +144,7 @@ export function DealJsonLd({
         headline: headline.slice(0, 110),
         description,
         mainEntityOfPage: url,
-        ...(image ? { image: [absolute(image)] } : {}),
+        ...(image ? { image: [absolute(shareImage(image))] } : {}),
         ...(publishedAt ? { datePublished: publishedAt } : {}),
         inLanguage: 'vi-VN',
         author: ORG_REF,

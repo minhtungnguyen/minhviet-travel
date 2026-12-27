@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { z } from 'zod'
 import { requirePermission, requireWebsiteAccess, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
@@ -65,6 +66,7 @@ async function audit(ctx: Ctx, action: string, entityType: string, entityId: str
 }
 
 function refresh(pageKey?: FaqPageKey) {
+  expirePublicData('faq')
   revalidatePath('/admin/cms/faqs')
   if (pageKey) revalidatePath(FAQ_PAGES[pageKey].path)
   else for (const page of Object.values(FAQ_PAGES)) revalidatePath(page.path)

@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { publicDataFetch } from '@/shared/cache/public-data'
 import type { Database } from '@/shared/supabase/database.types'
 import { FAQ_LOCALE, MAIN_SITE_WEBSITE_ID, faqCategoryPrefix, type FaqPageKey } from '@/lib/faq/faq-pages'
 
@@ -24,6 +25,7 @@ export const getPublicFaqGroups = cache(async (pageKey: FaqPageKey): Promise<Pub
   try {
     const client = createClient<Database>(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: publicDataFetch('faq') },
     })
 
     const { data: categories, error: categoryError } = await client

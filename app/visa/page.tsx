@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { Stamp } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { ServicePageJsonLd } from '@/components/seo/service-page-json-ld'
@@ -34,8 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: seo.title,
     description: seo.description,
     alternates: { canonical: visaServiceSeo.canonicalPath },
-    openGraph: { title: seo.title, description: seo.description, url, locale: 'vi_VN', type: 'website', images: [{ url: seo.ogImage }] },
-    twitter: { card: 'summary_large_image', title: seo.title, description: seo.description, images: [seo.ogImage] },
+    openGraph: { title: seo.title, description: seo.description, url, locale: 'vi_VN', type: 'website', images: [{ url: shareImage(seo.ogImage) }] },
+    twitter: { card: 'summary_large_image', title: seo.title, description: seo.description, images: [shareImage(seo.ogImage)] },
   }
 }
 

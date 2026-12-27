@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { z, ZodError } from 'zod'
 import { resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
@@ -41,6 +42,7 @@ export async function saveCountryAction(isNew: boolean, raw: SaveCountryInput): 
     else await service.updateCountry(actor, code, { ...fields, status }, newRequestId())
 
     // A renamed country renames it in every tour (trigger of migration 0067).
+    expirePublicData('group-tours')
     revalidatePath('/admin/danh-muc-nuoc')
     revalidatePath('/admin/tour-ghep', 'layout')
     revalidatePath('/', 'page')

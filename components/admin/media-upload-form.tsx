@@ -1,5 +1,6 @@
 'use client'
 
+import { LargePhotoOption } from '@/components/admin/content-editor/media-picker'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Upload, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
@@ -20,6 +21,7 @@ export function MediaUploadForm({ folderId, maxUploadSizeMb }: { folderId?: stri
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC')
   const [rows, setRows] = useState<Row[]>([])
   const [dragging, setDragging] = useState(false)
+  const [large, setLarge] = useState(false)
   const uploading = rows.some((r) => r.state === 'waiting' || r.state === 'uploading')
 
   async function handleFiles(list: FileList | null | undefined) {
@@ -32,7 +34,7 @@ export function MediaUploadForm({ folderId, maxUploadSizeMb }: { folderId?: stri
       const key = batch[i].key
       update(key, { state: 'uploading' })
       try {
-        await uploadFileToLibrary(file, { visibility, folderId, maxMb: maxUploadSizeMb, imagesOnly: false })
+        await uploadFileToLibrary(file, { visibility, folderId, maxMb: maxUploadSizeMb, imagesOnly: false, photoSize: large ? 'large' : 'normal' })
         update(key, { state: 'done' })
       } catch (e) {
         update(key, { state: 'error', message: e instanceof Error ? e.message : 'Lỗi không rõ' })
@@ -77,6 +79,7 @@ export function MediaUploadForm({ folderId, maxUploadSizeMb }: { folderId?: stri
         </MVButton>
         <span className="text-xs text-muted-foreground">
           Chọn hoặc kéo thả nhiều tệp cùng lúc. Mỗi tệp tối đa {maxUploadSizeMb}MB.
+          {visibility === 'PUBLIC' && <LargePhotoOption checked={large} onChange={setLarge} disabled={uploading} />}
         </span>
       </div>
       {rows.length > 0 && (

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { notFound } from 'next/navigation'
 import { GroupTourDetail } from '@/components/group-tours/group-tour-detail'
 import { getGroupTour, getGroupTours } from '@/lib/group-tours/repository'
@@ -36,11 +37,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title,
       description,
       url: `${SITE_URL}${path}`,
-      ...(image ? { images: [{ url: image, alt: tour.name }] } : {}),
+      ...(image ? { images: [{ url: shareImage(image), alt: tour.name }] } : {}),
       locale: 'vi_VN',
       type: 'website',
     },
-    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, ...(image ? { images: [image] } : {}) },
+    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, ...(image ? { images: [shareImage(image)] } : {}) },
   }
 }
 

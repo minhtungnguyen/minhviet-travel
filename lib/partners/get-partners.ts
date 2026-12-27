@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
+import { PROCESS_START, PUBLIC_DATA_SECONDS } from '@/shared/cache/public-data'
 import { createClient } from '@supabase/supabase-js'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { PARTNER_SEED, PUBLIC_PARTNER_COLUMNS, rowToPartner, type Partner, type PartnerRow } from '@/lib/partners/partners'
@@ -22,8 +23,8 @@ const loadPartners = unstable_cache(
     if (error) throw new Error(error.message)
     return ((data ?? []) as unknown as PartnerRow[]).map(rowToPartner)
   },
-  ['partners-live'],
-  { tags: [PARTNERS_CACHE_TAG], revalidate: 300 },
+  ['partners-live', PROCESS_START],
+  { tags: [PARTNERS_CACHE_TAG], revalidate: PUBLIC_DATA_SECONDS },
 )
 
 /**

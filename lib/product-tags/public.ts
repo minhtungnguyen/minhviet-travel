@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { publicDataFetch } from '@/shared/cache/public-data'
 import { isProductType, productTagKey, type ProductType, type PublicProductTag, type PublicProductTags } from './product-ref'
 
 export type { PublicProductTag, PublicProductTags }
@@ -15,7 +16,7 @@ export const getPublicProductTags = cache(async (): Promise<PublicProductTags> =
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !anonKey) return {}
   try {
-    const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: publicDataFetch('product-tags') } })
     let query = client.from('product_popularity_tags' as never).select('product_type, product_key, tag, label').limit(500)
     const websiteId = process.env.DEFAULT_WEBSITE_ID?.trim()
     if (websiteId && /^[0-9a-f-]{36}$/i.test(websiteId)) query = query.eq('website_id', websiteId)

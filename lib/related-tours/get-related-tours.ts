@@ -1,5 +1,6 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
+import { PROCESS_START, publicDataCacheTag } from '@/shared/cache/public-data'
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import type { PublicArticleDetail } from '@/lib/content/content-public'
 import type { SampleProgram, SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
@@ -17,8 +18,8 @@ const loadTourCards = unstable_cache(
     const [abroad, home] = await Promise.all([getGroupTours('INTERNATIONAL'), getGroupTours('DOMESTIC')])
     return sortTours([...abroad.tours, ...home.tours].map((t) => toCardModel(t, today)).filter(hasDates))
   },
-  ['related-tour-cards'],
-  { revalidate: 300 },
+  ['related-tour-cards', PROCESS_START],
+  { tags: [publicDataCacheTag('group-tours')], revalidate: 300 },
 )
 
 export type ArticleTours = RelatedTours<TourCardModel, SampleProgram> & { content: RelatedToursContent; samples: SampleProgramsContent }

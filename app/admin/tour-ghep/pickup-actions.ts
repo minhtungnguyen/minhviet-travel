@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { ZodError } from 'zod'
 import { resolveActor, type ActorContext } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
@@ -36,6 +37,7 @@ async function run<T extends object>(work: (service: PickupService, actor: Actor
 
 /** Points, areas and places show on the tour pages, the cards and the filters. */
 function refresh() {
+  expirePublicData('group-tours')
   revalidatePath('/admin/tour-ghep', 'layout')
   revalidatePath('/', 'page')
   revalidatePath('/tour-ghep-quoc-te', 'layout')

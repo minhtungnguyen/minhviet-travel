@@ -2,6 +2,7 @@ import 'server-only'
 import { loadPublicMediaSizes, type MediaSizes } from '@/lib/content/media-sizes'
 import { cache } from 'react'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { publicDataFetch } from '@/shared/cache/public-data'
 import { getPublicEnv } from '@/shared/env'
 import { SupabaseContentRepository } from '@/modules/content/infrastructure/content.repository'
 import type { ContentArticle, ContentAuthor, ContentCategory, ContentSchemaType } from '@/modules/content/domain/types'
@@ -110,6 +111,7 @@ export const getHubContext = cache(async (): Promise<HubContext | null> => {
   try {
     const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: publicDataFetch('content') },
     })
     const { data, error } = await db.from('websites').select('id').ilike('domain', CONTENT_WEBSITE_DOMAIN).maybeSingle()
     if (error || !data) {
@@ -297,22 +299,23 @@ async function resolveMediaUrls(ctx: HubContext, ids: (string | null | undefined
   return new Map([...paths].map(([id, media]) => [id, ctx.storageBaseUrl + media.storagePath.split('/').map(encodeURIComponent).join('/')]))
 }
 
-/** Hub articles (DB) for a category/search, newest first, at most `limit`. */
+/** Every published hub article (at most 500), or the ones matching a search. One read serves all lists of a page. */
+const loadDbCards = cache(async (search: string): Promise<{ card: PublicArticleCard; id: string; categoryId: string }[]> =>
+  safely([], async (ctx) => {
+    const result = await ctx.repository.listPublishedArticles({ websiteId: ctx.websiteId, locale: 'vi', search: search || undefined, page: 1, pageSize: 500 })
+    const [categories, mediaUrls] = await Promise.all([getPublicCategories(), resolveMediaUrls(ctx, result.items.map((a) => a.featuredMediaId))])
+    return result.items.map((a) => ({ card: toCard(a, categories, mediaUrls), id: a.id, categoryId: a.primaryCategoryId }))
+  }),
+)
+
+/** Hub articles (DB) for a category/search, featured then newest first, at most `limit`. */
 async function listDbCards(options: { categoryId?: string | null; search?: string; limit: number; excludeId?: string }): Promise<PublicArticleCard[]> {
   if (options.categoryId === null) return []
-  return safely([], async (ctx) => {
-    const result = await ctx.repository.listPublishedArticles({
-      websiteId: ctx.websiteId,
-      locale: 'vi',
-      categoryId: options.categoryId ?? undefined,
-      search: options.search ? foldVietnamese(options.search) : undefined,
-      excludeId: options.excludeId,
-      page: 1,
-      pageSize: options.limit,
-    })
-    const [categories, mediaUrls] = await Promise.all([getPublicCategories(), resolveMediaUrls(ctx, result.items.map((a) => a.featuredMediaId))])
-    return result.items.map((a) => toCard(a, categories, mediaUrls))
-  })
+  const all = await loadDbCards(options.search ? foldVietnamese(options.search) : '')
+  return all
+    .filter((a) => (options.categoryId === undefined || a.categoryId === options.categoryId) && a.id !== options.excludeId)
+    .slice(0, options.limit)
+    .map((a) => a.card)
 }
 
 export type ArticleListing = { items: PublicArticleCard[]; total: number; page: number; pageCount: number }

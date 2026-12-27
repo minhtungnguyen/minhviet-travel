@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
 import { autoRows, fixedRows, ratioOf, type ArticleImage } from '@/lib/content/article-images'
 import type { ArticleImageLayout } from '@/modules/content/schemas/content.schema'
@@ -8,8 +9,8 @@ import { cn } from '@/lib/utils'
 
 /**
  * A group of photos inside an article, in one of five layouts. Plain <img>
- * (no Next image optimizer: the free Vercel plan has no quota left, see
- * next.config) and never object-cover, so a photo is shown whole at its own
+ * with one resized file (a srcSet would change the photo's natural size,
+ * which the layouts measure) and never object-cover, so a photo is shown whole at its own
  * ratio. Photos whose size was not saved are measured when they load.
  * Click/tap a photo to see it full screen.
  */
@@ -76,6 +77,7 @@ export function ArticleImageGroup({
       <div key={image.i}>
         <Photo
           image={image}
+          width={compact ? 1200 : 1920}
           onSize={onSize}
           onOpen={() => setOpen(image.i)}
           // Whole photo, never cropped; a tall portrait is held to the screen height and centred.
@@ -108,6 +110,7 @@ function Photo({
   imgClassName,
   style,
   eager = false,
+  width = 1200,
   onSize,
   onOpen,
 }: {
@@ -116,6 +119,8 @@ function Photo({
   imgClassName?: string
   style?: React.CSSProperties
   eager?: boolean
+  /** Pixel width of the file to load; a photo alone on its row needs more. */
+  width?: 1200 | 1920
   onSize: (src: string, width: number, height: number) => void
   onOpen: () => void
 }) {
@@ -133,10 +138,10 @@ function Photo({
       className={cn('group relative block cursor-zoom-in overflow-hidden bg-mv-mist-blue/30 focus-visible:outline-2 focus-visible:outline-mv-journey-blue', className)}
       style={style}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- deliberate: no Vercel image optimizer (quota), photo shown whole */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- its own size decides the layout, photo shown whole */}
       <img
         ref={ref}
-        src={image.src}
+        src={optimizedSrc(image.src, width)}
         alt={image.alt}
         width={image.width}
         height={image.height}
@@ -267,8 +272,8 @@ function Lightbox({ images, start, onClose }: { images: ArticleImage[]; start: n
         </button>
       </div>
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-16">
-        {/* eslint-disable-next-line @next/next/no-img-element -- same URL as the article photo, already loaded */}
-        <img src={image.src} alt={image.alt} className="max-h-full max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- whole photo, any ratio */}
+        <img src={optimizedSrc(image.src, 1920)} alt={image.alt} className="max-h-full max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
         {images.length > 1 && (
           <>
             <button

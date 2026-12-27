@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { ImageIcon, Plus, Search, Star } from 'lucide-react'
 import { NEWS_STATUS_STYLE } from '@/components/admin/news/news-status'
 import type { NewsArticleRow, NewsCategory } from '@/app/admin/tin-tuc/load'
@@ -142,7 +143,7 @@ export function NewsArticleTable({
                           <span className="hidden h-12 w-20 shrink-0 sm:grid place-items-center overflow-hidden rounded-md bg-muted">
                             {r.coverUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail
-                              <img src={r.coverUrl} alt="" className="size-full object-cover" loading="lazy" />
+                              <img src={optimizedSrc(r.coverUrl, 256)} alt="" className="size-full object-cover" loading="lazy" />
                             ) : (
                               <ImageIcon className="size-4 text-muted-foreground" />
                             )}

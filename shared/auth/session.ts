@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { AppError } from '@/shared/errors/app-error'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { loadActor } from '@/shared/auth/load-actor'
@@ -50,15 +51,19 @@ export async function requireAuthenticatedUser() {
  * `MFA_REQUIRED` if two-factor is still owed (docs/security/xac-thuc-2-lop.md).
  * Does NOT throw for missing organization membership — see `ActorContext`
  * in `shared/auth/guards.ts`.
+ *
+ * `cache`: the admin layout and the page both ask during one render; the
+ * second gets the same answer instead of repeating the 6 reads. It lasts for
+ * that render only, never across requests.
  */
-export async function resolveActor(): Promise<ActorContext> {
+export const resolveActor = cache(async (): Promise<ActorContext> => {
   const supabase = await getServerSupabaseClient()
   const user = await requireAuthenticatedUser()
 
   const actor = await loadActor(supabase, user.id)
   if (!hasVerifiedFactor(user) && (await mustTurnOnTwoFactor(supabase, actor))) throw AppError.mfaRequired('setup')
   return actor
-}
+})
 
 /** `resolveActor()` plus the profile fields `/api/v1/auth/me` returns. */
 export async function getCurrentApplicationUser() {

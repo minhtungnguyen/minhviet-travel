@@ -1,8 +1,10 @@
 import 'server-only'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
+import { PROCESS_START, PUBLIC_DATA_SECONDS } from '@/shared/cache/public-data'
 import { createClient } from '@supabase/supabase-js'
 import type { z } from 'zod'
+import { ALL_CMS_PAGES_CACHE_TAG } from '@/lib/cms/homepage-cache'
 import { applyContentOverrides, type CmsSectionInput } from '@/lib/cms/page-overrides'
 import { CMS_PAGES, cmsPageCacheTag, type CmsPageDefinition, type CmsPageKey } from '@/lib/cms/page-registry'
 import { SupabaseCmsRepository } from '@/modules/cms/infrastructure/cms.repository'
@@ -11,7 +13,6 @@ import type { Database } from '@/shared/supabase/database.types'
 /** `website_id` of "Minh Việt Travel" in database/seeds/0002_organization.sql. */
 export const SEED_MAIN_WEBSITE_ID = '00000000-0000-4000-8000-000000000003'
 export const CMS_PAGE_LOCALE = 'vi'
-const REVALIDATE_SECONDS = 300
 
 export const cmsWebsiteId = () => process.env.DEFAULT_WEBSITE_ID || SEED_MAIN_WEBSITE_ID
 
@@ -38,8 +39,8 @@ function publishedSectionsLoader(key: string) {
           blocks: [...section.blocks].sort((a, b) => a.position - b.position).map((b) => ({ config: b.config })),
         }))
     },
-    ['cms-page-published-sections', key],
-    { tags: [cmsPageCacheTag(key)], revalidate: REVALIDATE_SECONDS },
+    ['cms-page-published-sections', key, PROCESS_START],
+    { tags: [cmsPageCacheTag(key), ALL_CMS_PAGES_CACHE_TAG], revalidate: PUBLIC_DATA_SECONDS },
   )
 }
 

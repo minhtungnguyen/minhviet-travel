@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
+import { PROCESS_START, PUBLIC_DATA_SECONDS } from '@/shared/cache/public-data'
 import { createClient } from '@supabase/supabase-js'
 import { cmsWebsiteId, getCmsPageContent } from '@/lib/cms/page-content'
 import {
@@ -34,8 +35,8 @@ const loadComments = unstable_cache(
     if (error) throw new Error(error.message)
     return (data ?? []) as unknown as PublicCommentRow[]
   },
-  ['page-comments-v1'],
-  { tags: [COMMENTS_CACHE_TAG], revalidate: 300 },
+  ['page-comments-v1', PROCESS_START],
+  { tags: [COMMENTS_CACHE_TAG], revalidate: PUBLIC_DATA_SECONDS },
 )
 
 /**

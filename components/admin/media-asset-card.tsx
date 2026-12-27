@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { isLibraryImage } from '@/lib/media/optimized-image'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Check, FileIcon, Pencil, Loader2, RotateCcw, Trash2 } from 'lucide-react'
@@ -80,7 +81,7 @@ export function MediaAssetCard({ asset, url, canEdit, mode = 'library', usageCou
     <div className={`overflow-hidden rounded-xl border bg-card ${selected ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}>
       <div className={`relative flex aspect-square items-center justify-center bg-secondary/30 ${mode === 'trash' ? 'opacity-70' : ''}`}>
         {isImage && url ? (
-          <Image src={url} alt={asset.altText ?? asset.originalFilename} fill sizes="200px" className="object-cover" unoptimized />
+          <Image src={url} alt={asset.altText ?? asset.originalFilename} fill sizes="200px" className="object-cover" unoptimized={!isLibraryImage(url)} />
         ) : (
           <FileIcon className="size-8 text-muted-foreground" />
         )}

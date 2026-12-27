@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { isLibraryImage } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import Image from 'next/image'
 import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, Trash2, X } from 'lucide-react'
@@ -101,7 +102,7 @@ export function MediaTrashDialog({ assets, onClose, onDone }: { assets: TrashDia
           {single && (
             <div className="flex items-center gap-3">
               <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-secondary/40">
-                {assets[0].url && <Image src={assets[0].url} alt="" fill sizes="64px" className="object-cover" unoptimized />}
+                {assets[0].url && <Image src={assets[0].url} alt="" fill sizes="64px" className="object-cover" unoptimized={!isLibraryImage(assets[0].url)} />}
               </div>
               <p className="min-w-0 break-words font-medium text-foreground">{assets[0].filename}</p>
             </div>

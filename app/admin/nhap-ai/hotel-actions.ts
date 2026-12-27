@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
@@ -352,6 +353,7 @@ export async function importHotelAction(id: string, index: number, decision: Hot
 
       await closeHotelJobIfDone(client, job, checks.rawItems.length)
       refresh(id)
+      expirePublicData('showroom')
       revalidatePath('/admin/showroom')
       revalidatePath('/hotels', 'layout')
       // Same as Admin → Showroom saves: a hotel shown on the web must reach the sitemap without the 1-hour wait.

@@ -12,8 +12,14 @@ import { getMfaMode, hasVerifiedFactor, needsTwoFactorCode, readAuthLevel } from
  * expired session (Server Components can't write cookies themselves).
  *
  * Also returns the resolved user (or `null`) so `proxy.ts` can gate
- * `/admin/**` without creating a second Supabase client — `getUser()` is
- * already called here to refresh the token, no need to call it twice.
+ * `/admin/**` without creating a second Supabase client.
+ *
+ * This runs for every link Next prefetches too (30-50 requests per admin
+ * page), so a session that already passed the 6-digit code is checked here
+ * by its signature (`getClaims`, no request to Supabase Auth). That is only
+ * the front gate: `resolveActor()` still asks Supabase Auth with `getUser()`
+ * before any admin page, action or API gives data, so a signed-out or
+ * blocked account is refused there at once.
  */
 export async function updateSupabaseSession(request: NextRequest) {
   let response = NextResponse.next({ request })
@@ -42,8 +48,13 @@ export async function updateSupabaseSession(request: NextRequest) {
     },
   })
 
-  // Touches the session so an expired token is refreshed before any
-  // downstream Server Component/Route Handler reads it.
+  // Both calls touch the session, so an expired token is refreshed before
+  // any downstream Server Component/Route Handler reads it. Password-only
+  // sessions, and any doubt about the token, go to Supabase Auth: only its
+  // answer says whether a code is still owed.
+  const { data: verified } = await supabase.auth.getClaims().catch(() => ({ data: null }))
+  if (verified?.claims.aal === 'aal2') return { response, user: { id: verified.claims.sub }, needsCode: false }
+
   const { data } = await supabase.auth.getUser()
 
   let needsCode = false
@@ -52,5 +63,5 @@ export async function updateSupabaseSession(request: NextRequest) {
     needsCode = needsTwoFactorCode({ mode: getMfaMode(), level: readAuthLevel(current.session?.access_token), enrolled: true })
   }
 
-  return { response, user: data.user, needsCode }
+  return { response, user: data.user ? { id: data.user.id } : null, needsCode }
 }

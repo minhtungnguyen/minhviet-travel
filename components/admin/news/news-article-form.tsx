@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { optimizedSrc } from '@/lib/media/optimized-image'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowLeft, CheckCircle2, Copy, ExternalLink, ImageIcon, ListTree, Undo2 } from 'lucide-react'
@@ -555,7 +556,7 @@ export function NewsArticleForm({
             <div className="relative aspect-[1200/630] overflow-hidden rounded-lg bg-muted">
               {coverPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element -- preview of a Library URL or site path
-                <img src={coverPreview} alt="" className="size-full object-cover" />
+                <img src={optimizedSrc(coverPreview, 640)} alt="" className="size-full object-cover" />
               ) : (
                 <div className="grid size-full place-items-center text-muted-foreground">
                   <ImageIcon className="size-8" />

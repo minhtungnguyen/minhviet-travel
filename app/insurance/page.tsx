@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { ShieldCheck } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { ServicePageJsonLd } from '@/components/seo/service-page-json-ld'
@@ -35,9 +36,9 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${SITE_URL}${seo.canonicalPath}`,
       locale: 'vi_VN',
       type: 'website',
-      images: [{ url: seo.ogImage }],
+      images: [{ url: shareImage(seo.ogImage) }],
     },
-    twitter: { card: 'summary_large_image', title: seo.title, description: seo.description, images: [seo.ogImage] },
+    twitter: { card: 'summary_large_image', title: seo.title, description: seo.description, images: [shareImage(seo.ogImage)] },
   }
 }
 

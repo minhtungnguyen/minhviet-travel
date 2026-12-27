@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareImage } from '@/lib/media/optimized-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { PromoSlot } from '@/components/promo/promo-slot'
 import { BrandFinalCta } from '@/components/mv/brand-final-cta'
@@ -35,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${SITE_URL}${PATH}`,
       locale: 'vi_VN',
       type: 'website',
-      images: [{ url: seo.ogImage }],
+      images: [{ url: shareImage(seo.ogImage) }],
     },
   }
 }

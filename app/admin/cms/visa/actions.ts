@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { z } from 'zod'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requirePermission, requireWebsiteAccess, resolveActor } from '@/shared/auth/session'
@@ -54,6 +55,7 @@ async function audit(ctx: Ctx, action: string, entityId: string | null) {
 }
 
 function refresh() {
+  expirePublicData('visa')
   revalidatePath('/admin/cms/visa')
   revalidatePath('/visa')
 }

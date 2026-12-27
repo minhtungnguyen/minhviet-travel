@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
+import { PROCESS_START, PUBLIC_DATA_SECONDS } from '@/shared/cache/public-data'
 import { createClient } from '@supabase/supabase-js'
 import QRCode from 'qrcode'
 import type { Database } from '@/shared/supabase/database.types'
@@ -9,8 +10,6 @@ import { TRACKING_NONE, TRACKING_SETTING_KEY_LIST, resolveTracking, type Trackin
 
 /** Tag to expire after an Admin → Cài đặt save. */
 export const SITE_INFO_CACHE_TAG = 'site-info'
-/** Safety net: even without a tag revalidation, a change shows within 5 minutes. */
-const SITE_INFO_REVALIDATE_SECONDS = 300
 
 /** "Minh Việt Travel" organization in database/seeds/0002_organization.sql. */
 const SEED_ORGANIZATION_ID = '00000000-0000-4000-8000-000000000001'
@@ -66,8 +65,8 @@ const loadPublicSettingValues = unstable_cache(
     }
     return result
   },
-  ['site-info-public-settings', 'v2-tracking'],
-  { tags: [SITE_INFO_CACHE_TAG], revalidate: SITE_INFO_REVALIDATE_SECONDS },
+  ['site-info-public-settings', 'v2-tracking', PROCESS_START],
+  { tags: [SITE_INFO_CACHE_TAG], revalidate: PUBLIC_DATA_SECONDS },
 )
 
 /** QR image for a link, as an SVG data URI (same navy-on-white look as /public/qr). */

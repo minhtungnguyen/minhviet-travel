@@ -41,6 +41,7 @@ import { AUDIENCE_CMS_PAGES, type AudiencePageKey } from '@/lib/audience-tours/c
 import type { AudiencePageContent } from '@/lib/audience-tours/audience-page-content'
 import { SITE_URL } from '@/constants/seo'
 import { cn } from '@/lib/utils'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /**
  * One template for the audience pages of brief mục 16 (Tour doanh nghiệp,
@@ -211,7 +212,7 @@ export async function AudienceLandingPage({ pageKey }: { pageKey: AudiencePageKe
   return (
     <SiteChrome>
       {faqJsonLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(faqJsonLd) }} />
       )}
 
       {/* Hero: headline + photo collage */}

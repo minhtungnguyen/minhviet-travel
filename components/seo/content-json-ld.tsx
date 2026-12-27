@@ -2,6 +2,7 @@ import { SITE_URL, ORGANIZATION_NAME, ORGANIZATION_LOGO, ORGANIZATION_SAME_AS } 
 import { shareImage } from '@/lib/media/optimized-image'
 import type { PublicArticleCard, PublicArticleDetail, PublicAuthor } from '@/lib/content/content-public'
 import type { Crumb } from '@/components/content/breadcrumb'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /**
  * Structured data for the Content Hub. One @graph per page, Organization
@@ -52,11 +53,6 @@ function person(author: PublicAuthor) {
   }
 }
 
-function serialize(graph: unknown) {
-  // Escape "<" so article text can never close the <script> element.
-  return JSON.stringify(graph).replace(/</g, '\\u003c')
-}
-
 export function ContentListingJsonLd({ name, description, pageUrl, crumbs, articles }: { name: string; description: string; pageUrl: string; crumbs: Crumb[]; articles: PublicArticleCard[] }) {
   const graph = {
     '@context': 'https://schema.org',
@@ -79,7 +75,7 @@ export function ContentListingJsonLd({ name, description, pageUrl, crumbs, artic
       },
     ],
   }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialize(graph) }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
 }
 
 export function ContentArticleJsonLd({ article, pageUrl, crumbs }: { article: PublicArticleDetail; pageUrl: string; crumbs: Crumb[] }) {
@@ -105,5 +101,5 @@ export function ContentArticleJsonLd({ article, pageUrl, crumbs }: { article: Pu
       },
     ],
   }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialize(graph) }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
 }

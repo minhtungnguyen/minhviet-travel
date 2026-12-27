@@ -13,6 +13,7 @@ import { insuranceFaqGroups } from '@/lib/insurance/insurance-service-content'
 import { getShowroomPage } from '@/lib/showroom/catalog-repository'
 import { SITE_URL } from '@/constants/seo'
 import type { FaqHubContent } from '@/lib/support/faq-hub-content'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 export const revalidate = 300
 
@@ -74,7 +75,7 @@ export default async function FaqHubPage() {
 
   return (
     <SiteChrome>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
       <PageHero
         eyebrow={content.hero.eyebrow}
         title={content.hero.title}

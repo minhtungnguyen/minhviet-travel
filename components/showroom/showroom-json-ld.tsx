@@ -2,6 +2,7 @@ import { ORGANIZATION_NAME, ORGANIZATION_PHONE, SITE_URL } from '@/constants/seo
 import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
 import type { ShowroomKindConfig } from '@/lib/showroom/showroom-config'
 import { AMENITY_LABELS, visibleStars } from '@/lib/showroom/hotel-spec'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /** Stars for Google: from the spec card when it is filled (only with a source), else the old class label. */
 function hotelStars(item: ShowroomItem): string | null {
@@ -29,7 +30,7 @@ function hotelType(item: ShowroomItem) {
 const abs = (src: string) => (src.startsWith('http') ? src : `${SITE_URL}${src}`)
 
 function JsonLd({ data }: { data: unknown }) {
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(data) }} />
 }
 
 function breadcrumb(config: ShowroomKindConfig, item?: ShowroomItem) {

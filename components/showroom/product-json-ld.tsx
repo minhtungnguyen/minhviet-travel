@@ -2,6 +2,7 @@ import { ORGANIZATION_LOGO, ORGANIZATION_NAME, ORGANIZATION_PHONE, ORGANIZATION_
 import type { ShowroomGroup } from '@/lib/showroom/catalog-repository'
 import type { ShowroomPageContent } from '@/lib/showroom/page-content'
 import type { ShowroomDestination, ShowroomProduct } from '@/lib/showroom/schema'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 const organization = {
   '@type': 'TravelAgency',
@@ -23,7 +24,7 @@ const organization = {
 
 function JsonLd({ data }: { data: unknown }) {
   // `<` escaped so a "</script>" inside any text can never close the tag.
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(data) }} />
 }
 
 function faqPage(url: string, items: { question: string; answer: string }[]) {

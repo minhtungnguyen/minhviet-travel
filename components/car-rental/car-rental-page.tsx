@@ -45,6 +45,7 @@ import { formatVnd, heroRouteStops, MODE_FALLBACK_LABEL, routePlaces } from '@/l
 import { isDialable, toTel } from '@/lib/site-info/site-info'
 import { SITE_URL } from '@/constants/seo'
 import { cn } from '@/lib/utils'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /**
  * /car-rental (brief mục 23). Look: deep night-navy with Minh Việt's
@@ -225,7 +226,7 @@ export async function CarRentalPage() {
   return (
     <SiteChrome contactOverride={{ hotline: c.contact.hotline, zaloHref: c.contact.zaloHref }}>
       {faqJsonLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(faqJsonLd) }} />
       )}
       <CarTripProvider defaultMode={defaultMode}>
         {/* ───────── Hero ───────── */}

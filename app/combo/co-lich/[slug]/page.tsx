@@ -20,6 +20,7 @@ import type { Combo } from '@/lib/scheduled-combos/schema'
 import { pickSeo, showroomProductAutoSeo } from '@/lib/seo/auto-seo'
 import { getShowroomPage } from '@/lib/showroom/catalog-repository'
 import { SHOWROOM_ZALO_HREF } from '@/lib/showroom/page-content'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /** Prices, seats and the booking cut-off move during the day. */
 export const revalidate = 300
@@ -75,8 +76,7 @@ function productJsonLd(combo: Combo, description: string, today: string) {
       ...(from ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'VND', lowPrice: from.amount, offerCount: bookableDepartures(combo, today).length, url } } : {}),
     },
   ]
-  // `<` escaped so a "</script>" inside any text can never close the tag.
-  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
+  return { '@context': 'https://schema.org', '@graph': graph }
 }
 
 function TextList({ title, items }: { title: string; items: string[] }) {
@@ -110,7 +110,7 @@ export default async function ScheduledComboPage({ params }: Props) {
 
   return (
     <SiteChrome>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: productJsonLd(combo, seoOf(combo).description, today) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(productJsonLd(combo, seoOf(combo).description, today)) }} />
       <TrackViewItem contentType="combo" itemId={combo.slug} itemName={combo.name} itemCategory={combo.destination} />
       <div className="bg-mv-ice-blue">
         <div className="container-mv pb-14 pt-32 lg:pt-52">

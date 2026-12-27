@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LinkedSheet } from '@/lib/ai-import/xlsx'
+import { followLinks } from '@/lib/supplier-sheets/seats'
 import { diffPrograms, looksHalfDone } from '@/lib/supplier-sheets/diff'
 import { changeMessages, dateList, reminderMessages } from '@/lib/supplier-sheets/messages'
 import { costOf, priceSheetInputSchema, type PriceSheet, type SheetProgram } from '@/lib/supplier-sheets/model'
@@ -140,6 +141,25 @@ describe('đọc bảng tổng hợp', () => {
     // The first of two rows of one name goes: only that one is news.
     const left = parseSupplierSheets([file('THÁI 2027', [head, rows[4]]), file('X', [head])], TODAY)
     expect(left.ok && one.ok && diffPrograms(one.programs, left.programs, TODAY).map((c) => [c.kind, c.key])).toEqual([['GONE', 'a 4n3d']])
+  })
+  it('a list sorted by date mixes two tours: each stays one programme, also right after the change', () => {
+    const head = ['HÀNH TRÌNH', 'SỐ NGÀY', 'NGÀY KH', 'GIÁ TOUR']
+    const row = (name: string, date: string) => [name, '5N4Đ', date, '9000000']
+    const table = (...rows: string[][]) => {
+      const r = parseSupplierSheets([{ name: 'X', links: [], rows: [head, ...rows] }], TODAY)
+      if (!r.ok) throw new Error(r.error)
+      return r.programs
+    }
+    const now = table(row('A', '01/02/2027'), row('B', '03/02/2027'), row('A', '05/02/2027'), row('B', '07/02/2027'), row('A', '09/02/2027'))
+    expect(now.map((p) => [p.key, dates(p)])).toEqual([['a 5n4d', ['2027-02-01', '2027-02-05', '2027-02-09']], ['b 5n4d', ['2027-02-03', '2027-02-07']]])
+    // Without a year the order of the rows tells it: nothing is joined.
+    expect(table(row('A', '01/02'), row('B', '03/02'), row('A', '05/02')).length).toBe(3)
+    // Yesterday's reading still had them apart: no news, and a really new date still is.
+    const [a] = now
+    const apart = a.departures.map((d, i) => ({ ...a, key: i ? `${a.key} #${i + 1}` : a.key, departures: [d] }))
+    expect(diffPrograms(apart, [a], TODAY)).toEqual([])
+    expect(diffPrograms(apart.slice(0, 2), [a], TODAY).map((c) => [c.kind, c.added.map((d) => d.date)])).toEqual([['CHANGED', ['2027-02-09']]])
+    expect(followLinks([{ tourId: 't', priceSheetId: 's', programKey: 'a 5n4d #3', programTab: a.tab, programName: 'A' }], apart, [a])[0].programKey).toBe('a 5n4d')
   })
   it('says so when the table is not one it knows', () => {
     expect(parseSupplierSheets([{ name: 'X', links: [], rows: [['Tên phòng', 'Giá'], ['Deluxe', '1.000.000']] }], TODAY).ok).toBe(false)

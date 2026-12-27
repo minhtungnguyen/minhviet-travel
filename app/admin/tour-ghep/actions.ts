@@ -1,7 +1,6 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { expirePublicData } from '@/shared/cache/public-data'
 import { ZodError } from 'zod'
 import { resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
@@ -10,6 +9,7 @@ import { GroupTourService, type ImportSummary } from '@/modules/group-tours/appl
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import { parseDepartureCsv, parseImportJson } from '@/lib/group-tours/import-format'
 import { newRequestId } from '@/shared/http/request-id'
+import { revalidatePublicTours } from '@/lib/group-tours/revalidate'
 
 export type GroupTourActionResult = { ok: true; id?: string } | { ok: false; message: string }
 export type GroupTourImportResult = { ok: true; summary: ImportSummary } | { ok: false; message: string }
@@ -17,16 +17,6 @@ export type GroupTourImportResult = { ok: true; summary: ImportSummary } | { ok:
 async function getService() {
   const client = await getServerSupabaseClient()
   return new GroupTourService(new GroupTourRepository(client), client, recordAuditLog)
-}
-
-/** Public pages are ISR: refresh them right away instead of waiting for `revalidate`. */
-function revalidatePublic() {
-  expirePublicData('group-tours')
-  revalidatePath('/', 'page')
-  revalidatePath('/tour-ghep-quoc-te', 'layout')
-  revalidatePath('/tour-ghep-trong-nuoc', 'layout')
-  revalidatePath('/sitemap.xml')
-  revalidatePath('/admin/tour-ghep')
 }
 
 function toMessage(error: unknown) {
@@ -41,7 +31,7 @@ export async function saveGroupTourAction(id: string | null, input: unknown): Pr
   try {
     const actor = await resolveActor()
     const savedId = await (await getService()).save(actor, id, input, newRequestId())
-    revalidatePublic()
+    revalidatePublicTours()
     return { ok: true, id: savedId }
   } catch (error) {
     return { ok: false, message: toMessage(error) }
@@ -52,7 +42,7 @@ export async function deleteGroupTourAction(id: string): Promise<GroupTourAction
   try {
     const actor = await resolveActor()
     await (await getService()).remove(actor, id, newRequestId())
-    revalidatePublic()
+    revalidatePublicTours()
     return { ok: true }
   } catch (error) {
     return { ok: false, message: toMessage(error) }
@@ -74,7 +64,7 @@ export async function importGroupToursAction(websiteId: string, kind: 'json' | '
       if (!parsed.ok) return { ok: false, message: parsed.issues.map((i) => `${i.where}: ${i.message}`).join('; ') }
       summary = await service.importDepartures(actor, websiteId, parsed.rows, newRequestId())
     }
-    revalidatePublic()
+    revalidatePublicTours()
     return { ok: true, summary }
   } catch (error) {
     return { ok: false, message: toMessage(error) }
@@ -111,7 +101,7 @@ export async function compareGroupAction(input: CompareGroupOp): Promise<GroupTo
     else if (input.op === 'skip') await service.skipSuggestion(actor, input.id, input.otherId, requestId)
     else if (input.op === 'leave') await service.leaveGroup(actor, input.id, requestId)
     else await service.setRecommended(actor, input.id, input.reason, requestId)
-    revalidatePublic()
+    revalidatePublicTours()
     revalidatePath('/admin/tour-ghep/goi-y-gom-nhom')
     revalidatePath(`/admin/tour-ghep/${input.id}`)
     return { ok: true }

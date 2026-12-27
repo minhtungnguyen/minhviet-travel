@@ -64,7 +64,7 @@ export function resetPricingColumnCache() {
   visaMissingUntil = 0
   codeDeniedUntil = 0
 }
-const DEPARTURE_COLUMNS =
+export const DEPARTURE_COLUMNS =
   'id, tour_id, departure_date, return_date, price_adult, price_child, price_child_note, price_infant, price_infant_note, single_supplement, seats_total, seats_available, status, note'
 /** The dates of each tour, nested in its row. */
 const TOUR_DEPARTURES = `group_tour_departures(${DEPARTURE_COLUMNS})`

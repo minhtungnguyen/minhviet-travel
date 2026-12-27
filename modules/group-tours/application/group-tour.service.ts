@@ -10,7 +10,7 @@ import { slugify } from '@/lib/group-tours/slugify'
 import { nextInternalCode } from '@/lib/group-tours/pricing'
 import { withInternalCodePrefix } from '@/lib/group-tours/tour-code'
 import { groupMembers, proposeGroupKey } from '@/lib/group-tours/compare'
-import type { TourSpec } from '@/modules/group-tours/schemas/group-tour.schema'
+import type { GroupTourDeparture, TourSpec } from '@/modules/group-tours/schemas/group-tour.schema'
 
 const SUPPLIER_READERS = ['supplier.read', 'supplier.manage']
 
@@ -287,6 +287,24 @@ export class GroupTourService {
       reason: `created ${summary.created.length}, updated ${summary.updated.length}, skipped ${summary.skipped.length}`,
     })
     return summary
+  }
+
+  /** Dates a person approved from the supplier's table: merged in, all other dates stay. */
+  async mergeApprovedDates(actor: ActorContext, id: string, incoming: GroupTourDeparture[], requestId: string) {
+    requirePermission(actor, 'group_tour.manage')
+    const tour = await this.loadForGroup(actor, id)
+    await this.repository.replaceDepartures(id, mergeDepartures(tour.departures, incoming))
+    await this.auditLogger({
+      actorUserId: actor.userId,
+      organizationId: actor.organizationId,
+      websiteId: tour.websiteId,
+      action: 'group_tour.departures_approved',
+      entityType: 'group_tour',
+      entityId: id,
+      requestId,
+      source: 'admin-ui',
+      reason: incoming.map((d) => `${d.departureDate} ${d.status === 'CANCELLED' ? 'CANCELLED' : (d.priceAdult ?? '-')}`).join(', ').slice(0, 1000),
+    })
   }
 
   /** CSV of dates: merged into the tour named by code or slug. */

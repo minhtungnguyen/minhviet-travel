@@ -1,0 +1,19 @@
+DUYỆT NGÀY MỚI, GIÁ MỚI TỪ BẢNG NHÀ CUNG CẤP
+============================================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Merge trước
+cũng không hỏng: mục "Chờ duyệt lên web" chưa hiện, phần còn lại như cũ.
+Cần SQL 0072 (số chỗ tour ghép) đã chạy.
+
+Dán một lần vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/nha-cung-cap/sql-duyet-gia/DUYET-GIA-NCC-CHAY-1-LAN.sql
+Chạy lại lần 2 an toàn. Chỉ thêm một cột, không sửa dữ liệu đang có.
+
+Nội dung:
+  1. database/migrations/0073_group_tour_sheet_review.sql
+  2. database/policies/0053_group_tour_sheet_review_policies.sql
+  3. dòng schema_migrations 20261228120001 và 20261228120002
+
+Mong đợi: co_cot true, nhan_vien_ghi_duoc true, khach_xem_duoc false.
+
+Quay lui: đưa code về bản trước, rồi chạy DUYET-GIA-NCC-QUAY-LUI.sql cùng thư mục.

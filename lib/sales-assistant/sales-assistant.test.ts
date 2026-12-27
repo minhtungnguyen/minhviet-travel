@@ -127,6 +127,10 @@ describe('the message', () => {
     expect(suggestion.opening).toBe('Dạ em chào anh/chị.')
     expect(withoutNumbers('Đi ngày 6 tháng 2 nhé. Rất hợp với bé.')).toBe('Rất hợp với bé.')
   })
+  it('does not cut a sentence at "TP."', () => {
+    expect(withoutNumbers('Em nhận nhu cầu đi Hà Nội từ TP. Hồ Chí Minh ngày 5/1. Bên em chưa có combo này.')).toBe('Bên em chưa có combo này.')
+    expect(withoutNumbers('Mình bay từ TP. Hồ Chí Minh ạ. Rất hợp với bé.')).toBe('Mình bay từ TP. Hồ Chí Minh ạ. Rất hợp với bé.')
+  })
   it('writes prices, dates and links from the data and passes its own check', () => {
     const text = assembleMessage(suggestion)
     expect(text).toContain('- Khởi hành: T7, 06/02/2027, về 09/02/2027, từ Hải Phòng')

@@ -3,10 +3,10 @@ import type { Candidate, Need, Option, Suggestion } from '@/lib/sales-assistant/
 import { findDates, findMoney } from '@/lib/sales-assistant/message'
 import type { ReplyAnswer } from '@/lib/sales-assistant/prompt'
 
-/** Sentences with a price or a date are dropped: those come from the product data only. */
+/** Sentences with a price or a date are dropped: those come from the product data only. The dot of "TP. Hồ Chí Minh" does not end a sentence. */
 export function withoutNumbers(text: string): string {
   return text
-    .split(/(?<=[.!?])\s+|\n+/)
+    .split(/(?<=[.!?])(?<!\bTP\.)\s+|\n+/i)
     .filter((s) => findMoney(s).length === 0 && findDates(s).length === 0)
     .join(' ')
     .trim()

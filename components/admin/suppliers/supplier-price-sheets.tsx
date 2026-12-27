@@ -15,7 +15,7 @@ const SMALL = 'inline-flex min-h-8 items-center gap-1 rounded-md border border-b
 const money = (v?: number) => (v === undefined ? '—' : v.toLocaleString('vi-VN'))
 const moment = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
 
-type Draft = { id: string | null; categoryKey: string; label: string; link: string; enabled: boolean; remindDays: string }
+type Draft = { id: string | null; categoryKey: string; label: string; link: string; enabled: boolean; remindDays: string; tabs: string[]; skippedTabs: string[] }
 
 /** Dates that share one price and Com stand on one line. */
 function priceLines(list: SheetDeparture[]) {
@@ -117,7 +117,7 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
     })
   const edit = (s?: PriceSheet) => {
     setMessage(null)
-    setDraft({ id: s?.id ?? null, categoryKey: s?.categoryKey ?? serviceTypes[0] ?? '', label: s?.label ?? '', link: s ? sheetUrl(s.sheetId) : '', enabled: s?.enabled ?? true, remindDays: String(s?.remindDays ?? REMIND_DAYS_DEFAULT) })
+    setDraft({ id: s?.id ?? null, categoryKey: s?.categoryKey ?? serviceTypes[0] ?? '', label: s?.label ?? '', link: s ? sheetUrl(s.sheetId) : '', enabled: s?.enabled ?? true, remindDays: String(s?.remindDays ?? REMIND_DAYS_DEFAULT), tabs: s?.tabs ?? [], skippedTabs: s?.skippedTabs ?? [] })
   }
 
   return (
@@ -138,9 +138,9 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
       {draft && (
         <form className="mt-3 grid gap-4 rounded-xl border-2 border-primary/30 p-4 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); run(() => savePriceSheetAction(supplierId, draft.id, draft), true) }}>
           <label className="block space-y-1 text-sm sm:col-span-3">
-            <span className="font-medium">Link Google Sheet *</span>
+            <span className="font-medium">Link bảng tổng hợp *</span>
             <input required type="url" className={INPUT} value={draft.link} placeholder="https://docs.google.com/spreadsheets/d/..." onChange={(e) => setDraft({ ...draft, link: e.target.value })} />
-            <span className="block text-xs text-muted-foreground">Bảng phải mở được bằng link mà không cần đăng nhập.</span>
+            <span className="block text-xs text-muted-foreground">Google Sheet hoặc Excel trên SharePoint, mở được bằng link mà không cần đăng nhập. File nhiều tab chỉ cần một link, không cần link từng tab.</span>
           </label>
           <label className="block space-y-1 text-sm">
             <span className="font-medium">Mảng dịch vụ</span>
@@ -157,6 +157,19 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
             <input type="number" min={REMIND_DAYS_LAST + 1} max={180} className={INPUT} value={draft.remindDays} onChange={(e) => setDraft({ ...draft, remindDays: e.target.value })} />
             <span className="block text-xs text-muted-foreground">Trước ngày khởi hành cuối. Nhắc thêm một lần khi còn {REMIND_DAYS_LAST} ngày.</span>
           </label>
+          {draft.tabs.length > 1 && (
+            <fieldset className="text-sm sm:col-span-3">
+              <legend className="font-medium">Tab cần theo dõi</legend>
+              <p className="text-xs text-muted-foreground">Bỏ chọn tab cũ hoặc tab mình không bán. Tab mới họ thêm sau này tự được theo dõi.</p>
+              <div className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                {draft.tabs.map((t) => (
+                  <label key={t} className="flex min-h-8 items-center gap-2">
+                    <input type="checkbox" checked={!draft.skippedTabs.includes(t)} onChange={(e) => setDraft({ ...draft, skippedTabs: e.target.checked ? draft.skippedTabs.filter((x) => x !== t) : [...draft.skippedTabs, t] })} /> {t}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <label className="flex items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" checked={draft.enabled} onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })} /> Đang theo dõi</label>
           <div className="flex gap-2 sm:col-span-3">
             <button type="submit" disabled={pending} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending ? 'Đang lưu và đọc bảng...' : 'Lưu và đọc thử'}</button>
@@ -168,6 +181,7 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
       {sheets.length === 0 && !draft && <p className="mt-3 text-sm text-muted-foreground">Chưa có link bảng nào.</p>}
       {sheets.map((s) => {
         const programs = [...(s.programs ?? [])].sort((a, b) => Number(!upcoming(a, today).length) - Number(!upcoming(b, today).length))
+        const groups = s.tabs.filter((t) => programs.some((p) => p.tab === t))
         const news = history.filter((h) => h.priceSheetId === s.id)
         return (
           <div key={s.id} className="mt-4 rounded-xl border border-border p-3 sm:p-4">
@@ -193,7 +207,17 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
                 ))}
               </details>
             )}
-            {programs.length > 0 && <div className="mt-3">{programs.map((p) => <Program key={p.key} p={p} today={today} remindDays={s.remindDays} />)}</div>}
+            {groups.length > 1
+              ? groups.map((tab) => {
+                  const mine = programs.filter((p) => p.tab === tab)
+                  return (
+                    <details key={tab} className="mt-3 rounded-lg border border-border px-3 py-2">
+                      <summary className="cursor-pointer text-sm font-semibold">{tab} <span className="font-normal text-muted-foreground">({mine.filter((p) => upcoming(p, today).length).length} chương trình đang chạy)</span></summary>
+                      <div className="mt-2">{mine.map((p) => <Program key={p.key} p={p} today={today} remindDays={s.remindDays} />)}</div>
+                    </details>
+                  )
+                })
+              : programs.length > 0 && <div className="mt-3">{programs.map((p) => <Program key={p.key} p={p} today={today} remindDays={s.remindDays} />)}</div>}
           </div>
         )
       })}

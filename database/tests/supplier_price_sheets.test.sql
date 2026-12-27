@@ -80,6 +80,12 @@ select from pg_temp.check_sql('same link twice refused', 'authenticated', 1,
   $$insert into supplier_price_sheets (website_id, supplier_id, category_key, sheet_id) values ('00000000-0000-4000-8000-000000000003', '71000000-0000-4000-8000-000000000001', 'GROUP_TOUR', 'FAKE_sheet_id_00000000001')$$, false);
 select from pg_temp.check_sql('unknown group refused', 'authenticated', 1,
   $$insert into supplier_price_sheets (website_id, supplier_id, category_key, sheet_id) values ('00000000-0000-4000-8000-000000000003', '71000000-0000-4000-8000-000000000001', 'SPA', 'FAKE_sheet_id_00000000002')$$, false);
+select from pg_temp.check_sql('SharePoint link accepted', 'authenticated', 1,
+  $$update supplier_price_sheets set sheet_id = 'https://fake-my.sharepoint.com/:x:/g/personal/a_b/FAKE_id-1', skipped_tabs = array['Cũ']$$, true);
+select from pg_temp.check_sql('look-alike host refused', 'authenticated', 1,
+  $$update supplier_price_sheets set sheet_id = 'https://fake.sharepoint.com.evil.test/:x:/g/personal/a_b'$$, false);
+select from pg_temp.check_sql('nobody writes the list of tabs by hand', 'authenticated', 1,
+  $$update supplier_price_sheets set tabs = array['X']$$, false);
 select from pg_temp.check_sql('a whole link refused', 'authenticated', 1,
   $$update supplier_price_sheets set sheet_id = 'https://docs.google.com/spreadsheets/d/FAKE'$$, false);
 select from pg_temp.check_sql('supplier of another website refused', 'service_role', null,

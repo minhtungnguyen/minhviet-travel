@@ -23,6 +23,8 @@ import JSZip from 'jszip'
 export const XLSX_MAX_ROWS_PER_SHEET = 2000
 export const XLSX_MAX_COLS = 60
 export const XLSX_MAX_SHEETS = 20
+/** Suppliers keep years of hidden tabs in one file: only the visible ones count here. */
+const SHOWN_SHEETS_MAX = 60
 
 const decode = (s: string) =>
   s
@@ -259,7 +261,9 @@ async function readSheets(buffer: Buffer | Uint8Array, asShown: boolean): Promis
   const date1904 = /<workbookPr\b[^>]*date1904="(1|true)"/.test(workbook)
 
   const sheets: LinkedSheet[] = []
-  for (const m of [...workbook.matchAll(/<sheet\b[^>]*\/?>/g)].slice(0, XLSX_MAX_SHEETS)) {
+  const listed = [...workbook.matchAll(/<sheet\b[^>]*\/?>/g)]
+  for (const m of asShown ? listed : listed.slice(0, XLSX_MAX_SHEETS)) {
+    if (sheets.length >= SHOWN_SHEETS_MAX) break
     const state = attr(m[0], 'state')
     if (state === 'hidden' || state === 'veryHidden') continue
     const target = targets.get(attr(m[0], 'r:id') ?? '') ?? ''

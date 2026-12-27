@@ -18,6 +18,8 @@ export const sheetProgramSchema = z.object({
   name: z.string(),
   /** Lines under the route: "2 BỮA LẨU", "NO SHOP". */
   remark: z.string().optional(),
+  /** Tab it stands in, when the file has several. */
+  tab: z.string().optional(),
   section: z.string().optional(),
   duration: z.string().optional(),
   transport: z.string().optional(),
@@ -55,12 +57,15 @@ export const costOf = (d: Pick<SheetDeparture, 'price' | 'com'>) => (d.price !==
 export const upcoming = (p: Pick<SheetProgram, 'departures'>, today: string) => p.departures.filter((d) => d.date >= today)
 export const lastDate = (p: Pick<SheetProgram, 'departures'>) => p.departures.at(-1)?.date
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
-export const sheetUrl = (sheetId: string) => `https://docs.google.com/spreadsheets/d/${sheetId}/edit`
+/** Google Sheet: its id. SharePoint: the share link without its query. */
+export const sheetUrl = (sheetId: string) => (sheetId.startsWith('https://') ? sheetId : `https://docs.google.com/spreadsheets/d/${sheetId}/edit`)
 
 export const priceSheetInputSchema = z.object({
   categoryKey: z.string().min(1, 'Chọn mảng dịch vụ'),
   label: z.string().trim().max(120).optional().transform((v) => v || undefined),
-  link: z.string().trim().min(1, 'Dán link Google Sheet'),
+  link: z.string().trim().min(1, 'Dán link bảng tổng hợp'),
+  /** Tabs the staff do not want followed (old copies). A new tab is followed by itself. */
+  skippedTabs: z.array(z.string().max(100)).max(100).default([]),
   enabled: z.boolean(),
   remindDays: z.coerce.number().int().min(REMIND_DAYS_LAST + 1, `Nhắc trước từ ${REMIND_DAYS_LAST + 1} ngày`).max(180, 'Nhắc trước tối đa 180 ngày'),
 })
@@ -72,6 +77,9 @@ export type PriceSheet = {
   categoryKey: string
   label?: string
   sheetId: string
+  /** Tabs with a price table seen by the last reading. */
+  tabs: string[]
+  skippedTabs: string[]
   enabled: boolean
   remindDays: number
   programs?: SheetProgram[]

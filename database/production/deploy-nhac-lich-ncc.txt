@@ -6,7 +6,7 @@ cũng không hỏng: hồ sơ Nhà cung cấp chưa hiện mục mới, lượt 
 báo "chưa bật" rồi dừng.
 
 Dán một lần vào Supabase > SQL Editor (production) > Run:
-  /mnt/project-files/nha-cung-cap/sql-nhac-lich/NHAC-LICH-NCC-CHAY-1-LAN.sql
+  /mnt/project-files/nha-cung-cap/sql-nhac-lich/NHAC-LICH-NCC-BAN-2-CHAY-1-LAN.sql
 Chạy lại lần 2 an toàn. Chỉ thêm bảng mới, không sửa dữ liệu đang có.
 
 Nội dung:
@@ -24,5 +24,5 @@ Sau khi deploy:
   3. Mở hồ sơ nhà cung cấp, mục "Bảng tổng hợp lịch và giá", dán link, Lưu.
 Lịch chạy: crontab VPS 07:00 giờ Việt Nam (lib/ai-hub/schedules.json).
 
-Quay lui: đưa code về bản trước, rồi chạy NHAC-LICH-NCC-QUAY-LUI.sql cùng thư
+Quay lui: đưa code về bản trước, rồi chạy NHAC-LICH-NCC-BAN-2-QUAY-LUI.sql cùng thư
 mục. Mất link bảng, lịch sử thay đổi, nhóm Telegram đã nối.

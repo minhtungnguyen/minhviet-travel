@@ -2,7 +2,7 @@ import 'server-only'
 import { SITE_URL } from '@/constants/seo'
 import { readWorkbookAsShown } from '@/lib/ai-import/xlsx'
 import { sendHtml } from '@/lib/ai-marketing/telegram/bot'
-import { downloadSheetFile } from '@/lib/google-sheets/download'
+import { downloadSharePointFile, downloadSheetFile } from '@/lib/google-sheets/download'
 import { todayInVietnam } from '@/lib/group-tours/derive'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { diffPrograms, looksHalfDone } from '@/lib/supplier-sheets/diff'
@@ -27,15 +27,15 @@ export type SheetOutcome = { id: string; ok: boolean; changes: number; error?: s
 async function readOne(store: PriceSheetStore, sheet: PriceSheet, today: string): Promise<SheetOutcome> {
   try {
     const before = sheet.programs
-    const reading = parseSupplierSheets(await readWorkbookAsShown(await downloadSheetFile(sheet.sheetId)), today, before)
+    const reading = parseSupplierSheets(await readWorkbookAsShown(await (sheet.sheetId.startsWith('https://') ? downloadSharePointFile : downloadSheetFile)(sheet.sheetId)), today, before, sheet.skippedTabs)
     if (!reading.ok) throw new Error(reading.error)
     // Seen twice in a row = the supplier really did cut the table.
     if (before && sheet.error !== HALF_DONE && looksHalfDone(before, reading.programs, today)) throw new Error(HALF_DONE)
     const at = new Date().toISOString()
     // The first reading is the starting point, not news.
     const changes = before ? diffPrograms(before, reading.programs, today) : []
-    if (before && !changes.length && JSON.stringify(before) === JSON.stringify(reading.programs)) await store.saveChecked(sheet, at)
-    else await store.saveReading(sheet, reading.programs, changes, at)
+    if (before && !changes.length && JSON.stringify([before, sheet.tabs]) === JSON.stringify([reading.programs, reading.tabs])) await store.saveChecked(sheet, at)
+    else await store.saveReading(sheet, reading.programs, changes, reading.tabs, at)
     return { id: sheet.id, ok: true, changes: changes.length }
   } catch (e) {
     const error = message(e)

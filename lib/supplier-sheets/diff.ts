@@ -6,17 +6,35 @@ import { upcoming, type ProgramChange, type SheetDeparture, type SheetProgram, t
  */
 const docsOf = (p: SheetProgram) => p.links.filter((l) => l.includes('/document/'))
 
-/** Old and new rows of the same programme: same name, or renamed but still on the same Word file. */
+/** The name without the number that tells rows of the same name apart. */
+const baseKey = (p: SheetProgram) => p.key.replace(/ [@#].*$/, '')
+
+/**
+ * Old and new rows of the same programme: same name, or renamed but still on
+ * the same Word file. Among rows of one name the same file and the most shared
+ * dates win, so removing one row does not make news of all the rows below it.
+ */
 function pairs(before: SheetProgram[], after: SheetProgram[]) {
   const free = new Set(before)
   const match = new Map<SheetProgram, SheetProgram>()
-  const take = (now: SheetProgram, old?: SheetProgram) => {
-    if (!old) return
+  const sameFile = (a: SheetProgram, b: SheetProgram) => docsOf(a).some((l) => docsOf(b).includes(l))
+  const byName = new Map<string, SheetProgram[]>()
+  for (const old of before) byName.set(baseKey(old), [...(byName.get(baseKey(old)) ?? []), old])
+  const candidates = after.flatMap((now) => {
+    const dates = new Set(now.departures.map((d) => d.date))
+    return (byName.get(baseKey(now)) ?? []).map((old) => ({ now, old, score: (sameFile(now, old) ? 1000 : 0) + old.departures.filter((d) => dates.has(d.date)).length * 2 + (old.key === now.key ? 1 : 0) }))
+  })
+  for (const { now, old } of candidates.sort((a, b) => b.score - a.score)) {
+    if (match.has(now) || !free.has(old)) continue
     match.set(now, old)
     free.delete(old)
   }
-  for (const now of after) take(now, [...free].find((o) => o.key === now.key))
-  for (const now of after) if (!match.has(now)) take(now, [...free].find((o) => docsOf(o).some((l) => docsOf(now).includes(l))))
+  for (const now of after) {
+    const old = match.has(now) ? undefined : [...free].find((o) => sameFile(o, now))
+    if (!old) continue
+    match.set(now, old)
+    free.delete(old)
+  }
   return { match, gone: [...free] }
 }
 

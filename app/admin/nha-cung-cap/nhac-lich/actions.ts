@@ -10,6 +10,7 @@ import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { connectBot } from '@/lib/ai-marketing/telegram/webhook'
 import { makeStartCode } from '@/lib/ai-marketing/telegram/card'
 import { sheetIdFrom } from '@/lib/scheduled-combos/sheet-sync'
+import { SHAREPOINT_LINK } from '@/lib/google-sheets/download'
 import { priceSheetInputSchema } from '@/lib/supplier-sheets/model'
 import { readSheetNow } from '@/lib/supplier-sheets/run'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
@@ -48,8 +49,9 @@ async function supplierOf(supplierId: string) {
 export async function savePriceSheetAction(supplierId: string, id: string | null, raw: unknown): Promise<SheetActionResult> {
   return run(async (actor) => {
     const input = priceSheetInputSchema.parse(raw)
-    const sheetId = sheetIdFrom(input.link)
-    if (!sheetId) throw new Error('Đây không phải link Google Sheet. Link đúng bắt đầu bằng https://docs.google.com/spreadsheets/d/')
+    const plain = input.link.split(/[?#]/)[0]
+    const sheetId = SHAREPOINT_LINK.test(plain) ? plain : sheetIdFrom(input.link)
+    if (!sheetId) throw new Error('Chưa nhận ra link. Dùng link Google Sheet (https://docs.google.com/spreadsheets/d/...) hoặc link Excel trên SharePoint (https://....sharepoint.com/:x:/...).')
     const { store, supplier } = await supplierOf(supplierId)
     if (!supplier.serviceTypes.includes(input.categoryKey)) throw new Error('Nhà cung cấp này chưa thuộc mảng đó. Chọn nhóm cho nhà cung cấp trước.')
     const savedId = await store.save(supplier.websiteId, supplierId, id, { ...input, sheetId })

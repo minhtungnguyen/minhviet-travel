@@ -1,7 +1,7 @@
 -- 0071_supplier_price_sheets.sql
 -- Purpose (Nhắc lịch và giá nhà cung cấp, owner 27/12/2026):
---   1. supplier_price_sheets: link bảng tổng hợp (Google Sheet) của nhà cung
---      cấp theo từng mảng, và kết quả đọc gần nhất (chương trình, ngày khởi
+--   1. supplier_price_sheets: link bảng tổng hợp (Google Sheet hoặc Excel
+--      trên SharePoint) của nhà cung cấp theo từng mảng, và kết quả đọc gần nhất (chương trình, ngày khởi
 --      hành, giá bán lẻ, Com, link Word). Giá vốn = giá bán trừ Com, tính khi
 --      hiện, không lưu riêng.
 --   2. supplier_price_sheet_changes: mỗi lần bảng đổi là một dòng. notified_at
@@ -25,8 +25,15 @@ create table if not exists supplier_price_sheets (
   supplier_id uuid not null references suppliers(id) on delete restrict,
   category_key text not null,
   label text check (label is null or length(label) <= 120),
-  -- Mã trong link Google Sheet, không phải cả link.
-  sheet_id text not null check (sheet_id ~ '^[A-Za-z0-9_-]{20,100}$'),
+  -- Google Sheet: mã trong link. Excel trên SharePoint: link chia sẻ, bỏ phần sau dấu ?.
+  sheet_id text not null check (
+    sheet_id ~ '^[A-Za-z0-9_-]{20,100}$'
+    or (length(sheet_id) <= 400 and sheet_id ~ '^https://[a-z0-9-]+\.sharepoint\.com/:x:/[A-Za-z0-9_/%.-]{10,}$')
+  ),
+  -- Một file nhiều tab (mỗi khu vực một tab): các tab đọc được lần gần nhất, và
+  -- các tab nhân viên bỏ theo dõi. Tab mới của nhà cung cấp tự được theo dõi.
+  tabs text[] not null default '{}' check (cardinality(tabs) <= 200),
+  skipped_tabs text[] not null default '{}' check (cardinality(skipped_tabs) <= 100),
   enabled boolean not null default true,
   -- Nhắc trước ngày khởi hành cuối N ngày; lần cuối luôn là 15 ngày.
   remind_days smallint not null default 45 check (remind_days between 16 and 180),

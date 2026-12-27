@@ -40,6 +40,21 @@ describe('đọc ô ngày', () => {
     expect(days('Tháng 4: 15, 29', null)).toEqual(['15/4', '29/4'])
     expect(days('18, 19/2/2027', null)).toEqual(['18/2/2027', '19/2/2027'])
   })
+  it('a slash between days is a list, not day/month', () => {
+    expect(days('THÁNG 12：27\nTHÁNG 1：3/10/11\nTHÁNG 2: 1/14', null)).toEqual(['27/12', '3/1', '10/1', '11/1', '1/2', '14/2'])
+    expect(days('THÁNG 12:17/18', null)).toEqual(['17/12', '18/12'])
+    expect(days('THÁNG 2: 6/8', null)).toEqual(['6/2', '8/2'])
+    expect(days('3/4/10/11/17/18/24/25', 1)).toHaveLength(8)
+    expect(days('Tháng 2: 16/2; 23/2', null)).toEqual(['16/2', '23/2'])
+    expect(days('Tháng 3/2027: 5, 12', null)).toEqual(['5/3/2027', '12/3/2027'])
+    // No month anywhere: better no date than a wrong one.
+    expect(days('3/10/11/17', null)).toEqual([])
+  })
+  it('a lone pair of full dates is departure and return', () => {
+    expect(days('29/10 - 03/11', null)).toEqual(['29/10'])
+    expect(days('16/10 -21/10', 10)).toEqual(['16/10'])
+    expect(days('03/02 - 08/02 (27 TẾT ÂM)', 2)).toEqual(['3/2'])
+  })
   it('does not take hours, seats, lunar or impossible days for dates', () => {
     expect(days('KH 22h, 14:55, còn 8 chỗ')).toEqual([])
     expect(days('6, mùng 1 AL')).toEqual(['6/2'])
@@ -81,6 +96,10 @@ describe('đọc bảng tổng hợp', () => {
   it('a Tết row after December is the next one', () => {
     expect(dates(read([['A', 'Tháng 11', '20', '1.000.000'], ['A', 'Tháng 12', '20', '1.000.000'], ['A', 'Tết', '6/2', '1.500.000']], '2026-10-01')[0])).toEqual(['2026-11-20', '2026-12-20', '2027-02-06'])
   })
+  it('a second price group of the same months stays in the same season', () => {
+    const [p] = read([['A', '', 'THÁNG 12: 27\nTHÁNG 1: 3/10/11\nTHÁNG 3: 1/7', '10.990.000'], ['A', '', 'THÁNG 12: 28/29\nTHÁNG 1: 7/8/14\nTHÁNG 3: 4/5', '11.990.000']])
+    expect(dates(p)).toEqual(['2026-12-27', '2026-12-28', '2026-12-29', '2027-01-03', '2027-01-07', '2027-01-08', '2027-01-10', '2027-01-11', '2027-01-14', '2027-03-01', '2027-03-04', '2027-03-05', '2027-03-07'])
+  })
   it('a list that starts in July is next summer when read in December', () => {
     expect(dates(read([['A', 'Tháng 7', '2', '1.000.000']])[0])).toEqual(['2027-07-02'])
     expect(dates(read([['A', 'Tháng 10', '2', '1.000.000']])[0])).toEqual(['2026-10-02'])
@@ -101,6 +120,26 @@ describe('đọc bảng tổng hợp', () => {
     const other: LinkedSheet = { name: 'X', links: [], rows: [['CUNG ĐƯỜNG', 'GIÁ BÁN', 'NGÀY KH - KẾT THÚC', 'HOA HỒNG'], ['TUYẾN B', '5.490k', '18/2 và 19/2', '650k']] }
     const r = parseSupplierSheets([other], TODAY)
     expect(r.ok && r.programs[0].departures).toEqual([{ date: '2027-02-18', price: 5_490_000, com: 650_000 }, { date: '2027-02-19', price: 5_490_000, com: 650_000 }])
+  })
+  it('one numbered row per date is still one programme', () => {
+    const head = ['STT', 'HÀNH TRÌNH', 'LINK CT', 'SỐ NGÀY', 'NGÀY KH', 'GIÁ TOUR', 'COM']
+    const rows = [head, ['1', 'A', 'L', '4N3Đ', '05/01/2027', '9000000', '800000'], ['2', 'A', 'L', '4N3Đ', '12/01/2027', '9000000', '800000'], ['3', 'A', 'L', '4N3Đ', '10/03/2024', '9000000', '800000'], ['4', 'A', 'K', '4N3Đ', '12/01/2027', '9900000', '800000']]
+    const url = (x: string) => `https://docs.google.com/document/d/${x}/edit`
+    const file = (name: string, r = rows): LinkedSheet => ({ name, rows: r, links: r.map((x) => [undefined, undefined, x[2] === 'LINK CT' ? undefined : url(x[2])]) })
+    const all = parseSupplierSheets([file('THÁI 2027'), file('THÁI cũ')], TODAY)
+    if (!all.ok) throw new Error(all.error)
+    expect(all.tabs).toEqual(['THÁI 2027', 'THÁI cũ'])
+    expect(all.programs.map((p) => [p.key, p.tab, dates(p)])).toEqual([
+      ['a 4n3d', 'THÁI 2027', ['2027-01-05', '2027-01-12']],
+      ['a 4n3d #2', 'THÁI 2027', ['2027-01-12']],
+      ['a 4n3d @thai cu', 'THÁI cũ', ['2027-01-05', '2027-01-12']],
+      ['a 4n3d @thai cu #2', 'THÁI cũ', ['2027-01-12']],
+    ])
+    const one = parseSupplierSheets([file('THÁI 2027'), file('THÁI cũ')], TODAY, [], ['THÁI cũ'])
+    expect(one.ok && [one.tabs.length, one.programs.length]).toEqual([2, 2])
+    // The first of two rows of one name goes: only that one is news.
+    const left = parseSupplierSheets([file('THÁI 2027', [head, rows[4]]), file('X', [head])], TODAY)
+    expect(left.ok && one.ok && diffPrograms(one.programs, left.programs, TODAY).map((c) => [c.kind, c.key])).toEqual([['GONE', 'a 4n3d']])
   })
   it('says so when the table is not one it knows', () => {
     expect(parseSupplierSheets([{ name: 'X', links: [], rows: [['Tên phòng', 'Giá'], ['Deluxe', '1.000.000']] }], TODAY).ok).toBe(false)
@@ -146,7 +185,7 @@ describe('so với lần trước', () => {
 })
 
 describe('nhắc hết lịch', () => {
-  const priceSheet: PriceSheet = { id: 's1', websiteId: 'w', supplierId: 'n1', categoryKey: 'GROUP_TOUR', sheetId: 'x', enabled: true, remindDays: 45, programs: read([['Hong Kong', 'Tháng 2', '9', '1.000.000'], ['Thượng Hải', 'Tháng 11', '20', '1.000.000']], '2027-01-01') }
+  const priceSheet: PriceSheet = { id: 's1', websiteId: 'w', supplierId: 'n1', categoryKey: 'GROUP_TOUR', sheetId: 'x', tabs: [], skippedTabs: [], enabled: true, remindDays: 45, programs: read([['Hong Kong', 'Tháng 2', '9', '1.000.000'], ['Thượng Hải', 'Tháng 11', '20', '1.000.000']], '2027-01-01') }
   const at = (today: string, extra = {}) => runningOut([{ id: 't1', name: 'Tour web', supplierId: 'n1', supplierName: 'NCC', lastDate: '2027-02-10', recurrence: null }], [{ ...priceSheet, ...extra }], { n1: 'NCC' }, today)
 
   it('counts each programme by itself: 45 days before its own last date', () => {

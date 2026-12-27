@@ -6,7 +6,7 @@ import { programChangesSchema, sheetProgramsSchema, type PriceSheet, type Progra
 import { forgetBefore, stepOf, type RunningOut, type SentReminder, type WebTour } from '@/lib/supplier-sheets/reminders'
 
 type Row = Record<string, unknown>
-const COLUMNS = 'id, website_id, supplier_id, category_key, label, sheet_id, enabled, remind_days, programs, checked_at, changed_at, error, alerted_at'
+const COLUMNS = 'id, website_id, supplier_id, category_key, label, sheet_id, tabs, skipped_tabs, enabled, remind_days, programs, checked_at, changed_at, error, alerted_at'
 /** Migration 0071 is not on this database yet. */
 const missing = (e: PostgrestError | null) => e?.code === '42P01' || e?.code === 'PGRST205'
 const text = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
@@ -18,6 +18,8 @@ const toSheet = (r: Row): PriceSheet => ({
   categoryKey: String(r.category_key),
   label: text(r.label),
   sheetId: String(r.sheet_id),
+  tabs: (r.tabs as string[] | null) ?? [],
+  skippedTabs: (r.skipped_tabs as string[] | null) ?? [],
   enabled: r.enabled === true,
   remindDays: Number(r.remind_days),
   programs: r.programs ? sheetProgramsSchema.catch([]).parse(r.programs) : undefined,
@@ -29,7 +31,7 @@ const toSheet = (r: Row): PriceSheet => ({
 
 const toChange = (r: Row): SheetChangeRow => ({ id: String(r.id), priceSheetId: String(r.price_sheet_id), foundAt: String(r.found_at), changes: programChangesSchema.catch([]).parse(r.changes), notifiedAt: text(r.notified_at) })
 
-export type PriceSheetConfig = Pick<PriceSheet, 'categoryKey' | 'label' | 'sheetId' | 'enabled' | 'remindDays'>
+export type PriceSheetConfig = Pick<PriceSheet, 'categoryKey' | 'label' | 'sheetId' | 'skippedTabs' | 'enabled' | 'remindDays'>
 
 /** Session client: RLS of policies/0051. Admin client: the daily reading. */
 export class PriceSheetStore {
@@ -48,7 +50,7 @@ export class PriceSheetStore {
   }
 
   async save(websiteId: string, supplierId: string, id: string | null, c: PriceSheetConfig): Promise<string> {
-    const values = { category_key: c.categoryKey, label: c.label ?? null, sheet_id: c.sheetId, enabled: c.enabled, remind_days: c.remindDays }
+    const values = { category_key: c.categoryKey, label: c.label ?? null, sheet_id: c.sheetId, skipped_tabs: c.skippedTabs, enabled: c.enabled, remind_days: c.remindDays }
     const query = id
       ? this.db.from('supplier_price_sheets').update(values).eq('id', id).eq('supplier_id', supplierId)
       : this.db.from('supplier_price_sheets').insert({ ...values, website_id: websiteId, supplier_id: supplierId })
@@ -70,12 +72,12 @@ export class PriceSheetStore {
   // Admin client only from here on -------------------------------------------------
 
   /** The change is written before the new reading: a crash in between repeats news, never loses it. */
-  async saveReading(sheet: PriceSheet, programs: SheetProgram[], changes: ProgramChange[], at: string) {
+  async saveReading(sheet: PriceSheet, programs: SheetProgram[], changes: ProgramChange[], tabs: string[], at: string) {
     if (changes.length) {
       const { error } = await this.db.from('supplier_price_sheet_changes').insert({ website_id: sheet.websiteId, price_sheet_id: sheet.id, changes, found_at: at })
       if (error) throw mapDatabaseError(error, 'PriceSheet')
     }
-    await this.patch(sheet, { programs, checked_at: at, error: null, alerted_at: null, ...(changes.length ? { changed_at: at } : {}) })
+    await this.patch(sheet, { programs, tabs, checked_at: at, error: null, alerted_at: null, ...(changes.length ? { changed_at: at } : {}) })
   }
 
   async saveChecked(sheet: PriceSheet, at: string) {

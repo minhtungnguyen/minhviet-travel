@@ -7,9 +7,12 @@ khung "Điểm đón khách" trong Admin, danh mục điểm đón và dữ li�
 Chạy SQL TRƯỚC, merge code sau. Code cũng chịu được nếu merge trước: thiếu
 bảng (42P01 / PGRST205) thì ẩn khung điểm đón và bộ lọc.
 
-Dán lần lượt 2 file vào Supabase > SQL Editor (production) > Run:
-  /mnt/project-files/diem-don-tour-ghep/sql/1-bang-va-quyen.sql
-  /mnt/project-files/diem-don-tour-ghep/sql/2-du-lieu-49-tour.sql
+Dán lần lượt 5 file, đúng thứ tự, vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/diem-don-tour-ghep/sql/1-bang.sql
+  /mnt/project-files/diem-don-tour-ghep/sql/2-quyen.sql
+  /mnt/project-files/diem-don-tour-ghep/sql/3-danh-muc.sql
+  /mnt/project-files/diem-don-tour-ghep/sql/4-diem-don-phan-1.sql
+  /mnt/project-files/diem-don-tour-ghep/sql/5-diem-don-phan-2.sql
 Mỗi file là một giao dịch, chạy lại lần 2 an toàn.
 
 Nội dung bên trong:

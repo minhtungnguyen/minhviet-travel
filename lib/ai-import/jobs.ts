@@ -11,6 +11,8 @@ import { hotelRefs } from '@/lib/ai-import/hotels/refs'
 import { fetchHotelPage } from '@/lib/ai-import/hotels/web-page'
 import { checkExtraction, type ExistingTourRef } from '@/lib/ai-import/group-tours/checks'
 import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
+import type { PickupCatalogueRef } from '@/lib/ai-import/group-tours/pickups'
+import { PickupRepository } from '@/lib/group-tour-pickups/repository'
 import { AI_JOB_COLUMNS, rowToJob, vietnamMonthStart, vietnamToday, type AiImportJob, type JobChecks, type JobOptions } from '@/lib/ai-import/job-model'
 import type { SourceText } from '@/lib/ai-import/group-tours/checks'
 import { decodeJobError, encodeJobError, opensBreaker, usageLimitEndsAt, type ClassifiedAiError } from '@/lib/ai-import/errors'
@@ -214,13 +216,19 @@ export async function existingTourRefs(websiteId: string): Promise<ExistingTourR
   return tours.map((t) => ({ id: t.id, code: t.code, slug: t.slug, market: t.market, name: t.name, status: t.status }))
 }
 
-export function runChecks(extraction: AiExtraction, sources: SourceText[], existing: ExistingTourRef[], options: JobOptions, job: { id: string; fileNames: string[] }): JobChecks {
+/** Danh mục điểm đón, to tell the reviewer which names are new. null = not on this database, or unreadable (never blocks an import). */
+export async function pickupCatalogueRef(websiteId: string): Promise<PickupCatalogueRef | null> {
+  return new PickupRepository(admin() as never).catalogue(websiteId).catch(() => null)
+}
+
+export function runChecks(extraction: AiExtraction, sources: SourceText[], existing: ExistingTourRef[], options: JobOptions, job: { id: string; fileNames: string[]; pickupCatalogue?: PickupCatalogueRef | null }): JobChecks {
   const result = checkExtraction(extraction, sources, existing, {
     markup: options.markup,
     hiddenNames: options.hiddenNames,
     today: vietnamToday(),
     jobRef: `việc ${job.id.slice(0, 8)}`,
     fileNames: job.fileNames,
+    pickupCatalogue: job.pickupCatalogue,
   })
   return { flags: result.flags, matches: result.matches, quoteCheck: result.quoteCheck, tours: result.file.tours, rawTours: result.rawTours, checkedAt: new Date().toISOString() }
 }
@@ -320,7 +328,7 @@ export async function processJob(jobId: string): Promise<void> {
     spentUsage = result.usage
     const sourceTexts: SourceText[] = prepared.map((p) => ({ name: p.name, kind: p.kind, text: p.text }))
     const existing = await existingTourRefs(cmsWebsiteId())
-    const checks = runChecks(result.extraction, sourceTexts, existing, job.options, { id: job.id, fileNames: job.sourceFiles.map((f) => f.name) })
+    const checks = runChecks(result.extraction, sourceTexts, existing, job.options, { id: job.id, fileNames: job.sourceFiles.map((f) => f.name), pickupCatalogue: await pickupCatalogueRef(cmsWebsiteId()) })
     const { error } = await db
       .from('ai_import_jobs')
       .update({

@@ -79,6 +79,14 @@ describe('bảng so sánh', () => {
     spec: { shoppingStops: 2, shoppingPlaces: [{ name: 'Cửa hàng đá mỹ nghệ', day: 1 }, { name: 'Cửa hàng đặc sản' }] },
   }
 
+  it('có dòng Phương tiện, kể cả tàu cao tốc, cano và xe giường nằm', () => {
+    const cmp = buildComparison([{ ...a, transportModes: ['SLEEPER_BUS', 'FAST_FERRY'] }, { ...b, transportModes: ['FLIGHT', 'HIGH_SPEED_TRAIN', 'SPEEDBOAT'] }], TODAY)
+    const row = (key: string) => cmp.rows.find((r) => r.key === key)?.cells
+    expect(row('transport')?.map((c) => c.lines)).toEqual([['Xe giường nằm', 'Tàu thủy cao tốc'], ['Máy bay', 'Tàu hỏa cao tốc', 'Cano cao tốc']])
+    expect(row('road')?.[0].lines[0]).toBe('Xe giường nằm')
+    expect(row('road')?.[1].lines).toEqual(['Không'])
+  })
+
   it('ghi điểm khác nhau bằng lời và gom dòng giống nhau', () => {
     const cmp = buildComparison([a, b], TODAY)
     const sights = cmp.rows.find((r) => r.key === 'sights')

@@ -165,9 +165,15 @@ export function hotelLabel(min?: number, max?: number): string | undefined {
 export const TRANSPORT_LABELS: Record<TransportMode, string> = {
   FLIGHT: 'Máy bay',
   TRAIN: 'Tàu hỏa',
+  HIGH_SPEED_TRAIN: 'Tàu hỏa cao tốc',
   BUS: 'Xe du lịch',
+  SLEEPER_BUS: 'Xe giường nằm',
   CRUISE: 'Du thuyền',
+  FAST_FERRY: 'Tàu thủy cao tốc',
+  SPEEDBOAT: 'Cano cao tốc',
 }
+
+export const transportLabels = (modes: readonly TransportMode[]) => modes.map((m) => TRANSPORT_LABELS[m])
 
 export const DEPARTURE_STATUS_LABELS: Record<DepartureStatus, string> = {
   OPEN: 'Nhận khách',

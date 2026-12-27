@@ -18,7 +18,7 @@ import {
   parsePriceOptions,
   parseTags,
 } from '@/lib/group-tours/form-codec'
-import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
+import { GROUP_TOUR_PATHS, todayInVietnam, TRANSPORT_LABELS } from '@/lib/group-tours/derive'
 import { SeoAutoPreview } from '@/components/admin/seo/seo-auto-preview'
 import { groupTourAutoSeo, groupTourSeoInput } from '@/lib/seo/auto-seo'
 import { slugify } from '@/lib/group-tours/slugify'
@@ -39,6 +39,7 @@ import type {
   ItineraryDay,
   TransportMode,
 } from '@/modules/group-tours/schemas/group-tour.schema'
+import { TRANSPORT_MODES } from '@/modules/group-tours/schemas/group-tour.schema'
 
 const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary disabled:opacity-70'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-[13px] leading-relaxed outline-none focus:border-primary'
@@ -131,12 +132,7 @@ const toRecurrenceForm = (r?: GroupTourRecurrence): RecurrenceForm => ({
   note: r?.note ?? '',
 })
 
-const TRANSPORT_OPTIONS: { value: TransportMode; label: string }[] = [
-  { value: 'FLIGHT', label: 'Máy bay' },
-  { value: 'TRAIN', label: 'Tàu hỏa' },
-  { value: 'BUS', label: 'Xe du lịch' },
-  { value: 'CRUISE', label: 'Du thuyền' },
-]
+const TRANSPORT_OPTIONS = TRANSPORT_MODES.map((value) => ({ value, label: TRANSPORT_LABELS[value] }))
 
 /**
  * One form for an international or domestic tour ghép: content, transport,
@@ -733,7 +729,7 @@ export function GroupTourForm({
       )}
 
       <Section title="Di chuyển và khách sạn">
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap gap-x-5 gap-y-3">
           {TRANSPORT_OPTIONS.map((o) => (
             <label key={o.value} className="flex items-center gap-2 text-sm">
               <input

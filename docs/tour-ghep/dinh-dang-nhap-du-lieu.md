@@ -69,7 +69,7 @@ Bắt buộc: `market`, `name`, `summary`, `durationDays`, `durationNights`, `re
 
 | Trường | Ý nghĩa |
 |---|---|
-| `transportModes` | `FLIGHT`, `TRAIN`, `BUS`, `CRUISE` (bộ lọc Phương tiện) |
+| `transportModes` | `FLIGHT` (máy bay), `TRAIN` (tàu hỏa), `HIGH_SPEED_TRAIN` (tàu hỏa cao tốc), `BUS` (xe du lịch), `SLEEPER_BUS` (xe giường nằm), `CRUISE` (du thuyền), `FAST_FERRY` (tàu thủy cao tốc), `SPEEDBOAT` (cano cao tốc). Bộ lọc Phương tiện; ghi phương tiện chính trước |
 | `carrier` | Hãng bay / nhà xe (bộ lọc Hãng bay) |
 | `hotelStarsMin`, `hotelStarsMax` | 1–5 (bộ lọc Khách sạn) |
 | `transportLegs[]` | `code`, `from`, `to`, `departTime`, `arriveTime`, `note` |

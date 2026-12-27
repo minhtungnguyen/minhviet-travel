@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, CheckCircle2, Copy, ExternalLink, Trash2 } from 'lucide-react'
+import { AlertCircle, Check, CheckCircle2, Copy, ExternalLink, Plus, Trash2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { SchemaField, type FieldErrors } from '@/components/admin/content-editor/schema-form'
 import { STATE_LABEL } from '@/components/admin/custom-tours/program-list'
@@ -11,6 +11,8 @@ import { publishProgramsAction, removeProgramAction, saveProgramAction } from '@
 import { stableStringify } from '@/lib/cms/page-draft'
 import { programFingerprint, type LiveState } from '@/lib/custom-tour/program-ops'
 import { programSchema, SAMPLE_PROGRAM_AUDIENCES, sampleProgramPath, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
+import { addTransport, hasTransport } from '@/lib/custom-tour/transport-text'
+import { TRANSPORT_LABELS } from '@/lib/group-tours/derive'
 import { cn } from '@/lib/utils'
 
 type Field = Exclude<keyof SampleProgram, 'slug' | 'show' | 'featured' | 'audiences'>
@@ -128,6 +130,18 @@ export function ProgramEditor({ slug, initial, state, onWeb, canUpdate, canPubli
           </div>
           {g.id === 'thong-tin' && (
             <div className="mt-4 space-y-4">
+              {canUpdate && (
+                <div role="group" aria-label="Thêm nhanh phương tiện">
+                  <p className="mb-1.5 text-sm font-medium text-foreground">Thêm nhanh vào ô Phương tiện</p>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.values(TRANSPORT_LABELS).map((label) => (
+                      <button key={label} type="button" disabled={hasTransport(value.transport, label)} onClick={() => set('transport', addTransport(value.transport, label))} className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-sm text-foreground hover:bg-secondary disabled:border-emerald-200 disabled:bg-emerald-50 disabled:text-emerald-800">
+                        {hasTransport(value.transport, label) ? <Check className="size-3.5" /> : <Plus className="size-3.5" />} {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <fieldset>
                 <legend className="mb-1.5 text-sm font-medium text-foreground">Nhóm khách</legend>
                 <div className="flex flex-wrap gap-x-5 gap-y-2">

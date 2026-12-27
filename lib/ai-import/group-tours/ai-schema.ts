@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { transportModeSchema } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
  * What Claude must return when it reads a supplier file for tour ghép.
@@ -81,7 +82,7 @@ export const aiTourSchema = z.object({
   countries: z.array(z.string()),
   destinations: z.array(z.string()),
   themes: z.array(z.string()),
-  transportModes: z.array(z.enum(['FLIGHT', 'TRAIN', 'BUS', 'CRUISE'])),
+  transportModes: z.array(transportModeSchema),
   carrier: nullableText,
   transportLegs: z.array(
     z.object({

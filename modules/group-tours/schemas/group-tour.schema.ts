@@ -18,7 +18,9 @@ export type GroupTourStatus = z.infer<typeof groupTourStatusSchema>
 export const departureStatusSchema = z.enum(['OPEN', 'LIMITED', 'FULL', 'CANCELLED'])
 export type DepartureStatus = z.infer<typeof departureStatusSchema>
 
-export const transportModeSchema = z.enum(['FLIGHT', 'TRAIN', 'BUS', 'CRUISE'])
+/** Stored as text[] without a database check, so a new vehicle needs no migration: add it here, in TRANSPORT_LABELS and TRANSPORT_ICONS. */
+export const TRANSPORT_MODES = ['FLIGHT', 'TRAIN', 'HIGH_SPEED_TRAIN', 'BUS', 'SLEEPER_BUS', 'CRUISE', 'FAST_FERRY', 'SPEEDBOAT'] as const
+export const transportModeSchema = z.enum(TRANSPORT_MODES)
 export type TransportMode = z.infer<typeof transportModeSchema>
 
 export const groupTourSlugSchema = z

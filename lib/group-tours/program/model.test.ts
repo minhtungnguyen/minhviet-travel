@@ -27,6 +27,10 @@ describe('buildProgramModel (file chương trình tour)', () => {
     const m = buildProgramModel(t, { today: '2026-12-15', site, texts: content.program, giftTexts: content.gifts, internalCode: t.internalCode })
     expect(m.internalCode).toBe('DSV_TQ_001')
   })
+  it('lists every vehicle of the trip', () => {
+    const m = build({ ...hk, carrier: undefined, spec: undefined, transportModes: ['SLEEPER_BUS', 'HIGH_SPEED_TRAIN', 'FAST_FERRY', 'SPEEDBOAT'] })
+    expect(m.facts.find((f) => f.label === 'Phương tiện')?.value).toBe('Xe giường nằm, Tàu hỏa cao tốc, Tàu thủy cao tốc, Cano cao tốc')
+  })
   it('prints gifts, meals, the day badge and future dates only', () => {
     const m = build(hk, '2027-02-01')
     expect(m.gifts).toEqual([expect.objectContaining({ kindLabel: 'Trải nghiệm', title: 'Du thuyền ngắm hoàng hôn vịnh Victoria', day: 2 })])

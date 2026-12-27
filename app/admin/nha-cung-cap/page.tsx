@@ -10,13 +10,11 @@ import { SupplierManager } from '@/components/admin/suppliers/supplier-manager'
 import { SupplierDocRepository } from '@/lib/suppliers/documents/repository'
 import { SupplierDocService } from '@/lib/suppliers/documents/service'
 import { docReminders } from '@/lib/suppliers/documents/model'
-import { parseSupplierFilters } from '@/lib/suppliers/directory'
 import { vietnamToday } from '@/lib/ai-import/job-model'
 
 export const metadata: Metadata = { title: 'Nhà cung cấp | Minh Việt Travel Admin' }
 
-export default async function SuppliersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const filters = parseSupplierFilters(await searchParams)
+export default async function SuppliersPage() {
   const actor = await resolveActor()
   if (!SupplierService.canRead(actor)) return <AdminUnauthorized />
   const { websiteId } = await loadGroupTourAdmin()
@@ -55,7 +53,6 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           canManage={hasPermission(actor, 'supplier.manage')}
           standardReady={repository.standardReady}
           reminders={reminders}
-          initialFilters={filters}
           seesAllProducts={SupplierService.seesAllProducts(actor)}
         />
       )}

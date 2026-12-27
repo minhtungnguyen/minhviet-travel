@@ -1,3 +1,4 @@
+import { firstParam, foldText, pageParam, pickParam, type ListQuery, type RawParams } from '@/lib/admin-list/core'
 import { PROPERTY_TYPES, type PropertyType } from '@/lib/showroom/hotel-spec'
 import { slugify } from '@/lib/showroom/showroom-form-codec'
 import type { ShowroomKind, ShowroomStatus } from '@/modules/showroom/schemas/showroom.schema'
@@ -7,13 +8,15 @@ import type { ShowroomKind, ShowroomStatus } from '@/modules/showroom/schemas/sh
  * (work order mục F, phần 1). Everything lives in the URL so a filtered
  * list can be shared or bookmarked, and "Quay lại" from the edit page
  * lands on the same list. Pure functions only: the repository turns the
- * parsed filters into a Supabase query, the page renders them.
+ * parsed filters into a Supabase query, the page renders them with the
+ * shared Admin list kit (components/admin/list).
  *
  * URL: /admin/showroom?kind=HOTEL&q=sapa&khu-vuc=<area slug>&nhom=song
  *      &loai=resort&sao=5|4|3|1-2|chua&ncc=<supplier id>&tt=hien|nhap|an
  *      &anh=thieu&trang=2
  */
 
+export const SHOWROOM_LIST_PATH = '/admin/showroom'
 export const ADMIN_PAGE_SIZE = 20
 /** "Thiếu ảnh" = fewer than this many photos (owner 20/12/2026). The public page only shows the photo strip from 5. */
 export const MIN_PHOTOS = 4
@@ -57,71 +60,43 @@ export const CRUISE_GROUP_FILTERS: { value: CruiseGroupFilter; label: string }[]
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const AREA_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-type Raw = Record<string, string | string[] | undefined>
-const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() ?? ''
-
-function pick<T extends string>(value: string, allowed: readonly T[]): T | undefined {
-  return (allowed as readonly string[]).includes(value) ? (value as T) : undefined
-}
-
 /** Unknown or malformed values are dropped, never passed to the database. */
-export function parseShowroomAdminFilters(params: Raw): ShowroomAdminFilters {
-  const kind: ShowroomKind = first(params.kind) === 'HOTEL' ? 'HOTEL' : 'CRUISE'
+export function parseShowroomAdminFilters(params: RawParams): ShowroomAdminFilters {
+  const kind: ShowroomKind = firstParam(params.kind) === 'HOTEL' ? 'HOTEL' : 'CRUISE'
   const hotel = kind === 'HOTEL'
-  const area = first(params['khu-vuc'])
-  const supplier = first(params.ncc)
-  const page = Number.parseInt(first(params.trang), 10)
+  const area = firstParam(params['khu-vuc'])
+  const supplier = firstParam(params.ncc)
   return {
     kind,
-    q: first(params.q).slice(0, 80),
+    q: firstParam(params.q).slice(0, 80),
     area: AREA_SLUG.test(area) ? area : undefined,
-    group: hotel ? undefined : pick(first(params.nhom), ['bien', 'song'] as const),
-    type: hotel ? pick(first(params.loai).toUpperCase(), PROPERTY_TYPES) : undefined,
-    stars: hotel ? pick(first(params.sao), ['5', '4', '3', '1-2', 'chua'] as const) : undefined,
+    group: hotel ? undefined : pickParam(firstParam(params.nhom), ['bien', 'song'] as const),
+    type: hotel ? pickParam(firstParam(params.loai).toUpperCase(), PROPERTY_TYPES) : undefined,
+    stars: hotel ? pickParam(firstParam(params.sao), ['5', '4', '3', '1-2', 'chua'] as const) : undefined,
     supplier: hotel && UUID.test(supplier) ? supplier.toLowerCase() : undefined,
-    status: pick(first(params.tt), ['hien', 'nhap', 'an'] as const),
-    missingPhotos: first(params.anh) === 'thieu',
-    page: Number.isFinite(page) && page > 1 ? Math.min(page, 1000) : 1,
+    status: pickParam(firstParam(params.tt), ['hien', 'nhap', 'an'] as const),
+    missingPhotos: firstParam(params.anh) === 'thieu',
+    page: pageParam(params.trang),
   }
 }
 
-/** Back to the query string. Defaults are left out so the URL stays short. */
-export function showroomAdminQuery(filters: ShowroomAdminFilters, change: Partial<ShowroomAdminFilters> = {}) {
-  const next = { ...filters, ...change }
-  // Any change other than the page itself starts again at page 1.
-  if (!('page' in change)) next.page = 1
-  const params = new URLSearchParams({ kind: next.kind })
-  if (next.q) params.set('q', next.q)
-  if (next.area) params.set('khu-vuc', next.area)
-  if (next.group) params.set('nhom', next.group)
-  if (next.type) params.set('loai', next.type.toLowerCase())
-  if (next.stars) params.set('sao', next.stars)
-  if (next.supplier) params.set('ncc', next.supplier)
-  if (next.status) params.set('tt', next.status)
-  if (next.missingPhotos) params.set('anh', 'thieu')
-  if (next.page > 1) params.set('trang', String(next.page))
-  return params.toString()
-}
-
-export function showroomAdminHref(filters: ShowroomAdminFilters, change: Partial<ShowroomAdminFilters> = {}) {
-  return `/admin/showroom?${showroomAdminQuery(filters, change)}`
-}
+/** Back to the address. Defaults are left out so it stays short; `kind` is always there. */
+export const showroomAdminQuery = (f: ShowroomAdminFilters): ListQuery => ({
+  kind: f.kind,
+  q: f.q || undefined,
+  'khu-vuc': f.area,
+  nhom: f.group,
+  loai: f.type?.toLowerCase(),
+  sao: f.stars,
+  ncc: f.supplier,
+  tt: f.status,
+  anh: f.missingPhotos ? 'thieu' : undefined,
+  trang: f.page > 1 ? String(f.page) : undefined,
+})
 
 /** True when anything narrows the list (the "Xóa bộ lọc" link shows). */
 export function hasActiveFilters(filters: ShowroomAdminFilters) {
   return Boolean(filters.q || filters.area || filters.group || filters.type || filters.stars || filters.supplier || filters.status || filters.missingPhotos)
-}
-
-/** Lower-case, no Vietnamese accents: "Bãi Cháy" → "bai chay". */
-export function foldText(text: string) {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'd')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 /**
@@ -185,28 +160,4 @@ export function computeShowroomStats(rows: StatRow[]): ShowroomAdminStats {
     missingPhotos: missingPhotoIds.length,
     missingPhotoIds,
   }
-}
-
-export function pageCount(total: number, pageSize = ADMIN_PAGE_SIZE) {
-  return Math.max(1, Math.ceil(total / pageSize))
-}
-
-/** "1–20 trên 23". */
-export function rangeLabel(page: number, total: number, pageSize = ADMIN_PAGE_SIZE) {
-  if (total === 0) return '0 kết quả'
-  const from = (page - 1) * pageSize + 1
-  const to = Math.min(total, page * pageSize)
-  return `${from}–${to} trên ${total}`
-}
-
-/** Page numbers to show: first, last, current ±1, with gaps as null. */
-export function pageWindow(page: number, pages: number): (number | null)[] {
-  const wanted = new Set([1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages))
-  const sorted = [...wanted].sort((a, b) => a - b)
-  const out: (number | null)[] = []
-  sorted.forEach((n, index) => {
-    if (index > 0 && n - sorted[index - 1] > 1) out.push(null)
-    out.push(n)
-  })
-  return out
 }

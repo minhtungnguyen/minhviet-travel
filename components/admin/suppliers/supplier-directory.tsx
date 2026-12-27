@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Pencil, Phone, PhoneOff, PackageOpen, Search, SlidersHorizontal, Truck, X } from 'lucide-react'
-import { SUPPLIER_RELATION_LABELS, SUPPLIER_SERVICE_LABELS, SUPPLIER_SERVICE_TYPES, type Supplier, type SupplierServiceType } from '@/lib/suppliers/schema'
+import { MapPinOff, Pencil, Phone, PhoneOff, PackageOpen, Search, SlidersHorizontal, Truck, X } from 'lucide-react'
+import { SUPPLIER_RELATION_LABELS, type Supplier } from '@/lib/suppliers/schema'
+import { SUPPLIER_TIERS, SUPPLIER_TIER_LABELS, type SupplierCategory } from '@/lib/suppliers/groups'
+import { GroupTags } from '@/components/admin/suppliers/group-tags'
 import {
   EMPTY_SUPPLIER_FILTERS,
   SUPPLIER_STATUS_FILTERS,
@@ -16,35 +18,15 @@ import {
   supplierStats,
   telHref,
   type SupplierFilters,
-  type SupplierGroupFilter,
+  usedAreas,
 } from '@/lib/suppliers/directory'
 import { cn } from '@/lib/utils'
 
+/** Every filter off (go() merges changes, so each one is named). */
+const CLEAR: SupplierFilters = { ...EMPTY_SUPPLIER_FILTERS, group: undefined, area: undefined, relation: undefined, gap: undefined }
+
 /** How many rows to show before "Xem thêm". */
 const STEP = 50
-
-const GROUP_TONES: Record<SupplierServiceType, string> = {
-  GROUP_TOUR: 'bg-blue-100 text-blue-900',
-  HOTEL: 'bg-emerald-100 text-emerald-900',
-  CRUISE: 'bg-cyan-100 text-cyan-900',
-  TICKET: 'bg-pink-100 text-pink-900',
-  TRANSPORT: 'bg-orange-100 text-orange-900',
-  VISA: 'bg-violet-100 text-violet-900',
-  OTHER: 'bg-muted text-foreground',
-}
-
-function GroupTags({ types }: { types: SupplierServiceType[] }) {
-  if (types.length === 0) return <span className="text-xs font-semibold text-amber-700">Chưa phân nhóm</span>
-  return (
-    <span className="flex flex-wrap gap-1">
-      {types.map((t) => (
-        <span key={t} className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-xs', GROUP_TONES[t])}>
-          {SUPPLIER_SERVICE_LABELS[t]}
-        </span>
-      ))}
-    </span>
-  )
-}
 
 const Code = ({ children }: { children: string }) => <span className="rounded-md bg-blue-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-blue-900">{children}</span>
 
@@ -53,9 +35,17 @@ export function SupplierDirectory({
   suppliers,
   initialFilters,
   seesAllProducts,
+  categories,
+  areaNames,
+  detailsReady,
   onEdit,
 }: {
   suppliers: Supplier[]
+  categories: SupplierCategory[]
+  /** Name of every place some supplier is in or serves, by code. */
+  areaNames: Record<string, string>
+  /** false until SQL 0065: nobody can have an address yet. */
+  detailsReady: boolean
   initialFilters: SupplierFilters
   seesAllProducts: boolean
   /** undefined = this person may not edit suppliers. */
@@ -82,24 +72,31 @@ export function SupplierDirectory({
   }
 
   const stats = useMemo(() => supplierStats(suppliers), [suppliers])
-  const counts = useMemo(() => groupCounts(suppliers, filters.status), [suppliers, filters.status])
+  const counts = useMemo(() => groupCounts(suppliers, filters.status, categories.map((c) => c.key)), [suppliers, filters.status, categories])
+  const areas = useMemo(
+    () => usedAreas(suppliers).map((code) => ({ code, name: areaNames[code] ?? code })).sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+    [suppliers, areaNames],
+  )
   const found = useMemo(() => filterSuppliers(suppliers, filters), [suppliers, filters])
   const shown = found.slice(0, limit)
-  const selects = Number(Boolean(filters.relation)) + Number(filters.status !== 'dung')
+  const selects = Number(Boolean(filters.area)) + Number(Boolean(filters.relation)) + Number(filters.status !== 'dung')
 
   const cards = [
-    { key: 'all', label: 'Đang dùng', hint: 'Bấm để xem tất cả', value: stats.active, Icon: Truck, warn: false, active: !hasSupplierFilters(filters), change: { ...EMPTY_SUPPLIER_FILTERS, group: undefined, relation: undefined, gap: undefined } },
-    { key: 'sdt', label: 'Thiếu số điện thoại', hint: 'Bấm để lọc', value: stats.noPhone, Icon: PhoneOff, warn: true, active: filters.gap === 'sdt', change: { ...EMPTY_SUPPLIER_FILTERS, group: undefined, relation: undefined, gap: 'sdt' as const } },
+    { key: 'all', label: 'Đang dùng', hint: 'Bấm để xem tất cả', value: stats.active, Icon: Truck, warn: false, active: !hasSupplierFilters(filters), change: CLEAR },
+    { key: 'sdt', label: 'Thiếu số điện thoại', hint: 'Bấm để lọc', value: stats.noPhone, Icon: PhoneOff, warn: true, active: filters.gap === 'sdt', change: { ...CLEAR, gap: 'sdt' as const } },
+    ...(detailsReady
+      ? [{ key: 'dia-chi', label: 'Thiếu địa chỉ', hint: 'Bấm để lọc', value: stats.noAddress, Icon: MapPinOff, warn: true, active: filters.gap === 'dia-chi', change: { ...CLEAR, gap: 'dia-chi' as const } }]
+      : []),
     ...(seesAllProducts
-      ? [{ key: 'san-pham', label: 'Chưa gắn sản phẩm nào', hint: 'Bấm để lọc', value: stats.noProduct, Icon: PackageOpen, warn: true, active: filters.gap === 'san-pham', change: { ...EMPTY_SUPPLIER_FILTERS, group: undefined, relation: undefined, gap: 'san-pham' as const } }]
+      ? [{ key: 'san-pham', label: 'Chưa gắn sản phẩm nào', hint: 'Bấm để lọc', value: stats.noProduct, Icon: PackageOpen, warn: true, active: filters.gap === 'san-pham', change: { ...CLEAR, gap: 'san-pham' as const } }]
       : []),
   ]
 
-  const chips: { value?: SupplierGroupFilter; label: string; count: number }[] = [
-    { label: 'Tất cả', count: counts.ALL },
-    ...SUPPLIER_SERVICE_TYPES.map((t) => ({ value: t, label: SUPPLIER_SERVICE_LABELS[t], count: counts[t] })),
-    ...(counts.NONE || filters.group === 'NONE' ? [{ value: 'NONE' as const, label: 'Chưa phân nhóm', count: counts.NONE }] : []),
-  ]
+  // Only groups somebody is in: 17 buttons, most of them 0, would push the list down.
+  const tiers = SUPPLIER_TIERS.map((tier) => ({
+    tier,
+    chips: categories.filter((c) => c.tier === tier && (counts[c.key] > 0 || filters.group === c.key)).map((c) => ({ value: c.key, label: c.name, count: counts[c.key] })),
+  })).filter((t) => t.chips.length > 0)
 
   const selectClass = (active: boolean) =>
     cn('h-10 w-full min-w-0 rounded-lg border px-2.5 text-sm', active ? 'border-primary bg-secondary font-semibold' : 'border-border bg-background')
@@ -108,6 +105,17 @@ export function SupplierDirectory({
       <option value="">Mọi quan hệ</option>
       <option value="DIRECT">{SUPPLIER_RELATION_LABELS.DIRECT}</option>
       <option value="AGENT">{SUPPLIER_RELATION_LABELS.AGENT}</option>
+    </select>
+  )
+  const areaSelect = areas.length > 0 && (
+    <select aria-label="Khu vực" value={filters.area ?? ''} onChange={(e) => go({ area: e.target.value || undefined })} className={selectClass(Boolean(filters.area))}>
+      <option value="">Mọi khu vực</option>
+      {filters.area && !areas.some((a) => a.code === filters.area) && <option value={filters.area}>{areaNames[filters.area] ?? filters.area}</option>}
+      {areas.map((a) => (
+        <option key={a.code} value={a.code}>
+          {a.name}
+        </option>
+      ))}
     </select>
   )
   const statusSelect = (
@@ -130,7 +138,7 @@ export function SupplierDirectory({
 
   return (
     <div className="space-y-3">
-      <div className={cn('grid gap-2 sm:gap-3', cards.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+      <div className={cn('grid gap-2 sm:gap-3', cards.length === 3 ? 'grid-cols-3' : cards.length === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2')}>
         {cards.map(({ key, label, hint, value, Icon, warn, active, change }) => (
           <button
             key={key}
@@ -154,7 +162,7 @@ export function SupplierDirectory({
       </div>
 
       <div className="space-y-2.5 rounded-xl border border-border bg-card p-2.5">
-        <div className="grid grid-cols-[1fr_auto] gap-2 md:grid-cols-[3fr_1fr_1fr]">
+        <div className={cn('grid grid-cols-[1fr_auto] gap-2', areaSelect ? 'md:grid-cols-[3fr_1fr_1fr_1fr]' : 'md:grid-cols-[3fr_1fr_1fr]')}>
           <label className="relative block">
             <span className="sr-only">Tìm nhà cung cấp</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -176,29 +184,24 @@ export function SupplierDirectory({
             <SlidersHorizontal className="size-4" aria-hidden /> Lọc{selects ? ` (${selects})` : ''}
           </button>
           <div className={cn('col-span-2 grid-cols-2 gap-2 md:contents', moreOpen ? 'grid' : 'hidden')}>
+            {areaSelect}
             {relationSelect}
             {statusSelect}
           </div>
         </div>
         <div ref={chipRow} className="flex gap-1.5 overflow-x-auto pb-0.5 md:flex-wrap" role="group" aria-label="Nhóm dịch vụ">
-          {chips.map((chip) => {
-            const active = filters.group === chip.value
-            return (
-              <button
-                key={chip.label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => go({ group: active ? undefined : chip.value })}
-                className={cn(
-                  'shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-sm',
-                  active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background hover:border-primary',
-                  !active && chip.count === 0 && 'text-muted-foreground',
-                )}
-              >
-                {chip.label} <b className="font-semibold">{chip.count}</b>
-              </button>
-            )
-          })}
+          <Chip label="Tất cả" count={counts.ALL} active={!filters.group} onClick={() => go({ group: undefined })} />
+          {tiers.map(({ tier, chips }) => (
+            <span key={tier} className="contents">
+              {tiers.length > 1 && <span className="shrink-0 self-center pl-2 text-xs font-medium text-muted-foreground">{SUPPLIER_TIER_LABELS[tier]}:</span>}
+              {chips.map((c) => (
+                <Chip key={c.value} label={c.label} count={c.count} active={filters.group === c.value} onClick={() => go({ group: filters.group === c.value ? undefined : c.value })} />
+              ))}
+            </span>
+          ))}
+          {(counts.NONE > 0 || filters.group === 'NONE') && (
+            <Chip label="Chưa phân nhóm" count={counts.NONE} active={filters.group === 'NONE'} onClick={() => go({ group: filters.group === 'NONE' ? undefined : 'NONE' })} />
+          )}
         </div>
       </div>
 
@@ -206,10 +209,11 @@ export function SupplierDirectory({
         <span>
           {found.length} nhà cung cấp
           {filters.gap === 'sdt' && ' thiếu số điện thoại'}
+          {filters.gap === 'dia-chi' && ' thiếu địa chỉ'}
           {filters.gap === 'san-pham' && ' chưa gắn sản phẩm nào'}
         </span>
         {hasSupplierFilters(filters) && (
-          <button type="button" onClick={() => go({ ...EMPTY_SUPPLIER_FILTERS, group: undefined, relation: undefined, gap: undefined })} className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2">
+          <button type="button" onClick={() => go(CLEAR)} className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2">
             <X className="size-3.5" aria-hidden /> Xóa bộ lọc
           </button>
         )}
@@ -240,7 +244,7 @@ export function SupplierDirectory({
                     <td className="max-w-[22rem] px-3 py-2">
                       <SupplierName s={s} />
                     </td>
-                    <td className="px-3 py-2"><GroupTags types={s.serviceTypes} /></td>
+                    <td className="px-3 py-2"><GroupTags keys={s.serviceTypes} categories={categories} /></td>
                     <td className="px-3 py-2"><Contact s={s} /></td>
                     <td className="whitespace-nowrap px-3 py-2">
                       <Products s={s} seesAll={seesAllProducts} />
@@ -264,7 +268,7 @@ export function SupplierDirectory({
                   <div className="min-w-0 flex-1"><SupplierName s={s} /></div>
                   {onEdit && <EditButton s={s} onEdit={onEdit} />}
                 </div>
-                <div className="mt-2"><GroupTags types={s.serviceTypes} /></div>
+                <div className="mt-2"><GroupTags keys={s.serviceTypes} categories={categories} /></div>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <Contact s={s} />
                   <Products s={s} seesAll={seesAllProducts} />
@@ -284,6 +288,19 @@ export function SupplierDirectory({
   )
 }
 
+function Chip({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn('shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-sm', active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background hover:border-primary')}
+    >
+      {label} <b className="font-semibold">{count}</b>
+    </button>
+  )
+}
+
 function SupplierName({ s }: { s: Supplier }) {
   return (
     <>
@@ -295,6 +312,7 @@ function SupplierName({ s }: { s: Supplier }) {
           {s.fullName}
         </span>
       )}
+      {s.provinceName && <span className="block text-xs text-muted-foreground">{s.provinceName}</span>}
       {s.status === 'INACTIVE' && <span className="text-xs font-semibold">Ngừng dùng</span>}
     </>
   )
@@ -316,7 +334,11 @@ function Contact({ s }: { s: Supplier }) {
       ) : (
         <span className="text-xs font-semibold text-amber-700">Thiếu số</span>
       )}
-      {s.contactName && <span className="block text-xs text-muted-foreground">{s.contactName}</span>}
+      {(s.contactName || (s.contacts?.length ?? 0) > 1) && (
+        <span className="block text-xs text-muted-foreground">
+          {[s.contactName, (s.contacts?.length ?? 0) > 1 && `thêm ${s.contacts!.length - 1} đầu mối`].filter(Boolean).join(', ')}
+        </span>
+      )}
     </span>
   )
 }

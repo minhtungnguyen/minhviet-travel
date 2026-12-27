@@ -1,0 +1,26 @@
+NHÀ CUNG CẤP, BƯỚC 2
+====================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Merge trước
+cũng không hỏng: trang Nhà cung cấp giữ 7 nhóm cũ và một đầu mối như trước.
+
+Dán một lần vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/nha-cung-cap/sql-buoc-2/chay-1-lan.sql
+Chạy lại lần 2 an toàn, không ghi đè tên nhóm nhân viên đã sửa.
+
+Nội dung:
+  1. database/migrations/0065_supplier_groups_contacts_terms.sql
+  2. database/policies/0047_supplier_groups_contacts_terms_policies.sql
+  3. database/seeds/0072_supplier_groups_contacts_terms.sql
+  4. dòng schema_migrations 20261227160001 và 20261227160002
+
+Quyền mới: supplier.terms.read (xem điều kiện cọc, hoàn hủy). Có: SUPER_ADMIN,
+CEO, MANAGER, ADMIN, PRODUCT, BOOKING, OPS_MANAGER, OPERATION,
+CHIEF_ACCOUNTANT, ACCOUNTANT, SALES_MANAGER. Sửa cần thêm supplier.manage.
+
+File tự in kết quả, mong đợi: so_nhom 34 (17 nhóm x 2 website), so_tinh 34,
+so_dau_moi 8, so_nha_cung_cap 24, vai_tro_xem_dieu_kien 11.
+
+Quay lui: đưa code về bản trước, rồi chạy sql-buoc-2/quay-lui.sql. Mất đầu mối
+phụ, điều kiện, địa chỉ, khu vực, nhóm mới, dòng giấy phép đã nhập; giữ nhà
+cung cấp, đầu mối chính, 7 nhóm cũ. Sao lưu trước nếu đã nhập liệu.

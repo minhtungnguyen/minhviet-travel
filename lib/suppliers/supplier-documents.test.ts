@@ -43,7 +43,8 @@ describe('chuẩn hóa tên nhà cung cấp', () => {
     expect(ok.relation).toBeUndefined()
     expect(supplierInputSchema.safeParse({ ...base, shortName: 'X Y', taxCode: '12345' }).success).toBe(false)
     expect(supplierInputSchema.safeParse({ ...base, shortName: 'X Y', taxCode: '0100000001-002' }).success).toBe(true)
-    expect(supplierInputSchema.safeParse({ ...base, shortName: 'X Y', serviceTypes: ['SPA'] }).success).toBe(false)
+    // Groups are a list in the database now: it refuses an unknown key (supplier_groups_contacts_terms.test.sql).
+    expect(supplierInputSchema.safeParse({ ...base, shortName: 'X Y', serviceTypes: ['spa &'] }).success).toBe(false)
   })
 
   it('normalises names without accents and company / hotel words', () => {

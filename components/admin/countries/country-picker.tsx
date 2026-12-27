@@ -18,12 +18,16 @@ export function CountryPicker({
   value,
   onChange,
   disabled = false,
+  hint = 'Chọn từ danh sách, gõ không dấu cũng được. Nước đầu tiên là nước chính.',
+  placeholder = 'Gõ tên nước, vd nhat',
 }: {
   label: string
   countries: SharedCountry[]
   value: string[]
   onChange: (names: string[]) => void
   disabled?: boolean
+  hint?: string
+  placeholder?: string
 }) {
   const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -107,7 +111,7 @@ export function CountryPicker({
             aria-activedescendant={showList && results[active] ? `${id}-${results[active].code}` : undefined}
             autoComplete="off"
             className="h-7 min-w-24 flex-1 bg-transparent px-1 text-sm outline-none"
-            placeholder={value.length ? 'Thêm nước...' : 'Gõ tên nước, vd nhat'}
+            placeholder={value.length ? 'Thêm...' : placeholder}
             value={query}
             disabled={disabled}
             onChange={(e) => {
@@ -150,7 +154,7 @@ export function CountryPicker({
           {unknown.map((c) => c.name).join(', ')} chưa có trong Danh mục nước. Bỏ đi rồi chọn lại từ danh sách.
         </p>
       ) : (
-        <p className="text-xs text-muted-foreground">Chọn từ danh sách, gõ không dấu cũng được. Nước đầu tiên là nước chính.</p>
+        <p className="text-xs text-muted-foreground">{hint}</p>
       )}
     </div>
   )

@@ -1,14 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
-import { resolveActor } from '@/shared/auth/session'
+import { ArrowLeft, Pencil } from 'lucide-react'
+import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { SupplierService } from '@/lib/suppliers/service'
 import { SupplierDocService } from '@/lib/suppliers/documents/service'
 import { supplierDocContext } from '@/lib/suppliers/documents/wire'
-import { supplierLabel } from '@/lib/suppliers/schema'
+import { describeSupplier } from '@/lib/suppliers/describe'
+import { loadSupplierLookups } from '@/lib/suppliers/lookups'
 import { vietnamToday } from '@/lib/ai-import/job-model'
+import { GroupTags } from '@/components/admin/suppliers/group-tags'
+import { SupplierWorkInfo } from '@/components/admin/suppliers/supplier-work-info'
 import { SupplierProfile } from '@/components/admin/suppliers/supplier-profile'
 
 export const metadata: Metadata = { title: 'Hồ sơ nhà cung cấp | Minh Việt Travel Admin' }
@@ -21,9 +24,17 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
   if (!UUID.test(id)) notFound()
   const actor = await resolveActor()
   if (!SupplierService.canRead(actor)) return <AdminUnauthorized />
-  const { service, suppliers, docs: docRepo } = await supplierDocContext()
-  const supplier = await suppliers.findById(id)
-  if (!supplier) notFound()
+  const { client, service, suppliers, docs: docRepo } = await supplierDocContext()
+  const row = await suppliers.findById(id)
+  if (!row) notFound()
+  const canReadTerms = SupplierService.canReadTerms(actor)
+  const [lookups, contacts, terms] = await Promise.all([
+    loadSupplierLookups(client, suppliers, row.websiteId),
+    suppliers.listContacts({ supplierId: id }),
+    canReadTerms ? suppliers.listTerms(id) : [],
+  ])
+  const supplier = describeSupplier(row, lookups)
+  const canManage = hasPermission(actor, 'supplier.manage')
 
   const canDocs = SupplierDocService.canRead(actor)
   const docs = canDocs ? await service.list(actor, id) : []
@@ -35,11 +46,36 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
         <Link href="/admin/nha-cung-cap" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Nhà cung cấp
         </Link>
-        <h1 className="mt-2 font-display text-2xl font-bold text-foreground">{supplierLabel(supplier)}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Hồ sơ làm việc nội bộ: bảng giá TA, chính sách, hợp đồng, link ảnh Google Drive, khuyến mại. Không bao giờ hiện ra website.
-        </p>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-2">
+            <h1 className="font-display text-2xl font-bold text-foreground">
+              <span className="mr-2 rounded-md bg-blue-50 px-1.5 py-0.5 font-mono text-lg text-blue-900">{supplier.code}</span>
+              {supplier.shortName || supplier.fullName}
+            </h1>
+            <GroupTags keys={supplier.serviceTypes} categories={lookups.categories} />
+          </div>
+          {canManage && (
+            <Link
+              href={`/admin/nha-cung-cap?tt=tat-ca&sua=${supplier.id}`}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground"
+            >
+              <Pencil className="h-4 w-4" /> Sửa thông tin
+            </Link>
+          )}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">Hồ sơ làm việc nội bộ, không bao giờ hiện ra website.</p>
       </div>
+      <SupplierWorkInfo
+        supplier={supplier}
+        contacts={contacts}
+        terms={terms}
+        categories={lookups.categories}
+        today={vietnamToday()}
+        ready={lookups.ready}
+        canManage={canManage}
+        canReadTerms={canReadTerms}
+        canEditTerms={SupplierService.canEditTerms(actor)}
+      />
       {!canDocs ? (
         <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">Bạn xem được danh sách nhà cung cấp nhưng chưa được giao quyền xem hồ sơ tài liệu.</p>
       ) : docs === null ? (
@@ -48,7 +84,8 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
         </p>
       ) : (
         <SupplierProfile
-          supplier={supplier}
+          supplierId={supplier.id}
+          licenseReady={lookups.ready}
           docs={docs}
           hotels={hotels}
           today={vietnamToday()}

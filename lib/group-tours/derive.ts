@@ -1,3 +1,4 @@
+import { mvTourCode } from '@/lib/group-tours/tour-code'
 import type {
   DepartureStatus,
   GroupTour,
@@ -199,6 +200,8 @@ export interface TourCardModel {
   id: string
   market: GroupTourMarket
   code?: string
+  /** MV_THS_TQ_001, shown on the card. */
+  tourCode?: string
   slug: string
   href: string
   name: string
@@ -248,6 +251,7 @@ export function toCardModel(tour: GroupTour, today: string, giftLabels?: GroupTo
     id: tour.id,
     market: tour.market,
     code: tour.code,
+    tourCode: mvTourCode(tour),
     slug: tour.slug,
     href: tourHref(tour),
     name: tour.name,
@@ -339,7 +343,7 @@ export function fold(text: string): string {
 
 function matchesSearch(tour: TourCardModel, q: string): boolean {
   const haystack = fold(
-    [tour.name, tour.route, tour.code, tour.carrier, tour.region, ...tour.countries, ...tour.destinations, ...tour.themes, ...tour.departureCities]
+    [tour.name, tour.route, tour.tourCode, tour.code, tour.carrier, tour.region, ...tour.countries, ...tour.destinations, ...tour.themes, ...tour.departureCities]
       .filter(Boolean)
       .join(' '),
   )

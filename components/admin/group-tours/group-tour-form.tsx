@@ -474,7 +474,7 @@ export function GroupTourForm({
               <option value="DOMESTIC">Trong nước</option>
             </select>
           </Field>
-          <Field label="Mã tour" hint="Không bắt buộc. Dùng để nhập lịch bằng CSV.">
+          <Field label="Mã phụ" hint="Không bắt buộc. Dùng để nhập lịch bằng CSV. Khách thấy mã MV_ ở phần Nhà cung cấp bên dưới.">
             <input className={INPUT} {...text('code')} />
           </Field>
           <Field label="Khu vực *" hint="VD: Đông Bắc Á, Trung Quốc, Miền Bắc">

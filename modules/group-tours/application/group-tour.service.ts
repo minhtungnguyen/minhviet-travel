@@ -8,6 +8,7 @@ import { groupTourInputSchema, type GroupTourInput, type GroupTourMarket } from 
 import { mergeDepartures, type CsvDepartureRow, type ImportFile } from '@/lib/group-tours/import-format'
 import { slugify } from '@/lib/group-tours/slugify'
 import { nextInternalCode } from '@/lib/group-tours/pricing'
+import { withInternalCodePrefix } from '@/lib/group-tours/tour-code'
 import { groupMembers, proposeGroupKey } from '@/lib/group-tours/compare'
 import type { TourSpec } from '@/modules/group-tours/schemas/group-tour.schema'
 
@@ -21,6 +22,9 @@ export type ImportSummary = {
   updated: { name: string; id: string }[]
   skipped: { name: string; reason: string }[]
 }
+
+/** A saved code never changes; a new one always starts with MV_. */
+const issuedCode = (saved: string | undefined, requested: string | undefined) => saved ?? (requested && withInternalCodePrefix(requested))
 
 /**
  * Admin-side rules for tour ghép. The database enforces the same rules
@@ -66,9 +70,11 @@ export class GroupTourService {
     const existing = id ? await this.repository.findById(id) : null
     if (id && !existing) throw AppError.notFound('GroupTour', id)
 
-    if (existing?.internalCode && input.internalCode !== existing.internalCode) {
+    if (existing?.internalCode && withInternalCodePrefix(input.internalCode ?? '') !== withInternalCodePrefix(existing.internalCode)) {
       throw AppError.validation(`Mã nội bộ ${existing.internalCode} đã cấp thì giữ nguyên, không đổi hay xóa được.`)
     }
+    // A form opened before the codes got their MV_ prefix still saves: the stored code wins.
+    input.internalCode = issuedCode(existing?.internalCode, input.internalCode)
     if (input.supplierId !== existing?.supplierId && input.supplierId && !SUPPLIER_READERS.some((p) => hasPermission(actor, p))) {
       throw AppError.forbidden('Bạn chưa có quyền chọn nhà cung cấp (supplier.read).')
     }
@@ -180,8 +186,8 @@ export class GroupTourService {
   }
 
   /**
-   * Next free internal code for a supplier ký hiệu + country: DSV_TQ_001,
-   * DSV_TQ_002... Counts hidden tours too, so a number is never reused.
+   * Next free internal code for a supplier ký hiệu + country: MV_DSV_TQ_001,
+   * MV_DSV_TQ_002... Counts hidden tours too, so a number is never reused.
    * The unique index (migration 0052) still refuses a code taken in between.
    */
   async suggestInternalCode(actor: ActorContext, websiteId: string, supplierCode: string, countryCode: string) {
@@ -242,7 +248,7 @@ export class GroupTourService {
           internalNote: tour.internalNote ?? existing?.internalNote,
           // Re-importing a file must not wipe what staff set by hand (supplier, code, %, ưu đãi nhóm).
           supplierId: existing?.supplierId ?? tour.supplierId,
-          internalCode: existing?.internalCode ?? tour.internalCode,
+          internalCode: issuedCode(existing?.internalCode, tour.internalCode),
           childPercent: tour.childPercent ?? existing?.childPercent,
           infantPercent: tour.infantPercent ?? existing?.infantPercent,
           infantAgeUnder: tour.infantAgeUnder ?? existing?.infantAgeUnder,

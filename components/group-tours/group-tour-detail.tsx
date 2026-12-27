@@ -13,6 +13,7 @@ import { PageComments } from '@/components/comments/page-comments'
 import { PageShare } from '@/components/comments/page-share'
 import { DepartureCalendar, type CalendarDeparture } from '@/components/group-tours/departure-calendar'
 import { RecurringDeparturePicker } from '@/components/group-tours/recurring-departure-picker'
+import { mvTourCode, nameWithCode } from '@/lib/group-tours/tour-code'
 import { GroupTourQuoteForm } from '@/components/group-tours/group-tour-quote-form'
 import { TourCard, TRANSPORT_ICONS } from '@/components/group-tours/tour-card'
 import { GROUP_TOUR_CMS_KEY } from '@/components/group-tours/group-tour-pages'
@@ -95,6 +96,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
   const from = tourPriceFrom(upcoming, rec, tour.priceOptions)
   const next = nextDepartureDate(upcoming, rec, today)
   const path = `${GROUP_TOUR_PATHS[tour.market]}/${tour.slug}`
+  const code = mvTourCode(tour)
   const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
   const months = groupByMonth(
     upcoming.map(
@@ -157,6 +159,11 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
             / <span className="text-mv-deep-navy">{tour.name}</span>
           </nav>
           <h1 className="mt-3 font-display text-3xl leading-tight font-extrabold text-mv-deep-navy sm:text-4xl lg:text-5xl">{tour.name}</h1>
+          {code && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Mã tour: <span className="font-bold text-mv-deep-navy">{code}</span>
+            </p>
+          )}
           {popularity && <PopularityNote tag={popularity} className="mt-3" />}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             {tour.route ? <p className="text-base text-foreground/75 sm:text-lg">{tour.route}</p> : <span />}
@@ -518,7 +525,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
         market={tour.market}
         title={from ? content.quote.booking.title : content.quote.title}
         text={content.quote.text}
-        tourName={tour.name}
+        tourName={nameWithCode(tour.name, code)}
         booking={from ? content.quote.booking : undefined}
       />
     </SiteChrome>

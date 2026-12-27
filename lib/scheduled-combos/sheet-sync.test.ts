@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ComboDeparture, DepartureRow, ImportChange, Prices } from '@/lib/scheduled-combos/schema'
 import type { ParsedRow, ParseResult } from '@/lib/scheduled-combos/sheet-parser'
-import { newlyWaiting, notYetDeclined, planSheetSync, sameWaiting, sheetIdFrom, type PriceSync, type SyncPlan } from '@/lib/scheduled-combos/sheet-sync'
+import { FULL_READ_MS, newlyWaiting, notYetDeclined, planSheetSync, sameWaiting, sheetIdFrom, type PriceSync, type SyncPlan, unchangedSince } from '@/lib/scheduled-combos/sheet-sync'
 
 const TODAY = '2026-12-22'
 const day = (n: number) => new Date(Date.UTC(2027, 0, n)).toISOString().slice(0, 10)
@@ -127,5 +127,18 @@ describe('sheetIdFrom', () => {
     expect(sheetIdFrom(id)).toBe(id)
     expect(sheetIdFrom(`https://evil.example/spreadsheets/d/${id}/edit`)).toBeNull()
     expect(sheetIdFrom('https://docs.google.com/spreadsheets/d/abc/../../x')).toBeNull()
+  })
+})
+
+describe('unchangedSince', () => {
+  const last = { print: 'a', at: 1000, counts: { rows: 30, newDates: 2, newPrices: 1, seats: 4, gone: 1, waiting: 3 } }
+  it('reports nothing new for the same sheet, and keeps what still waits', () => {
+    expect(unchangedSince(last, 'a', 2000, false)).toEqual({ rows: 30, newDates: 0, newPrices: 0, seats: 0, gone: 0, waiting: 3 })
+  })
+  it('asks for a full reading when the sheet changed, is old, failed or was never read', () => {
+    expect(unchangedSince(last, 'b', 2000, false)).toBeUndefined()
+    expect(unchangedSince(last, 'a', 1000 + FULL_READ_MS, false)).toBeUndefined()
+    expect(unchangedSince(last, 'a', 2000, true)).toBeUndefined()
+    expect(unchangedSince(undefined, 'a', 2000, false)).toBeUndefined()
   })
 })

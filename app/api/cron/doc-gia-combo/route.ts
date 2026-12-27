@@ -30,7 +30,8 @@ export async function GET(req: NextRequest) {
   try {
     const outcomes = await syncComboSheets(db.websiteId)
     if (!outcomes) return NextResponse.json({ ok: true, read: 0, skipped: 'Chưa chạy SQL 0058' })
-    if (outcomes.some((o) => o.ok)) {
+    // Unchanged sheet: the pages pick up the new "checked at" time by themselves within 5 minutes.
+    if (outcomes.some((o) => o.ok && !o.unchanged)) {
       revalidateTag(SCHEDULED_COMBOS_TAG, { expire: 0 })
       revalidatePath('/combo', 'layout')
     }

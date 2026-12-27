@@ -17,6 +17,20 @@ export type SyncPlan =
   | { ok: false; error: string }
   | { ok: true; apply: SyncChange[]; /** Dates and prices that went up by themselves, kept as history. */ published: ImportChange[]; waiting: ImportChange[]; summary: ImportSummary; counts: SyncCounts }
 
+/**
+ * The sheet is read every 15 minutes but often has not changed. Then only the
+ * "checked at" time is saved, instead of loading every date and the history
+ * again (the database plan limits how much may be downloaded in a month). A
+ * full comparison still runs every two hours, in case someone edited a date in
+ * the admin, and right after any failed reading.
+ */
+export const FULL_READ_MS = 2 * 3600_000
+export type LastRead = { print: string; at: number; counts: SyncCounts }
+export function unchangedSince(last: LastRead | undefined, print: string, now: number, hasError: boolean): SyncCounts | undefined {
+  if (!last || hasError || last.print !== print || now - last.at >= FULL_READ_MS) return undefined
+  return { ...last.counts, newDates: 0, newPrices: 0, seats: 0, gone: 0 }
+}
+
 /** A new price this far from the usual one for the same class and age is more likely a slipped column or digit. */
 export const ODD_PRICE = { below: 0.4, above: 2.5 }
 

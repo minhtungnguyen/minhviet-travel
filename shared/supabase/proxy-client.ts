@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/shared/supabase/database.types'
 import { getPublicEnv } from '@/shared/env'
+import { getMfaMode, hasVerifiedFactor, needsTwoFactorCode, readAuthLevel } from '@/shared/auth/mfa'
 
 /**
  * Refreshes the Supabase session cookie on every navigation, called from
@@ -25,7 +26,7 @@ export async function updateSupabaseSession(request: NextRequest) {
     // route returning 500. `user: null` keeps /admin closed (proxy.ts
     // redirects it to /login).
     console.error('[proxy] Supabase env missing, serving without a session:', error instanceof Error ? error.message : error)
-    return { response, user: null }
+    return { response, user: null, needsCode: false }
   }
 
   const supabase = createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
@@ -45,5 +46,11 @@ export async function updateSupabaseSession(request: NextRequest) {
   // downstream Server Component/Route Handler reads it.
   const { data } = await supabase.auth.getUser()
 
-  return { response, user: data.user }
+  let needsCode = false
+  if (hasVerifiedFactor(data.user)) {
+    const { data: current } = await supabase.auth.getSession()
+    needsCode = needsTwoFactorCode({ mode: getMfaMode(), level: readAuthLevel(current.session?.access_token), enrolled: true })
+  }
+
+  return { response, user: data.user, needsCode }
 }

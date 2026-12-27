@@ -29,6 +29,18 @@ describe('buildLeadTelegramMessage', () => {
     expect(text).not.toContain('<A>')
   })
 
+  it('prints the tour code and the picked date of a group tour', () => {
+    const aiContext = 'Tour: Quý Châu 4N3Đ (MV_THS_TQ_001) | Ngày khởi hành: 09/02/2027'
+    expect(buildLeadTelegramMessage({ ...lead, serviceType: 'GROUP_TOUR', aiContext })).toContain(`🎫 Khách chọn: ${aiContext}`)
+    expect(buildLeadTelegramMessage(lead)).not.toContain('Khách chọn')
+  })
+
+  it('prints the hotel stay on one line', () => {
+    const text = buildLeadTelegramMessage({ ...lead, stayCheckIn: '2027-01-12', stayCheckOut: '2027-01-14', stayRooms: '2', stayAdults: '4' })
+    expect(text).toContain('🏨 Lưu trú: nhận 12/01/2027 · trả 14/01/2027 (2 đêm) · 2 phòng · 4 người lớn')
+    expect(buildLeadTelegramMessage(lead)).not.toContain('Lưu trú')
+  })
+
   it('prints the picked label and the group details', () => {
     const text = buildLeadTelegramMessage({
       ...lead,

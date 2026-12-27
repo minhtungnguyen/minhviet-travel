@@ -11,9 +11,11 @@ import { hotelRefs } from '@/lib/ai-import/hotels/refs'
 import { fetchHotelPage } from '@/lib/ai-import/hotels/web-page'
 import { checkExtraction, type ExistingTourRef } from '@/lib/ai-import/group-tours/checks'
 import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
+import type { PickupCatalogueRef } from '@/lib/ai-import/group-tours/pickups'
+import { PickupRepository } from '@/lib/group-tour-pickups/repository'
 import { AI_JOB_COLUMNS, rowToJob, vietnamMonthStart, vietnamToday, type AiImportJob, type JobChecks, type JobOptions } from '@/lib/ai-import/job-model'
 import type { SourceText } from '@/lib/ai-import/group-tours/checks'
-import { decodeJobError, encodeJobError, opensBreaker, type ClassifiedAiError } from '@/lib/ai-import/errors'
+import { decodeJobError, encodeJobError, opensBreaker, usageLimitEndsAt, type ClassifiedAiError } from '@/lib/ai-import/errors'
 import { aiImportAlertKind, buildAiImportAlertTelegram } from '@/lib/ai-import/ops-alert'
 import { getOpsTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
 import { logWorkerEvent } from '@/lib/ai-import/items'
@@ -56,6 +58,8 @@ export async function budgetState() {
   return { spent, budget, left: Math.max(0, budget - spent), exhausted: spent >= budget }
 }
 
+export const JOB_LIST_LIMIT = 200
+
 /** Session client: what this person may see (RLS). `ready: false` = migration 0046 not applied yet. */
 export async function listJobs(client: SupabaseClient): Promise<{ ready: boolean; jobs: AiImportJob[] }> {
   const { data, error } = await client
@@ -63,7 +67,7 @@ export async function listJobs(client: SupabaseClient): Promise<{ ready: boolean
     .select(AI_JOB_COLUMNS)
     .eq('website_id', cmsWebsiteId())
     .order('created_at', { ascending: false })
-    .limit(200)
+    .limit(JOB_LIST_LIMIT)
   if (error) {
     if (error.code === '42P01' || error.code === 'PGRST205' || /ai_import_jobs/.test(error.message)) return { ready: false, jobs: [] }
     throw new Error(error.message)
@@ -98,6 +102,7 @@ export type BreakerState = { open: boolean; error: ClassifiedAiError | null; sin
  * credit) every new job would fail the same way, so uploads stop until
  * either a job reaches Claude successfully again or a person with
  * ai_import.approve passes "Kiểm tra kết nối" (audit ai_import.connection_ok).
+ * A reached Console spend limit also ends by itself at the time Claude gave.
  * Derived from existing rows, so it needs no new table.
  */
 export async function breakerState(websiteId = cmsWebsiteId()): Promise<BreakerState> {
@@ -110,12 +115,16 @@ export async function breakerState(websiteId = cmsWebsiteId()): Promise<BreakerS
     .eq('status', 'failed')
     .like('error', '[config:%')
     .not('error', 'like', '[config:budget_exhausted]%')
+    .not('error', 'like', '[config:switched_off]%')
     .not('finished_at', 'is', null)
     .order('finished_at', { ascending: false })
     .limit(1)
     .maybeSingle()
   if (error || !fault) return closed
   const since = String((fault as { finished_at: string }).finished_at)
+  const faultInfo = decodeJobError((fault as { error: string }).error)
+  const endsAt = faultInfo?.code === 'usage_limit' ? usageLimitEndsAt(faultInfo.message) : null
+  if (endsAt !== null && endsAt <= Date.now()) return closed
   const { data: success } = await db
     .from('ai_import_jobs')
     .select('id')
@@ -126,7 +135,7 @@ export async function breakerState(websiteId = cmsWebsiteId()): Promise<BreakerS
   if (success?.length) return closed
   const { data: checked } = await db.from('audit_logs').select('id').eq('action', 'ai_import.connection_ok').gt('created_at', since).limit(1)
   if (checked?.length) return closed
-  return { open: true, error: decodeJobError((fault as { error: string }).error), since }
+  return { open: true, error: faultInfo, since }
 }
 
 export type DuplicateHit = { jobId: string; status: string; createdAt: string; fileName: string }
@@ -140,15 +149,17 @@ export async function findDuplicateFiles(websiteId: string, files: { name: strin
   const db = admin()
   const hits: DuplicateHit[] = []
   for (const file of files) {
-    const { data } = await db
+    const { data, error } = await db
       .from('ai_import_jobs')
       .select('id, status, created_at')
       .eq('website_id', websiteId)
       .neq('status', 'failed')
-      .contains('source_files', [{ sha256: file.sha256 }])
+      // A JSON string on purpose: supabase-js writes an array as a Postgres array, which a jsonb column refuses.
+      .contains('source_files', JSON.stringify([{ sha256: file.sha256 }]))
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()
+    if (error) console.error('[ai-import] duplicate check failed', { code: error.code, message: error.message })
     if (data) {
       const row = data as { id: string; status: string; created_at: string }
       hits.push({ jobId: row.id, status: row.status, createdAt: row.created_at, fileName: file.name })
@@ -205,13 +216,19 @@ export async function existingTourRefs(websiteId: string): Promise<ExistingTourR
   return tours.map((t) => ({ id: t.id, code: t.code, slug: t.slug, market: t.market, name: t.name, status: t.status }))
 }
 
-export function runChecks(extraction: AiExtraction, sources: SourceText[], existing: ExistingTourRef[], options: JobOptions, job: { id: string; fileNames: string[] }): JobChecks {
+/** Danh mục điểm đón, to tell the reviewer which names are new. null = not on this database, or unreadable (never blocks an import). */
+export async function pickupCatalogueRef(websiteId: string): Promise<PickupCatalogueRef | null> {
+  return new PickupRepository(admin() as never).catalogue(websiteId).catch(() => null)
+}
+
+export function runChecks(extraction: AiExtraction, sources: SourceText[], existing: ExistingTourRef[], options: JobOptions, job: { id: string; fileNames: string[]; pickupCatalogue?: PickupCatalogueRef | null }): JobChecks {
   const result = checkExtraction(extraction, sources, existing, {
     markup: options.markup,
     hiddenNames: options.hiddenNames,
     today: vietnamToday(),
     jobRef: `việc ${job.id.slice(0, 8)}`,
     fileNames: job.fileNames,
+    pickupCatalogue: job.pickupCatalogue,
   })
   return { flags: result.flags, matches: result.matches, quoteCheck: result.quoteCheck, tours: result.file.tours, rawTours: result.rawTours, checkedAt: new Date().toISOString() }
 }
@@ -311,7 +328,7 @@ export async function processJob(jobId: string): Promise<void> {
     spentUsage = result.usage
     const sourceTexts: SourceText[] = prepared.map((p) => ({ name: p.name, kind: p.kind, text: p.text }))
     const existing = await existingTourRefs(cmsWebsiteId())
-    const checks = runChecks(result.extraction, sourceTexts, existing, job.options, { id: job.id, fileNames: job.sourceFiles.map((f) => f.name) })
+    const checks = runChecks(result.extraction, sourceTexts, existing, job.options, { id: job.id, fileNames: job.sourceFiles.map((f) => f.name), pickupCatalogue: await pickupCatalogueRef(cmsWebsiteId()) })
     const { error } = await db
       .from('ai_import_jobs')
       .update({

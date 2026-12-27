@@ -1,4 +1,5 @@
 import { formatVnd } from '@/lib/group-tours/derive'
+import { INTERNAL_CODE_PREFIX, withInternalCodePrefix } from '@/lib/group-tours/tour-code'
 import {
   DEFAULT_CHILD_AGE_UNDER,
   DEFAULT_INFANT_AGE_UNDER,
@@ -88,30 +89,7 @@ export function groupDiscountFor(discounts: GroupDiscount[], guests: number): { 
 }
 
 // ---------------------------------------------------------------------------
-// Mã tour nội bộ: <KÝ HIỆU NCC>_<MÃ NƯỚC>_<SỐ>, vd DSV_TQ_001.
-
-/** Owner 14/12: TQ/HK/DL/HQ/NB/TL/SG…; tour nhiều nước dùng nước chính. */
-export const COUNTRY_CODES: { code: string; label: string }[] = [
-  { code: 'TQ', label: 'Trung Quốc' },
-  { code: 'HK', label: 'Hồng Kông' },
-  { code: 'MC', label: 'Ma Cao' },
-  { code: 'DL', label: 'Đài Loan' },
-  { code: 'HQ', label: 'Hàn Quốc' },
-  { code: 'NB', label: 'Nhật Bản' },
-  { code: 'TL', label: 'Thái Lan' },
-  { code: 'SG', label: 'Singapore' },
-  { code: 'ML', label: 'Malaysia' },
-  { code: 'ID', label: 'Indonesia (Bali)' },
-  { code: 'LA', label: 'Lào' },
-  { code: 'CP', label: 'Campuchia' },
-  { code: 'PL', label: 'Philippines' },
-  { code: 'AD', label: 'Ấn Độ' },
-  { code: 'DB', label: 'Dubai, Trung Đông' },
-  { code: 'UC', label: 'Úc, New Zealand' },
-  { code: 'CA', label: 'Châu Âu' },
-  { code: 'MY', label: 'Mỹ, Canada' },
-  { code: 'VN', label: 'Việt Nam (tour trong nước)' },
-]
+// Mã tour nội bộ: MV_<KÝ HIỆU NCC>_<MÃ NƯỚC>_<SỐ>, vd MV_DSV_TQ_001.
 
 export const SUPPLIER_CODE_PATTERN = /^[A-Z0-9]{2,10}$/
 
@@ -121,10 +99,11 @@ export function normalizeSupplierCode(raw: string): string | null {
   return SUPPLIER_CODE_PATTERN.test(code) ? code : null
 }
 
-/** Next free number for SUPPLIER_COUNTRY_, from the codes already used (any status). */
+/** Next free number for MV_SUPPLIER_COUNTRY_, from the codes already used (any status, with or without MV_). */
 export function nextInternalCode(supplierCode: string, countryCode: string, usedCodes: string[]): string {
-  const prefix = `${supplierCode}_${countryCode}_`
+  const prefix = `${INTERNAL_CODE_PREFIX}${supplierCode}_${countryCode}_`
   const max = usedCodes
+    .map(withInternalCodePrefix)
     .filter((c) => c.startsWith(prefix))
     .map((c) => Number(c.slice(prefix.length)))
     .filter((n) => Number.isInteger(n))

@@ -1,0 +1,20 @@
+XÁC THỰC 2 LỚP, GIAI ĐOẠN 2 (policies 0041, không có migration hay seed)
+=======================================================================
+
+Chỉ chạy khi chủ dự án duyệt. Chủ dự án phải đã bật 2 lớp và đăng nhập
+bằng mã thành công (đã xác nhận 23/12/2026 00:07 giờ VN).
+
+Chạy TRƯỚC khi merge code:
+  database/policies/0041_mfa_aal2_enforcement.sql
+  (tên ghi trên production: policies_0041_mfa_aal2_enforcement)
+
+Không đổi dữ liệu, không đổi policy: thêm 1 hàm, 6 hàm quyền thêm 1 điều kiện.
+Code cũ chạy được với SQL mới và ngược lại.
+
+Kiểm tra sau khi chạy (chỉ đọc):
+  select proname from pg_proc
+   where pronamespace = 'public'::regnamespace and prosrc like '%auth_mfa_ok()%';  -- 6
+  select has_function_privilege('anon', 'auth_mfa_ok()', 'execute');               -- false
+  Chủ dự án tải lại Admin: danh sách khách, bài viết, ảnh vẫn hiện như cũ.
+
+Quay lui: database/production/rollback_policies_0041.sql

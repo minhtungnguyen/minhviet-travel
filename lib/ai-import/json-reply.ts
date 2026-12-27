@@ -27,15 +27,20 @@ export function extractJsonObject(text: string): unknown {
   }
 }
 
+/** "You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC." */
+export const isUsageLimit = (message: string) => /reached your specified .{0,40}usage limit|you will regain access on/i.test(message)
+
 /**
- * A 400 from Claude is one of three things. Sorting them by the API's own
+ * A 400 from Claude is one of four things. Sorting them by the API's own
  * wording is the only option here: the SDK uses one class (BadRequestError).
- * - "credit_low": the prepaid balance / spend limit (account problem).
+ * - "usage_limit": the monthly spend limit set in Claude Console is reached.
+ * - "credit_low": the prepaid balance ran out (account problem).
  * - "request_invalid": OUR request was malformed (schema, grammar, parameters):
  *   a software bug, never the staff's file.
  * - "rejected_request": anything else about the content sent.
  */
-export function sortBadRequest(message: string): 'credit_low' | 'request_invalid' | 'rejected_request' {
+export function sortBadRequest(message: string): 'usage_limit' | 'credit_low' | 'request_invalid' | 'rejected_request' {
+  if (isUsageLimit(message)) return 'usage_limit'
   if (/credit balance|billing|spend limit/i.test(message)) return 'credit_low'
   if (/grammar|json schema|schema is too complex|too complex for compilation|output_config|tool_choice|extra inputs are not permitted/i.test(message)) return 'request_invalid'
   return 'rejected_request'

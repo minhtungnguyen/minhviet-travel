@@ -45,12 +45,14 @@ describe('site menu seed', () => {
       expect(main.every((href) => !href.includes('?'))).toBe(true)
     }
     const tour = siteMenuSeed.main.items.find((i) => i.label === 'Tour')
+    // Same order as the 3 tour types on /tours (work order mục I): ghép quốc tế, ghép trong nước, thiết kế riêng.
     expect(tour?.columns.flatMap((c) => c.links.map((l) => l.label))).toEqual([
-      'Tour thiết kế trọn gói',
-      'Tour doanh nghiệp',
-      'Tour gia đình',
-      'Tour ghép trong nước',
       'Tour ghép quốc tế',
+      'Tour ghép trong nước',
+      'Tour doanh nghiệp',
+      'Tour học sinh, sinh viên',
+      'Tour gia đình',
+      'Tour thiết kế trọn gói',
     ])
   })
 

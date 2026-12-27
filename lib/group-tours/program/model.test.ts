@@ -6,26 +6,28 @@ import { groupTourPageSeeds } from '@/lib/group-tours/cms-content'
 const content = groupTourPageSeeds['tour-ghep-quoc-te']
 const site = { legalName: 'Minh Việt Travel', address: 'Tầng 3, 464 Lạch Tray, Hải Phòng', hotline: '0934 368 132', email: 'info@minhviettravel.com', website: 'minhviettravel.com' }
 const hk = groupToursSeed.find((t) => t.slug === 'hong-kong-quang-chau-tham-quyen-5n4d')!
-const build = (tour = hk, today = '2026-12-15') => buildProgramModel(tour, { today, site, texts: content.program, giftTexts: content.gifts })
+const build = (tour = hk, today = '2026-12-15') => buildProgramModel(tour, { today, site, texts: content.program, giftTexts: content.gifts, pickupTexts: content.pickup })
 
 describe('buildProgramModel (file chương trình tour)', () => {
-  it('never carries supplier, internal code, internal note, source or cost fields', () => {
+  it('never carries supplier, internal note, source or cost fields', () => {
     const secret = {
       ...hk,
       supplierId: '11111111-1111-4111-8111-111111111111',
-      internalCode: 'DSV_TQ_001',
+      internalCode: 'MV_DSV_TQ_001',
       internalNote: 'GHI-CHU-NOI-BO giá vốn 9.000.000',
       sourceRef: 'FILE-NCC-BI-MAT.docx',
       spec: { ...hk.spec, compareSkip: ['xyz-skip'] },
     }
     const json = JSON.stringify(build(secret))
-    for (const leak of ['11111111-1111', 'DSV_TQ_001', 'GHI-CHU-NOI-BO', 'FILE-NCC-BI-MAT', 'xyz-skip']) expect(json).not.toContain(leak)
+    for (const leak of ['11111111-1111', 'GHI-CHU-NOI-BO', 'FILE-NCC-BI-MAT', 'xyz-skip']) expect(json).not.toContain(leak)
   })
-  it('carries the full internal code only when staff preview passes it', () => {
-    const t = { ...hk, internalCode: 'DSV_TQ_001' }
-    expect(build(t).internalCode).toBeUndefined()
-    const m = buildProgramModel(t, { today: '2026-12-15', site, texts: content.program, giftTexts: content.gifts, internalCode: t.internalCode })
-    expect(m.internalCode).toBe('DSV_TQ_001')
+  it('prints the full MV_ code for customers, else the older code', () => {
+    expect(build({ ...hk, internalCode: 'MV_DSV_TQ_001', code: 'DSV-HK-01' }).code).toBe('MV_DSV_TQ_001')
+    expect(build({ ...hk, internalCode: undefined, code: 'COMBO-01' }).code).toBe('COMBO-01')
+  })
+  it('lists every vehicle of the trip', () => {
+    const m = build({ ...hk, carrier: undefined, spec: undefined, transportModes: ['SLEEPER_BUS', 'HIGH_SPEED_TRAIN', 'FAST_FERRY', 'SPEEDBOAT'] })
+    expect(m.facts.find((f) => f.label === 'Phương tiện')?.value).toBe('Xe giường nằm, Tàu hỏa cao tốc, Tàu thủy cao tốc, Cano cao tốc')
   })
   it('prints gifts, meals, the day badge and future dates only', () => {
     const m = build(hk, '2027-02-01')

@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment } from 'react'
-import { ArrowLeft, ArrowRight, Images, Ungroup, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Images, Ungroup, X } from 'lucide-react'
 import { ArticleImageGroup } from '@/components/content/article-image-group'
 import { LAYOUT_LABELS, type ArticleImage } from '@/lib/content/article-images'
 import {
@@ -214,7 +214,7 @@ export function BodyImagesPanel({
                   </div>
                   <div className="flex justify-between">
                     <button type="button" aria-label="Lùi ảnh sang trái" disabled={i === 0} onClick={() => onChange(moveInGroup(edit, keptIndex, i, -1))} className="rounded p-0.5 hover:bg-secondary disabled:opacity-30">
-                      <ArrowLeft className="size-3.5" />
+                      <ChevronLeft className="size-3.5" />
                     </button>
                     <span className="text-[11px] text-muted-foreground">{i + 1}</span>
                     <button
@@ -224,7 +224,7 @@ export function BodyImagesPanel({
                       onClick={() => onChange(moveInGroup(edit, keptIndex, i, 1))}
                       className="rounded p-0.5 hover:bg-secondary disabled:opacity-30"
                     >
-                      <ArrowRight className="size-3.5" />
+                      <ChevronRight className="size-3.5" />
                     </button>
                   </div>
                 </div>

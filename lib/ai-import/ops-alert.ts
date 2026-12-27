@@ -1,5 +1,5 @@
 import { escapeTelegramHtml } from '@/lib/telegram'
-import { AI_ERROR_LABEL, opensBreaker, type ClassifiedAiError } from '@/lib/ai-import/errors'
+import { aiErrorHint, aiErrorLabel, opensBreaker, type ClassifiedAiError } from '@/lib/ai-import/errors'
 
 /**
  * Which AI Import faults ring "Nhóm Vận hành".
@@ -34,8 +34,9 @@ export function buildAiImportAlertTelegram(
   const more = job.fileNames.length > 3 ? ` (+${job.fileNames.length - 3})` : ''
   return [
     head,
-    `Loại lỗi: ${AI_ERROR_LABEL[error.category]} (<code>${escapeTelegramHtml(error.code)}</code>)`,
+    `Loại lỗi: ${aiErrorLabel(error)} (<code>${escapeTelegramHtml(error.code)}</code>)`,
     `Chi tiết: ${escapeTelegramHtml(error.message.slice(0, 300))}`,
+    error.code === 'usage_limit' || error.code === 'credit_low' ? `Cách xử lý: ${escapeTelegramHtml(aiErrorHint(error, true))}` : '',
     files ? `File: ${files}${more}` : '',
     `🔗 ${adminBaseUrl.replace(/\/$/, '')}/admin/nhap-ai/${job.id}`,
   ]

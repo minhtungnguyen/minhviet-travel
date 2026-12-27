@@ -3,6 +3,10 @@ import { hasPermission, resolveActor } from "@/shared/auth/session";
 import { AdminUnauthorized } from "@/components/admin/admin-unauthorized";
 import { GroupTourForm } from "@/components/admin/group-tours/group-tour-form";
 import { CostPanel } from "@/components/admin/group-tours/cost-panel";
+import { PickupPanel } from "@/components/admin/group-tour-pickups/pickup-panel";
+import { PickupCostPanel } from "@/components/admin/group-tour-pickups/pickup-cost-panel";
+import { pickupPriceText, summarizePickups } from "@/lib/group-tour-pickups/schema";
+import { pickupPriceSources } from "@/lib/group-tour-pickups/price-check";
 import { CompareGroupPanel } from "@/components/admin/group-tours/compare-group-panel";
 import { toGroupPanelModel } from "@/lib/group-tours/compare";
 import { todayInVietnam } from "@/lib/group-tours/derive";
@@ -10,6 +14,7 @@ import {
   loadGroupTourAdmin,
   loadTourCosts,
   loadTourFormExtras,
+  loadTourPickups,
 } from "@/app/admin/tour-ghep/load";
 
 export const metadata: Metadata = {
@@ -28,18 +33,22 @@ export default async function EditGroupTourPage({
   const tour = await service.getForAdmin(actor, id);
   const extras = await loadTourFormExtras(actor, tour.websiteId);
   const costs = await loadTourCosts(actor, tour.id);
+  const pickup = await loadTourPickups(actor, tour.websiteId, tour.id);
+  const sameMarket = await service.listForAdmin(actor, tour.websiteId, tour.market);
   const canManage = hasPermission(actor, "group_tour.manage");
   const canPublish = hasPermission(actor, "group_tour.publish");
+  const readOnly =
+    !canManage || (tour.status === "PUBLISHED" && !canPublish);
   // Bước D1: nhóm cùng hành trình (needs migration 0052, already on prod).
   const groupPanel = extras.pricingReady ? (
     <CompareGroupPanel
       tourId={tour.id}
       model={toGroupPanelModel(
         tour,
-        await service.listForAdmin(actor, tour.websiteId, tour.market),
+        sameMarket,
         todayInVietnam(),
       )}
-      readOnly={!canManage || (tour.status === "PUBLISHED" && !canPublish)}
+      readOnly={readOnly}
     />
   ) : null;
   const form = (
@@ -49,12 +58,27 @@ export default async function EditGroupTourPage({
       tour={tour}
       canManage={canManage}
       canPublish={canPublish}
+      pickupSummary={pickup ? summarizePickups(pickup.pickups) : undefined}
       {...extras}
     />
   );
   return (
     <div className="space-y-6">
       {form}
+      {pickup && (
+        <PickupPanel
+          websiteId={tour.websiteId}
+          tourId={tour.id}
+          pickups={pickup.pickups}
+          areas={pickup.areas}
+          places={pickup.places}
+          otherTours={sameMarket
+            .filter((t) => t.id !== tour.id)
+            .map((t) => ({ id: t.id, name: t.name }))}
+          prices={pickupPriceSources(tour)}
+          readOnly={readOnly}
+        />
+      )}
       {groupPanel}
       {costs && (
         <CostPanel
@@ -72,6 +96,23 @@ export default async function EditGroupTourPage({
               departureDate: d.departureDate,
               priceAdult: d.priceAdult,
             }))}
+        />
+      )}
+      {pickup?.costs && pickup.pickups.length > 0 && (
+        <PickupCostPanel
+          tourId={tour.id}
+          points={pickup.pickups.map((p) => ({
+            id: p.id,
+            label: [
+              pickup.areas.find((a) => a.id === p.areaId)?.name,
+              pickup.places.find((x) => x.id === p.placeId)?.name,
+            ]
+              .filter(Boolean)
+              .join(": "),
+            price: pickupPriceText(p),
+          }))}
+          costs={pickup.costs}
+          canUpdate={hasPermission(actor, "group_tour.cost.update")}
         />
       )}
     </div>

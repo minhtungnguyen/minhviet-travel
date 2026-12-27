@@ -1,11 +1,12 @@
 import Link from 'next/link'
-import { Building2, Download, ExternalLink, Mail, MessageCircle, Phone, Search, UserRound } from 'lucide-react'
+import { Building2, Download, ExternalLink, Mail, MessageCircle, Phone, Search, Sparkles, UserRound } from 'lucide-react'
 import { LeadActions } from '@/components/admin/leads/lead-actions'
 import { LeadProductPicker } from '@/components/admin/leads/lead-product-picker'
 import type { ProductOption } from '@/lib/product-tags/product-ref'
 import { LeadCompanyPicker } from '@/components/admin/customers/customer-forms'
 import { LeadFollowUp } from '@/components/admin/leads/lead-follow-up'
 import { LeadMerge } from '@/components/admin/leads/lead-merge'
+import { LeadAddPhone } from '@/components/admin/leads/lead-add-phone'
 import { ManualLeadForm } from '@/components/admin/leads/manual-lead-form'
 import { assigneeLabel, countLeads, DEFAULT_PIPELINE_CONFIG, dueState, formatVnd, localDuplicates, lostReasonBreakdown, pipelineSummary, SOURCE_FILTERS, sourceFilterLabel, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type DealValues, type LeadInteraction, type LeadTab, type PipelineConfig, type SourceFilter, visitsByContact } from '@/lib/leads/admin-leads'
 import type { LeadAssignee } from '@/app/admin/leads/load'
@@ -59,10 +60,12 @@ type Props = {
   /** Products staff can pick for a lead (migration 0070); productsReady false hides the control before it. */
   productOptions?: ProductOption[]
   productsReady?: boolean
+  /** sales_assistant.run: "Trả lời nhanh" on each lead. */
+  canUseAssistant?: boolean
 }
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false, productOptions = [], productsReady = false }: Props) {
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false, productOptions = [], productsReady = false, canUseAssistant = false }: Props) {
   const now = new Date()
   const labels = pipeline.labels
   const tabLabel = (t: LeadTab) => (t === 'all' || t === 'spam' ? LEAD_TAB_LABEL[t] : labels[t])
@@ -94,7 +97,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
         </a>
       </div>
 
-      <ManualLeadForm canAssign={canAssign} assignees={assignees} me={me} />
+      <ManualLeadForm canAssign={canAssign} assignees={assignees} me={me} canUseAssistant={canUseAssistant} stageLabels={labels} />
 
       <section aria-label="Phễu bán hàng" className="rounded-xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -243,24 +246,30 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
                 {l.organization && <span className="text-foreground/80"> · {l.organization}</span>}
                 {l.intent && <span className="text-muted-foreground"> · {l.intent}</span>}
               </p>
-              <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {l.phone && (
                   <a href={`tel:${l.phone.replace(/\s/g, '')}`} className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">
                     <Phone className="size-3.5" aria-hidden /> {l.phone}
                   </a>
                 )}
+                {!l.phone && !l.isSpam && <LeadAddPhone id={l.id} stageLabels={labels} />}
                 {zalo && (
                   <a href={`https://zalo.me/${zalo}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">
                     <MessageCircle className="size-3.5" aria-hidden /> Zalo
                   </a>
+                )}
+                {canUseAssistant && !l.isSpam && (
+                  <Link href={`/admin/ai-hub/ban-hang?lead=${l.id}`} className="inline-flex items-center gap-1 font-semibold text-fuchsia-700 hover:underline">
+                    <Sparkles className="size-3.5" aria-hidden /> Trả lời nhanh
+                  </Link>
                 )}
                 {l.email && (
                   <a href={`mailto:${l.email}`} className="inline-flex items-center gap-1 text-mv-journey-blue hover:underline">
                     <Mail className="size-3.5" aria-hidden /> {l.email}
                   </a>
                 )}
-              </p>
-              {l.message && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/85">{l.message}</p>}
+              </div>
+              {l.message && <p className={cn('mt-2 text-sm leading-relaxed break-words whitespace-pre-line text-foreground/85', l.message.length > 600 && 'max-h-48 overflow-y-auto rounded-lg bg-secondary/40 p-3')}>{l.message}</p>}
               <details className="mt-2 text-sm">
                 <summary className="cursor-pointer text-xs font-semibold text-mv-journey-blue">Xem đầy đủ thông tin khách gửi</summary>
                 <dl className="mt-2 grid gap-x-4 gap-y-1 rounded-lg bg-secondary/40 p-3 sm:grid-cols-[180px_1fr]">

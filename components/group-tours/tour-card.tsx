@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import type { PublicProductTag } from '@/lib/product-tags/product-ref'
 import { PopularityBadge } from '@/components/product-tags/popularity-badge'
-import { CalendarDays, Clock3, Gift, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship, UtensilsCrossed } from 'lucide-react'
+import { CalendarDays, Gift, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { FastFerryIcon, HighSpeedTrainIcon, SleeperBusIcon, SpeedboatIcon } from '@/components/group-tours/transport-icons'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import {
   DEPARTURE_STATUS_LABELS,
@@ -13,9 +14,19 @@ import {
   type TourCardModel,
 } from '@/lib/group-tours/derive'
 import type { TransportMode } from '@/modules/group-tours/schemas/group-tour.schema'
+import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import { cn } from '@/lib/utils'
 
-export const TRANSPORT_ICONS: Record<TransportMode, typeof Plane> = { FLIGHT: Plane, TRAIN: TrainFront, BUS: Bus, CRUISE: Ship }
+export const TRANSPORT_ICONS: Record<TransportMode, LucideIcon> = {
+  FLIGHT: Plane,
+  TRAIN: TrainFront,
+  HIGH_SPEED_TRAIN: HighSpeedTrainIcon,
+  BUS: Bus,
+  SLEEPER_BUS: SleeperBusIcon,
+  CRUISE: Ship,
+  FAST_FERRY: FastFerryIcon,
+  SPEEDBOAT: SpeedboatIcon,
+}
 
 const FALLBACK_IMAGE = '/images/combo/airplane-window.jpg'
 
@@ -26,7 +37,7 @@ const FALLBACK_IMAGE = '/images/combo/airplane-window.jpg'
  * listing can render it.
  */
 /** Only the client listing passes this: the "So sánh" tick under the price (bước D1). */
-export type TourCardCompare = { checked: boolean; disabled: boolean; onToggle: () => void }
+export type TourCardCompare = { checked: boolean; disabled: boolean; onToggle: () => void; text: GroupTourPageContent['compare'] }
 
 export function TourCard({
   tour,
@@ -34,6 +45,7 @@ export function TourCard({
   className,
   compare,
   popularity,
+  pickupNote,
 }: {
   tour: TourCardModel
   priority?: boolean
@@ -41,22 +53,29 @@ export function TourCard({
   compare?: TourCardCompare
   /** Real-data tag (migrations/0070), shown top-right; "Nổi bật" moves under it. */
   popularity?: PublicProductTag
+  /** Listing filtered by an area whose time and place are not known yet. */
+  pickupNote?: string
 }) {
+  const clearAreas = tour.pickupAreas.filter((a) => a.clear).map((a) => a.name)
+  const unclearAreas = tour.pickupAreas.filter((a) => !a.clear).map((a) => a.name)
+  const compareTipId = compare && !compare.checked && !compare.disabled ? `so-sanh-${tour.id}` : undefined
   const next = tour.departures.slice(0, 4)
   const more = tour.departures.length - next.length
   const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
-  const mode = tour.transportModes[0]
+  const [mode, ...otherModes] = tour.transportModes
   const ModeIcon = mode ? TRANSPORT_ICONS[mode] : Plane
   const lowSeats = tour.departures.find((d) => d.status === 'LIMITED')
 
   return (
     <article
       className={cn(
-        'group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-black/5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl',
+        'group relative flex h-full flex-col rounded-3xl bg-white shadow-soft ring-1 ring-black/5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl',
+        // The compare tooltip hangs below the card, so keep it above the next row.
+        compare && 'hover:z-10 has-[:focus-visible]:z-10',
         className,
       )}
     >
-      <Link href={tour.href} className="relative block aspect-[4/3] overflow-hidden bg-mv-mist-blue">
+      <Link href={tour.href} className="relative block aspect-[4/3] overflow-hidden rounded-t-3xl bg-mv-mist-blue">
         <Image
           src={tour.image?.src ?? FALLBACK_IMAGE}
           fallbackSrc={FALLBACK_IMAGE}
@@ -92,12 +111,22 @@ export function TourCard({
             {tour.name}
           </Link>
         </h3>
+        {tour.tourCode && <p className="mt-1 text-xs font-semibold text-muted-foreground">Mã tour: {tour.tourCode}</p>}
         {tour.route && <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">{tour.route}</p>}
 
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-foreground/75">
           <li className="flex items-center gap-1.5">
             <ModeIcon className="size-3.5 text-mv-journey-blue" />
             {tour.carrier ?? (mode ? TRANSPORT_LABELS[mode] : 'Máy bay')}
+            {otherModes.map((m) => {
+              const Icon = TRANSPORT_ICONS[m]
+              return (
+                <span key={m} title={TRANSPORT_LABELS[m]}>
+                  <Icon className="size-3.5 text-mv-journey-blue" aria-hidden />
+                  <span className="sr-only">, {TRANSPORT_LABELS[m]}</span>
+                </span>
+              )
+            })}
           </li>
           {hotel && (
             <li className="flex items-center gap-1.5">
@@ -109,12 +138,22 @@ export function TourCard({
               <UtensilsCrossed className="size-3.5 text-mv-journey-blue" /> {tour.perks.meals}
             </li>
           )}
-          {tour.departureCities[0] && (
-            <li className="flex items-center gap-1.5">
-              <Clock3 className="size-3.5 text-mv-journey-blue" /> Từ {tour.departureCities.join(', ')}
-            </li>
-          )}
         </ul>
+        {tour.pickupAreas.length > 0 && (
+          <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-foreground/85">
+            <MapPin className="mt-0.5 size-3.5 shrink-0 text-mv-offer-red" />
+            <span>
+              <strong className="text-mv-deep-navy">{tour.pickupText.label}:</strong> {clearAreas.join(', ')}
+              {unclearAreas.length > 0 && (
+                <span className="text-muted-foreground">
+                  {clearAreas.length > 0 && ' · '}
+                  {unclearAreas.join(', ')} ({tour.pickupText.unclear})
+                </span>
+              )}
+            </span>
+          </p>
+        )}
+        {pickupNote && <p className="mt-2 rounded-xl bg-mv-cream px-3 py-2 text-xs font-semibold text-mv-deep-navy">{pickupNote}</p>}
 
         {tour.perks?.gift && (
           <p className="mt-3 flex items-start gap-2 rounded-xl bg-mv-cream px-3 py-2 text-xs font-semibold text-mv-deep-navy ring-1 ring-mv-gold/40">
@@ -184,19 +223,29 @@ export function TourCard({
         {compare && (
           <label
             className={cn(
-              'mt-3 flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ring-1 transition-colors',
+              'group/compare relative mt-3 flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ring-1 transition-colors',
               compare.checked ? 'bg-mv-ice-blue text-mv-royal ring-mv-journey-blue' : 'text-mv-deep-navy ring-mv-border-soft hover:bg-mv-cream',
-              compare.disabled && !compare.checked && 'cursor-not-allowed opacity-50',
+              compare.disabled && !compare.checked && 'cursor-not-allowed bg-muted text-xs text-muted-foreground hover:bg-muted',
             )}
           >
             <input
               type="checkbox"
-              className="size-4 accent-mv-journey-blue"
+              className="size-4 shrink-0 accent-mv-journey-blue"
+              aria-describedby={compareTipId}
               checked={compare.checked}
               disabled={compare.disabled && !compare.checked}
               onChange={compare.onToggle}
             />
-            {compare.checked ? 'Đã chọn để so sánh' : 'So sánh'}
+            {compare.checked ? compare.text.checkedLabel : compare.disabled ? compare.text.fullLabel : compare.text.label}
+            {compareTipId && (
+              <span
+                id={compareTipId}
+                role="tooltip"
+                className="pointer-events-none invisible absolute inset-x-0 top-full z-10 mt-2 rounded-xl bg-mv-deep-navy px-3 py-2 text-xs leading-relaxed font-medium text-white opacity-0 shadow-lg transition-opacity group-hover/compare:visible group-hover/compare:opacity-100 group-has-[:focus-visible]/compare:visible group-has-[:focus-visible]/compare:opacity-100"
+              >
+                {compare.text.tooltip}
+              </span>
+            )}
           </label>
         )}
       </div>

@@ -3,113 +3,125 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
-
-const SCENES = [
-  {
-    video: '/videos/hero/ha-long-bay.mp4',
-    poster: '/images/hero/ha-long-bay.jpg',
-    alt: 'Flycam vịnh Hạ Long với các đảo đá vôi trải dài trên mặt biển xanh ngọc',
-  },
-  {
-    video: '/videos/hero/sapa-terraces.mp4',
-    poster: '/images/hero/sapa-terraces.jpg',
-    alt: 'Flycam ruộng bậc thang Sa Pa mùa lúa xanh giữa núi rừng Tây Bắc',
-  },
-  {
-    video: '/videos/hero/ninh-binh.mp4',
-    poster: '/images/hero/ninh-binh.jpg',
-    alt: 'Flycam núi đá vôi và sông nước Ninh Bình nhìn từ trên cao',
-  },
-] as const
+import type { HeroScene } from '@/types/homepage'
 
 const ROTATE_MS = 7000
+/** The next video starts downloading this long before its turn. */
+const PRELOAD_LEAD_MS = 4000
+const RETRY_MS = 500
 
-function subscribeReducedMotion(callback: () => void) {
-  const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+/** Computers only, and never for visitors who asked for less motion or less data. */
+const VIDEO_QUERY = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)'
+
+function subscribeVideoAllowed(callback: () => void) {
+  const query = window.matchMedia(VIDEO_QUERY)
   query.addEventListener('change', callback)
   return () => query.removeEventListener('change', callback)
 }
 
-function getMotionEnabled() {
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+function getVideoAllowed() {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  return window.matchMedia(VIDEO_QUERY).matches && !connection?.saveData
 }
 
-/** Server/pre-hydration default: the static poster, never an autoplaying video. */
-function getMotionEnabledServer() {
-  return false
-}
+/** Server and first client render: photo only, so no phone ever requests a video. */
+const getVideoAllowedServer = () => false
 
 /**
- * Cycles through real drone footage of Vietnam (not stock/AI imagery) with a
- * crossfade. All clips stay mounted and playing so the incoming layer is
- * already in motion the moment it fades in — swapping `src` on a single
- * element would show a black frame while the next clip buffers.
+ * Hero background, edited in Admin → Nội dung trang → Trang chủ → "Ảnh bìa
+ * đầu trang" (scenes: a photo, plus an optional .mp4).
+ *
+ * Phones and tablets show the first photo and download no video. Computers
+ * play one video at a time: the first starts once the page has loaded, each
+ * next one is fetched shortly before its turn and only fades in when it can
+ * play, so the photo or the previous clip stays up on a slow line.
  */
-export function HeroVideoRotator() {
-  const [active, setActive] = useState(0)
-  const motionEnabled = useSyncExternalStore(
-    subscribeReducedMotion,
-    getMotionEnabled,
-    getMotionEnabledServer,
-  )
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([])
-
-  useEffect(() => {
-    if (!motionEnabled) return
-    const id = window.setInterval(() => {
-      setActive((i) => (i + 1) % SCENES.length)
-    }, ROTATE_MS)
-    return () => window.clearInterval(id)
-  }, [motionEnabled])
-
-  useEffect(() => {
-    if (!motionEnabled) return
-    const onVisibility = () => {
-      for (const video of videoRefs.current) {
-        if (!video) continue
-        if (document.hidden) video.pause()
-        else video.play().catch(() => {})
-      }
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [motionEnabled])
-
-  if (!motionEnabled) {
-    return (
-      <Image
-        src={SCENES[0].poster}
-        alt={SCENES[0].alt}
-        fill
-        priority
-        sizes="100vw"
-        className="object-cover object-center"
-      />
-    )
-  }
+export function HeroVideoRotator({ scenes }: { scenes: HeroScene[] }) {
+  const videoAllowed = useSyncExternalStore(subscribeVideoAllowed, getVideoAllowed, getVideoAllowedServer)
+  const [first] = scenes
 
   return (
     <>
-      {SCENES.map((scene, i) => (
-        <video
-          key={scene.video}
-          ref={(el) => {
-            videoRefs.current[i] = el
-          }}
-          className={cn(
-            'absolute inset-0 size-full object-cover object-center transition-opacity duration-1000 ease-in-out',
-            i === active ? 'opacity-100' : 'opacity-0',
-          )}
-          poster={scene.poster}
-          src={scene.video}
-          muted
-          autoPlay
-          loop
-          playsInline
-          preload="auto"
-          aria-label={scene.alt}
-        />
-      ))}
+      <Image src={first.image.src} alt={first.image.alt} fill priority sizes="100vw" className="object-cover object-center" />
+      {videoAllowed && <RotatingScenes scenes={scenes} />}
     </>
   )
+}
+
+function RotatingScenes({ scenes }: { scenes: HeroScene[] }) {
+  const [pageLoaded, setPageLoaded] = useState(false)
+  const [active, setActive] = useState(0)
+  /** Scenes 0..mounted-1 are in the page; the rest have not been requested. */
+  const [mounted, setMounted] = useState(1)
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([])
+
+  useEffect(() => {
+    const start = () => setPageLoaded(true)
+    if (document.readyState === 'complete') {
+      const id = window.setTimeout(start, 0)
+      return () => window.clearTimeout(id)
+    }
+    window.addEventListener('load', start, { once: true })
+    return () => window.removeEventListener('load', start)
+  }, [])
+
+  useEffect(() => {
+    if (!pageLoaded || scenes.length < 2) return
+    const next = (active + 1) % scenes.length
+    let switchTimer = 0
+    const preloadTimer = window.setTimeout(() => setMounted((n) => Math.max(n, next + 1)), ROTATE_MS - PRELOAD_LEAD_MS)
+    const trySwitch = () => {
+      const video = videoRefs.current[next]
+      if (scenes[next].video && (!video || video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)) {
+        switchTimer = window.setTimeout(trySwitch, RETRY_MS)
+        return
+      }
+      setActive(next)
+    }
+    switchTimer = window.setTimeout(trySwitch, ROTATE_MS)
+    return () => {
+      window.clearTimeout(preloadTimer)
+      window.clearTimeout(switchTimer)
+    }
+  }, [active, pageLoaded, scenes])
+
+  // Only the visible clip plays, and none while the tab is in the background.
+  useEffect(() => {
+    if (!pageLoaded) return
+    const sync = () => {
+      videoRefs.current.forEach((video, i) => {
+        if (!video) return
+        if (i === active && !document.hidden) video.play().catch(() => {})
+        else video.pause()
+      })
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [active, pageLoaded])
+
+  if (!pageLoaded) return null
+
+  return scenes.slice(0, mounted).map((scene, i) => {
+    const layer = cn('object-cover object-center transition-opacity duration-1000 ease-in-out', i === active ? 'opacity-100' : 'opacity-0')
+    if (!scene.video) {
+      // The first photo is already underneath, as the base layer.
+      return <Image key={i} src={scene.image.src} alt="" fill sizes="100vw" className={layer} />
+    }
+    return (
+      <video
+        key={i}
+        ref={(el) => {
+          videoRefs.current[i] = el
+        }}
+        className={cn('absolute inset-0 size-full', layer)}
+        src={scene.video}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-hidden
+      />
+    )
+  })
 }

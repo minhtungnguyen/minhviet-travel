@@ -57,6 +57,11 @@ describe('confirmStaffLink (button on /auth/confirm)', () => {
     expect(verifyOtp).not.toHaveBeenCalled()
   })
 
+  it('asks for the 6-digit code first when the person has two-factor on', async () => {
+    verifyOtp.mockResolvedValue({ data: { user: { factors: [{ status: 'verified' }] } }, error: null })
+    expect(await target({ token_hash: 'abc', type: 'recovery' })).toBe('/xac-thuc-2-lop?next=%2Freset-password')
+  })
+
   it('treats a used or expired token as an expired link', async () => {
     verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } })
     expect(await target({ token_hash: 'used', type: 'invite' })).toBe('/login?error=link_expired')

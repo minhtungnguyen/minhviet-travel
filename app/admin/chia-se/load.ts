@@ -26,6 +26,8 @@ export type ShareKitPost = {
   reviewedAt: string
   sharedBy: string
   sharedAt: string
+  /** Giờ hẹn đăng tay (migration 0056); '' when not set or not applied. */
+  scheduledAt: string
 }
 
 export const SHARE_KIT_COLUMNS =
@@ -62,18 +64,26 @@ export function rowToPost(r: Record<string, unknown>): ShareKitPost | null {
     reviewedAt: s(r.reviewed_at),
     sharedBy: s(r.shared_by),
     sharedAt: s(r.shared_at),
+    scheduledAt: s(r.scheduled_at),
   }
 }
 
 /** `ready: false` = migration 0040 is not applied yet (table missing): the page explains instead of failing. */
-export async function listShareKitPosts(): Promise<{ ready: boolean; posts: ShareKitPost[] }> {
+export async function listShareKitPosts(): Promise<{ ready: boolean; scheduleReady: boolean; posts: ShareKitPost[] }> {
   const client = await shareKitClient()
-  const { data, error } = await client.from('share_kit_posts').select(SHARE_KIT_COLUMNS).eq('website_id', cmsWebsiteId()).order('updated_at', { ascending: false }).limit(500)
+  const query = (cols: string) => client.from('share_kit_posts').select(cols).eq('website_id', cmsWebsiteId()).order('updated_at', { ascending: false }).limit(500)
+  // scheduled_at comes with migration 0056: without it the page works as before, minus "Giờ hẹn đăng".
+  let scheduleReady = true
+  let { data, error } = await query(`${SHARE_KIT_COLUMNS}, scheduled_at`)
+  if (error && (error.code === '42703' || error.code === 'PGRST204' || /scheduled_at/.test(error.message))) {
+    scheduleReady = false
+    ;({ data, error } = await query(SHARE_KIT_COLUMNS))
+  }
   if (error) {
-    if (error.code === '42P01' || error.code === 'PGRST205' || /share_kit_posts/.test(error.message)) return { ready: false, posts: [] }
+    if (error.code === '42P01' || error.code === 'PGRST205' || /share_kit_posts/.test(error.message)) return { ready: false, scheduleReady: false, posts: [] }
     throw new Error(error.message)
   }
-  return { ready: true, posts: ((data ?? []) as Record<string, unknown>[]).map(rowToPost).filter((p): p is ShareKitPost => p !== null) }
+  return { ready: true, scheduleReady, posts: ((data ?? []) as unknown as Record<string, unknown>[]).map(rowToPost).filter((p): p is ShareKitPost => p !== null) }
 }
 
 /** Display names for "Người tạo / người duyệt"; empty when the viewer may not read profiles. */

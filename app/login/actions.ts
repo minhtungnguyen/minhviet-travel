@@ -5,6 +5,7 @@ import { recordAuditLog, recordSecurityEvent } from '@/modules/audit/application
 import { newRequestId } from '@/shared/http/request-id'
 import { safeRedirectPath } from '@/shared/http/safe-redirect'
 import { DISABLED_ACCOUNT_STATUSES, type AccountStatus } from '@/shared/auth/guards'
+import { TWO_FACTOR_PATH, getMfaMode, hasVerifiedFactor } from '@/shared/auth/mfa'
 import { activateInvitedProfile } from '@/modules/access-control/infrastructure/staff-auth-admin'
 
 export type LoginResult =
@@ -82,5 +83,9 @@ export async function loginAction(email: string, password: string, next: string 
     source: 'admin-ui',
   })
 
-  return { ok: true, redirectTo: safeRedirectPath(next, '/admin') }
+  const target = safeRedirectPath(next, '/admin')
+  if (getMfaMode() !== 'off' && hasVerifiedFactor(data.user)) {
+    return { ok: true, redirectTo: `${TWO_FACTOR_PATH}?next=${encodeURIComponent(target)}` }
+  }
+  return { ok: true, redirectTo: target }
 }

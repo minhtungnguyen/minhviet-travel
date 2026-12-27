@@ -177,9 +177,9 @@ export const customTourContentSeed: CustomTourContent = {
     ],
   },
   inspiration: {
-    eyebrow: 'Mẫu hành trình',
-    title: 'Vài ý tưởng để bắt đầu',
-    description: 'Các mẫu dưới đây chỉ để gợi ý — không phải bảng giá cố định.',
+    eyebrow: 'Chương trình mẫu',
+    title: 'Những hành trình Minh Việt đã tổ chức',
+    description: 'Lịch trình thật đã chạy cho các đoàn. Chọn một mẫu làm điểm bắt đầu, mọi chi tiết đều điều chỉnh theo đoàn.',
     fitLabel: 'Phù hợp với:',
     items: [
       { title: 'Company Trip Hạ Long', duration: '3N2Đ', fit: 'Doanh nghiệp 50–200 người', highlight: 'Du thuyền vịnh Hạ Long, teambuilding trên biển, gala dinner ngoài trời.', image: { src: '/images/hero/ha-long-bay.jpg', alt: 'Company Trip Hạ Long' }, cta: toForm('Xem ý tưởng chương trình') },
@@ -255,7 +255,7 @@ export const customTourSectionLabels: Record<keyof CustomTourContent, string> = 
   programTypes: 'Loại chương trình',
   process: 'Quy trình',
   customization: 'Tùy chỉnh hành trình',
-  inspiration: 'Mẫu hành trình',
+  inspiration: 'Mẫu hành trình (thẻ lấy từ trang Chương trình mẫu tour đoàn, mục đã ghim; danh sách thẻ dưới đây chỉ hiện khi chưa ghim chương trình nào)',
   capability: 'Năng lực tổ chức (số liệu lấy từ Trang chủ)',
   gallery: 'Hình ảnh thực tế',
   faq: 'Câu hỏi thường gặp (link viết dạng [chữ](/duong-dan))',

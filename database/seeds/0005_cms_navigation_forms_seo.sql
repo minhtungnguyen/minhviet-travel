@@ -54,7 +54,7 @@ select '00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-00000000
   -- Partial override of the homepage `hero` slice (lib/cms/homepage-overrides.ts):
   -- kept identical to lib/cms/content/homepage.seed.ts so turning on
   -- CMS_HOMEPAGE_SOURCE=database does not change the visible headline.
-  '{"headline": "Kiến tạo hành trình, nâng tầm trải nghiệm", "headlineAccent": "doanh nghiệp"}'::jsonb
+  '{"headline": "Tour du lịch và sự kiện doanh nghiệp,", "headlineAccent": "thiết kế theo đoàn của bạn"}'::jsonb
 from cms_block_definitions bd where bd.key = 'HERO'
 on conflict (id) do nothing;
 

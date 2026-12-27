@@ -1,11 +1,10 @@
 import 'server-only'
 import { AppError } from '@/shared/errors/app-error'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
-import {
-  DISABLED_ACCOUNT_STATUSES,
-  type AccountStatus,
-  type ActorContext,
-} from '@/shared/auth/guards'
+import { loadActor } from '@/shared/auth/load-actor'
+import { mustTurnOnTwoFactor } from '@/shared/auth/two-factor-policy'
+import { getMfaMode, hasVerifiedFactor, needsTwoFactorCode, readAuthLevel } from '@/shared/auth/mfa'
+import type { AccountStatus, ActorContext } from '@/shared/auth/guards'
 
 export type { AccountStatus, ActorContext }
 export {
@@ -16,14 +15,30 @@ export {
   requireWebsiteAccess,
 } from '@/shared/auth/guards'
 
-/** Auth-only check (no profile/permission resolution) — used by the password-update route. */
-export async function requireAuthenticatedUser() {
+/**
+ * Who is signed in and how far (password only, or password + code). Does
+ * NOT refuse a session that still owes a code: only the two-factor pages
+ * and their actions may use it directly.
+ */
+export async function readSignIn() {
   const supabase = await getServerSupabaseClient()
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) {
     throw AppError.unauthenticated()
   }
-  return data.user
+  // Same token `getUser()` just had Supabase Auth verify; `factors` comes
+  // from that verified answer, never from the editable cookie.
+  const { data: current } = await supabase.auth.getSession()
+  const level = readAuthLevel(current.session?.access_token)
+  const enrolled = hasVerifiedFactor(data.user)
+  return { user: data.user, level, enrolled, needsCode: needsTwoFactorCode({ mode: getMfaMode(), level, enrolled }) }
+}
+
+/** Auth-only check (no profile/permission resolution) — used by the password-update route. */
+export async function requireAuthenticatedUser() {
+  const { user, needsCode } = await readSignIn()
+  if (needsCode) throw AppError.mfaRequired('code')
+  return user
 }
 
 /**
@@ -31,7 +46,8 @@ export async function requireAuthenticatedUser() {
  * session -> `user_profiles` -> `user_organization_memberships` ->
  * `user_roles` -> `role_permissions` -> `user_website_access`. Throws
  * `UNAUTHENTICATED` if there's no session or no application profile,
- * `ACCOUNT_DISABLED` if the profile is suspended/disabled/terminated.
+ * `ACCOUNT_DISABLED` if the profile is suspended/disabled/terminated,
+ * `MFA_REQUIRED` if two-factor is still owed (docs/security/xac-thuc-2-lop.md).
  * Does NOT throw for missing organization membership — see `ActorContext`
  * in `shared/auth/guards.ts`.
  */
@@ -39,65 +55,9 @@ export async function resolveActor(): Promise<ActorContext> {
   const supabase = await getServerSupabaseClient()
   const user = await requireAuthenticatedUser()
 
-  const { data: profile, error: profileError } = await supabase
-    .from('user_profiles')
-    .select('account_status')
-    .eq('id', user.id)
-    .maybeSingle()
-
-  if (profileError) {
-    throw new AppError('INTERNAL_ERROR', 'Failed to resolve application profile')
-  }
-  if (!profile) {
-    throw AppError.unauthenticated('No application profile exists for this account')
-  }
-  if (DISABLED_ACCOUNT_STATUSES.includes(profile.account_status as AccountStatus)) {
-    throw AppError.accountDisabled()
-  }
-
-  const { data: membership } = await supabase
-    .from('user_organization_memberships')
-    .select('organization_id')
-    .eq('user_profile_id', user.id)
-    .eq('status', 'ACTIVE')
-    .limit(1)
-    .maybeSingle()
-
-  const { data: roleRows } = await supabase
-    .from('user_roles')
-    .select('role_id, roles(key)')
-    .eq('user_profile_id', user.id)
-
-  const roleIds = (roleRows ?? []).map((r) => r.role_id)
-  const roleKeys = (roleRows ?? [])
-    .map((r) => r.roles?.key)
-    .filter((key): key is string => Boolean(key))
-
-  let permissionKeys: string[] = []
-  if (roleIds.length > 0) {
-    const { data: permRows } = await supabase
-      .from('role_permissions')
-      .select('permissions(key)')
-      .in('role_id', roleIds)
-    permissionKeys = (permRows ?? [])
-      .map((r) => r.permissions?.key)
-      .filter((key): key is string => Boolean(key))
-  }
-
-  const { data: accessRows } = await supabase
-    .from('user_website_access')
-    .select('website_id')
-    .eq('user_profile_id', user.id)
-    .eq('status', 'ACTIVE')
-
-  return {
-    userId: user.id,
-    organizationId: membership?.organization_id ?? null,
-    roles: roleKeys,
-    permissions: new Set(permissionKeys),
-    websiteIds: (accessRows ?? []).map((r) => r.website_id),
-    accountStatus: profile.account_status as AccountStatus,
-  }
+  const actor = await loadActor(supabase, user.id)
+  if (!hasVerifiedFactor(user) && (await mustTurnOnTwoFactor(supabase, actor))) throw AppError.mfaRequired('setup')
+  return actor
 }
 
 /** `resolveActor()` plus the profile fields `/api/v1/auth/me` returns. */

@@ -1,0 +1,6 @@
+[
+  { "key": "doc-gia-combo", "name": "Đọc chỗ và giá combo", "detail": "Từ bảng của nhà cung cấp", "every": 15, "path": "/api/cron/doc-gia-combo", "script": "doc-gia-combo.sh" },
+  { "key": "nhac-viec-sap-han", "name": "Nhắc khách sắp đến hạn", "detail": "Báo Telegram cho nhân viên", "every": 15, "path": "/api/cron/nhac-viec-khach?kieu=sap-han" },
+  { "key": "tinh-nhan-san-pham", "name": "Tính nhãn sản phẩm", "detail": "Đặt nhiều, quan tâm, xem nhiều", "at": "01:30", "path": "/api/cron/tinh-nhan-san-pham" },
+  { "key": "tro-ly-truyen-thong", "name": "Trợ lý truyền thông", "detail": "AI tìm tin và viết bài nháp", "at": "06:00", "path": "/api/cron/tro-ly-truyen-thong", "ai": true }
+]

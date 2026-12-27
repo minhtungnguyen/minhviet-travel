@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
       // Private or per-user areas: no value in search results.
-      disallow: ['/admin', '/api/', '/login', '/register', '/forgot-password', '/reset-password', '/auth/'],
+      disallow: ['/admin', '/api/', '/login', '/register', '/forgot-password', '/reset-password', '/xac-thuc-2-lop', '/auth/'],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   }

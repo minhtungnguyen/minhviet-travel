@@ -5,6 +5,7 @@ import {
   buildFilterOptions,
   effectiveStatus,
   groupByMonth,
+  homepageTourCards,
   priceFrom,
   recurrenceLabel,
   recurrenceRunsOn,
@@ -235,5 +236,17 @@ describe('repeating departures', () => {
       { label: 'Khác', note: 'Giá thực tế' },
     ])
     expect(parsePriceOptions(formatPriceOptions(options))).toEqual(options)
+  })
+})
+
+describe('homepageTourCards', () => {
+  it('lists real tour pages, featured first, and drops tours with no date left', () => {
+    const tours = groupToursSeed.filter((t) => t.market === 'INTERNATIONAL')
+    const cards = homepageTourCards(tours, '2026-12-22')
+    expect(cards.length).toBeGreaterThan(0)
+    expect(cards.length).toBeLessThanOrEqual(8)
+    for (const card of cards) expect(card.href).toMatch(/^\/tour-ghep-quoc-te\/[a-z0-9-]+$/)
+    const later = homepageTourCards(tours.map((t) => ({ ...t, isFeatured: false })), '2040-01-01')
+    expect(later.every((c) => c.recurrence)).toBe(true)
   })
 })

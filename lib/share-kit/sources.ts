@@ -5,7 +5,7 @@ import { durationLong, formatDate, formatVnd, nextDepartureDate, recurrenceLabel
 import { getDealBoard } from '@/lib/deals/deals-public'
 import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
 import type { PublicDeal } from '@/lib/deals/deals-public'
-import type { ShareContentType, ShareSource } from '@/lib/share-kit/share-kit'
+import type { ShareFormContentType, ShareSource } from '@/lib/share-kit/share-kit'
 
 /**
  * Published content the Share Kit can turn into posts. Only what the public
@@ -55,10 +55,10 @@ function fromDeal(item: PublicDeal): ShareSource {
   }
 }
 
-export type ShareSourceOption = { type: ShareContentType; ref: string; title: string; path: string }
+export type ShareSourceOption = { type: ShareFormContentType; ref: string; title: string; path: string }
 
 /** Pick list for "Tạo bài chia sẻ": newest articles, every published tour ghép, deals still running. */
-export async function listShareSources(): Promise<Record<ShareContentType, ShareSourceOption[]>> {
+export async function listShareSources(): Promise<Record<ShareFormContentType, ShareSourceOption[]>> {
   const [articles, intl, domestic, board] = await Promise.all([getLatestArticles(40), getGroupTours('INTERNATIONAL'), getGroupTours('DOMESTIC'), getDealBoard()])
   return {
     article: articles.filter((a) => a.source === 'cms').map((a) => ({ type: 'article' as const, ref: a.slug, title: a.title, path: a.href })),
@@ -67,7 +67,7 @@ export async function listShareSources(): Promise<Record<ShareContentType, Share
   }
 }
 
-export async function getShareSource(type: ShareContentType, ref: string): Promise<ShareSource | null> {
+export async function getShareSource(type: ShareFormContentType, ref: string): Promise<ShareSource | null> {
   if (type === 'article') {
     const a = await getPublicArticle(ref)
     if (!a) return null

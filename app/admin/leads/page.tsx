@@ -41,6 +41,7 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
       assignees={assignees}
       names={names}
       canAssign={hasPermission(actor, 'forms.submission.assign')}
+      canUseAssistant={hasPermission(actor, 'sales_assistant.run')}
       overdueOnly={sp.qua_han === '1'}
       source={parseSourceFilter(sp.nguon)}
       consentOnly={sp.dong_y === '1'}

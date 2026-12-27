@@ -6,6 +6,7 @@ import { TourCompareTable } from '@/components/group-tours/tour-compare-table'
 import { GROUP_TOUR_CMS_KEY } from '@/components/group-tours/group-tour-pages'
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import { getGroupTours } from '@/lib/group-tours/repository'
+import { mvTourCode, nameWithCode } from '@/lib/group-tours/tour-code'
 import { buildComparison } from '@/lib/group-tours/compare'
 import { COMPARE_MIN } from '@/lib/group-tours/compare-links'
 import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
@@ -53,7 +54,7 @@ export async function GroupTourComparePage({ market, slugs }: { market: GroupTou
             ) : (
               <div className="rounded-3xl border border-dashed border-mv-border-soft bg-white p-10 text-center">
                 <p className="font-display text-xl font-bold text-mv-deep-navy">Chọn ít nhất 2 tour để so sánh</p>
-                <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Ở trang danh sách, bấm &ldquo;So sánh&rdquo; dưới mỗi tour (tối đa 4 tour).</p>
+                <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Ở trang danh sách, tick &ldquo;{content.compare.label}&rdquo; dưới mỗi tour (tối đa 4 tour).</p>
                 <Link href={listPath} className="mt-5 inline-block rounded-full bg-mv-journey-blue px-5 py-2.5 text-sm font-semibold text-white">
                   Về danh sách tour
                 </Link>
@@ -71,7 +72,7 @@ export async function GroupTourComparePage({ market, slugs }: { market: GroupTou
         market={market}
         title={content.quote.title}
         text={content.quote.text}
-        tourName={picked.length ? `So sánh: ${picked.map((t) => t.name).join(' / ')}` : undefined}
+        tourName={picked.length ? `So sánh: ${picked.map((t) => nameWithCode(t.name, mvTourCode(t))).join(' / ')}` : undefined}
       />
     </SiteChrome>
   )

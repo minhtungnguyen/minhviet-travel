@@ -2,14 +2,15 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { KeyRound, Lock, LockOpen, UserX } from 'lucide-react'
+import Link from 'next/link'
+import { KeyRound, Lock, LockOpen, ShieldOff, UserX } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
-import { changeStaffStatusAction, createPasswordLinkAction } from '@/app/admin/users/actions'
+import { changeStaffStatusAction, createPasswordLinkAction, resetTwoFactorAction } from '@/app/admin/users/actions'
 import { OneTimeLinkCard } from '@/components/admin/staff/one-time-link-card'
 import { STAFF_STATUS } from '@/lib/admin/staff-labels'
 import type { AccountStatus } from '@/modules/access-control/domain/types'
 
-type Pending = 'lock' | 'terminate' | null
+type Pending = 'lock' | 'terminate' | 'reset-2fa' | null
 
 function when(value: string | null) {
   if (!value) return 'Chưa đăng nhập lần nào'
@@ -24,6 +25,8 @@ export function StaffAccountCard({
   createdAt,
   isSelf,
   canManage,
+  twoFactorOn,
+  canResetTwoFactor,
 }: {
   userProfileId: string
   displayName: string
@@ -32,6 +35,8 @@ export function StaffAccountCard({
   createdAt: string
   isSelf: boolean
   canManage: boolean
+  twoFactorOn: boolean
+  canResetTwoFactor: boolean
 }) {
   const router = useRouter()
   const [confirm, setConfirm] = useState<Pending>(null)
@@ -52,6 +57,21 @@ export function StaffAccountCard({
       setConfirm(null)
       setReason('')
       setMessage({ ok: true, text: result.warning ?? 'Đã cập nhật. Có hiệu lực ngay.' })
+      router.refresh()
+    })
+  }
+
+  function resetTwoFactor() {
+    setMessage(null)
+    startTransition(async () => {
+      const result = await resetTwoFactorAction(userProfileId, reason)
+      if (!result.ok) {
+        setMessage({ ok: false, text: result.message })
+        return
+      }
+      setConfirm(null)
+      setReason('')
+      setMessage({ ok: true, text: `Đã gỡ xác thực 2 lớp của ${displayName}. Nhắc người này đăng nhập và quét mã QR mới.` })
       router.refresh()
     })
   }
@@ -78,6 +98,10 @@ export function StaffAccountCard({
           <dd className="text-right">{when(lastLoginAt)}</dd>
         </div>
         <div className="flex justify-between gap-3">
+          <dt className="text-muted-foreground">Xác thực 2 lớp</dt>
+          <dd className={`text-right font-medium ${twoFactorOn ? 'text-emerald-700' : 'text-amber-700'}`}>{twoFactorOn ? 'Đã bật' : 'Chưa bật'}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
           <dt className="text-muted-foreground">Tạo tài khoản</dt>
           <dd className="text-right">{when(createdAt)}</dd>
         </div>
@@ -86,7 +110,10 @@ export function StaffAccountCard({
 
       {isSelf ? (
         <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm text-muted-foreground">
-          Bạn không tự khóa hay tạo link cho chính mình được. Đổi mật khẩu của bạn ở trang Quên mật khẩu.
+          Bạn không tự khóa hay tạo link cho chính mình được. Đổi mật khẩu của bạn ở trang Quên mật khẩu.{' '}
+          <Link href="/admin/bao-mat" className="font-semibold text-primary hover:underline">
+            Xác thực 2 lớp của bạn
+          </Link>
         </p>
       ) : !canManage ? (
         <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm text-muted-foreground">
@@ -114,10 +141,18 @@ export function StaffAccountCard({
             </>
           )}
 
+          {twoFactorOn && canResetTwoFactor && (
+            <MVButton size="sm" variant="outline" className="w-full" onClick={() => setConfirm('reset-2fa')}>
+              <ShieldOff /> Đặt lại xác thực 2 lớp
+            </MVButton>
+          )}
+
           {confirm && (
             <div className="space-y-2 rounded-lg border border-border bg-secondary/30 p-3">
               <p className="text-sm">
-                {confirm === 'lock'
+                {confirm === 'reset-2fa'
+                  ? `Chỉ làm khi ${displayName} mất điện thoại và bạn đã gọi xác nhận đúng người. Người này sẽ đăng nhập bằng mật khẩu rồi quét mã QR mới.`
+                  : confirm === 'lock'
                   ? `Khóa ${displayName}: thoát khỏi Admin ngay, không đăng nhập được cho đến khi mở khóa. Vai trò giữ nguyên.`
                   : `Cho ${displayName} nghỉ việc: khóa đăng nhập ngay và gỡ toàn bộ vai trò. Bài viết, dữ liệu đã tạo vẫn giữ.`}
               </p>
@@ -132,7 +167,7 @@ export function StaffAccountCard({
                 <button type="button" className="px-3 text-sm text-muted-foreground" onClick={() => setConfirm(null)}>
                   Hủy
                 </button>
-                <MVButton size="sm" variant="danger" loading={isPending} disabled={reason.trim().length < 3} onClick={() => run(confirm)}>
+                <MVButton size="sm" variant="danger" loading={isPending} disabled={reason.trim().length < 3} onClick={() => (confirm === 'reset-2fa' ? resetTwoFactor() : run(confirm))}>
                   Xác nhận
                 </MVButton>
               </div>

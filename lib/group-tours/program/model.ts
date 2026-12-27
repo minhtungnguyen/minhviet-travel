@@ -11,14 +11,17 @@ import {
   returnDateOf,
   tourPriceFrom,
   TRANSPORT_LABELS,
+  transportLabels,
   upcomingDepartures,
 } from '@/lib/group-tours/derive'
+import { cardPickupAreas, hasPriceDifference, pickupPlaceLine, pickupPriceLine, pickupTimeLine, type WithPickups } from '@/lib/group-tour-pickups/public'
+import { anyTourCode } from '@/lib/group-tours/tour-code'
 
 /**
  * Everything the "Chương trình tour chi tiết" PDF prints, built from the
  * approved tour only (no AI call). Pure and unit-tested.
  *
- * Public fields only: never supplierId, internalCode, internalNote, sourceRef,
+ * Public fields only: never supplierId, internalNote, sourceRef,
  * compareSkip or costs. Like a menu printed for guests: the kitchen's supplier
  * list and purchase prices never go on it.
  */
@@ -38,9 +41,8 @@ export type ProgramDay = { day: number; title: string; meals: MealFlags & { raw?
 export type ProgramModel = {
   name: string
   route?: string
+  /** MV_THS_TQ_001 (owner 27/12/2026: khách thấy mã đầy đủ), tour chưa có thì mã cũ. */
   code?: string
-  /** Chỉ có ở bản xem trước nội bộ của nhân viên (có ký hiệu NCC). Không bao giờ vào file khách tải. */
-  internalCode?: string
   summary: string
   market: GroupTour['market']
   facts: ProgramFact[]
@@ -55,6 +57,8 @@ export type ProgramModel = {
   recurrence?: { label: string; priceAdult?: number; note?: string }
   priceOptions: { label: string; priceAdult?: number; note?: string }[]
   priceNotes: string[]
+  /** Điểm đón theo thứ tự tuyến; rỗng thì PDF ghi "Khởi hành từ" như cũ. */
+  pickups: { route?: string; area: string; kind: string; place: string; note?: string; time: string; price: string }[]
   itinerary: ProgramDay[]
   includes: string[]
   excludes: string[]
@@ -67,6 +71,7 @@ export type ProgramModel = {
   site: ProgramSite
   texts: GroupTourPageContent['program']
   giftTexts: GroupTourPageContent['gifts']
+  pickupTexts: GroupTourPageContent['pickup']
   printedOn: string
 }
 
@@ -93,8 +98,14 @@ function dayLines(description: string): ProgramDay['lines'] {
 }
 
 export function buildProgramModel(
-  tour: GroupTour,
-  input: { today: string; site: ProgramSite; texts: GroupTourPageContent['program']; giftTexts: GroupTourPageContent['gifts']; internalCode?: string },
+  tour: GroupTour & WithPickups,
+  input: {
+    today: string
+    site: ProgramSite
+    texts: GroupTourPageContent['program']
+    giftTexts: GroupTourPageContent['gifts']
+    pickupTexts: GroupTourPageContent['pickup']
+  },
 ): ProgramModel {
   const { today } = input
   const upcoming = upcomingDepartures(tour.departures, today)
@@ -103,7 +114,12 @@ export function buildProgramModel(
   const counted = countMeals(tour.itinerary)
   const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
   const firstMode = tour.transportModes[0]
+  const otherVehicles = transportLabels(tour.transportModes.slice(1))
+  const direct = tour.spec?.directFlight === true
+  const directOnly = direct && otherVehicles.length === 0
   const gifts = tour.spec?.gifts ?? []
+  const pickups = tour.pickups ?? []
+  const comparing = hasPriceDifference(pickups)
   const giftDays = new Set(gifts.map((g) => g.day).filter(Boolean))
 
   const meals =
@@ -113,11 +129,19 @@ export function buildProgramModel(
   const facts: ProgramFact[] = [
     { icon: 'clock', label: 'Thời gian', value: durationLong(tour.durationDays, tour.durationNights) },
     firstMode
-      ? { icon: firstMode === 'FLIGHT' ? 'plane' : 'bus', label: tour.spec?.directFlight ? 'Bay thẳng' : 'Phương tiện', value: tour.carrier ?? TRANSPORT_LABELS[firstMode] }
+      ? {
+          icon: firstMode === 'FLIGHT' ? 'plane' : 'bus',
+          label: directOnly ? 'Bay thẳng' : 'Phương tiện',
+          value: [`${tour.carrier ?? TRANSPORT_LABELS[firstMode]}${direct && !directOnly ? ' (bay thẳng)' : ''}`, ...otherVehicles].join(', '),
+        }
       : null,
     hotel ? { icon: 'bed' as const, label: 'Khách sạn', value: hotel.replace(/^Khách sạn /, '').replace('★', ' sao') } : null,
     meals ? { icon: 'meal' as const, label: 'Ăn uống', value: meals } : null,
-    tour.departureCities.length ? { icon: 'pin' as const, label: 'Khởi hành từ', value: tour.departureCities.join(', ') } : null,
+    pickups.length
+      ? { icon: 'pin' as const, label: input.pickupTexts.cardLabel, value: cardPickupAreas(tour).map((a) => a.name).join(', ') }
+      : tour.departureCities.length
+        ? { icon: 'pin' as const, label: 'Khởi hành từ', value: tour.departureCities.join(', ') }
+        : null,
     tour.groupSizeNote && tour.groupSizeNote.length <= 60 ? { icon: 'users' as const, label: 'Đoàn', value: tour.groupSizeNote } : null,
   ].filter((f): f is ProgramFact => f !== null)
 
@@ -140,8 +164,7 @@ export function buildProgramModel(
   return {
     name: tour.name,
     route: tour.route,
-    code: tour.code,
-    internalCode: input.internalCode,
+    code: anyTourCode(tour),
     summary: tour.summary,
     market: tour.market,
     facts: facts.slice(0, 6),
@@ -162,6 +185,15 @@ export function buildProgramModel(
     recurrence: rec ? { label: recurrenceLabel(rec), priceAdult: rec.priceAdult, note: rec.note } : undefined,
     priceOptions: tour.priceOptions.map((o) => ({ label: o.label, priceAdult: o.priceAdult, note: o.note })),
     priceNotes: [tour.singleSupplementNote].filter((n): n is string => Boolean(n)),
+    pickups: pickups.map((p) => ({
+      route: p.routeLabel,
+      area: p.area.name,
+      kind: input.pickupTexts.kinds[p.kind],
+      place: pickupPlaceLine(p, input.pickupTexts),
+      note: [p.note, p.dropoffNote && `${input.pickupTexts.dropoffLabel}: ${p.dropoffNote}`].filter(Boolean).join('. ') || undefined,
+      time: pickupTimeLine(p, input.pickupTexts),
+      price: pickupPriceLine(p, input.pickupTexts, comparing),
+    })),
     itinerary: tour.itinerary.map((d) => {
       const f = mealFlags(d.meals)
       const planeOnly = Boolean(d.meals && /máy bay/i.test(d.meals) && !f.breakfast && !f.lunch && !f.dinner)
@@ -178,6 +210,7 @@ export function buildProgramModel(
     site: input.site,
     texts: input.texts,
     giftTexts: input.giftTexts,
+    pickupTexts: input.pickupTexts,
     printedOn: today,
   }
 }

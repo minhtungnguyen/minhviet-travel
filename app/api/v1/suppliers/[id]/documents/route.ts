@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server'
 import { ZodError } from 'zod'
 import { withParamsRoute } from '@/shared/http/handle-route'
 import { ok } from '@/shared/http/response'
+import { readUploadForm } from '@/shared/http/form-data'
 import { AppError } from '@/shared/errors/app-error'
 import { resolveActor } from '@/shared/auth/session'
 import { supplierDocContext } from '@/lib/suppliers/documents/wire'
@@ -19,7 +20,7 @@ export const POST = withParamsRoute<{ id: string }>(async (req: NextRequest, par
   const supplier = await suppliers.findById(params.id)
   if (!supplier) throw AppError.notFound('Supplier', params.id)
 
-  const form = await req.formData()
+  const form = await readUploadForm(req)
   let payload: unknown
   try {
     payload = JSON.parse(String(form.get('payload') ?? '{}'))

@@ -8,7 +8,7 @@ import { cmsWebsiteId, getCmsPageContent } from '@/lib/cms/page-content'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { SITE_URL } from '@/constants/seo'
 import { getShareSource } from '@/lib/share-kit/sources'
-import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
+import { SHARE_KIT_CMS_KEY, shareTemplate, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
 import {
   buildCaption,
   CHANNEL_SPECS,
@@ -17,13 +17,14 @@ import {
   checkPost,
   defaultCampaign,
   isShareChannel,
-  isShareContentType,
+  isShareFormContentType,
   isValidCampaign,
   slugifyCampaign,
   toHashtag,
   type ShareChannel,
 } from '@/lib/share-kit/share-kit'
 import { shareKitClient } from '@/app/admin/chia-se/load'
+import { vnLocalToIso } from '@/lib/marketing/calendar'
 
 export type ShareKitActionResult = { ok: boolean; message: string }
 
@@ -56,7 +57,7 @@ export async function createShareKitAction(_prev: ShareKitActionResult | null, f
     const actor = await resolveActor()
     if (!hasPermission(actor, 'share_kit.create')) return NO_PERMISSION
     const [type, ref] = String(formData.get('content') ?? '').split('::')
-    if (!isShareContentType(type) || !ref) return { ok: false, message: 'Hãy chọn bài tin, tour ghép hoặc ưu đãi cần chia sẻ.' }
+    if (!isShareFormContentType(type) || !ref) return { ok: false, message: 'Hãy chọn bài tin, tour ghép hoặc ưu đãi cần chia sẻ.' }
     const channels = formData.getAll('channel').filter(isShareChannel)
     if (channels.length === 0) return { ok: false, message: 'Chọn ít nhất một kênh.' }
     const source = await getShareSource(type, ref)
@@ -76,7 +77,7 @@ export async function createShareKitAction(_prev: ShareKitActionResult | null, f
         content_title: source.title.slice(0, 300),
         content_path: source.path,
         channel,
-        caption: buildCaption({ source, channel, template: content.templates[channel], hashtags, shareUrl, hotline: site.hotline.display }),
+        caption: buildCaption({ source, channel, template: shareTemplate(content, channel), hashtags, shareUrl, hotline: site.hotline.display }),
         // Only the tags this channel's caption uses (CHANNEL_SPECS.recommendedHashtags).
         hashtags: hashtags.slice(0, CHANNEL_SPECS[channel].recommendedHashtags),
         utm_campaign: campaign,
@@ -150,4 +151,13 @@ export async function markShareKitPostSharedAction(id: string, postUrl: string) 
 
 export async function archiveShareKitPostAction(id: string) {
   return update(id, { status: 'archived' }, 'share_kit.archive', 'Đã chuyển vào lưu trữ.', 'any')
+}
+
+/** "Giờ hẹn đăng" (migration 0056): when staff plan to post it by hand. Empty clears it. */
+export async function scheduleShareKitPostAction(id: string, localTime: string) {
+  const trimmed = localTime.trim()
+  const at = trimmed ? vnLocalToIso(trimmed) : null
+  if (trimmed && !at) return { ok: false, message: 'Giờ hẹn không hợp lệ.' }
+  if (at && new Date(at).getTime() < Date.now() - 5 * 60_000) return { ok: false, message: 'Giờ hẹn đã qua, chọn giờ khác.' }
+  return update(id, { scheduled_at: at }, 'share_kit.schedule', at ? 'Đã lưu giờ hẹn đăng.' : 'Đã bỏ giờ hẹn.', 'any', at ?? undefined)
 }

@@ -20,11 +20,16 @@ export function ContactForm({ services }: { services: ContactServiceOption[] }) 
   const { state, formAction, isPending } = useLeadForm()
   const options = [...services, { id: 'other', label: 'Khác' }]
   const selectRef = useRef<HTMLSelectElement>(null)
+  const messageRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('dich-vu')
+    const params = new URLSearchParams(window.location.search)
+    const id = params.get('dich-vu')
     const match = id ? services.find((s) => s.id === id) : undefined
     if (match && selectRef.current) selectRef.current.value = match.label
+    // From "Thiết kế tour riêng đến …" under an article: letters, commas and spaces only.
+    const place = params.get('dia-danh')?.trim() ?? ''
+    if (/^[\p{L}\p{M}\s,.-]{2,80}$/u.test(place) && messageRef.current && !messageRef.current.value) messageRef.current.value = `Tôi muốn thiết kế tour riêng đến ${place}.`
   }, [services])
 
   if (state.status === 'success') {
@@ -120,6 +125,7 @@ export function ContactForm({ services }: { services: ContactServiceOption[] }) 
         <span className="text-xs font-semibold text-muted-foreground">Nội dung yêu cầu</span>
         <textarea
           name="message"
+          ref={messageRef}
           rows={4}
           className="mt-1.5 w-full resize-none rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-primary"
         />

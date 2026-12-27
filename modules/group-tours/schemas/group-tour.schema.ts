@@ -18,7 +18,9 @@ export type GroupTourStatus = z.infer<typeof groupTourStatusSchema>
 export const departureStatusSchema = z.enum(['OPEN', 'LIMITED', 'FULL', 'CANCELLED'])
 export type DepartureStatus = z.infer<typeof departureStatusSchema>
 
-export const transportModeSchema = z.enum(['FLIGHT', 'TRAIN', 'BUS', 'CRUISE'])
+/** Stored as text[] without a database check, so a new vehicle needs no migration: add it here, in TRANSPORT_LABELS and TRANSPORT_ICONS. */
+export const TRANSPORT_MODES = ['FLIGHT', 'TRAIN', 'HIGH_SPEED_TRAIN', 'BUS', 'SLEEPER_BUS', 'CRUISE', 'FAST_FERRY', 'SPEEDBOAT'] as const
+export const transportModeSchema = z.enum(TRANSPORT_MODES)
 export type TransportMode = z.infer<typeof transportModeSchema>
 
 export const groupTourSlugSchema = z
@@ -265,11 +267,14 @@ export const passportSampleSchema = z.object({ src: z.string().regex(MEDIA_PUBLI
 export const DEFAULT_INFANT_AGE_UNDER = 2
 export const DEFAULT_CHILD_AGE_UNDER = 12
 
-/** Mã tour nội bộ: <KÝ HIỆU NCC>_<MÃ NƯỚC>_<SỐ>, vd DSV_TQ_001 (migration 0052). Staff only. */
+/**
+ * Mã tour nội bộ: MV_<KÝ HIỆU NCC>_<MÃ NƯỚC>_<SỐ>, vd MV_DSV_TQ_001 (migrations 0052, 0061). Staff only.
+ * MV_ is optional here only so codes issued before 0061 can still be read; the service and the DB always write it.
+ */
 export const internalTourCodeSchema = z
   .string()
   .trim()
-  .regex(/^[A-Z0-9]{2,10}_[A-Z]{2,3}_[0-9]{3,4}$/, 'Mã nội bộ có dạng KÝHIỆU_NƯỚC_SỐ, vd DSV_TQ_001')
+  .regex(/^(MV_)?[A-Z0-9]{2,10}_[A-Z]{2,3}_[0-9]{3,4}$/, 'Mã nội bộ có dạng MV_KÝHIỆU_NƯỚC_SỐ, vd MV_DSV_TQ_001')
 
 export const groupTourSchema = z.object({
   id: z.string().min(1),

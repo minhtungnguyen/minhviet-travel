@@ -166,6 +166,7 @@ const CONTENT_TYPES: { prefix: string; type: string }[] = [
   { prefix: '/uu-dai/', type: 'deal' },
   { prefix: '/cruises/', type: 'cruise' },
   { prefix: '/hotels/', type: 'hotel' },
+  { prefix: '/combo/co-lich/', type: 'combo' },
   { prefix: '/combo/', type: 'combo' },
   { prefix: '/ve-vui-choi/', type: 'attraction' },
 ]

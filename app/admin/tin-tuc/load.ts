@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { getContentService } from '@/lib/content/get-content-service'
-import { bodyImageMediaIds } from '@/lib/content/media-sizes'
+import { loadArticleEditorMedia, publicMediaUrl } from '@/lib/content/admin-article-media'
 import { DEAL_CATEGORY_SLUG } from '@/lib/deals/deal-config'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
 import type { ServiceTopic } from '@/modules/content/domain/service-topics'
@@ -38,9 +38,6 @@ export type NewsArticleRow = {
 export type NewsAuthor = { id: string; name: string }
 
 export const NEWS_STATUSES: ContentLifecycleStatus[] = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED']
-
-const MEDIA_BASE = () => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/`
-const encodePath = (path: string) => MEDIA_BASE() + path.split('/').map(encodeURIComponent).join('/')
 
 /**
  * Admin → Tin tức context, read as the signed-in user (RLS). Promotions
@@ -125,7 +122,7 @@ export async function listNewsArticles(
   const mediaPaths = new Map<string, string>()
   if (mediaIds.length) {
     const { data: media } = await ctx.db.from('media_assets').select('id, storage_path').in('id', mediaIds)
-    for (const m of (media ?? []) as { id: string; storage_path: string }[]) mediaPaths.set(m.id, encodePath(m.storage_path))
+    for (const m of (media ?? []) as { id: string; storage_path: string }[]) mediaPaths.set(m.id, publicMediaUrl(m.storage_path))
   }
 
   return {
@@ -156,31 +153,15 @@ export async function loadAdminNewsArticle(id: string) {
   const ctx = await loadNewsAdmin()
   const service = await getContentService()
   const article = await service.getArticle(ctx.actor, id)
-  const [{ data: seoRow }, authors, coverUrl, serving, pipeline] = await Promise.all([
+  const [{ data: seoRow }, authors, { coverUrl, bodyMedia }, serving, pipeline] = await Promise.all([
     ctx.db.from('seo_metadata').select('title, meta_description').eq('entity_type', 'content_article').eq('entity_id', id).eq('locale', 'vi').maybeSingle(),
     listNewsAuthors(ctx.db),
-    article.featuredMediaId
-      ? ctx.db
-          .from('media_assets')
-          .select('storage_path')
-          .eq('id', article.featuredMediaId)
-          .maybeSingle()
-          .then(({ data }) => (data ? encodePath((data as { storage_path: string }).storage_path) : null))
-      : Promise.resolve(article.coverImagePath),
+    loadArticleEditorMedia(ctx.db, article),
     new ServiceTopicRepository(ctx.db).getArticleServing(id).catch(() => null),
     // The article was just read through the session client, so its history may be shown.
     loadContentPipelineView(ctx.actor, article),
   ])
   const seo = seoRow as { title: string | null; meta_description: string | null } | null
-  // URL + pixel size of the photos in the body, for the "Ảnh trong bài" preview.
-  const bodyIds = [...new Set(bodyImageMediaIds(article.body))]
-  const bodyMedia: Record<string, { url: string; width: number | null; height: number | null }> = {}
-  if (bodyIds.length) {
-    const { data } = await ctx.db.from('media_assets').select('id, storage_path, width, height').in('id', bodyIds)
-    for (const m of (data ?? []) as { id: string; storage_path: string; width: number | null; height: number | null }[]) {
-      bodyMedia[m.id] = { url: encodePath(m.storage_path), width: m.width, height: m.height }
-    }
-  }
   return {
     ...ctx,
     article,

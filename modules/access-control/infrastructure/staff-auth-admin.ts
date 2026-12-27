@@ -1,5 +1,6 @@
 import 'server-only'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
+import { removeTwoFactor } from '@/modules/access-control/infrastructure/two-factor-admin'
 
 /**
  * Service-role exception #5 (see shared/supabase/admin-client.ts):
@@ -21,6 +22,8 @@ export interface StaffAuthAdmin {
   /** Rollback for a half-finished invite. */
   deleteIdentity(userId: string): Promise<void>
   findEmail(userId: string): Promise<string | null>
+  /** Lost phone: remove the authenticator and the recovery code. */
+  removeTwoFactor(userId: string): Promise<void>
 }
 
 export class EmailAlreadyRegisteredError extends Error {
@@ -69,6 +72,10 @@ export class SupabaseStaffAuthAdmin implements StaffAuthAdmin {
   async findEmail(userId: string) {
     const { data } = await this.client.auth.admin.getUserById(userId)
     return data.user?.email ?? null
+  }
+
+  async removeTwoFactor(userId: string) {
+    await removeTwoFactor(userId)
   }
 }
 

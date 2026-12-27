@@ -41,12 +41,16 @@ export type UsageArticleRow = {
   featured_media_id: string | null
   cover_image_path: string | null
   body: unknown
+  /** Ưu đãi only: holds the partner / supplier logo URL. */
+  deal?: unknown
 }
 
 export type MediaUsageSources = {
   articles: UsageArticleRow[]
   /** content_categories ids of the Ưu đãi board (deals are articles too). */
   dealCategoryIds: string[]
+  /** Header photos of the /uu-dai page (content_categories.landing). */
+  dealLandings?: { id: string; landing: unknown }[]
   seo: { entity_type: string; entity_id: string; og_image_media_id: string | null; featured_image_media_id: string | null }[]
   authors: { id: string; display_name: string; avatar_media_id: string | null }[]
   banners: { id: string; name: string; image_desktop: string | null; image_mobile: string | null }[]
@@ -129,7 +133,16 @@ export function matchMediaUsages(assets: UsageAsset[], sources: MediaUsageSource
       const places: string[] = []
       if (article.featured_media_id === asset.id || textReferencesPath(article.cover_image_path, asset.storagePath)) places.push('Ảnh bìa')
       if (bodyIds.has(asset.id) || textReferencesPath(bodyText, asset.storagePath)) places.push('Ảnh trong bài')
+      if (article.deal && textReferencesPath(JSON.stringify(article.deal), asset.storagePath)) places.push('Logo đối tác')
       if (places.length) add(asset.id, { kind, label: article.title, detail: `${places.join(' + ')} · ${status}`, href })
+    }
+  }
+
+  for (const { landing } of sources.dealLandings ?? []) {
+    if (!landing) continue
+    const text = JSON.stringify(landing)
+    for (const asset of assets) {
+      if (textReferencesPath(text, asset.storagePath)) add(asset.id, { kind: 'deal', label: 'Trang Ưu đãi', detail: 'Ảnh đầu trang Ưu đãi', href: '/admin/uu-dai' })
     }
   }
 
@@ -218,10 +231,10 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
   const ids = assets.map((a) => a.id)
   const [articles, dealCategories, seo, authors, banners, shareKit, showroomAreas, groupTours, brands, destinations, profiles] = await Promise.all([
     rows<UsageArticleRow>(
-      db.from('content_articles').select('id, title, status, primary_category_id, featured_media_id, cover_image_path, body').is('deleted_at', null),
+      db.from('content_articles').select('id, title, status, primary_category_id, featured_media_id, cover_image_path, body, deal').is('deleted_at', null),
       'bài viết',
     ),
-    rows<{ id: string }>(db.from('content_categories').select('id').ilike('slug', dealCategorySlug), 'chuyên mục'),
+    rows<{ id: string; landing: unknown }>(db.from('content_categories').select('id, landing').ilike('slug', dealCategorySlug), 'chuyên mục'),
     rows<MediaUsageSources['seo'][number]>(
       db
         .from('seo_metadata')
@@ -244,6 +257,7 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
   return {
     articles,
     dealCategoryIds: dealCategories.map((c) => c.id),
+    dealLandings: dealCategories,
     seo,
     authors,
     banners,

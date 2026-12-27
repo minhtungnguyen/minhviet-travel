@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CONTACT_TEXT, PICKUP_KIND_LABELS } from '@/lib/group-tour-pickups/schema'
 
 /**
  * Text and images around the tour ghép data, edited in Admin → Nội dung
@@ -9,6 +10,15 @@ import { z } from 'zod'
  */
 
 const image = z.object({ src: z.string().min(1), alt: z.string().min(1) })
+const pickupKinds = z.object({
+  AIRPORT: z.string().min(1),
+  HOTEL: z.string().min(1),
+  STATION: z.string().min(1),
+  BORDER: z.string().min(1),
+  FIXED: z.string().min(1),
+  ROUTE: z.string().min(1),
+  CUSTOM: z.string().min(1),
+})
 const textItem = z.object({ title: z.string().min(1), text: z.string().min(1) })
 
 export const groupTourPageSchema = z.object({
@@ -36,8 +46,38 @@ export const groupTourPageSchema = z.object({
     emptyTitle: z.string().min(1),
     emptyText: z.string().min(1),
   }),
+  /** Ô "So sánh" trên thẻ tour và thanh so sánh cuối màn hình (owner 22/12/2026). Tối đa 4 tour: COMPARE_MAX. */
+  compare: z.object({
+    label: z.string().min(1),
+    checkedLabel: z.string().min(1),
+    fullLabel: z.string().min(1),
+    tooltip: z.string().min(1),
+    listHint: z.string().min(1),
+    pickMore: z.string().min(1),
+    canAddMore: z.string().min(1),
+  }),
   benefits: z.array(textItem).max(6),
-  quote: z.object({ title: z.string().min(1), text: z.string().min(1), note: z.string().min(1) }),
+  quote: z.object({
+    title: z.string().min(1),
+    dateButton: z.string().min(1),
+    dateHint: z.string().min(1),
+    text: z.string().min(1),
+    note: z.string().min(1),
+    /**
+     * Tour (hoặc ngày) đã có giá: khách gửi yêu cầu giữ chỗ, Minh Việt kiểm tra
+     * chỗ rồi mới xác nhận (owner 22/12/2026). Chữ phải nói rõ là chưa giữ chỗ ngay.
+     */
+    booking: z.object({
+      title: z.string().min(1),
+      dateButton: z.string().min(1),
+      dateHint: z.string().min(1),
+      buttonNote: z.string().min(1),
+      eyebrow: z.string().min(1),
+      formNote: z.string().min(1),
+      submitLabel: z.string().min(1),
+      successMessage: z.string().min(1),
+    }),
+  }),
   faq: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).max(12),
   /** Chữ quanh "Quà tặng đặc biệt" và "bữa chính" (owner 14/12/2026). Quà của từng tour sửa trong Admin → Tour ghép. */
   gifts: z.object({
@@ -47,6 +87,64 @@ export const groupTourPageSchema = z.object({
     dayBadge: z.string().min(1),
     mealsLabel: z.string().min(1),
     kinds: z.object({ MEAL: z.string().min(1), SHOW: z.string().min(1), EXPERIENCE: z.string().min(1), OTHER: z.string().min(1) }),
+  }),
+  /**
+   * Điểm đón: khối trên trang tour, dòng "Đón tại" trên thẻ, bộ lọc, form giữ
+   * chỗ và file PDF (owner 27/12/2026). Chỗ, giờ và giá của từng tour nhập ở
+   * Admin → Tour ghép; đây chỉ là chữ. {area}, {date}, {count} tự thay.
+   */
+  pickup: z.object({
+    title: z.string().min(1),
+    hint: z.string().min(1),
+    hintSingle: z.string().min(1),
+    hintArrive: z.string().min(1),
+    contact: z.string().min(1),
+    contactNote: z.string().min(1),
+    callLabel: z.string().min(1),
+    zaloLabel: z.string().min(1),
+    mapLabel: z.string().min(1),
+    ticketNote: z.string().min(1),
+    placeLabel: z.string().min(1),
+    placeRoute: z.string().min(1),
+    placeHotel: z.string().min(1),
+    placeCustom: z.string().min(1),
+    dropoffLabel: z.string().min(1),
+    timeLabel: z.string().min(1),
+    timeApprox: z.string().min(1),
+    nightBefore: z.string().min(1),
+    timeFlight: z.string().min(1),
+    timeStation: z.string().min(1),
+    timeTicket: z.string().min(1),
+    priceLabel: z.string().min(1),
+    standardPrice: z.string().min(1),
+    includedPrice: z.string().min(1),
+    surcharge: z.string().min(1),
+    discount: z.string().min(1),
+    perGuest: z.string().min(1),
+    perGroup: z.string().min(1),
+    summary: z.string().min(1),
+    summaryNext: z.string().min(1),
+    summaryNoDate: z.string().min(1),
+    adultLabel: z.string().min(1),
+    childLabel: z.string().min(1),
+    infantLabel: z.string().min(1),
+    unchanged: z.string().min(1),
+    priceUnclear: z.string().min(1),
+    priceByOption: z.string().min(1),
+    priceNoDate: z.string().min(1),
+    button: z.string().min(1),
+    formLabel: z.string().min(1),
+    formEmpty: z.string().min(1),
+    formOther: z.string().min(1),
+    cardLabel: z.string().min(1),
+    cardUnclear: z.string().min(1),
+    cardFilterNote: z.string().min(1),
+    stripTitle: z.string().min(1),
+    stripChip: z.string().min(1),
+    kindTitle: z.string().min(1),
+    moreTours: z.string().min(1),
+    kinds: pickupKinds,
+    kindFilters: pickupKinds,
   }),
   /** File "Chương trình tour chi tiết" (PDF theo mẫu Minh Việt) và mục tải về trên trang chi tiết. */
   program: z.object({
@@ -85,6 +183,96 @@ export const GROUP_TOUR_GIFT_LABELS: GroupTourPageContent['gifts'] = {
   mealsLabel: 'bữa chính',
   kinds: { MEAL: 'Bữa ăn', SHOW: 'Tiết mục nghệ thuật', EXPERIENCE: 'Trải nghiệm', OTHER: 'Quà tặng' },
 }
+
+/** Seed for the `pickup` section; also the fallback when a card is built without CMS content. */
+export const GROUP_TOUR_PICKUP_LABELS: GroupTourPageContent['pickup'] = {
+  title: 'Điểm đón và giờ đón',
+  hint: 'Chọn nơi thuận tiện nhất. Giá bên dưới tự đổi theo điểm đón.',
+  hintSingle: 'Nơi và giờ xe đón quý khách.',
+  hintArrive: 'Quý khách tự đến {area}, xe của chương trình đón tại nơi quý khách chọn.',
+  contact: CONTACT_TEXT,
+  contactNote: 'Chỗ ghi "Liên hệ Minh Việt Travel": tư vấn viên báo chỗ đón, giờ đón và giá tại điểm đó trước khi giữ chỗ.',
+  callLabel: 'Gọi',
+  zaloLabel: 'Nhắn Zalo',
+  mapLabel: 'Xem bản đồ',
+  ticketNote:
+    'Quý khách gửi số hiệu chuyến bay, chuyến tàu khi giữ chỗ để xe đón đúng giờ. Cần đón ở nơi khác, vui lòng ghi trong yêu cầu, tư vấn viên xác nhận trước khi giữ chỗ.',
+  placeLabel: 'Chỗ đón',
+  placeRoute: 'Xe đi qua, tư vấn viên báo chỗ đón',
+  placeHotel: 'Tại khách sạn của quý khách',
+  placeCustom: 'Tại địa chỉ quý khách yêu cầu',
+  dropoffLabel: 'Trả khách',
+  timeLabel: 'Giờ đón',
+  timeApprox: 'Dự kiến',
+  nightBefore: 'đêm trước',
+  timeFlight: 'Theo giờ bay',
+  timeStation: 'Theo giờ tàu, xe',
+  timeTicket: 'Theo giờ bay, giờ tàu',
+  priceLabel: 'Giá tại điểm đón',
+  standardPrice: 'Giá chuẩn',
+  includedPrice: 'Đã gồm trong giá',
+  surcharge: 'Phụ thu',
+  discount: 'Giảm',
+  perGuest: 'khách',
+  perGroup: 'nhóm',
+  summary: 'Khởi hành {date}, đón tại {area}',
+  summaryNext: 'Ngày gần nhất {date}, đón tại {area}',
+  summaryNoDate: 'Đón tại {area}',
+  adultLabel: 'Người lớn',
+  childLabel: 'Trẻ em',
+  infantLabel: 'Em bé',
+  unchanged: 'Không đổi theo điểm đón',
+  priceUnclear: 'Giá trên là giá chuẩn. Chênh lệch tại {area}: Liên hệ Minh Việt Travel.',
+  priceByOption: 'Giá tính theo lựa chọn ở bảng giá phía trên.',
+  priceNoDate: 'Giá ngày này: Liên hệ Minh Việt Travel.',
+  button: 'Gửi yêu cầu, đón tại {area}',
+  formLabel: 'Điểm đón',
+  formEmpty: 'Chọn sau, tư vấn viên sẽ hỏi lại',
+  formOther: 'Nơi khác (ghi trong nội dung yêu cầu)',
+  cardLabel: 'Đón tại',
+  cardUnclear: 'liên hệ giờ đón',
+  cardFilterNote: 'Đón {area}: Liên hệ Minh Việt Travel để hẹn giờ và chỗ đón',
+  stripTitle: 'Đón khách tại',
+  stripChip: 'Đón {area}',
+  kindTitle: 'Hình thức đón',
+  moreTours: 'Xem thêm {count} tour',
+  kinds: PICKUP_KIND_LABELS,
+  kindFilters: {
+    AIRPORT: 'Sân bay',
+    HOTEL: 'Khách sạn',
+    STATION: 'Bến xe, nhà ga, bến tàu',
+    BORDER: 'Cửa khẩu',
+    FIXED: 'Điểm đón cố định',
+    ROUTE: 'Dọc tuyến',
+    CUSTOM: 'Theo địa chỉ khách yêu cầu',
+  },
+}
+
+const COMPARE_LABELS: GroupTourPageContent['compare'] = {
+  label: 'So sánh với tour khác',
+  checkedLabel: 'Đã chọn để so sánh',
+  fullLabel: 'Đã đủ 4 tour. Bỏ bớt 1 tour để chọn tour này',
+  tooltip: 'Tick 2 đến 4 tour để xem giá, khách sạn, bữa ăn cạnh nhau.',
+  listHint: 'Phân vân giữa vài tour? Tick ô "So sánh với tour khác" ở 2 đến 4 tour để xem giá, khách sạn, bữa ăn cạnh nhau.',
+  pickMore: 'Đã chọn 1 tour. Chọn thêm ít nhất 1 tour rồi bấm So sánh.',
+  canAddMore: 'Bấm So sánh để xem, hoặc chọn thêm (tối đa 4 tour).',
+}
+
+/** Chữ dùng chung cho hai trang; `{date}` được thay bằng ngày khách chọn. */
+const QUOTE_LABELS = {
+  dateButton: 'Nhận báo giá ngày {date}',
+  dateHint: 'Chọn ngày để nhận báo giá.',
+  booking: {
+    title: 'Gửi yêu cầu giữ chỗ',
+    dateButton: 'Gửi yêu cầu giữ chỗ ngày {date}',
+    dateHint: 'Chọn ngày để gửi yêu cầu giữ chỗ.',
+    buttonNote: 'Chưa cần thanh toán. Minh Việt kiểm tra chỗ rồi gọi lại xác nhận.',
+    eyebrow: 'Yêu cầu giữ chỗ',
+    formNote: 'Chỗ chỉ được giữ sau khi Minh Việt xác nhận với bạn.',
+    submitLabel: 'Gửi yêu cầu giữ chỗ',
+    successMessage: 'Đã nhận yêu cầu. Đây chưa phải là xác nhận giữ chỗ, tư vấn viên sẽ liên hệ báo còn chỗ hay không.',
+  },
+} satisfies Partial<GroupTourPageContent['quote']>
 
 const programText = (marketLabel: string): GroupTourPageContent['program'] => ({
   sectionTitle: 'Chương trình tour chi tiết và giấy tờ cần chuẩn bị',
@@ -144,7 +332,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
     },
     homeSection: {
       eyebrow: 'Tour ghép quốc tế',
-      title: 'Lịch khởi hành sắp tới',
+      title: 'Tour ghép quốc tế: lịch khởi hành sắp tới',
       description: 'Đoàn ghép đi Nhật Bản, Hàn Quốc, Đài Loan, Trung Quốc và xa hơn. Giá theo từng ngày khởi hành.',
       ctaLabel: 'Xem tất cả tour quốc tế',
       emptyTitle: 'Lịch mới đang được cập nhật',
@@ -157,13 +345,16 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
       emptyTitle: 'Chưa có tour khớp bộ lọc',
       emptyText: 'Thử bỏ bớt bộ lọc, hoặc gửi yêu cầu để tư vấn viên tìm đoàn phù hợp.',
     },
+    compare: COMPARE_LABELS,
     benefits: sharedBenefits,
     quote: {
+      ...QUOTE_LABELS,
       title: 'Nhận báo giá tour này',
       text: 'Chọn ngày khởi hành, để lại số điện thoại. Tư vấn viên gọi lại báo chỗ trống và tổng chi phí.',
       note: 'Giá có thể thay đổi theo tỷ giá, giá vé máy bay và phụ thu lễ Tết tại thời điểm giữ chỗ.',
     },
     gifts: GROUP_TOUR_GIFT_LABELS,
+    pickup: GROUP_TOUR_PICKUP_LABELS,
     program: programText('TOUR GHÉP QUỐC TẾ'),
     faq: [
       ...sharedFaq,
@@ -195,7 +386,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
     },
     homeSection: {
       eyebrow: 'Tour ghép trong nước',
-      title: 'Khám phá Việt Nam cùng đoàn',
+      title: 'Tour ghép trong nước khởi hành hằng tuần',
       description: 'Lịch khởi hành theo ngày tới các điểm đến trong nước, giá rõ ràng cho từng đợt.',
       ctaLabel: 'Xem tour trong nước',
       emptyTitle: 'Lịch tour trong nước sắp lên',
@@ -208,13 +399,16 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
       emptyTitle: 'Lịch tour trong nước đang được cập nhật',
       emptyText: 'Gửi yêu cầu điểm đến và ngày mong muốn, tư vấn viên sẽ báo đoàn phù hợp.',
     },
+    compare: COMPARE_LABELS,
     benefits: sharedBenefits,
     quote: {
+      ...QUOTE_LABELS,
       title: 'Nhận báo giá tour này',
       text: 'Chọn ngày khởi hành, để lại số điện thoại. Tư vấn viên gọi lại báo chỗ trống và tổng chi phí.',
       note: 'Giá có thể thay đổi vào dịp lễ Tết và cuối tuần cao điểm.',
     },
     gifts: GROUP_TOUR_GIFT_LABELS,
+    pickup: GROUP_TOUR_PICKUP_LABELS,
     program: programText('TOUR GHÉP TRONG NƯỚC'),
     faq: sharedFaq,
   },
@@ -226,9 +420,11 @@ const sectionLabels = {
   homeSection: 'Khối trên trang chủ (tiêu đề, nút, khi chưa có tour)',
   listing: 'Tiêu đề danh sách tour',
   benefits: 'Vì sao đặt qua Minh Việt',
-  quote: 'Hộp nhận báo giá (trang chi tiết)',
+  compare: 'So sánh tour (ô trên thẻ tour, câu hướng dẫn, thanh cuối màn hình)',
+  quote: 'Nút và form trang chi tiết (các ô đầu: tour chưa có giá; khung dưới: tour đã có giá)',
   faq: 'Hỏi đáp',
   gifts: 'Quà tặng đặc biệt và số bữa chính (chữ trên thẻ tour, trang chi tiết)',
+  pickup: 'Điểm đón (trang tour, thẻ tour, bộ lọc, form giữ chỗ, PDF). Giữ nguyên {area}, {date}, {count}: web tự thay',
   program: 'File chương trình tour (PDF) và mục tải về',
 }
 

@@ -196,10 +196,10 @@ export const comboPageContent: ShowroomPageContent = {
   },
   hero: {
     pill: 'Combo du lịch · Khởi hành từ Hải Phòng',
-    titleLead: 'Combo khách sạn, xe và vé vui chơi',
+    titleLead: 'Combo vé máy bay, khách sạn, xe và vé vui chơi',
     titleAccent: 'gọn trong một báo giá',
     description:
-      'Minh Việt ghép sẵn những phần mất công nhất của chuyến đi: chỗ ở, đi lại và vé tham quan. Bạn chọn combo gần ý mình nhất, chúng tôi chỉnh theo ngày, số người và ngân sách.',
+      'Minh Việt ghép sẵn những phần mất công nhất của chuyến đi: vé máy bay, chỗ ở, xe đưa đón và vé tham quan. Bạn chọn combo gần ý mình nhất, chúng tôi chỉnh theo ngày, số người và ngân sách.',
     image: { src: '/images/combo/cat-ba-kayak.jpg', alt: 'Chèo kayak trên vịnh Lan Hạ, Cát Bà' },
     sideImage: { src: '/images/combo/resort-breakfast.jpg', alt: 'Bữa sáng tại resort trong chuyến nghỉ dưỡng' },
     chipLabel: 'Chỉnh theo ý bạn',

@@ -7,6 +7,7 @@ import sharp from 'sharp'
 import { ProgramDocument, type ProgramImages } from '@/lib/group-tours/program/document'
 import { buildProgramModel, type ProgramSite } from '@/lib/group-tours/program/model'
 import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
+import type { WithPickups } from '@/lib/group-tour-pickups/public'
 import { MEDIA_PUBLIC_URL, type GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
@@ -75,23 +76,22 @@ async function toJpegDataUri(src: string | undefined, width: number): Promise<st
 const qr = (text: string) => QRCode.toDataURL(text, { margin: 1, width: 300, color: { dark: '#0E3F8F', light: '#FFFFFF' } })
 
 export type ProgramInput = {
-  tour: GroupTour
+  tour: GroupTour & WithPickups
   tourUrl: string
   zaloUrl?: string
   site: ProgramSite
   texts: GroupTourPageContent['program']
   giftTexts: GroupTourPageContent['gifts']
+  pickupTexts: GroupTourPageContent['pickup']
   today: string
-  /** Chỉ truyền ở bản xem trước nội bộ của nhân viên. */
-  internalCode?: string
 }
 
 const cache = new Map<string, Buffer>()
 const CACHE_MAX = 40
 
-/** Same tour version + same texts + same day = same file. */
+/** Same tour version + same pickup points + same texts + same day = same file. */
 function cacheKey(input: ProgramInput) {
-  return JSON.stringify([input.tour.id, input.tour.updatedAt ?? '', input.today, input.site, input.texts, input.giftTexts, input.zaloUrl, input.tourUrl, input.internalCode])
+  return JSON.stringify([input.tour.id, input.tour.updatedAt ?? '', input.today, input.site, input.texts, input.giftTexts, input.pickupTexts, input.tour.pickups, input.zaloUrl, input.tourUrl, input.tour.internalCode])
 }
 
 export async function renderProgramPdf(input: ProgramInput, options: { useCache?: boolean } = {}): Promise<Buffer> {
@@ -101,7 +101,7 @@ export async function renderProgramPdf(input: ProgramInput, options: { useCache?
     if (hit) return hit
   }
   registerFonts()
-  const model = buildProgramModel(input.tour, { today: input.today, site: input.site, texts: input.texts, giftTexts: input.giftTexts, internalCode: input.internalCode })
+  const model = buildProgramModel(input.tour, { today: input.today, site: input.site, texts: input.texts, giftTexts: input.giftTexts, pickupTexts: input.pickupTexts })
   const [logo, cover, side1, side2, qrZalo, qrTour] = await Promise.all([
     // PNG kept as PNG: the logo is transparent (JPEG would paint it black).
     readFile(path.join(PUBLIC_DIR, 'logo-minhviet.png')).then((b) => `data:image/png;base64,${b.toString('base64')}`),

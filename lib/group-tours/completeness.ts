@@ -1,4 +1,5 @@
 import { foldAccents } from '@/lib/ai-import/text'
+import { needsPickupWork, type PickupSummary } from '@/lib/group-tour-pickups/schema'
 import { GALLERY_MIN } from '@/lib/group-tours/gallery-rules'
 
 /**
@@ -44,6 +45,8 @@ export type CompletenessInput = {
   infantPercent?: number
   recurrence?: { priceAdult?: Money; priceChild?: Money; priceChildNote?: Text; singleSupplement?: Money } | null
   priceOptions?: { priceAdult?: Money }[]
+  /** Migration 0062: counted by the tour page; undefined = not known here (new tour, AI Import), so the line is left out. */
+  pickups?: PickupSummary
 }
 
 export type CompletenessItem = { key: string; label: string; ok: boolean; hint?: string }
@@ -97,6 +100,15 @@ export function tourCompleteness(tour: CompletenessInput, today: string): Comple
     { key: 'cancellation', label: 'Điều kiện hủy, đổi', ok: any(tour.cancellationPolicy) },
   ]
   if (tour.market === 'INTERNATIONAL') items.push({ key: 'visa', label: 'Visa / giấy tờ (hộ chiếu, giấy thông hành)', ok: visa })
+  if (tour.pickups) {
+    const { total, incomplete } = tour.pickups
+    items.push({
+      key: 'pickups',
+      label: 'Điểm đón, giờ đón',
+      ok: !needsPickupWork(tour.pickups),
+      hint: total === 0 ? 'chưa có điểm đón nào' : `${incomplete}/${total} điểm còn thiếu chỗ, giờ hoặc giá`,
+    })
+  }
   return items.map((item) => (item.ok ? { ...item, hint: item.key === 'photos' ? item.hint : undefined } : item))
 }
 

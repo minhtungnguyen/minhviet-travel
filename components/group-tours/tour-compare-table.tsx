@@ -1,5 +1,6 @@
 'use client'
 
+import { nameWithCode } from '@/lib/group-tours/tour-code'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { BadgeCheck, ChevronDown, MessageCircleQuestion } from 'lucide-react'
@@ -51,6 +52,7 @@ function Head({ column, current }: { column: CompareColumn; current: boolean }) 
       <Link href={column.href} className="block font-display text-base leading-snug font-bold text-mv-deep-navy hover:text-mv-journey-blue">
         {column.name}
       </Link>
+      {column.code && <p className="mt-0.5 text-xs font-semibold break-all text-muted-foreground">Mã tour: {column.code}</p>}
       <div className="mt-1 font-display text-lg font-extrabold text-mv-offer-red tabular-nums">
         {column.priceFrom ? `Từ ${formatVnd(column.priceFrom)}` : <span className="text-sm text-mv-deep-navy">Liên hệ báo giá</span>}
       </div>
@@ -112,7 +114,7 @@ export function TourCompareTable({
   }, [columns.length, ids, place])
 
   const askAdvice = () => {
-    const detail: CompareAdviceDetail = { tours: columns.map((c) => c.name) }
+    const detail: CompareAdviceDetail = { tours: columns.map((c) => nameWithCode(c.name, c.code)) }
     window.dispatchEvent(new CustomEvent(COMPARE_ADVICE_EVENT, { detail }))
     trackEvent('compare_tours', { compare_action: 'ask_advice', item_count: columns.length, item_id: ids, content_type: place })
     document.getElementById('bao-gia')?.scrollIntoView({ behavior: 'smooth', block: 'start' })

@@ -62,6 +62,8 @@ for f in "$DB_DIR"/seeds/*.sql; do
 done
 # The 0007 ADMIN clean-up must also hold on a DB seeded with the OLD seed.
 if [ -z "${SKIP_FIX:-}" ] && [ -z "${FRESH_ONLY:-}" ]; then apply "$DB_DIR/policies/0007_rbac_privilege_escalation_hardening.sql"; fi
+# 0007 restores its own function bodies, so the two-factor check goes on again.
+apply "$DB_DIR/policies/0041_mfa_aal2_enforcement.sql"
 
 echo "Running tests"
 status=0

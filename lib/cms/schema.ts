@@ -218,7 +218,19 @@ export const homepageContentSchema = z.object({
     subhead: z.string().min(1),
     primaryCta: cmsLinkSchema,
     secondaryCta: cmsLinkSchema,
-    backgroundImage: cmsImageSchema,
+    scenes: z
+      .array(
+        z.object({
+          image: z.object({ src: z.string().min(1), alt: z.string().min(1) }),
+          video: z
+            .string()
+            .trim()
+            .regex(/^(\/(?!\/)|https:\/\/)\S+\.mp4$/i, 'Link video phải bắt đầu bằng / hoặc https:// và kết thúc bằng .mp4')
+            .optional(),
+        }),
+      )
+      .min(1)
+      .max(4),
     proofStat: verifiedStatSchema,
   }),
   trustStrip: z.object({

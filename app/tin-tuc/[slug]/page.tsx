@@ -9,6 +9,7 @@ import { ArticleListingView } from '@/components/content/article-listing-view'
 import { ArticleBody, TableOfContents } from '@/components/content/article-body'
 import { PromoSlot } from '@/components/promo/promo-slot'
 import { ArticleCard, formatArticleDate } from '@/components/content/article-card'
+import { ArticleTours } from '@/components/content/article-tours'
 import { AuthorBox } from '@/components/content/author-box'
 import { ConsultCta } from '@/components/content/consult-cta'
 import { ContentArticleJsonLd } from '@/components/seo/content-json-ld'
@@ -224,6 +225,8 @@ export default async function ContentSlugPage({ params, searchParams }: { params
           </aside>
         </div>
       </section>
+
+      <ArticleTours article={article} />
 
       {related.length > 0 && (
         <section className="border-t border-border bg-mv-mist-blue/30 py-12 lg:py-16">

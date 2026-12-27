@@ -13,18 +13,22 @@ import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { GROUP_TOUR_IMPORT_FORMAT } from '@/lib/group-tours/import-format'
 import { slugify } from '@/lib/group-tours/slugify'
 import { aiExtractionSchema } from '@/lib/ai-import/group-tours/ai-schema'
-import { DA_NANG_MARKUP, countFlags, isTickable, type MarkupRule } from '@/lib/ai-import/group-tours/checks'
-import { breakerState, budgetState, existingTourRefs, getJob, processJob, runChecks } from '@/lib/ai-import/jobs'
+import { DA_NANG_MARKUP, countFlags, dropPastDepartures, isTickable, type MarkupRule } from '@/lib/ai-import/group-tours/checks'
+import { breakerState, budgetState, existingTourRefs, getJob, pickupCatalogueRef, processJob, runChecks } from '@/lib/ai-import/jobs'
 import { checkClaudeConnection } from '@/lib/ai-import/claude'
-import { AI_ERROR_LABEL, aiErrorHint, canRetryAfter } from '@/lib/ai-import/errors'
+import { aiErrorHint, aiErrorLabel, canRetryAfter } from '@/lib/ai-import/errors'
 import { flagKey, vietnamToday, type AiImportJob, type JobOptions } from '@/lib/ai-import/job-model'
 import { listItems, logEvent } from '@/lib/ai-import/items'
 import type { AiImportItem } from '@/lib/ai-import/item-model'
 import { importTourSchema, type ImportTour } from '@/lib/group-tours/import-format'
 import { tourGate, WRITE_MODE_LABEL } from '@/lib/ai-import/group-tours/decide'
 import { verifyImportedTour, type VerifyResult } from '@/lib/ai-import/group-tours/verify'
+import { importPickups, type PickupImportResult } from '@/lib/ai-import/group-tours/pickup-import'
+import { PickupRepository } from '@/lib/group-tour-pickups/repository'
+import { PickupService } from '@/lib/group-tour-pickups/service'
 import { buildVerifyMismatchTelegram } from '@/lib/ai-import/ops-alert'
 import { getOpsTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
+import { aiStoppedReason } from '@/lib/ai-hub/switches'
 import { AI_IMPORT_PIPELINE } from '@/lib/pipelines/definitions'
 import { checkReason, findAction } from '@/lib/pipelines/evaluate'
 
@@ -85,6 +89,8 @@ export async function rerunJobAction(id: string, options: { confirmCost?: boolea
     const actor = await resolveActor()
     const canApprove = hasPermission(actor, 'ai_import.approve')
     if (!hasPermission(actor, 'ai_import.run') && !canApprove) return { ok: false, message: 'Bạn không có quyền.' }
+    const stopped = await aiStoppedReason('ai-import')
+    if (stopped) return { ok: false, message: stopped }
     const [breaker, budget] = await Promise.all([breakerState(), budgetState()])
     if (!canRetryAfter({ breakerOpen: breaker.open, budgetExhausted: budget.exhausted })) {
       const reason = breaker.open && breaker.error ? aiErrorHint(breaker.error, canApprove) : 'Đã dùng hết hạn mức AI tháng này.'
@@ -106,7 +112,7 @@ export async function rerunJobAction(id: string, options: { confirmCost?: boolea
     const { error } = await client.from('ai_import_jobs').update({ status: 'queued' }).eq('id', id)
     if (error) return failure(error)
     await logEvent(client, { jobId: id, step: 'rerun', detail: job.errorInfo ? { error: `${job.errorInfo.category}/${job.errorInfo.code}` } : {} })
-    await audit(actor, 'ai_import.rerun', id, job.errorInfo ? `sau ${AI_ERROR_LABEL[job.errorInfo.category]} (${job.errorInfo.code})` : undefined)
+    await audit(actor, 'ai_import.rerun', id, job.errorInfo ? `sau ${aiErrorLabel(job.errorInfo)} (${job.errorInfo.code})` : undefined)
     after(() => processJob(id))
     refresh(id)
     return { ok: true, message: 'Đã gửi AI đọc lại. Trang sẽ tự cập nhật.' }
@@ -116,7 +122,7 @@ export async function rerunJobAction(id: string, options: { confirmCost?: boolea
 }
 
 /**
- * "Kiểm tra kết nối" (people with ai_import.approve): free call that checks
+ * "Kiểm tra kết nối" (people with ai_import.approve): near-free call that checks
  * the key, the model name and the account. Success closes the "cầu dao".
  */
 export async function checkConnectionAction(): Promise<AiImportActionResult> {
@@ -193,7 +199,7 @@ export async function saveReviewAction(id: string, input: ReviewInput): Promise<
       hiddenNames: input.hiddenNames.split(/[\n,;]/).map((s) => s.trim()).filter(Boolean).slice(0, 30),
       acknowledged: input.acknowledged.slice(0, 500),
     }
-    const checks = runChecks(reviewed ?? job.extraction, job.sourceTexts, await existingTourRefs(cmsWebsiteId()), options, { id, fileNames: job.sourceFiles.map((f) => f.name) })
+    const checks = runChecks(reviewed ?? job.extraction, job.sourceTexts, await existingTourRefs(cmsWebsiteId()), options, { id, fileNames: job.sourceFiles.map((f) => f.name), pickupCatalogue: await pickupCatalogueRef(cmsWebsiteId()) })
     // Ticks stay only for flags that still exist after the re-check.
     const stillThere = new Set(checks.flags.map(flagKey))
     options.acknowledged = options.acknowledged.filter((k) => stillThere.has(k))
@@ -284,7 +290,7 @@ async function tourContext(id: string): Promise<{ ok: true; ctx: TourContext } |
   if (job.status !== 'ready') return { ok: false, message: 'Việc này không còn chờ duyệt.' }
   const { ready, items } = await listItems(client, id)
   if (!ready) return { ok: false, message: R2_NOT_READY }
-  const checks = runChecks(job.reviewedExtraction ?? job.extraction, job.sourceTexts, await existingTourRefs(cmsWebsiteId()), job.options, { id, fileNames: job.sourceFiles.map((f) => f.name) })
+  const checks = runChecks(job.reviewedExtraction ?? job.extraction, job.sourceTexts, await existingTourRefs(cmsWebsiteId()), job.options, { id, fileNames: job.sourceFiles.map((f) => f.name), pickupCatalogue: await pickupCatalogueRef(cmsWebsiteId()) })
   return { ok: true, ctx: { client, job, items, checks } }
 }
 
@@ -416,10 +422,27 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
       await logEvent(client, { jobId: id, itemIndex: index, step: 'import', detail: { mode: WRITE_MODE_LABEL[gate.writeMode] } })
       await audit(actor, 'ai_import.tour_imported', id, `Tour ${index + 1} "${tour.name}" → ${tourId} (${WRITE_MODE_LABEL[gate.writeMode]})`.slice(0, 500))
 
+      // Điểm đón: before publishing, so the tour never goes live without its surcharges.
+      let pickups: PickupImportResult | null = null
+      let pickupError = ''
+      const source = (job.reviewedExtraction ?? job.extraction)?.tours[index]
+      if (source?.pickups?.length) {
+        try {
+          const repository = new PickupRepository(client)
+          const pickupService = new PickupService(repository, new GroupTourRepository(client as never), client as never, recordAuditLog)
+          pickups = await importPickups({ service: pickupService, repository }, actor, cmsWebsiteId(), tourId, dropPastDepartures(source, vietnamToday()).tour, newRequestId())
+        } catch (error) {
+          pickupError = error instanceof Error ? error.message : 'lỗi không rõ'
+          await logEvent(client, { jobId: id, itemIndex: index, step: 'import', outcome: 'warning', detail: { error: `Điểm đón: ${pickupError}`.slice(0, 300) } })
+        }
+      }
+
       // Publish (top role only; the DB trigger group_tours_guard_publish checks again).
       let published = false
       let publishError = ''
-      if (mode === 'publish') {
+      if (mode === 'publish' && (pickupError || pickups?.status === 'not_ready')) {
+        publishError = 'điểm đón chưa lưu được nên chưa đăng, tránh hiện thiếu phụ thu'
+      } else if (mode === 'publish') {
         try {
           const saved = await new GroupTourRepository(client as never).findById(tourId)
           if (!saved) throw new Error('Không đọc lại được tour vừa nhập')
@@ -438,7 +461,8 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
       let verification: VerifyResult | null = null
       try {
         const saved = await new GroupTourRepository(client as never).findById(tourId)
-        verification = saved ? verifyImportedTour(tour, saved) : { ok: false, checked: 1, mismatches: [{ field: 'Tour', expected: 'có', got: 'không đọc lại được' }] }
+        const pickupCheck = pickupError ? { expected: source?.pickups?.length ?? 0, saved: 0 } : pickups?.status === 'saved' ? pickups : null
+        verification = saved ? verifyImportedTour(tour, saved, pickupCheck) : { ok: false, checked: 1, mismatches: [{ field: 'Tour', expected: 'có', got: 'không đọc lại được' }] }
         const { error: verifyError } = await client.from('ai_import_items').update({ verify_status: verification.ok ? 'ok' : 'mismatch', verification }).eq('id', itemId)
         if (verifyError) console.error('[ai-import] verification not saved', { code: verifyError.code })
         await logEvent(client, { jobId: id, itemIndex: index, step: 'verify', outcome: verification.ok ? 'ok' : 'warning', detail: { mismatches: verification.mismatches.length } })
@@ -450,8 +474,16 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
       await closeJobIfDone(client, job, ctx.checks.rawTours.length)
       refresh(id)
       revalidatePath('/admin/tour-ghep')
+      // A published tour is a new public URL: refresh its listing pages and the sitemap now, not in an hour.
+      if (published) {
+        revalidatePath('/', 'page')
+        revalidatePath('/tour-ghep-quoc-te', 'layout')
+        revalidatePath('/tour-ghep-trong-nuoc', 'layout')
+        revalidatePath('/sitemap.xml')
+      }
       const parts = [
         published ? `Đã nhập và ĐĂNG tour "${tour.name}".` : `Đã nhập tour "${tour.name}" thành NHÁP (${WRITE_MODE_LABEL[gate.writeMode]}).`,
+        pickupError ? `Chưa lưu được điểm đón: ${pickupError}. Mở tour, nhập ở khung "Điểm đón khách".` : (pickups?.message ?? ''),
         publishError ? `Chưa đăng được: ${publishError}. Tour vẫn ở dạng nháp.` : '',
         acceptedIncomplete ? `Đã ghi lại ${gate.missing.length} mục còn thiếu và người chấp nhận.` : '',
         verification && !verification.ok ? `Kiểm tra sau nhập thấy ${verification.mismatches.length} chỗ lệch (đã báo nhóm Vận hành): xem ngay ở thẻ tour.` : '',

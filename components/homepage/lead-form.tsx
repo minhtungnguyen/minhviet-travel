@@ -22,6 +22,68 @@ export type GroupProfileFields = {
   extraInterests?: FormOption[]
 }
 
+/** Labels of the hotel stay boxes (Admin → Nội dung trang → Khách sạn, section "quoteForm"). */
+export type StayFieldsText = {
+  title: string
+  checkIn: string
+  checkOut: string
+  rooms: string
+  adults: string
+  children: string
+  childAges: string
+  childAgesPlaceholder: string
+}
+
+/** Today in Vietnam as yyyy-mm-dd, the earliest check-in a visitor can pick. */
+function todayInVietnam() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
+}
+
+/**
+ * Check-in/out, rooms, adults, children and their ages for a hotel quote
+ * (audit 20/12, mục G). All optional; stored in the lead's payload.
+ */
+function StayFields({ text }: { text: StayFieldsText }) {
+  const [checkIn, setCheckIn] = useState('')
+  const [children, setChildren] = useState('')
+  const today = todayInVietnam()
+  return (
+    <fieldset className="flex flex-col gap-4 border-t border-border pt-4" data-testid="stay-fields">
+      <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{text.title}</legend>
+      <div className="grid grid-cols-2 gap-4">
+        <Field name="stayCheckIn">
+          <FieldLabel>{text.checkIn}</FieldLabel>
+          <Input name="stayCheckIn" type="date" min={today} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+        </Field>
+        <Field name="stayCheckOut">
+          <FieldLabel>{text.checkOut}</FieldLabel>
+          <Input name="stayCheckOut" type="date" min={checkIn || today} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-3 gap-4">
+        <Field name="stayRooms">
+          <FieldLabel>{text.rooms}</FieldLabel>
+          <Input name="stayRooms" type="number" inputMode="numeric" min={1} max={200} placeholder="1" />
+        </Field>
+        <Field name="stayAdults">
+          <FieldLabel>{text.adults}</FieldLabel>
+          <Input name="stayAdults" type="number" inputMode="numeric" min={1} max={1000} placeholder="2" />
+        </Field>
+        <Field name="stayChildren">
+          <FieldLabel>{text.children}</FieldLabel>
+          <Input name="stayChildren" type="number" inputMode="numeric" min={0} max={500} placeholder="0" value={children} onChange={(e) => setChildren(e.target.value)} />
+        </Field>
+      </div>
+      {Number(children) > 0 && (
+        <Field name="stayChildAges">
+          <FieldLabel>{text.childAges}</FieldLabel>
+          <Input name="stayChildAges" placeholder={text.childAgesPlaceholder} maxLength={120} />
+        </Field>
+      )}
+    </fieldset>
+  )
+}
+
 export function LeadForm({
   intent,
   serviceOptions,
@@ -34,6 +96,9 @@ export function LeadForm({
   showEventDetails = false,
   groupProfile,
   nextSteps,
+  stayFields,
+  submitLabel,
+  successMessage,
 }: {
   intent: 'corporate' | 'individual'
   serviceOptions: { value: string; label: string }[]
@@ -63,6 +128,11 @@ export function LeadForm({
   groupProfile?: GroupProfileFields
   /** "What happens after I send this?" — shown under the button and on the thank-you card. */
   nextSteps?: string
+  /** Hotel pages: adds the stay boxes (dates, rooms, adults, children). */
+  stayFields?: StayFieldsText
+  /** Replaces the default submit button text / thank-you message (tour ghép: hold request, not a confirmed seat). */
+  submitLabel?: string
+  successMessage?: string
 }) {
   const { state, formAction, isPending } = useLeadForm()
   // Checked in the browser first: a server round-trip would reset the form
@@ -101,8 +171,8 @@ export function LeadForm({
           }
         />
         <p className="font-display text-lg font-bold text-mv-deep-navy">Đã ghi nhận yêu cầu</p>
-        <p className="max-w-sm text-sm text-muted-foreground">{state.message}</p>
-        {nextSteps && <p className="max-w-sm text-pretty text-sm text-mv-deep-navy">{nextSteps}</p>}
+        <p className="max-w-sm text-sm text-muted-foreground">{successMessage ?? state.message}</p>
+        {!successMessage && nextSteps && <p className="max-w-sm text-pretty text-sm text-mv-deep-navy">{nextSteps}</p>}
       </div>
     )
   }
@@ -258,6 +328,8 @@ export function LeadForm({
         </div>
       )}
 
+      {stayFields && <StayFields text={stayFields} />}
+
       <Field name="message">
         <FieldLabel>{showEventDetails ? 'Nội dung yêu cầu / Mục tiêu chương trình' : 'Nội dung yêu cầu'}</FieldLabel>
         <Textarea name="message" rows={4} />
@@ -266,7 +338,7 @@ export function LeadForm({
       <MarketingConsentField />
 
       <Button type="submit" variant="journey" size="lg" className="mt-2 w-full sm:w-auto" disabled={isPending}>
-        {isPending ? 'Đang gửi...' : 'Gửi yêu cầu tư vấn'}
+        {isPending ? 'Đang gửi...' : (submitLabel ?? 'Gửi yêu cầu tư vấn')}
       </Button>
       {nextSteps && <p className="text-pretty text-xs leading-relaxed text-muted-foreground">{nextSteps}</p>}
     </form>

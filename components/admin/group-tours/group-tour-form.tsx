@@ -18,10 +18,11 @@ import {
   parsePriceOptions,
   parseTags,
 } from '@/lib/group-tours/form-codec'
-import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
+import { GROUP_TOUR_PATHS, todayInVietnam, TRANSPORT_LABELS } from '@/lib/group-tours/derive'
 import { SeoAutoPreview } from '@/components/admin/seo/seo-auto-preview'
 import { groupTourAutoSeo, groupTourSeoInput } from '@/lib/seo/auto-seo'
 import { slugify } from '@/lib/group-tours/slugify'
+import type { PickupSummary } from '@/lib/group-tour-pickups/schema'
 import { tourCompleteness } from '@/lib/group-tours/completeness'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
 import { VisaFormsEditor, toVisaFormsValue, visaFormsPayload, type VisaFormsValue } from '@/components/admin/group-tours/visa-forms-editor'
@@ -29,6 +30,8 @@ import { countMeals } from '@/lib/group-tours/meals'
 import { programPreviewPath } from '@/lib/group-tours/program/paths'
 import { SpecCardEditor, specCardPayload, toSpecCardForm, type SpecCardForm } from '@/components/admin/group-tours/spec-card-editor'
 import { PricingPolicyEditor, pricingPolicyPayload, toPricingPolicyForm, type PricingPolicyForm, type SupplierOption } from '@/components/admin/group-tours/pricing-policy-editor'
+import { CountryPicker } from '@/components/admin/countries/country-picker'
+import type { SharedCountry } from '@/lib/countries/model'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
 import type {
   DepartureStatus,
@@ -39,6 +42,7 @@ import type {
   ItineraryDay,
   TransportMode,
 } from '@/modules/group-tours/schemas/group-tour.schema'
+import { TRANSPORT_MODES } from '@/modules/group-tours/schemas/group-tour.schema'
 
 const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary disabled:opacity-70'
 const AREA = 'w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-[13px] leading-relaxed outline-none focus:border-primary'
@@ -131,12 +135,7 @@ const toRecurrenceForm = (r?: GroupTourRecurrence): RecurrenceForm => ({
   note: r?.note ?? '',
 })
 
-const TRANSPORT_OPTIONS: { value: TransportMode; label: string }[] = [
-  { value: 'FLIGHT', label: 'Máy bay' },
-  { value: 'TRAIN', label: 'Tàu hỏa' },
-  { value: 'BUS', label: 'Xe du lịch' },
-  { value: 'CRUISE', label: 'Du thuyền' },
-]
+const TRANSPORT_OPTIONS = TRANSPORT_MODES.map((value) => ({ value, label: TRANSPORT_LABELS[value] }))
 
 /**
  * One form for an international or domestic tour ghép: content, transport,
@@ -152,6 +151,8 @@ export function GroupTourForm({
   suppliers = [],
   canPickSupplier = false,
   visaReady = false,
+  sharedCountries = null,
+  pickupSummary,
 }: {
   websiteId: string
   market: GroupTourMarket
@@ -164,6 +165,10 @@ export function GroupTourForm({
   canPickSupplier?: boolean
   /** Migration 0053 is on the database: show visa / ảnh mẫu hộ chiếu / form tải về. */
   visaReady?: boolean
+  /** The shared list (Admin → Danh mục nước). null before migration 0067: countries are typed as before. */
+  sharedCountries?: SharedCountry[] | null
+  /** Điểm đón are edited in their own panel below this form (migration 0062); only counted here. */
+  pickupSummary?: PickupSummary
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -321,7 +326,7 @@ export function GroupTourForm({
   const visibleDepartures = showPast ? sorted : sorted.filter((d) => !d.departureDate || d.departureDate >= today)
 
   const galleryImages = useMemo(() => parseGallery(f.gallery).filter((img) => img.src), [f.gallery])
-  const completeness = tourCompleteness(buildPayload(), today)
+  const completeness = tourCompleteness({ ...buildPayload(), pickups: pickupSummary }, today)
 
   function buildPayload() {
     return {
@@ -474,7 +479,7 @@ export function GroupTourForm({
               <option value="DOMESTIC">Trong nước</option>
             </select>
           </Field>
-          <Field label="Mã tour" hint="Không bắt buộc. Dùng để nhập lịch bằng CSV.">
+          <Field label="Mã phụ" hint="Không bắt buộc. Dùng để nhập lịch bằng CSV. Khách thấy mã MV_ ở phần Nhà cung cấp bên dưới.">
             <input className={INPUT} {...text('code')} />
           </Field>
           <Field label="Khu vực *" hint="VD: Đông Bắc Á, Trung Quốc, Miền Bắc">
@@ -502,14 +507,27 @@ export function GroupTourForm({
           <Field label="Số đêm *">
             <input required type="number" min={0} className={INPUT} {...text('durationNights')} />
           </Field>
-          <Field label="Khởi hành từ" hint="Cách nhau dấu phẩy" className="sm:col-span-2">
+          <Field label="Khởi hành từ" hint="Cách nhau dấu phẩy. Chỗ đón, giờ đón nhập ở khung Điểm đón khách, cuối trang sửa tour." className="sm:col-span-2">
             <input className={INPUT} {...text('departureCities')} />
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Quốc gia / tỉnh" hint="Cách nhau dấu phẩy. Dùng cho bộ lọc.">
-            <input className={INPUT} {...text('countries')} />
-          </Field>
+          {f.market === 'INTERNATIONAL' && sharedCountries ? (
+            <CountryPicker
+              label="Quốc gia"
+              countries={sharedCountries}
+              value={parseTags(f.countries)}
+              onChange={(names) => set('countries', formatTags(names))}
+              disabled={readOnly}
+            />
+          ) : (
+            <Field
+              label={f.market === 'DOMESTIC' ? 'Tỉnh / thành phố' : 'Quốc gia'}
+              hint="Cách nhau dấu phẩy. Dùng cho bộ lọc."
+            >
+              <input className={INPUT} {...text('countries')} />
+            </Field>
+          )}
           <Field label="Điểm đến" hint="Thành phố, điểm tham quan chính">
             <input className={INPUT} {...text('destinations')} />
           </Field>
@@ -728,12 +746,15 @@ export function GroupTourForm({
             canPickSupplier={canPickSupplier}
             lockedCode={Boolean(tour?.internalCode)}
             readOnly={readOnly}
+            countries={parseTags(f.countries)}
+            domestic={f.market === 'DOMESTIC'}
+            sharedCountries={sharedCountries}
           />
         </Section>
       )}
 
       <Section title="Di chuyển và khách sạn">
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap gap-x-5 gap-y-3">
           {TRANSPORT_OPTIONS.map((o) => (
             <label key={o.value} className="flex items-center gap-2 text-sm">
               <input

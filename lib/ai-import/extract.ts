@@ -20,10 +20,6 @@ import { htmlToPlainText } from '@/lib/ai-import/text'
  * - .txt / .csv: sent as text.
  */
 
-export const AI_IMPORT_MAX_FILES = 5
-export const AI_IMPORT_MAX_FILE_MB = 20
-export const AI_IMPORT_MAX_TOTAL_MB = 24
-
 export type SourceKind = 'docx' | 'xlsx' | 'pdf' | 'image' | 'text'
 
 export function detectSourceKind(name: string, mime: string): SourceKind | null {

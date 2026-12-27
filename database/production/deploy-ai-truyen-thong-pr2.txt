@@ -1,0 +1,46 @@
+TRỢ LÝ TRUYỀN THÔNG AI — PR2 (nguồn tin, chủ đề, lần chạy AI, trích dẫn, giờ hẹn đăng MXH)
+=========================================================================================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Code cũng chịu
+được nếu merge trước: thiếu bảng/cột (42P01 / 42703 / PGRST204 / PGRST205) thì
+trang Trợ lý truyền thông báo "Chưa bật" và Chia sẻ MXH ẩn ô "Giờ hẹn đăng".
+
+Cách dễ nhất: dán file gộp
+  /mnt/project-files/ai-truyen-thong-gate-a/CHAY-SQL-PR2-TRO-LY-TRUYEN-THONG.sql
+vào Supabase → SQL Editor (production) → Run. Một giao dịch, chạy lại lần 2 an
+toàn (đã thử 2 lần trên DB tạm dựng từ main), tự ghi 2 dòng
+supabase_migrations.schema_migrations (20261221090001, 20261221090002).
+
+Thứ tự bên trong file (nếu chạy từng file):
+  1. database/migrations/0056_ai_marketing.sql
+  2. database/policies/0037_ai_marketing_policies.sql
+  3. database/seeds/0066_ai_marketing.sql   (quyền + 24 nguồn + 11 chủ đề = 21 bài/tuần)
+  4. insert schema_migrations (xem file gộp)
+
+Không cần env mới ở PR2 (AI chưa chạy). PR3 sẽ thêm AI_MARKETING_MONTHLY_BUDGET_USD
+(chủ dự án chốt 15 USD/tháng). Sau khi chạy: đợi tối đa 5 phút hoặc restart minhviet-web.
+
+TRƯỚC khi chạy, ghi lại:
+  select status, count(*) from public.share_kit_posts group by 1;
+
+Kiểm tra sau khi chạy:
+  select status, count(*) from public.share_kit_posts group by 1;          -- không đổi
+  select count(*) from public.ai_marketing_sources;                          -- 24
+  select sum(posts_per_week) from public.ai_marketing_topics;                -- 21
+  select column_name from information_schema.columns
+   where table_schema = 'public' and table_name = 'share_kit_posts'
+     and column_name in ('scheduled_at', 'ai_job_id');                       -- 2 dòng
+  select p.key, r.key from public.role_permissions rp
+    join public.permissions p on p.id = rp.permission_id
+    join public.roles r on r.id = rp.role_id
+   where p.key like 'ai_marketing.%' order by 1, 2;
+   -- run: CEO, CONTENT_EDITOR, CONTENT_WRITER, MARKETING, SUPER_ADMIN
+   -- manage: CEO, MARKETING, SUPER_ADMIN
+  select has_table_privilege('anon', 'public.ai_marketing_sources', 'select'),   -- false
+         has_table_privilege('anon', 'public.ai_marketing_jobs', 'select');      -- false
+
+Rollback (ngược thứ tự, mất nguồn/chủ đề/giờ hẹn đã nhập):
+  1. khối "-- Rollback:" đầu policies/0037
+  2. khối "-- Rollback:" đầu migrations/0056 (gỡ trigger/hàm trước khi gỡ cột/bảng)
+  3. khối "-- Rollback:" đầu seeds/0066 (quyền)
+  4. delete from supabase_migrations.schema_migrations where version in ('20261221090001', '20261221090002');

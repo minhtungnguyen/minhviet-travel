@@ -36,6 +36,12 @@ const HISTORY_LABELS: Record<string, string> = {
   'auth.login.succeeded': 'Đăng nhập',
   'auth.logout': 'Đăng xuất',
   'auth.password.updated': 'Tự đổi mật khẩu',
+  'auth.mfa.verified': 'Nhập đúng mã xác thực 2 lớp',
+  'auth.mfa.enabled': 'Bật xác thực 2 lớp',
+  'auth.mfa.disabled': 'Tắt xác thực 2 lớp',
+  'auth.mfa.recovery_code_created': 'Tạo mã khôi phục mới',
+  'auth.mfa.recovery_code_used': 'Dùng mã khôi phục, gỡ xác thực 2 lớp',
+  'staff.two_factor_reset': 'Đặt lại xác thực 2 lớp',
 }
 
 export function historyLabel(action: string): string {

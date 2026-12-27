@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { AI_HUB_PERMISSIONS } from '@/lib/ai-hub/registry'
 import {
   LayoutDashboard,
   Building2,
@@ -33,15 +34,17 @@ import {
   Workflow,
   FileSignature,
   Bus,
+  Route,
   Truck,
   Mail,
   BrainCircuit,
   Library,
-  Gauge,
   Bot,
   Headset,
   Clapperboard,
   PlugZap,
+  TicketsPlane,
+  Globe2,
 } from 'lucide-react'
 
 /**
@@ -75,6 +78,8 @@ export const ADMIN_NAV_ICONS = {
   faqs: MessageCircleQuestion,
   showroom: Ship,
   groupTours: PlaneTakeoff,
+  combos: TicketsPlane,
+  customTours: Route,
   aiImport: Sparkles,
   visa: Stamp,
   news: Newspaper,
@@ -89,11 +94,11 @@ export const ADMIN_NAV_ICONS = {
   campaigns: Mail,
   aiHub: BrainCircuit,
   knowledge: Library,
-  aiTasks: Gauge,
   aiSale: Bot,
   aiCare: Headset,
   aiMedia: Clapperboard,
   integrations: PlugZap,
+  countries: Globe2,
 } satisfies Record<string, LucideIcon>
 
 export type AdminNavIconKey = keyof typeof ADMIN_NAV_ICONS
@@ -172,6 +177,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Nhà cung cấp', group: 'operations', href: '/admin/nha-cung-cap', icon: 'suppliers', permission: ['supplier.read', 'supplier.manage', 'supplier.docs.read', 'supplier.rates.read', 'supplier.docs.manage'] },
 
   { label: 'Tour ghép', group: 'catalog', href: '/admin/tour-ghep', icon: 'groupTours', permission: 'group_tour.read' },
+  { label: 'Combo du lịch', group: 'catalog', href: '/admin/combo', icon: 'combos', permission: 'combo.read' },
+  { label: 'Tour đoàn thiết kế riêng', group: 'catalog', href: '/admin/tour-doan', icon: 'customTours', permission: 'cms.page.read' },
   { label: 'Du thuyền & Khách sạn', group: 'catalog', href: '/admin/showroom', icon: 'showroom', permission: 'showroom.read' },
   { label: 'Danh mục visa', group: 'catalog', href: '/admin/cms/visa', icon: 'visa', permission: 'cms.page.update' },
   { label: 'Dịch vụ khác', group: 'catalog', href: '/admin/products', icon: 'products', permission: null, comingSoon: true },
@@ -191,16 +198,16 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Bình luận', group: 'marketing', href: '/admin/binh-luan', icon: 'comments', permission: 'comment.read' },
   { label: 'Email marketing', group: 'marketing', href: '/admin/chien-dich', icon: 'campaigns', permission: null, comingSoon: true },
 
-  { label: 'Tổng quan', group: 'aiHub', href: '/admin/ai-hub', icon: 'aiHub', permission: ['ai_import.run', 'ai_import.approve'] },
+  { label: 'Tổng quan', group: 'aiHub', href: '/admin/ai-hub', icon: 'aiHub', permission: AI_HUB_PERMISSIONS },
   { label: 'Nhập bằng AI', group: 'aiHub', href: '/admin/nhap-ai', icon: 'aiImport', permission: ['ai_import.run', 'ai_import.approve'] },
   { label: 'Kho tri thức', group: 'aiHub', href: '/admin/ai-hub/tri-thuc', icon: 'knowledge', permission: null, comingSoon: true },
-  { label: 'Chi phí & giới hạn', group: 'aiHub', href: '/admin/ai-hub/tac-vu', icon: 'aiTasks', permission: null, comingSoon: true },
-  { label: 'Trợ lý bán hàng', group: 'aiHub', href: '/admin/ai-hub/sale', icon: 'aiSale', permission: null, comingSoon: true },
+  { label: 'Trợ lý bán hàng', group: 'aiHub', href: '/admin/ai-hub/ban-hang', icon: 'aiSale', permission: 'sales_assistant.run' },
   { label: 'Trợ lý CSKH', group: 'aiHub', href: '/admin/ai-hub/care', icon: 'aiCare', permission: null, comingSoon: true },
-  { label: 'Trợ lý truyền thông', group: 'aiHub', href: '/admin/ai-hub/truyen-thong', icon: 'aiMedia', permission: null, comingSoon: true },
+  { label: 'Trợ lý truyền thông', group: 'aiHub', href: '/admin/ai-hub/truyen-thong', icon: 'aiMedia', permission: ['ai_marketing.run', 'ai_marketing.manage'] },
 
   { label: 'Nhân viên', group: 'system', href: '/admin/users', icon: 'users', permission: 'user.manage' },
   { label: 'Roles & Permissions', group: 'system', href: '/admin/roles', icon: 'roles', permission: 'role.manage' },
+  { label: 'Danh mục nước', group: 'system', href: '/admin/danh-muc-nuoc', icon: 'countries', permission: 'master_data.manage' },
   { label: 'Settings', group: 'system', href: '/admin/settings', icon: 'settings', permission: 'settings.website.read' },
   { label: 'Audit Logs', group: 'system', href: '/admin/audit-logs', icon: 'auditLogs', permission: 'audit.read' },
   { label: 'Tích hợp', group: 'system', href: '/admin/tich-hop', icon: 'integrations', permission: null, comingSoon: true },

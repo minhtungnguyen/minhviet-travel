@@ -12,12 +12,13 @@ import { REASON_MIN } from '@/lib/pipelines/evaluate'
 import type { PipelineView } from '@/lib/pipelines/types'
 import { importTourAction, rejectJobAction, rejectTourAction, rerunJobAction, saveReviewAction, type AiImportActionResult } from '@/app/admin/nhap-ai/actions'
 import { flagKey, type AiImportJob } from '@/lib/ai-import/job-model'
-import { AI_ERROR_LABEL, aiErrorHint } from '@/lib/ai-import/errors'
+import { aiErrorHint, aiErrorLabel } from '@/lib/ai-import/errors'
 import { countFlags, flagKind, isTickable, type FlagKind, type ImportFlag } from '@/lib/ai-import/group-tours/checks'
 import type { TourGate } from '@/lib/ai-import/group-tours/decide'
 import { AI_EVENT_STEP_LABEL, describeEvent, type AiImportEvent, type AiImportItem } from '@/lib/ai-import/item-model'
 import { TourDecision, type DecisionRights } from '@/components/admin/ai-import/tour-decision'
 import { HotelImportReview, type HotelReviewItem, type HotelReviewRights } from '@/components/admin/ai-import/hotel-import-review'
+import { TourPickups } from '@/components/admin/ai-import/tour-pickups'
 import { ExtractionForm, updateTour } from '@/components/admin/ai-import/extraction-form'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
 import type { GroupTourImage } from '@/modules/group-tours/schemas/group-tour.schema'
@@ -28,11 +29,9 @@ import type { ImportTour } from '@/lib/group-tours/import-format'
 import { foldAccents } from '@/lib/ai-import/text'
 import { cn } from '@/lib/utils'
 import { tourCompleteness } from '@/lib/group-tours/completeness'
-import { todayInVietnam } from '@/lib/group-tours/derive'
+import { todayInVietnam, transportLabels } from '@/lib/group-tours/derive'
 import { CompletenessList } from '@/components/admin/group-tours/completeness-list'
 import { GROUP_TOUR_RULES_SUMMARY, GROUP_TOUR_RULES_UPDATED_AT, readBeforeRules } from '@/lib/ai-import/group-tours/rules-version'
-
-const MODE_LABELS: Record<string, string> = { FLIGHT: 'Máy bay', BUS: 'Ô tô', TRAIN: 'Tàu hỏa', CRUISE: 'Tàu thủy' }
 
 export type ReviewTour = {
   index: number
@@ -69,6 +68,8 @@ type Props = {
   events: AiImportEvent[]
   /** actor id → display name, for the step log. */
   names: Record<string, string>
+  /** Area names of the shared catalogue, suggested while typing. */
+  pickupAreas?: string[]
   /** Khách sạn & Resort jobs (migration 0055). */
   hotel?: {
     items: HotelReviewItem[]
@@ -200,7 +201,7 @@ function TourCard({ tour, existingOptions, onFind, decision, photos }: { tour: R
           <div><dt className="inline text-muted-foreground">Loại: </dt><dd className="inline font-semibold">{source.market === 'DOMESTIC' ? 'Trong nước' : 'Quốc tế'} · {source.durationDays}N{source.durationNights}Đ</dd></div>
           <div><dt className="inline text-muted-foreground">Khởi hành từ: </dt><dd className="inline">{source.departureCities.join(', ') || '—'}</dd></div>
           <div><dt className="inline text-muted-foreground">Hành trình: </dt><dd className="inline">{source.route || '—'}</dd></div>
-          <div><dt className="inline text-muted-foreground">Phương tiện: </dt><dd className="inline">{[source.transportModes.map((m) => MODE_LABELS[m] ?? m).join(', '), source.carrier, source.transportNote].filter(Boolean).join(' · ') || '—'}</dd></div>
+          <div><dt className="inline text-muted-foreground">Phương tiện: </dt><dd className="inline">{[transportLabels(source.transportModes).join(', '), source.carrier, source.transportNote].filter(Boolean).join(' · ') || '—'}</dd></div>
           <div><dt className="inline text-muted-foreground">Khách sạn: </dt><dd className="inline">{source.hotelStarsMin ? `${source.hotelStarsMin}${source.hotelStarsMax && source.hotelStarsMax !== source.hotelStarsMin ? `–${source.hotelStarsMax}` : ''} sao` : ''} {source.hotelNote ?? ''}</dd></div>
           <div><dt className="inline text-muted-foreground">Loại giá trong file: </dt><dd className="inline font-semibold">{source.priceKind === 'PARTNER' ? 'Giá đối tác' : 'Giá khách lẻ'}</dd></div>
           <div className="sm:col-span-2"><dt className="inline text-muted-foreground">Tóm tắt: </dt><dd className="inline">{source.summary}</dd></div>
@@ -272,6 +273,8 @@ function TourCard({ tour, existingOptions, onFind, decision, photos }: { tour: R
           ))}
         </ul>
       )}
+
+      {source?.pickups && <TourPickups source={source} sellPrice={draft?.departures.find((d) => d.priceAdult)?.priceAdult ?? draft?.recurrence?.priceAdult ?? draft?.priceOptions[0]?.priceAdult} onFind={onFind} />}
 
       {source && (
         <details className="rounded-lg border border-border p-3 text-sm">
@@ -393,7 +396,7 @@ function EventLog({ events, names, itemWord = 'tour' }: { events: AiImportEvent[
 const vnTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
 
-export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names, hotel }: Props) {
+export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names, hotel, pickupAreas }: Props) {
   const isHotel = job.productType === 'hotel'
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -462,7 +465,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-display text-2xl font-bold text-foreground">{isHotel ? 'Bản nháp AI: Khách sạn & Resort' : 'Bản nháp AI'}</h1>
-          <JobStatusBadge status={job.status} errorCategory={job.errorInfo?.category} />
+          <JobStatusBadge status={job.status} error={job.errorInfo} />
         </div>
         <p className="text-xs text-muted-foreground">
           {job.model && `Mô hình ${job.model} · `}
@@ -504,7 +507,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           )}
         >
           <p>
-            <b>{job.errorInfo ? AI_ERROR_LABEL[job.errorInfo.category] : 'Lỗi'}:</b>{' '}
+            <b>{job.errorInfo ? aiErrorLabel(job.errorInfo) : 'Lỗi'}:</b>{' '}
             {job.errorInfo?.category === 'config' && !canApprove ? 'Hệ thống đọc bằng AI chưa sẵn sàng.' : job.error || 'Không rõ'}
           </p>
           {job.errorInfo && <p>{aiErrorHint(job.errorInfo, canApprove)}</p>}
@@ -669,6 +672,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                     <div className="mt-3">
                       <ExtractionForm
                         value={form}
+                        pickupAreas={pickupAreas}
                         lockedIndexes={tours.filter((t) => t.item && (t.item.status === 'imported' || t.item.status === 'importing')).map((t) => t.index)}
                         onChange={(next) => {
                           setForm(next)

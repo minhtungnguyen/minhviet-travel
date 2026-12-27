@@ -2,6 +2,8 @@ import { getHomepageContent } from '@/lib/cms/client'
 import { ConsultationTabs } from '@/components/homepage/consultation-tabs'
 import { SectionHeading } from '@/components/homepage/section-heading'
 import type { ShowroomKindConfig } from '@/lib/showroom/showroom-config'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { HOTEL_SPEC_CMS_KEY } from '@/lib/showroom/hotel-spec-content'
 
 /**
  * Same wiring as `combo-consultation-form.tsx`: the shared
@@ -9,7 +11,11 @@ import type { ShowroomKindConfig } from '@/lib/showroom/showroom-config'
  * lead from a ship/hotel page arrives saying which one the visitor wanted.
  */
 export async function ShowroomConsultationForm({ config, itemName }: { config: ShowroomKindConfig; itemName?: string }) {
-  const { finalCta, coreServices } = await getHomepageContent()
+  const [{ finalCta, coreServices }, hotelText] = await Promise.all([
+    getHomepageContent(),
+    // Hotels ask for stay dates, rooms and guests (audit 20/12, mục G); labels from Admin → Nội dung trang.
+    config.kind === 'HOTEL' ? getCmsPageContent(HOTEL_SPEC_CMS_KEY) : null,
+  ])
   const existing = coreServices.groups
     .flatMap((group) => group.services)
     .map((service) => ({ value: service.id, label: service.title }))
@@ -38,6 +44,7 @@ export async function ShowroomConsultationForm({ config, itemName }: { config: S
               serviceType: config.kind,
               defaultServiceInterest: config.serviceOption.value,
               aiContext: itemName ? `Quan tâm: ${itemName}` : undefined,
+              stayFields: hotelText?.quoteForm,
             }}
           />
         </div>

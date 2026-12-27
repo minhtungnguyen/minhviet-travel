@@ -1,27 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { isoToVnLocal, joinBody, parseLines, splitBody, textToBlocks, vnLocalToIso } from '@/lib/deals/deal-form-codec'
-import { articleBodySchema } from '@/modules/content/schemas/content.schema'
+import { isoToVnLocal, parseLines, vnLocalToIso } from '@/lib/deals/deal-form-codec'
+import { joinArticleBody, splitDealBody } from '@/lib/content/article-form-codec'
+import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import { SEED_DEALS } from '@/lib/deals/deal-seed'
 
 describe('deal form codec', () => {
-  it('turns plain text into valid blocks', () => {
-    const blocks = textToBlocks('Mở đầu dòng 1\ndòng 2\n\n## Gồm\n- Vé\n- Phòng\n\n! Gọi ngay')
-    expect(blocks).toEqual([
-      { type: 'paragraph', text: 'Mở đầu dòng 1 dòng 2' },
-      { type: 'heading', level: 2, text: 'Gồm' },
-      { type: 'list', ordered: false, items: ['Vé', 'Phòng'] },
-      { type: 'callout', tone: 'tip', text: 'Gọi ngay' },
-    ])
-    expect(articleBodySchema.safeParse(blocks).success).toBe(true)
+  it('keeps every sample body, and photos stay where they were in the text', () => {
+    const image: ArticleBlock = { type: 'image', src: '/x.jpg', alt: 'x' }
+    for (const seed of SEED_DEALS) {
+      const body = [seed.body[0], image, ...seed.body.slice(1)]
+      const { text, kept } = splitDealBody(body)
+      expect(joinArticleBody(text, kept, '')).toEqual(body)
+    }
   })
 
-  it('round-trips the sample bodies and keeps blocks text cannot express', () => {
-    for (const seed of SEED_DEALS) {
-      const image = { type: 'image' as const, src: '/x.jpg', alt: 'x' }
-      const { text, kept } = splitBody([...seed.body, image])
-      expect(kept).toEqual([image])
-      expect(joinBody(text, kept)).toEqual([...seed.body, image])
-    }
+  it('keeps a "Nguồn tham khảo" list in the text: the deal form has no separate field for it', () => {
+    const body: ArticleBlock[] = [
+      { type: 'paragraph', text: 'Mở bài.' },
+      { type: 'heading', level: 2, text: 'Nguồn tham khảo' },
+      { type: 'list', ordered: false, items: ['VNA: https://www.vietnamairlines.com'] },
+    ]
+    const { text, kept } = splitDealBody(body)
+    expect(text).toContain('Nguồn tham khảo')
+    expect(joinArticleBody(text, kept, '')).toEqual(body)
   })
 
   it('parses lines and converts Vietnam local time', () => {

@@ -4,7 +4,8 @@ import { tourGiaDinhSeed } from '@/lib/audience-tours/seeds/tour-gia-dinh'
 import { teamBuildingSeed } from '@/lib/audience-tours/seeds/team-building'
 
 /**
- * Registry entries for the three audience pages (brief mục 16). The CMS
+ * Registry entries for the audience pages (brief mục 16). Tour học sinh,
+ * sinh viên moved to its own template (lib/student-tours) on 21/12/2026. The CMS
  * key doubles as the URL path so the menu, sitemap and redirects all use
  * one name.
  */

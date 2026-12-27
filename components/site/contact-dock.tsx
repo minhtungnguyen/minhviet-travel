@@ -102,6 +102,7 @@ export function ContactDock() {
       <nav
         aria-label="Liên hệ nhanh"
         data-track-location="contact_dock_mobile"
+        data-contact-dock
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden"
       >
         <div className="grid h-16 grid-cols-3">

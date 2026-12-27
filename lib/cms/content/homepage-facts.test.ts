@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { homepageContentSeed } from '@/lib/cms/content/homepage.seed'
 import { homepageContentSchema } from '@/lib/cms/schema'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
-import { tours } from '@/lib/site-data'
 import { formatVerifiedStat } from '@/components/homepage/verified-stat'
 
 /** Brief item 03: only figures Minh Việt confirmed, no stale schedules or prices. */
@@ -38,11 +37,6 @@ describe('homepage facts (brief item 03)', () => {
       expect(j.priceFrom ?? null).toBeNull()
     }
     for (const d of home.destinations.destinations) expect(d.journeyCount).toBeUndefined()
-    for (const t of tours) {
-      expect(t).not.toHaveProperty('seats')
-      expect(t).not.toHaveProperty('rating')
-      expect(t.date ?? '').toBe('')
-    }
   })
 })
 

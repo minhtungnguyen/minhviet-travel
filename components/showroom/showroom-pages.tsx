@@ -24,6 +24,8 @@ import { ShowroomLandingJsonLd, ShowroomProductJsonLd } from '@/components/showr
 import { ParkExperiences, ParkGallery, TicketHero, TicketSpotlight } from '@/components/showroom/ticket-sections'
 import { showroomProductAutoSeo } from '@/lib/seo/auto-seo'
 import { composeMetaDescription, composeSeoTitle } from '@/lib/seo/meta-text'
+import { getScheduledCombos } from '@/lib/scheduled-combos/public'
+import { ScheduledComboHero, ScheduledComboListing } from '@/components/scheduled-combos/scheduled-combo-sections'
 
 /*
  * Page assemblies for every showroom route. `app/combo/**` and
@@ -51,10 +53,14 @@ export async function landingMetadata(kind: ShowroomKind): Promise<Metadata> {
 export async function ShowroomLandingPage({ kind }: { kind: ShowroomKind }) {
   const content = await getShowroomPage(kind)
   const groups = groupByDestination(await getShowroomCatalog(kind))
+  // Combos with dates and prices (22/12/2026) lead the page once one is published.
+  const scheduled = kind === 'combo' ? await getScheduledCombos() : []
+  const hero = content.booking ? <TicketHero content={content} groups={groups} /> : <ShowroomHero content={content} groups={groups} />
   return (
     <SiteChrome>
       <ShowroomLandingJsonLd content={content} groups={groups} />
-      {content.booking ? <TicketHero content={content} groups={groups} /> : <ShowroomHero content={content} groups={groups} />}
+      {scheduled.length > 0 ? <ScheduledComboHero label={content.label} /> : hero}
+      {scheduled.length > 0 && <ScheduledComboListing combos={scheduled} />}
       <PromoSlot placement="SERVICE_TOP" path={content.basePath} />
       {kind === 've-vui-choi' && <TrackProductEngagement view={false} />}
       {content.booking && <TicketSpotlight content={content} groups={groups} />}

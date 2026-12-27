@@ -89,7 +89,7 @@ function Group({
                 on ? 'bg-mv-deep-navy text-white ring-mv-deep-navy' : 'bg-white text-mv-deep-navy ring-mv-border-soft hover:ring-orange-300',
               )}
             >
-              {stars ? (
+              {stars && /^\d$/.test(option.value) ? (
                 <span className="inline-flex items-center gap-0.5" aria-label={option.label}>
                   {Array.from({ length: Number(option.value) }, (_, i) => (
                     <Star key={i} className={cn('size-3.5 fill-current', on ? 'text-amber-300' : 'text-gold')} />

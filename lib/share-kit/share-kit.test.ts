@@ -131,3 +131,21 @@ describe('defaultCampaign length', () => {
     expect(isValidCampaign(c)).toBe(true)
   })
 })
+
+describe('Google Business channel (Trợ lý truyền thông PR3)', () => {
+  it('tags links so Nguồn khách files them under Google Maps, and uses the button hint instead of a link', async () => {
+    const { buildShareUrl, buildCaption, checkPost } = await import('@/lib/share-kit/share-kit')
+    const url = new URL(buildShareUrl('https://www.minhviettravel.com', '/tin-tuc/a', 'google_business', 'tin-a'))
+    expect(url.searchParams.get('utm_source')).toBe('gbp')
+    const caption = buildCaption({
+      source: { type: 'article', ref: 'a', title: 'Tin A', summary: 'Tóm tắt', path: '/tin-tuc/a', image: null, facts: [], highlights: [], tagWords: [] },
+      channel: 'google_business',
+      template: '{tieu_de}\nChi tiết: {link}',
+      hashtags: [],
+      shareUrl: url.toString(),
+      hotline: '0934 368 132',
+    })
+    expect(caption).toContain('Tìm hiểu thêm')
+    expect(checkPost({ channel: 'google_business', caption, hashtags: ['#A'], image: null }).map((w) => w.message)).toContain('Google Business không cần hashtag.')
+  })
+})

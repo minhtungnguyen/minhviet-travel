@@ -1,17 +1,19 @@
 # Nhắc việc "sắp đến hạn" (CRM tháng 1, PR 5). Owner chose GitHub Actions
 # (08/12/2026) because the Vercel Hobby plan only allows daily crons.
-# Every 15 minutes it calls the site's reminder route; the route alerts at
+# Once an hour it calls the site's reminder route; the route alerts at
 # most once per deadline (next_action_reminded_for), so repeats are safe.
 #
 # Needs repository secret CRON_SECRET (same value as the Vercel env
 # CRON_SECRET). Optional repository variable SITE_URL (default below).
 # Without the secret the job only prints a notice and succeeds.
 # GitHub may delay scheduled runs by a few minutes at busy times.
+# Second trigger only: the VPS crontab (scripts/vps/goi-lich.sh, installed by
+# deploy.sh) does the regular work on time; GitHub runs schedules hours late here.
 name: Nhắc việc sắp đến hạn
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
 
 permissions: {}

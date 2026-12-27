@@ -6,8 +6,8 @@ import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { AiImportReview, type ReviewTour } from '@/components/admin/ai-import/ai-import-review'
 import { loadGroupTourAdmin } from '@/app/admin/tour-ghep/load'
-import { breakerState, budgetState, failStaleJobs, getJob } from '@/lib/ai-import/jobs'
-import { canRetryAfter } from '@/lib/ai-import/errors'
+import { breakerState, budgetState, failStaleJobs, getJob, pickupCatalogueRef } from '@/lib/ai-import/jobs'
+import { aiErrorLabel, canRetryAfter } from '@/lib/ai-import/errors'
 import { importTourSchema } from '@/lib/group-tours/import-format'
 import { bestMatch, compareWithExisting } from '@/lib/ai-import/group-tours/compare'
 import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
@@ -41,10 +41,11 @@ export default async function AiImportJobPage({ params, searchParams }: { params
 
   const [breaker, budget] = await Promise.all([breakerState(), budgetState()])
   const canRetryNow = canRetryAfter({ breakerOpen: breaker.open, budgetExhausted: budget.exhausted })
+  const pausedBy = breaker.error ? aiErrorLabel(breaker.error).replace(/^./, (c) => c.toLowerCase()) : 'lỗi cấu hình'
   const pausedReason = breaker.open
     ? canApprove
-      ? 'hệ thống đang tạm dừng do lỗi cấu hình. Bấm "Kiểm tra kết nối" ở trang Nhập bằng AI sau khi sửa.'
-      : 'hệ thống đang tạm dừng do lỗi cấu hình. Nút "Chạy lại" sẽ hiện khi hệ thống bật lại.'
+      ? `hệ thống đang tạm dừng do ${pausedBy}. Xử lý xong thì bấm "Kiểm tra kết nối" ở trang Nhập bằng AI.`
+      : `hệ thống đang tạm dừng do ${pausedBy}. Nút "Chạy lại" sẽ hiện khi hệ thống bật lại.`
     : budget.exhausted
       ? 'đã dùng hết hạn mức AI tháng này.'
       : undefined
@@ -88,6 +89,8 @@ export default async function AiImportJobPage({ params, searchParams }: { params
 
   // The job was read through the session client (RLS), so its step history may be shown.
   const pipeline = await loadAiImportPipelineView(actor, job)
+
+  const pickupAreas = job.productType === 'hotel' ? [] : ((await pickupCatalogueRef(cmsWebsiteId()))?.areas.map((a) => a.name) ?? [])
 
   // Khách sạn & Resort (migration 0055).
   let hotel: Parameters<typeof AiImportReview>[0]['hotel']
@@ -150,6 +153,7 @@ export default async function AiImportJobPage({ params, searchParams }: { params
       events={events}
       names={names}
       hotel={hotel}
+      pickupAreas={pickupAreas}
     />
   )
 }

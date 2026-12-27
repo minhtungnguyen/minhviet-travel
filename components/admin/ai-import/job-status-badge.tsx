@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { AI_JOB_STATUS_LABEL, type AiJobStatus } from '@/lib/ai-import/job-model'
-import { AI_ERROR_LABEL, type AiErrorCategory } from '@/lib/ai-import/errors'
+import { aiErrorLabel, type AiErrorCategory, type ClassifiedAiError } from '@/lib/ai-import/errors'
 import { cn } from '@/lib/utils'
 
 const TONE: Record<AiJobStatus, string> = {
@@ -21,12 +21,12 @@ const FAILED_TONE: Record<AiErrorCategory, string> = {
   system: 'bg-red-100 text-red-700',
 }
 
-export function JobStatusBadge({ status, errorCategory }: { status: AiJobStatus; errorCategory?: AiErrorCategory | null }) {
-  const failedWith = status === 'failed' && errorCategory ? errorCategory : null
+export function JobStatusBadge({ status, error }: { status: AiJobStatus; error?: ClassifiedAiError | null }) {
+  const failedWith = status === 'failed' && error ? error : null
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold', failedWith ? FAILED_TONE[failedWith] : TONE[status])}>
+    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold', failedWith ? FAILED_TONE[failedWith.category] : TONE[status])}>
       {(status === 'queued' || status === 'processing') && <Loader2 className="size-3 animate-spin" />}
-      {failedWith ? AI_ERROR_LABEL[failedWith] : AI_JOB_STATUS_LABEL[status]}
+      {failedWith ? aiErrorLabel(failedWith) : AI_JOB_STATUS_LABEL[status]}
     </span>
   )
 }

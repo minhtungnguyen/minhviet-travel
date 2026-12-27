@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLeadEmail } from '@/lib/leads/lead-email'
+import { buildLeadEmail, staySummary } from '@/lib/leads/lead-email'
 
 const LEAD = {
   intent: 'corporate' as const,
@@ -47,5 +47,22 @@ describe('buildLeadEmail', () => {
     expect(html).toContain('Chuyên gia, khách Nhật Bản')
     expect(html).toContain('Golf, Ẩm thực')
     expect(html).toContain('40 khách')
+  })
+})
+
+describe('hotel stay fields (audit 20/12, mục G)', () => {
+  const stay = { stayCheckIn: '2027-01-12', stayCheckOut: '2027-01-14', stayRooms: '2', stayAdults: '4', stayChildren: '2', stayChildAges: '5, 8 tuổi' }
+
+  it('summarises the stay in one line for sales', () => {
+    expect(staySummary(stay)).toBe('nhận 12/01/2027 · trả 14/01/2027 (2 đêm) · 2 phòng · 4 người lớn · 2 trẻ em (5, 8 tuổi)')
+    expect(staySummary({})).toBe('')
+  })
+
+  it('labels each field in Vietnamese and shows dates as dd/mm/yyyy in the email', () => {
+    const { html } = buildLeadEmail({ ...LEAD, ...stay })
+    expect(html).toContain('Ngày nhận phòng')
+    expect(html).toContain('12/01/2027')
+    expect(html).toContain('Tuổi trẻ em')
+    expect(html).not.toContain('stayRooms')
   })
 })

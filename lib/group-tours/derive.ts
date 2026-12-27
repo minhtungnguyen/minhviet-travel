@@ -1,3 +1,4 @@
+import { mvTourCode } from '@/lib/group-tours/tour-code'
 import type {
   DepartureStatus,
   GroupTour,
@@ -7,7 +8,9 @@ import type {
   GroupTourRecurrence,
   TransportMode,
 } from '@/modules/group-tours/schemas/group-tour.schema'
-import { GROUP_TOUR_GIFT_LABELS, type GroupTourPageContent } from '@/lib/group-tours/cms-content'
+import { GROUP_TOUR_GIFT_LABELS, GROUP_TOUR_PICKUP_LABELS, type GroupTourPageContent } from '@/lib/group-tours/cms-content'
+import { cardPickupAreas, type CardPickupArea, type WithPickups } from '@/lib/group-tour-pickups/public'
+import type { PickupKind } from '@/lib/group-tour-pickups/schema'
 import { mainMealsOf } from '@/lib/group-tours/meals'
 
 /**
@@ -165,9 +168,15 @@ export function hotelLabel(min?: number, max?: number): string | undefined {
 export const TRANSPORT_LABELS: Record<TransportMode, string> = {
   FLIGHT: 'Máy bay',
   TRAIN: 'Tàu hỏa',
+  HIGH_SPEED_TRAIN: 'Tàu hỏa cao tốc',
   BUS: 'Xe du lịch',
+  SLEEPER_BUS: 'Xe giường nằm',
   CRUISE: 'Du thuyền',
+  FAST_FERRY: 'Tàu thủy cao tốc',
+  SPEEDBOAT: 'Cano cao tốc',
 }
+
+export const transportLabels = (modes: readonly TransportMode[]) => modes.map((m) => TRANSPORT_LABELS[m])
 
 export const DEPARTURE_STATUS_LABELS: Record<DepartureStatus, string> = {
   OPEN: 'Nhận khách',
@@ -199,6 +208,8 @@ export interface TourCardModel {
   id: string
   market: GroupTourMarket
   code?: string
+  /** MV_THS_TQ_001, shown on the card. */
+  tourCode?: string
   slug: string
   href: string
   name: string
@@ -211,6 +222,11 @@ export interface TourCardModel {
   durationDays: number
   durationNights: number
   departureCities: string[]
+  /** Khu vực đón khách theo thứ tự tuyến; `clear` = đã có chỗ hoặc giờ đón. */
+  pickupAreas: CardPickupArea[]
+  pickupKinds: PickupKind[]
+  /** Chữ "Đón tại" và "liên hệ giờ đón" từ CMS mục pickup. */
+  pickupText: { label: string; unclear: string }
   carrier?: string
   transportModes: TransportMode[]
   hotelStarsMin?: number
@@ -239,7 +255,12 @@ export function cardPerks(tour: GroupTour, labels: GroupTourPageContent['gifts']
   }
 }
 
-export function toCardModel(tour: GroupTour, today: string, giftLabels?: GroupTourPageContent['gifts']): TourCardModel {
+export function toCardModel(
+  tour: GroupTour & WithPickups,
+  today: string,
+  giftLabels?: GroupTourPageContent['gifts'],
+  pickupText: GroupTourPageContent['pickup'] = GROUP_TOUR_PICKUP_LABELS,
+): TourCardModel {
   const upcoming = upcomingDepartures(tour.departures, today)
   const rec = tour.recurrence
   const repeating = rec ? recurringDates(rec, today) : []
@@ -248,6 +269,7 @@ export function toCardModel(tour: GroupTour, today: string, giftLabels?: GroupTo
     id: tour.id,
     market: tour.market,
     code: tour.code,
+    tourCode: mvTourCode(tour),
     slug: tour.slug,
     href: tourHref(tour),
     name: tour.name,
@@ -260,6 +282,9 @@ export function toCardModel(tour: GroupTour, today: string, giftLabels?: GroupTo
     durationDays: tour.durationDays,
     durationNights: tour.durationNights,
     departureCities: tour.departureCities,
+    pickupAreas: cardPickupAreas(tour),
+    pickupKinds: [...new Set((tour.pickups ?? []).map((p) => p.kind))],
+    pickupText: { label: pickupText.cardLabel, unclear: pickupText.cardUnclear },
     carrier: tour.carrier,
     transportModes: tour.transportModes,
     hotelStarsMin: tour.hotelStarsMin,
@@ -320,12 +345,17 @@ export interface TourFilters {
   carrier?: string
   transport?: string
   stars?: string
+  /** Old links "?from=Hà Nội": the listing turns them into `pickup` (pickupFromLegacy). */
   from?: string
+  /** Khu vực đón khách: slug of the area. */
+  pickup?: string
+  /** Hình thức đón: PickupKind. */
+  pickupKind?: string
   theme?: string
   sort?: SortId
 }
 
-export const FILTER_KEYS = ['q', 'region', 'country', 'price', 'duration', 'month', 'season', 'carrier', 'transport', 'stars', 'from', 'theme', 'sort'] as const
+export const FILTER_KEYS = ['q', 'region', 'country', 'price', 'duration', 'month', 'season', 'carrier', 'transport', 'stars', 'from', 'pickup', 'pickupKind', 'theme', 'sort'] as const
 
 /** Lower-case, no Vietnamese diacritics, đ → d: "Đài Loan" → "dai loan". */
 export function fold(text: string): string {
@@ -339,7 +369,7 @@ export function fold(text: string): string {
 
 function matchesSearch(tour: TourCardModel, q: string): boolean {
   const haystack = fold(
-    [tour.name, tour.route, tour.code, tour.carrier, tour.region, ...tour.countries, ...tour.destinations, ...tour.themes, ...tour.departureCities]
+    [tour.name, tour.route, tour.tourCode, tour.code, tour.carrier, tour.region, ...tour.countries, ...tour.destinations, ...tour.themes, ...tour.departureCities, 'đón tại', ...tour.pickupAreas.map((a) => a.name)]
       .filter(Boolean)
       .join(' '),
   )
@@ -356,6 +386,8 @@ export function matchesFilters(tour: TourCardModel, f: TourFilters): boolean {
   if (f.carrier && tour.carrier !== f.carrier) return false
   if (f.transport && !tour.transportModes.includes(f.transport as TransportMode)) return false
   if (f.from && !tour.departureCities.includes(f.from)) return false
+  if (f.pickup && !tour.pickupAreas.some((a) => a.slug === f.pickup)) return false
+  if (f.pickupKind && !tour.pickupKinds.includes(f.pickupKind as PickupKind)) return false
   if (f.theme && !tour.themes.includes(f.theme)) return false
   if (f.month && !tour.months.includes(f.month)) return false
   if (f.season && !tour.seasons.includes(f.season as SeasonId)) return false
@@ -380,6 +412,14 @@ export function matchesFilters(tour: TourCardModel, f: TourFilters): boolean {
     }
   }
   return true
+}
+
+/** "?from=Hà Nội" shared before pickup points existed → the same place in "Đón khách tại". */
+export function pickupFromLegacy(filters: TourFilters, tours: TourCardModel[]): TourFilters {
+  const { from, ...rest } = filters
+  if (!from || rest.pickup) return rest
+  const area = tours.flatMap((t) => t.pickupAreas).find((a) => fold(a.name) === fold(from))
+  return area ? { ...rest, pickup: area.slug } : filters
 }
 
 /** True when the tour can be booked on some upcoming date (dated or repeating). */
@@ -412,6 +452,10 @@ export function sortTours(tours: TourCardModel[], sort: SortId = 'goi-y'): TourC
   }
 }
 
+/** The tours a homepage section shows: bookable or featured, best suggestions first. */
+export const homepageTourCards = (tours: GroupTour[], today: string, giftLabels?: GroupTourPageContent['gifts'], limit = 8, pickupText?: GroupTourPageContent['pickup']): TourCardModel[] =>
+  sortTours(tours.map((t) => toCardModel(t, today, giftLabels, pickupText)).filter((t) => hasDates(t) || t.isFeatured)).slice(0, limit)
+
 export function applyFilters(tours: TourCardModel[], filters: TourFilters): TourCardModel[] {
   return sortTours(
     tours.filter((t) => matchesFilters(t, filters)),
@@ -432,7 +476,7 @@ const countBy = (tours: TourCardModel[], pick: (t: TourCardModel) => string[]) =
 }
 
 /** Options that actually exist in the data, with how many tours each has. */
-export function buildFilterOptions(tours: TourCardModel[]) {
+export function buildFilterOptions(tours: TourCardModel[], pickupText: GroupTourPageContent['pickup'] = GROUP_TOUR_PICKUP_LABELS) {
   const toOptions = (counts: Map<string, number>, label: (v: string) => string = (v) => v, order?: (a: string, b: string) => number) =>
     [...counts.entries()]
       .sort(([a], [b]) => (order ? order(a, b) : a.localeCompare(b, 'vi')))
@@ -446,12 +490,24 @@ export function buildFilterOptions(tours: TourCardModel[]) {
     for (let s = min; s <= max; s++) stars.set(String(s), (stars.get(String(s)) ?? 0) + 1)
   }
 
+  const areas = new Map(tours.flatMap((t) => t.pickupAreas).map((a) => [a.slug, a]))
+  const kindOrder = Object.keys(pickupText.kindFilters)
+
   return {
+    pickups: toOptions(
+      countBy(tours, (t) => t.pickupAreas.map((a) => a.slug)),
+      (v) => areas.get(v)?.name ?? v,
+      (a, b) => (areas.get(a)?.position ?? 0) - (areas.get(b)?.position ?? 0) || a.localeCompare(b),
+    ),
+    pickupKinds: toOptions(
+      countBy(tours, (t) => t.pickupKinds),
+      (v) => pickupText.kindFilters[v as PickupKind] ?? v,
+      (a, b) => kindOrder.indexOf(a) - kindOrder.indexOf(b),
+    ),
     regions: toOptions(countBy(tours, (t) => [t.region])),
     countries: toOptions(countBy(tours, (t) => t.countries)),
     carriers: toOptions(countBy(tours, (t) => (t.carrier ? [t.carrier] : []))),
     transports: toOptions(countBy(tours, (t) => t.transportModes), (v) => TRANSPORT_LABELS[v as TransportMode] ?? v),
-    from: toOptions(countBy(tours, (t) => t.departureCities)),
     themes: toOptions(countBy(tours, (t) => t.themes)),
     months: toOptions(countBy(tours, (t) => t.months), (v) => monthLabel(v)),
     seasons: SEASONS.map((s) => ({ value: s.id as string, label: s.label, count: tours.filter((t) => t.seasons.includes(s.id)).length })).filter(

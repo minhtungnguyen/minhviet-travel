@@ -1,3 +1,5 @@
+import { RELATED_TOURS_CMS_KEY, relatedToursContentSchema, relatedToursContentSeed, relatedToursSectionLabels } from '@/lib/related-tours/content'
+import { BRAND_COVER_CMS_KEY, brandCoverContentSchema, brandCoverContentSeed, brandCoverSectionLabels } from '@/lib/brand-cover/cover-content'
 import type { z } from 'zod'
 import { homepageContentSchema } from '@/lib/cms/schema'
 import { homepageContentSeed } from '@/lib/cms/content/homepage.seed'
@@ -8,10 +10,16 @@ import { SHOWROOM_CMS_PAGES } from '@/lib/showroom/cms-pages'
 import { cruisePageContentSchema, cruisePageContentSeed } from '@/lib/showroom/cruise-page-content'
 import { HOTEL_SPEC_CMS_KEY, hotelSpecContentSchema, hotelSpecContentSeed, hotelSpecSectionLabels } from '@/lib/showroom/hotel-spec-content'
 import { GROUP_TOUR_CMS_PAGES } from '@/lib/group-tours/cms-content'
+import { SCHEDULED_COMBO_CMS_PAGE } from '@/lib/scheduled-combos/cms-content'
 import { AUDIENCE_CMS_PAGES } from '@/lib/audience-tours/cms-pages'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
+import { studentToursContentSchema, studentToursSectionLabels, STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
+import { studentToursContentSeed } from '@/lib/student-tours/student-tours-seed'
+import { toursHubContentSchema, toursHubContentSeed, toursHubSectionLabels } from '@/lib/tours-hub/tours-hub-content'
 import { customTourContentSchema, customTourContentSeed, customTourSectionLabels } from '@/lib/custom-tour/custom-tour-content'
+import { SAMPLE_PROGRAMS_PATH, sampleProgramsContentSchema, sampleProgramsSectionLabels } from '@/lib/custom-tour/sample-programs-content'
+import { sampleProgramsContentSeed } from '@/lib/custom-tour/sample-programs-seed'
 import { micePageContentSchema, micePageContentSeed, miceSectionLabels } from '@/lib/mice/mice-page-content'
 import { capabilityProfileContentSchema, capabilityProfileContentSeed } from '@/lib/capability-profile/capability-profile-content'
 import { haiPhongContentSchema, haiPhongContentSeed } from '@/lib/hai-phong/hai-phong-content'
@@ -45,6 +53,8 @@ import {
   pipelineGuideContentSeed,
   pipelineGuideSectionLabels,
 } from '@/lib/pipelines/guide-content'
+import { SALES_ASSISTANT_CMS_KEY, salesAssistantContentSchema, salesAssistantContentSeed, salesAssistantSectionLabels } from '@/lib/sales-assistant/assistant-content'
+import { AI_ASSISTANT_CMS_KEY, aiAssistantContentSchema, aiAssistantContentSeed, aiAssistantSectionLabels } from '@/lib/ai-marketing/assistant-content'
 
 /**
  * Every page whose text and images are edited in Admin → Nội dung trang.
@@ -72,6 +82,8 @@ export interface CmsPageDefinition<S extends z.ZodObject = z.ZodObject> {
   sectionLabels?: Record<string, string>
   /** Product/rate data or settings owned elsewhere: shown read-only, never saved from this editor. */
   readOnlyKeys?: string[]
+  /** Sections edited on their own Admin screen: this editor links there and never overwrites them. */
+  managedKeys?: Record<string, { label: string; href: string }>
 }
 
 const definePage = <S extends z.ZodObject>(def: CmsPageDefinition<S>) => def
@@ -86,7 +98,7 @@ export const CMS_PAGES = {
     seed: homepageContentSeed as z.infer<typeof homepageContentSchema>,
     sectionLabels: {
       seo: 'SEO (tiêu đề, mô tả khi chia sẻ)',
-      hero: 'Ảnh bìa đầu trang',
+      hero: 'Ảnh bìa đầu trang (ảnh, video, tiêu đề, nút)',
       trustStrip: 'Dải số liệu & đối tác',
       coreServices: 'Dịch vụ cốt lõi',
       enterpriseMice: 'Doanh nghiệp & MICE',
@@ -238,6 +250,16 @@ export const CMS_PAGES = {
     seed: micePageContentSeed,
     sectionLabels: miceSectionLabels,
   }),
+  // Work order 13/12 mục I: /tours = cổng chọn 3 loại tour.
+  tours: definePage({
+    key: 'tours',
+    label: 'Tour (cổng chọn loại tour)',
+    path: '/tours',
+    pageType: 'LANDING_PAGE',
+    schema: toursHubContentSchema,
+    seed: toursHubContentSeed,
+    sectionLabels: toursHubSectionLabels,
+  }),
   'tour-thiet-ke': definePage({
     key: 'tour-thiet-ke',
     label: 'Tour thiết kế trọn gói',
@@ -246,6 +268,16 @@ export const CMS_PAGES = {
     schema: customTourContentSchema,
     seed: customTourContentSeed,
     sectionLabels: customTourSectionLabels,
+  }),
+  'chuong-trinh-mau': definePage({
+    key: 'chuong-trinh-mau',
+    label: 'Chương trình mẫu tour đoàn',
+    path: SAMPLE_PROGRAMS_PATH,
+    pageType: 'LANDING_PAGE',
+    schema: sampleProgramsContentSchema,
+    seed: sampleProgramsContentSeed,
+    sectionLabels: sampleProgramsSectionLabels,
+    managedKeys: { programs: { label: 'Tour đoàn thiết kế riêng', href: '/admin/tour-doan' } },
   }),
   'hai-phong': definePage({
     key: 'hai-phong',
@@ -311,6 +343,46 @@ export const CMS_PAGES = {
     schema: serviceTopicBlockContentSchema,
     seed: serviceTopicBlockContentSeed,
     sectionLabels: serviceTopicBlockSectionLabels,
+  }),
+  // Tour của Minh Việt đến nơi bài viết nói tới (owner 22/12/2026).
+  'tour-theo-bai-viet': definePage({
+    key: RELATED_TOURS_CMS_KEY,
+    label: 'Tour theo địa danh dưới bài viết',
+    path: '/tin-tuc',
+    pageType: 'STATIC_PAGE',
+    schema: relatedToursContentSchema,
+    seed: relatedToursContentSeed,
+    sectionLabels: relatedToursSectionLabels,
+  }),
+  // Trợ lý truyền thông AI (PR3): công tắc chạy 06:00 và quy tắc viết; Admin only.
+  'tro-ly-truyen-thong': definePage({
+    key: AI_ASSISTANT_CMS_KEY,
+    label: 'Trợ lý truyền thông AI (chạy tự động, quy tắc viết)',
+    path: '/admin/ai-hub/truyen-thong',
+    pageType: 'STATIC_PAGE',
+    schema: aiAssistantContentSchema,
+    seed: aiAssistantContentSeed,
+    sectionLabels: aiAssistantSectionLabels,
+  }),
+  // Trợ lý bán hàng AI: giọng văn, tin mẫu, câu kết và chữ ký; Admin only.
+  'tro-ly-ban-hang': definePage({
+    key: SALES_ASSISTANT_CMS_KEY,
+    label: 'Trợ lý bán hàng AI (cách viết tin trả lời khách)',
+    path: '/admin/ai-hub/ban-hang',
+    pageType: 'STATIC_PAGE',
+    schema: salesAssistantContentSchema,
+    seed: salesAssistantContentSeed,
+    sectionLabels: salesAssistantSectionLabels,
+  }),
+  // Ảnh bìa thương hiệu (22/12/2026): 2 mẫu tự vẽ + Kho ảnh bìa gắn nhãn địa danh; Admin only.
+  'anh-bia-thuong-hieu': definePage({
+    key: BRAND_COVER_CMS_KEY,
+    label: 'Ảnh bìa thương hiệu (kho ảnh bìa bài viết)',
+    path: '/admin/ai-hub/truyen-thong',
+    pageType: 'STATIC_PAGE',
+    schema: brandCoverContentSchema,
+    seed: brandCoverContentSeed,
+    sectionLabels: brandCoverSectionLabels,
   }),
   // Marketing tháng 1: mẫu caption + hashtag của Admin → Chia sẻ MXH (Share Kit).
   'chia-se-mxh': definePage({
@@ -459,10 +531,12 @@ export const CMS_PAGES = {
     },
   }),
   ...SHOWROOM_CMS_PAGES,
+  // Combo có lịch và giá (22/12/2026): text around the data of Admin → Combo du lịch.
+  'combo-co-lich': definePage(SCHEDULED_COMBO_CMS_PAGE),
   // Thẻ thông số khách sạn (15/12/2026): tile labels, section titles, notes, /hotels filters.
   [HOTEL_SPEC_CMS_KEY]: definePage({
     key: HOTEL_SPEC_CMS_KEY,
-    label: 'Khách sạn: thẻ thông số và bộ lọc',
+    label: 'Khách sạn: thẻ thông số, bộ lọc và form báo giá',
     path: '/hotels',
     pageType: 'SERVICE_HUB',
     schema: hotelSpecContentSchema,
@@ -504,6 +578,16 @@ export const CMS_PAGES = {
   ...GROUP_TOUR_CMS_PAGES,
   // Brief mục 16: Tour doanh nghiệp, Tour gia đình, Team Building.
   ...AUDIENCE_CMS_PAGES,
+  // Owner 21/12/2026: chuyên đề "Học qua trải nghiệm", dòng sản phẩm chủ lực.
+  'tour-hoc-sinh-sinh-vien': definePage({
+    key: 'tour-hoc-sinh-sinh-vien',
+    label: 'Tour học sinh, sinh viên',
+    path: STUDENT_TOURS_PATH,
+    pageType: 'LANDING_PAGE',
+    schema: studentToursContentSchema,
+    seed: studentToursContentSeed,
+    sectionLabels: studentToursSectionLabels,
+  }),
 } satisfies Record<string, CmsPageDefinition>
 
 export type CmsPageKey = keyof typeof CMS_PAGES

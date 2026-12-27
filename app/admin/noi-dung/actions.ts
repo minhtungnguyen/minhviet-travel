@@ -3,10 +3,10 @@
 import { revalidatePath, updateTag } from 'next/cache'
 import { resolveActor, hasPermission } from '@/shared/auth/session'
 import { newRequestId } from '@/shared/http/request-id'
-import { buildDraftSections } from '@/lib/cms/page-draft'
 import { CMS_PAGES, cmsPageCacheTag, isCmsPageKey, type CmsPageDefinition } from '@/lib/cms/page-registry'
 import { CMS_PAGE_LOCALE, cmsWebsiteId } from '@/lib/cms/page-content'
-import { getCmsContext } from '@/app/admin/noi-dung/load'
+import { getCmsContext, loadEditorState } from '@/app/admin/noi-dung/load'
+import { storePageDraft } from '@/app/admin/noi-dung/store'
 
 export type SaveResult =
   | { ok: true; message: string }
@@ -30,36 +30,16 @@ export async function savePageDraftAction(key: string, content: unknown): Promis
     const actor = await resolveActor()
     if (!hasPermission(actor, 'cms.page.update')) return { ok: false, message: 'Bạn không có quyền sửa nội dung trang.' }
 
-    const built = buildDraftSections(def.schema, def.schema.parse(def.seed), content, def.readOnlyKeys)
+    // Sections with their own Admin screen keep what is stored now, so an old open tab cannot undo them.
+    const managed = Object.keys(def.managedKeys ?? {})
+    let next = content
+    if (managed.length > 0) {
+      const { content: current } = await loadEditorState(key)
+      next = { ...(content as Record<string, unknown>), ...Object.fromEntries(managed.map((k) => [k, current[k]])) }
+    }
+
+    const built = await storePageDraft(actor, key, next)
     if (!built.ok) return { ok: false, message: 'Có ô chưa hợp lệ, xem các dòng báo đỏ.', errors: built.errors }
-
-    const { repository, service } = await getCmsContext()
-    const requestId = newRequestId()
-    let page = await repository.findPageBySlug(cmsWebsiteId(), CMS_PAGE_LOCALE, key)
-    if (!page) {
-      page = await service.createPage(
-        actor,
-        { websiteId: cmsWebsiteId(), locale: CMS_PAGE_LOCALE, pageType: def.pageType, slug: key },
-        requestId,
-      )
-    }
-
-    const latest = (await repository.listVersions(page.id))[0]
-    if (latest && latest.status === 'DRAFT') {
-      // Rewrite the open draft: drop its sections (blocks cascade), then store the new diff.
-      for (const section of await repository.listSections(latest.id)) {
-        await service.deleteSection(actor, section.id, requestId)
-      }
-      for (const section of built.sections) {
-        const created = await service.createSection(actor, page.id, section.sectionKey, section.position, requestId)
-        if (!created) throw new Error('Không tạo được section.')
-        for (const block of section.blocks) {
-          await service.createBlock(actor, created.id, block.blockDefinitionKey, block.position, block.config, requestId)
-        }
-      }
-    } else {
-      await service.createVersion(actor, page.id, { title: def.label, sections: built.sections }, requestId)
-    }
 
     revalidatePath(`/admin/noi-dung/${key}`)
     const n = built.changedKeys.length

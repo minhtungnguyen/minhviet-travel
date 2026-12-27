@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 
 import Anthropic from '@anthropic-ai/sdk'
-import { aiErrorHint, canRetryAfter, decodeJobError, encodeJobError, opensBreaker } from '@/lib/ai-import/errors'
+import { aiErrorHint, aiErrorLabel, canRetryAfter, decodeJobError, encodeJobError, opensBreaker, usageLimitEndsAt } from '@/lib/ai-import/errors'
 import { AiImportError, classifyClaudeError } from '@/lib/ai-import/claude'
 import { extractJsonObject, sortBadRequest } from '@/lib/ai-import/json-reply'
 import { rowToJob } from '@/lib/ai-import/job-model'
@@ -51,6 +51,23 @@ describe('classifying Claude SDK errors by class', () => {
   it('a 400 about the credit balance is a config fault, other 400s are about the file', () => {
     expect(classifyClaudeError(apiError(400, 'Your credit balance is too low to access the Anthropic API.')).code).toBe('credit_low')
     expect(classifyClaudeError(apiError(400, 'messages.0.content.1: PDF has too many pages')).category).toBe('document')
+  })
+
+  // Real answer on 23/12/2026; it used to be shown as "File chưa đọc được".
+  it.each([400, 429])('a reached Console spend limit (HTTP %i) stops the system and never blames the file', (status) => {
+    const fault = classifyClaudeError(apiError(status, 'You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.'))
+    expect([fault.category, fault.code]).toEqual(['config', 'usage_limit'])
+    expect(fault.message).toContain('07:00 ngày 01/01/2027')
+    expect(opensBreaker(fault)).toBe(true)
+    expect(aiErrorLabel(fault)).toBe('Hết hạn mức AI')
+    expect(aiErrorHint(fault.classified, true)).toContain('Spend limit')
+    expect(aiErrorHint(fault.classified, false)).not.toContain('Console')
+    const stored = decodeJobError(encodeJobError(fault.classified))
+    expect(usageLimitEndsAt(stored!.message)).toBe(Date.parse('2027-01-01T00:00:00Z'))
+  })
+
+  it('a spend limit without a date stays closed until someone checks the connection', () => {
+    expect(usageLimitEndsAt(classifyClaudeError(apiError(400, 'You have reached your specified API usage limits.')).message)).toBeNull()
   })
 
   it('a 400 about our own request (schema / grammar) is a system fault, never the file, and does not stop the system', () => {

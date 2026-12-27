@@ -8,6 +8,20 @@ export type MediaImageOption = { id: string; url: string; alt: string; name: str
 
 export type MediaImagePage = { items: MediaImageOption[]; total: number }
 
+type ImageRow = { id: string; storage_path: string; alt_text: string | null; original_filename: string; width: number | null; height: number | null }
+
+function toImageOption(m: ImageRow): MediaImageOption {
+  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/`
+  return {
+    id: m.id,
+    url: base + String(m.storage_path).split('/').map(encodeURIComponent).join('/'),
+    alt: m.alt_text ?? '',
+    name: m.original_filename,
+    width: m.width ?? null,
+    height: m.height ?? null,
+  }
+}
+
 /** How many images the picker loads per "Tải thêm ảnh". */
 const MEDIA_PICKER_PAGE_SIZE = 60
 
@@ -16,8 +30,12 @@ const MEDIA_PICKER_PAGE_SIZE = 60
  * (components/admin/content-editor/media-picker.tsx), newest first, one page
  * at a time. `total` is how many images match, so the picker can offer
  * "Tải thêm" until every image has been shown (it used to stop at 60).
+ *
+ * `sizeBytes` keeps only files of exactly that size: the candidates the
+ * browser compares byte by byte before uploading, so the same photo is not
+ * stored twice (media-picker.tsx, uploadImageOnce).
  */
-export async function listMediaImagesAction(search?: string, offset = 0): Promise<MediaImagePage> {
+export async function listMediaImagesAction(search?: string, offset = 0, sizeBytes?: number): Promise<MediaImagePage> {
   const actor = await resolveActor()
   if (!hasPermission(actor, 'media.asset.read')) return { items: [], total: 0 }
   const db = await getServerSupabaseClient()
@@ -30,23 +48,13 @@ export async function listMediaImagesAction(search?: string, offset = 0): Promis
     .is('deleted_at', null)
   const term = sanitizeMediaSearch(search)
   if (term) query = query.or(`original_filename.ilike.%${term}%,alt_text.ilike.%${term}%`)
+  if (sizeBytes !== undefined) query = query.eq('file_size_bytes', Math.max(0, Math.floor(sizeBytes)))
   const { data, error, count } = await query
     .order('created_at', { ascending: false })
     .order('id', { ascending: true })
     .range(from, from + MEDIA_PICKER_PAGE_SIZE - 1)
   if (error || !data) return { items: [], total: 0 }
-  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/`
-  return {
-    total: count ?? data.length,
-    items: data.map((m) => ({
-      id: m.id,
-      url: base + String(m.storage_path).split('/').map(encodeURIComponent).join('/'),
-      alt: m.alt_text ?? '',
-      name: m.original_filename,
-      width: m.width ?? null,
-      height: m.height ?? null,
-    })),
-  }
+  return { total: count ?? data.length, items: data.map(toImageOption) }
 }
 
 export type MediaDocumentOption = { id: string; url: string; name: string; mime: string; sizeBytes: number }

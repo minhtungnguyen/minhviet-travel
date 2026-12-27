@@ -83,4 +83,20 @@ describe('applyHomepageOverrides', () => {
     ])
     expect(result.content).toEqual(seed)
   })
+
+  it('hero scenes: photo-only is fine, a non-mp4 or script link keeps the default', () => {
+    const image = { src: '/images/hero/ninh-binh.jpg', alt: 'Ninh Bình' }
+    const ok = applyHomepageOverrides(seed, [{ sectionKey: 'hero', blocks: [{ config: { scenes: [{ image }] } }] }])
+    expect(ok.content.hero.scenes).toEqual([{ image }])
+    for (const video of ['javascript:alert(1).mp4', '//evil.example/a.mp4', '/videos/a.mov']) {
+      const bad = applyHomepageOverrides(seed, [{ sectionKey: 'hero', blocks: [{ config: { scenes: [{ image, video }] } }] }])
+      expect(bad.content.hero.scenes).toEqual(seed.hero.scenes)
+    }
+  })
+
+  it('search title and description fit Google and name the service and the city', () => {
+    expect(seed.seo.title.length).toBeLessThanOrEqual(60)
+    expect(seed.seo.description.length).toBeLessThanOrEqual(160)
+    for (const text of [seed.seo.title, seed.seo.description]) expect(text).toMatch(/tour.*Hải Phòng|Hải Phòng.*tour/i)
+  })
 })

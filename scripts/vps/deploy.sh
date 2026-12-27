@@ -64,6 +64,22 @@ if [ -z "$ok" ]; then
 fi
 
 echo "==> Đã lên web: $sha"
+
+# Scheduled jobs run from this machine's crontab, on time (GitHub's schedules
+# run hours late). The list is lib/ai-hub/schedules.json; cai-lich.mjs keeps
+# every line it does not own. Never fails the deploy.
+install_schedules() {
+  local old new
+  if ! old=$(LC_ALL=C crontab -l 2>&1); then
+    # Any other error: leave the crontab alone rather than overwrite it.
+    case "$old" in *"no crontab for"*) old="" ;; *) return 1 ;; esac
+  fi
+  new=$(printf '%s\n' "$old" | node "$release/scripts/vps/cai-lich.mjs" "$release/lib/ai-hub/schedules.json" "$CURRENT") || return 1
+  [ -n "$new" ] || return 1
+  [ "$new" = "$old" ] || printf '%s\n' "$new" | crontab -
+}
+install_schedules && echo "==> Đã đặt các lịch chạy tự động" || echo "!! Chưa đặt được các lịch chạy tự động"
+
 # Remove old releases, never the one being served.
 ls -1dt "$RELEASES"/*/ | tail -n +$((KEEP + 1)) | while read -r old; do
   [ "$(readlink -f "$old")" = "$(readlink -f "$CURRENT")" ] || rm -rf "$old"

@@ -1,4 +1,5 @@
 import 'server-only'
+import { aiWorker, workerCapUsd } from '@/lib/ai-hub/registry'
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { aiExtractionPromptSchema, aiExtractionSchema, type AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
@@ -6,8 +7,12 @@ import { GROUP_TOUR_SYSTEM_PROMPT, groupTourUserMessage } from '@/lib/ai-import/
 import { HOTEL_IMPORT_FORMAT, aiHotelExtractionSchema, type AiHotelExtraction } from '@/lib/ai-import/hotels/ai-schema'
 import { HOTEL_SYSTEM_PROMPT, hotelUserMessage } from '@/lib/ai-import/hotels/prompt'
 import type { PreparedSource } from '@/lib/ai-import/extract'
-import { extractJsonObject, sortBadRequest } from '@/lib/ai-import/json-reply'
-import type { AiErrorCategory, AiErrorCode, ClassifiedAiError } from '@/lib/ai-import/errors'
+import { extractJsonObject, isUsageLimit, sortBadRequest } from '@/lib/ai-import/json-reply'
+import { usageLimitMessage, type ClassifiedAiError } from '@/lib/ai-import/errors'
+import { AiImportError, type Usage } from '@/lib/ai-import/ai-error'
+import { assertAiOn } from '@/lib/ai-hub/switches'
+
+export { AiImportError, type Usage }
 
 /**
  * The one place that talks to the Claude API.
@@ -31,15 +36,12 @@ export function aiImportModel() {
 }
 
 export function aiImportBudgetUsd() {
-  const value = Number(process.env.AI_IMPORT_MONTHLY_BUDGET_USD)
-  return Number.isFinite(value) && value > 0 ? value : 20
+  return workerCapUsd(aiWorker('ai-import'))
 }
 
 export function aiImportConfigured() {
   return Boolean(process.env.ANTHROPIC_API_KEY?.trim())
 }
-
-export type Usage = { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number }
 
 export function costUsd(model: string, usage: Usage) {
   const price = PRICES[model] ?? PRICES[AI_IMPORT_DEFAULT_MODEL]
@@ -51,22 +53,6 @@ export function costUsd(model: string, usage: Usage) {
 
 export type ExtractionResult = { extraction: AiExtraction; model: string; usage: Usage; costUsd: number; fallbackUsed: boolean }
 
-/** Every error AI Import throws on purpose: carries its group and code (lib/ai-import/errors.ts). */
-export class AiImportError extends Error {
-  constructor(
-    readonly category: AiErrorCategory,
-    readonly code: AiErrorCode,
-    message: string,
-    readonly usage?: Usage,
-  ) {
-    super(message)
-  }
-
-  get classified(): ClassifiedAiError {
-    return { category: this.category, code: this.code, message: this.message }
-  }
-}
-
 /**
  * Maps a Claude SDK error to a group by its CLASS (never by guessing from the
  * text), most specific class first. The message never contains the key.
@@ -77,6 +63,8 @@ export function classifyClaudeError(error: unknown): AiImportError {
   if (error instanceof Anthropic.PermissionDeniedError) return new AiImportError('config', 'model_not_allowed', 'Tài khoản Claude không có quyền dùng mô hình này.')
   if (error instanceof Anthropic.NotFoundError) return new AiImportError('config', 'model_not_found', `Không tìm thấy mô hình "${aiImportModel()}". Kiểm tra biến AI_IMPORT_MODEL trên máy chủ (ví dụ claude-sonnet-5-5).`)
   if (error instanceof Anthropic.PaymentRequiredError) return new AiImportError('config', 'credit_low', 'Tài khoản Claude hết tín dụng hoặc chạm hạn mức chi tiêu. Kiểm tra trong Claude Console.')
+  // Before the status classes: this fault is about money, whatever status it comes with (seen as 400).
+  if (error instanceof Anthropic.APIError && isUsageLimit(error.message)) return new AiImportError('config', 'usage_limit', usageLimitMessage(error.message))
   if (error instanceof Anthropic.RateLimitError) return new AiImportError('provider', 'rate_limited', 'Claude đang giới hạn số yêu cầu. Thử lại sau ít phút.')
   if (error instanceof Anthropic.OverloadedError || error instanceof Anthropic.ServiceUnavailableError || error instanceof Anthropic.InternalServerError)
     return new AiImportError('provider', 'overloaded', 'Claude đang quá tải. Thử lại sau ít phút.')
@@ -96,15 +84,18 @@ export function classifyClaudeError(error: unknown): AiImportError {
 }
 
 /**
- * "Kiểm tra kết nối": asks the API about the configured model. Free (no
- * tokens), and fails with the same classes as a real call when the key,
- * the model name or the account is wrong.
+ * "Kiểm tra kết nối": asks the API about the configured model (free), then
+ * sends one tiny message (well under 0.001 USD). The model lookup alone does
+ * not spend money, so it cannot prove that a reached spend limit or an empty
+ * balance has been fixed.
  */
 export async function checkClaudeConnection(): Promise<{ ok: true; model: string } | { ok: false; error: ClassifiedAiError }> {
   if (!aiImportConfigured()) return { ok: false, error: { category: 'config', code: 'key_missing', message: 'Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY).' } }
   try {
     const client = new Anthropic({ maxRetries: 1, timeout: 20_000 })
     const info = await client.models.retrieve(aiImportModel())
+    await assertAiOn('ai-import')
+    await client.messages.create({ model: info.id, max_tokens: 16, messages: [{ role: 'user', content: 'ok' }] })
     return { ok: true, model: info.id }
   } catch (error) {
     return { ok: false, error: classifyClaudeError(error).classified }
@@ -123,6 +114,7 @@ type RawResult = { answer: unknown; model: string; usage: Usage; fallbackUsed: b
 /** One streamed call: system prompt (cached) + the files + a short user message. Returns the parsed JSON. */
 async function callClaude(system: string, content: Anthropic.Beta.BetaContentBlockParam[], refusedMessage: string): Promise<RawResult> {
   if (!aiImportConfigured()) throw new AiImportError('config', 'key_missing', 'Chưa có khóa Claude API trên máy chủ (ANTHROPIC_API_KEY). Xem hướng dẫn cài khóa.')
+  await assertAiOn('ai-import')
   const client = new Anthropic({ maxRetries: 2, timeout: 10 * 60 * 1000 })
   const model = aiImportModel()
   let message

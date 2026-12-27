@@ -5,6 +5,13 @@ const IMAGE_OPTIMIZATION_ON = process.env.IMAGE_OPTIMIZATION === 'on'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    // proxy.ts also runs on /api, and Next then keeps only the first 10 MB of
+    // a request body by default: bigger uploads reached the route cut off
+    // (AI Import, 23/12/2026). Kept just above Nginx's client_max_body_size
+    // (25m on the VPS), so Nginx stays the real outer limit.
+    proxyClientMaxBodySize: 26 * 1024 * 1024,
+  },
   images: {
     // Since 09/12/2026 the site runs on the BKNS VPS (scripts/vps/), where
     // Next's own optimizer (sharp) has no monthly quota. IMAGE_OPTIMIZATION=on
@@ -43,9 +50,21 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // One address for Google: the bare domain moves to www (owner 22/12/2026,
+      // Search Console). Needs Nginx to pass the visitor's Host header; if it
+      // does not, this rule simply never matches.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'minhviettravel.com' }],
+        destination: 'https://www.minhviettravel.com/:path*',
+        permanent: true,
+      },
       // Vé máy bay: one page, /ve-may-bay. /flights was the old placeholder
       // linked from the header; booking itself happens on minhvietbooking.com.
       { source: '/flights', destination: '/ve-may-bay', permanent: true },
+      // Work order mục I (owner 20/12/2026): the 6 static sample tours were removed;
+      // /tours is now the 3-type gateway. Temporary so the URLs can be reused later.
+      { source: '/tour/:slug*', destination: '/tours', permanent: false },
       // Brief mục 18: /register was a form that created nothing. Business
       // accounts are requested (and confirmed by a person) on this page.
       { source: '/register', destination: '/tai-khoan-doanh-nghiep', permanent: true },

@@ -6,6 +6,9 @@ import type { AiExtraction, AiTour } from '@/lib/ai-import/group-tours/ai-schema
 import { tripSpanDays, addDays } from '@/lib/group-tours/derive'
 import { holidayOf } from '@/lib/group-tours/holidays'
 import { countMeals } from '@/lib/group-tours/meals'
+import { matchArea, matchPlace, resolvePickups, type PickupCatalogueRef } from '@/lib/ai-import/group-tours/pickups'
+import { pickupPriceSources, pickupPriceWarnings } from '@/lib/group-tour-pickups/price-check'
+import { pickupGaps, pickupPriceText } from '@/lib/group-tour-pickups/schema'
 import { TIP_CURRENCIES } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
@@ -71,6 +74,8 @@ export type CheckOptions = {
   today: string
   jobRef: string
   fileNames: string[]
+  /** Danh mục điểm đón; null / missing = not on this database, new names are then not reported. */
+  pickupCatalogue?: PickupCatalogueRef | null
 }
 
 export type SourceText = { name: string; kind: 'docx' | 'xlsx' | 'pdf' | 'image' | 'text'; text: string }
@@ -229,6 +234,13 @@ export function publicTexts(tour: AiTour): PublicText[] {
     push(`Ngày đi ${d.departureDate}: ghi chú`, d.note)
     push(`Ngày đi ${d.departureDate}: trẻ em`, d.priceChildNote)
     push(`Ngày đi ${d.departureDate}: em bé`, d.priceInfantNote)
+  })
+  tour.pickups?.forEach((p, i) => {
+    push(`Điểm đón ${i + 1}: khu vực`, p.area)
+    push(`Điểm đón ${i + 1}: chỗ đón`, p.place)
+    push(`Điểm đón ${i + 1}: đầu khởi hành`, p.routeLabel)
+    push(`Điểm đón ${i + 1}: ghi chú`, p.note)
+    push(`Điểm đón ${i + 1}: trả khách`, p.dropoffNote)
   })
   if (tour.recurrence) push('Lịch lặp: ghi chú', tour.recurrence.note)
   tour.priceOptions.forEach((o, i) => {
@@ -416,6 +428,81 @@ export function checkGiftsAndMeals(tour: AiTour, index: number, corpus: Corpus, 
   }
 }
 
+/** Does the quote show this time ("04:30", "4h30", "4 giờ 30", "22h")? */
+export function timeInQuote(time: string, quote: string): boolean {
+  const [h, m] = time.split(':')
+  const tail = m === '00' ? '(?:\\s*00)?(?!\\s*\\d)' : `\\s*${m}(?!\\d)`
+  return new RegExp(`(?<!\\d)0?${Number(h)}\\s*(?:gio|[h:.g])${tail}`).test(foldAccents(quote))
+}
+
+/** "200k", "200 nghìn" → 200000. */
+const thousandsInText = (text: string) => [...foldAccents(text).matchAll(/(\d+)\s*(?:k\b|nghin|ngan)/g)].map((m) => Number(m[1]) * 1000)
+
+/**
+ * Điểm đón (owner 27/12/2026, bước 3): place, time and money must really be in
+ * the file, and the differences must fit the tour price (Bái Đính 27/12: a
+ * discount taken twice). Blanks are fine, the website says "Liên hệ".
+ */
+export function checkPickups(tour: AiTour, index: number, corpus: Corpus, options: CheckOptions, flags: ImportFlag[]) {
+  // Jobs read before the AI knew about pickup points: nothing to compare.
+  if (!tour.pickups) return
+  if (!tour.pickups.length) {
+    flags.push({ level: 'info', tour: index, field: 'Điểm đón', message: 'File không ghi nơi đón: thêm ở "Sửa bản nháp" bên dưới, hoặc bổ sung sau trong trang tour' })
+    return
+  }
+  const points = resolvePickups(tour)
+  const seen = new Set<string>()
+  points.forEach((p, i) => {
+    const ai = tour.pickups![i]
+    const field = `Điểm đón ${i + 1}${p.area ? ` (${p.area})` : ''}`
+    const push = (level: FlagLevel, kind: FlagKind, message: string) => flags.push({ level, kind, tour: index, field, message })
+    if (p.area.length < 2) push('red', 'wrong', 'Chưa có khu vực đón: điền tên tỉnh, thành phố hoặc xóa điểm này (để vậy thì điểm này không được lưu)')
+
+    const quote = verifyQuote(ai.quote, corpus)
+    if (quote === 'missing') push('yellow', 'check', 'AI không trích câu nói về điểm đón này: đối chiếu file gốc')
+    else if (quote === 'not_found') push('red', 'wrong', `Câu trích "${ai.quote}" không có trong file: có thể AI đọc sai`)
+    else if (p.time && !timeInQuote(p.time, ai.quote ?? '')) push('yellow', 'check', `Không thấy giờ ${p.time} trong câu trích "${ai.quote}"`)
+
+    const amount = p.fullPrice ?? p.amountAdult
+    if (amount !== undefined) {
+      const price = verifyQuote(ai.priceQuote, corpus)
+      if (price === 'missing') push('yellow', 'check', 'AI không trích câu có số tiền theo điểm đón')
+      else if (price === 'not_found') push('red', 'wrong', `Câu trích giá "${ai.priceQuote}" không có trong file`)
+      else if (!priceInQuote(amount, ai.priceQuote ?? '') && !thousandsInText(ai.priceQuote ?? '').includes(amount)) push('red', 'wrong', `Số tiền ${formatMoney(amount)} không thấy trong câu trích "${ai.priceQuote}"`)
+    }
+    for (const problem of p.problems) push(problem.kind === 'wrong' ? 'red' : 'yellow', problem.kind, problem.message)
+    if (p.fullPrice !== undefined && p.basePrice !== undefined && p.adjustType !== 'NONE') {
+      push('info', 'info', `Giá trọn gói ở điểm này ${formatMoney(p.fullPrice)}, giá tour trong file ${formatMoney(p.basePrice)}: máy tính ra ${pickupPriceText(p).toLowerCase()}`)
+    }
+
+    const gaps = pickupGaps({ ...p, placeId: p.place })
+    if (gaps.length) push('info', 'info', `File chưa ghi ${gaps.join(', ')}: web sẽ hiện "Liên hệ Minh Việt Travel"`)
+
+    const key = foldAccents(`${p.routeLabel ?? ''}|${p.area}|${p.place ?? ''}|${p.kind}`)
+    if (seen.has(key)) push('yellow', 'check', 'Trùng với một điểm đón phía trên')
+    seen.add(key)
+
+    if (options.pickupCatalogue && p.area.length >= 2) {
+      const area = matchArea(p.area, options.pickupCatalogue)
+      if (!area) push('yellow', 'check', `Khu vực "${p.area}" chưa có trong danh mục điểm đón: khi nhập tour sẽ thêm mới, kiểm tra chính tả trước`)
+      else if (p.place && !matchPlace(p.place, area.id, options.pickupCatalogue)) push('info', 'info', `Địa điểm "${p.place}" chưa có trong danh mục: khi nhập tour sẽ thêm mới`)
+    }
+  })
+
+  const quotes = [...new Set(tour.pickups.map((p) => p.priceQuote).filter(Boolean))].join(' ; ')
+  const sources = pickupPriceSources(tour)
+  // The quotes are compared with the price only when the tour has a single one.
+  const levels = new Set(sources.flatMap((s) => (typeof s.adult === 'number' ? [s.adult] : [])))
+  if (quotes && levels.size === 1) sources.push({ label: 'Câu trích trong file', adult: [...levels][0], text: quotes })
+  for (const w of pickupPriceWarnings(points, sources)) {
+    flags.push({ level: w.kind === 'mismatch' ? 'red' : 'yellow', kind: w.kind === 'mismatch' ? 'wrong' : 'check', tour: index, field: 'Giá theo điểm đón', message: w.message })
+  }
+  const amounts = points.some((p) => p.adjustType === 'SURCHARGE' || p.adjustType === 'DISCOUNT')
+  if (amounts && tour.priceKind === 'PARTNER') {
+    flags.push({ level: 'yellow', kind: 'check', tour: index, field: 'Giá theo điểm đón', message: 'File là giá đối tác: phụ thu và mức giảm theo điểm đón giữ nguyên như file, không cộng lời. Kiểm tra có phù hợp để hiện cho khách' })
+  }
+}
+
 function checkPercents(tour: AiTour, index: number, corpus: Corpus, flags: ImportFlag[]) {
   const entries = [
     ['trẻ em', tour.childPercent],
@@ -551,7 +638,7 @@ export function toImportTour(tour: AiTour, options: CheckOptions): Record<string
     tour.supplierMentions.length ? `Nhà cung cấp trong file: ${tour.supplierMentions.join(', ')}.` : '',
     tour.uncertainties.length ? `AI chưa chắc: ${tour.uncertainties.join(' | ')}` : '',
   ].filter(Boolean)
-  const rest = omit(tour, ['priceKind', 'supplierMentions', 'uncertainties', 'departures', 'recurrence', 'priceOptions', 'childPercent', 'infantPercent', 'percentQuote', 'spec', 'gallery'])
+  const rest = omit(tour, ['priceKind', 'supplierMentions', 'uncertainties', 'departures', 'recurrence', 'priceOptions', 'childPercent', 'infantPercent', 'percentQuote', 'spec', 'gallery', 'pickups'])
   return stripNulls({
     ...rest,
     // Kept on the tour too (migration 0052): the website prints the % rule; dates above already carry the prices.
@@ -603,6 +690,7 @@ export function checkExtraction(extraction: AiExtraction, sources: SourceText[],
     checkDates(tour, index, options.today, flags)
     checkShape(tour, index, flags)
     checkGiftsAndMeals(tour, index, corpus, flags)
+    checkPickups(tour, index, corpus, options, flags)
     scanPublicText(tour, index, options.hiddenNames, flags)
     tour.gallery?.forEach((img, i) => {
       if (!isLibraryImage(img.src)) flags.push({ level: 'red', kind: 'leak', tour: index, field: `Ảnh ${i + 1}`, message: 'Ảnh không lấy từ Thư viện ảnh: chọn lại trong Thư viện (hoặc tải ảnh lên Thư viện) rồi lưu' })

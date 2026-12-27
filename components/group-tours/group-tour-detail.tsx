@@ -13,6 +13,7 @@ import { PageComments } from '@/components/comments/page-comments'
 import { PageShare } from '@/components/comments/page-share'
 import { DepartureCalendar, type CalendarDeparture } from '@/components/group-tours/departure-calendar'
 import { RecurringDeparturePicker } from '@/components/group-tours/recurring-departure-picker'
+import { mvTourCode, nameWithCode } from '@/lib/group-tours/tour-code'
 import { GroupTourQuoteForm } from '@/components/group-tours/group-tour-quote-form'
 import { TourCard, TRANSPORT_ICONS } from '@/components/group-tours/tour-card'
 import { GROUP_TOUR_CMS_KEY } from '@/components/group-tours/group-tour-pages'
@@ -38,11 +39,14 @@ import {
   tripSpanDays,
   todayInVietnam,
   toCardModel,
-  TRANSPORT_LABELS,
+  transportLabels,
   upcomingDepartures,
 } from '@/lib/group-tours/derive'
 import { buildComparison, sameRouteChoices, shoppingSummary, tipLines } from '@/lib/group-tours/compare'
 import { TourCompareTable } from '@/components/group-tours/tour-compare-table'
+import { PickupPicker } from '@/components/group-tours/pickup-picker'
+import { cardPickupAreas, type GuestPrices } from '@/lib/group-tour-pickups/public'
+import type { PublicGroupTour } from '@/lib/group-tours/repository'
 import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
 import { SITE_URL } from '@/constants/seo'
 
@@ -84,7 +88,7 @@ function TourJsonLd({ tour, path, price }: { tour: GroupTour; path: string; pric
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
 }
 
-export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: GroupTour[] }) {
+export async function GroupTourDetail({ tour, all }: { tour: PublicGroupTour; all: PublicGroupTour[] }) {
   const [content, site, tags] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[tour.market]), getSiteInfo(), getPublicProductTags()])
   const tagType = groupTourProductType(tour.market)
   const popularity = tags[productTagKey(tagType, tour.slug)]
@@ -95,6 +99,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
   const from = tourPriceFrom(upcoming, rec, tour.priceOptions)
   const next = nextDepartureDate(upcoming, rec, today)
   const path = `${GROUP_TOUR_PATHS[tour.market]}/${tour.slug}`
+  const code = mvTourCode(tour)
   const hotel = hotelLabel(tour.hotelStarsMin, tour.hotelStarsMax)
   const months = groupByMonth(
     upcoming.map(
@@ -115,13 +120,23 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
       }),
     ),
   )
+  const pickups = tour.pickups ?? []
+  const guestPrices = (d: { priceAdult?: number; priceChild?: number; priceChildNote?: string; priceInfant?: number; priceInfantNote?: string }): GuestPrices | undefined => {
+    if (!d.priceAdult) return undefined
+    const kids = effectiveKidPrices(tour, d)
+    return { adult: d.priceAdult, child: kids.child, childNote: d.priceChildNote, infant: kids.infant, infantNote: d.priceInfantNote }
+  }
+  // Ordinary days of a repeating tour: its own price, or the only line of the price list.
+  const pricedOptions = tour.priceOptions.filter((o) => o.priceAdult)
+  const dailyPrices = rec && (guestPrices(rec) ?? (pricedOptions.length === 1 ? guestPrices({ ...rec, priceAdult: pricedOptions[0].priceAdult }) : undefined))
+  const nextDated = upcoming.find((d) => d.departureDate === next)
   const choices = sameRouteChoices(tour, all, today)
   const comparison = choices.length > 1 ? buildComparison(choices, today) : null
   const shopping = shoppingSummary(tour)
   const tips = tipLines(tour)
   const related = all
     .filter((t) => t.id !== tour.id && !choices.some((c) => c.id === t.id))
-    .map((t) => toCardModel(t, today, content.gifts))
+    .map((t) => toCardModel(t, today, content.gifts, content.pickup))
     .sort((a, b) => Number(b.region === tour.region) - Number(a.region === tour.region) || Number(hasDates(b)) - Number(hasDates(a)))
     .slice(0, 3)
   const [cover, ...rest] = tour.gallery
@@ -130,11 +145,15 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
   const giftDays = new Set(gifts.map((g) => g.day).filter(Boolean))
   const facts = [
     { icon: Clock3, label: 'Thời gian', value: durationLong(tour.durationDays, tour.durationNights) },
-    tour.departureCities.length ? { icon: MapPin, label: 'Khởi hành từ', value: tour.departureCities.join(', ') } : null,
+    pickups.length
+      ? { icon: MapPin, label: content.pickup.cardLabel, value: cardPickupAreas(tour).map((a) => a.name).join(', ') }
+      : tour.departureCities.length
+        ? { icon: MapPin, label: 'Khởi hành từ', value: tour.departureCities.join(', ') }
+        : null,
     {
       icon: TRANSPORT_ICONS[tour.transportModes[0] ?? 'FLIGHT'] ?? PlaneTakeoff,
       label: 'Phương tiện',
-      value: [tour.carrier, ...tour.transportModes.map((m) => TRANSPORT_LABELS[m])].filter(Boolean).slice(0, 2).join(' · '),
+      value: [tour.carrier, ...transportLabels(tour.transportModes)].filter(Boolean).join(' · '),
     },
     hotel ? { icon: Hotel, label: 'Lưu trú', value: hotel } : null,
     mainMeals !== undefined ? { icon: UtensilsCrossed, label: 'Ăn uống', value: `${mainMeals} ${content.gifts.mealsLabel}` } : null,
@@ -157,6 +176,11 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
             / <span className="text-mv-deep-navy">{tour.name}</span>
           </nav>
           <h1 className="mt-3 font-display text-3xl leading-tight font-extrabold text-mv-deep-navy sm:text-4xl lg:text-5xl">{tour.name}</h1>
+          {code && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Mã tour: <span className="font-bold text-mv-deep-navy">{code}</span>
+            </p>
+          )}
           {popularity && <PopularityNote tag={popularity} className="mt-3" />}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             {tour.route ? <p className="text-base text-foreground/75 sm:text-lg">{tour.route}</p> : <span />}
@@ -224,7 +248,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
 
             <section id="lich-khoi-hanh" className="scroll-mt-28">
               <h2 className="font-display text-2xl font-bold text-mv-deep-navy">Lịch khởi hành và giá</h2>
-              <p className="mt-1 mb-4 text-sm text-muted-foreground">Chọn ngày để nhận báo giá. Giá người lớn, chưa gồm các khoản ghi ở mục không bao gồm.</p>
+              <p className="mt-1 mb-4 text-sm text-muted-foreground">{(from ? content.quote.booking : content.quote).dateHint} Giá người lớn, chưa gồm các khoản ghi ở mục không bao gồm.</p>
               {rec && repeating.length > 0 && (
                 <RecurringDeparturePicker
                   recurrence={rec}
@@ -232,7 +256,9 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                   quickDates={repeating.slice(0, 8)}
                   today={today}
                   maxDate={repeating[repeating.length - 1] ?? addDays(today, RECURRENCE_HORIZON_DAYS)}
-                  specialDates={upcoming.map((d) => d.departureDate)}
+                  specialDates={upcoming.map((d) => ({ date: d.departureDate, priced: Boolean(d.priceAdult), prices: guestPrices(d) }))}
+                  prices={dailyPrices}
+                  quote={content.quote}
                   spanDays={tripSpanDays(tour.durationDays, tour.durationNights)}
                   fallbackFrom={tour.priceOptions.length > 0 ? from : undefined}
                 />
@@ -240,7 +266,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
               {months.length > 0 && rec && repeating.length > 0 && (
                 <h3 className="mt-6 mb-3 font-display text-lg font-bold text-mv-deep-navy">Ngày lễ và ngày khởi hành riêng</h3>
               )}
-              {(months.length > 0 || !(rec && repeating.length > 0)) && <DepartureCalendar months={months} />}
+              {(months.length > 0 || !(rec && repeating.length > 0)) && <DepartureCalendar months={months} quote={content.quote} />}
               {tour.priceOptions.length > 0 && (
                 <div className="mt-6 overflow-hidden rounded-3xl bg-white ring-1 ring-black/5">
                   <h3 className="bg-mv-cream px-5 py-3 font-display text-lg font-bold text-mv-deep-navy">Bảng giá theo lựa chọn</h3>
@@ -276,6 +302,15 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                 </div>
               )}
             </section>
+
+            {pickups.length > 0 && (
+              <PickupPicker
+                pickups={pickups}
+                text={content.pickup}
+                next={next ? { date: next, prices: nextDated ? guestPrices(nextDated) : dailyPrices } : undefined}
+                byOption={tour.priceOptions.length > 0}
+              />
+            )}
 
             {comparison && (
               <section id="so-sanh" className="scroll-mt-28">
@@ -478,8 +513,9 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                 Chọn ngày khởi hành
               </a>
               <a href="#bao-gia" className="mt-2 block rounded-2xl bg-mv-offer-red py-3 text-center font-semibold text-white hover:opacity-95">
-                {content.quote.title}
+                {from ? content.quote.booking.title : content.quote.title}
               </a>
+              {from && <p className="mt-2 text-center text-xs leading-relaxed text-foreground/75">{content.quote.booking.buttonNote}</p>}
               <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
                 <a href={`tel:${site.hotline.tel}`} className="flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold text-mv-deep-navy ring-1 ring-mv-border-soft">
                   <Phone className="size-4" /> {site.hotline.display}
@@ -512,7 +548,14 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
         </section>
       )}
 
-      <GroupTourQuoteForm market={tour.market} title={content.quote.title} text={content.quote.text} tourName={tour.name} />
+      <GroupTourQuoteForm
+        market={tour.market}
+        title={from ? content.quote.booking.title : content.quote.title}
+        text={content.quote.text}
+        tourName={nameWithCode(tour.name, code)}
+        booking={from ? content.quote.booking : undefined}
+        pickups={pickups}
+      />
     </SiteChrome>
   )
 }

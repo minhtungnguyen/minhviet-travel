@@ -1,20 +1,23 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Scale, Search, SlidersHorizontal, X } from 'lucide-react'
+import { MapPin, Scale, Search, SlidersHorizontal, X } from 'lucide-react'
 import { TourCard } from '@/components/group-tours/tour-card'
 import { groupTourProductType, productTagKey, type PublicProductTags } from '@/lib/product-tags/product-ref'
 import {
   applyFilters,
   buildFilterOptions,
   FILTER_KEYS,
+  pickupFromLegacy,
   SORTS,
   type FilterOption,
   type SortId,
   type TourCardModel,
   type TourFilters,
 } from '@/lib/group-tours/derive'
+import { fillPickupText } from '@/lib/group-tour-pickups/public'
+import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import { cn } from '@/lib/utils'
 import { useTrackSearch } from '@/hooks/use-track-search'
 import { MascotArt } from '@/components/mascot/mascot-art'
@@ -23,7 +26,12 @@ import { COMPARE_MAX, COMPARE_MIN, comparePageHref } from '@/lib/group-tours/com
 
 type FilterKey = Exclude<(typeof FILTER_KEYS)[number], 'q' | 'sort'>
 
-const GROUPS: { key: FilterKey; label: string; option: keyof ReturnType<typeof buildFilterOptions> }[] = [
+type FilterGroup = { key: FilterKey; label: string; option: keyof ReturnType<typeof buildFilterOptions> }
+
+/** Tours shown at first and added by each "Xem thêm": hundreds of cards at once would slow a phone down. */
+const PAGE_SIZE = 30
+
+const OTHER_GROUPS: FilterGroup[] = [
   { key: 'month', label: 'Tháng khởi hành', option: 'months' },
   { key: 'region', label: 'Khu vực', option: 'regions' },
   { key: 'country', label: 'Quốc gia, vùng', option: 'countries' },
@@ -33,7 +41,6 @@ const GROUPS: { key: FilterKey; label: string; option: keyof ReturnType<typeof b
   { key: 'transport', label: 'Phương tiện', option: 'transports' },
   { key: 'carrier', label: 'Hãng bay, nhà xe', option: 'carriers' },
   { key: 'stars', label: 'Khách sạn', option: 'stars' },
-  { key: 'from', label: 'Khởi hành từ', option: 'from' },
   { key: 'theme', label: 'Chủ đề', option: 'themes' },
 ]
 
@@ -103,6 +110,8 @@ export function GroupTourListing({
   emptyTitle,
   emptyText,
   tags = {},
+  compareText,
+  pickupText,
 }: {
   tours: TourCardModel[]
   searchPlaceholder: string
@@ -110,8 +119,16 @@ export function GroupTourListing({
   emptyText: string
   /** Real-data tags by productTagKey (migrations/0070). They never change the order. */
   tags?: PublicProductTags
+  compareText: GroupTourPageContent['compare']
+  pickupText: GroupTourPageContent['pickup']
 }) {
+  const GROUPS: FilterGroup[] = [
+    { key: 'pickup', label: pickupText.stripTitle, option: 'pickups' },
+    { key: 'pickupKind', label: pickupText.kindTitle, option: 'pickupKinds' },
+    ...OTHER_GROUPS,
+  ]
   const [filters, setFilters] = useState<TourFilters>({})
+  const [limit, setLimit] = useState(PAGE_SIZE)
   const [panelOpen, setPanelOpen] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
   const pickedTours = picked.map((id) => tours.find((t) => t.id === id)).filter((t): t is TourCardModel => Boolean(t))
@@ -125,16 +142,20 @@ export function GroupTourListing({
 
   // The page is static (ISR), so the URL filters are read in the browser after hydration.
   useEffect(() => {
-    const sync = () => setFilters(readUrl())
+    const sync = () => {
+      setFilters(pickupFromLegacy(readUrl(), tours))
+      setLimit(PAGE_SIZE)
+    }
     const frame = requestAnimationFrame(sync)
     window.addEventListener('popstate', sync)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('popstate', sync)
     }
-  }, [])
+  }, [tours])
 
   const update = (patch: Partial<TourFilters>) => {
+    setLimit(PAGE_SIZE)
     setFilters((current) => {
       const next = { ...current, ...patch }
       for (const key of Object.keys(next) as (keyof TourFilters)[]) if (!next[key]) delete next[key]
@@ -143,11 +164,25 @@ export function GroupTourListing({
     })
   }
 
-  const options = useMemo(() => buildFilterOptions(tours), [tours])
+  const options = useMemo(() => buildFilterOptions(tours, pickupText), [tours, pickupText])
   const results = useMemo(() => applyFilters(tours, filters), [tours, filters])
   useTrackSearch(filters.q ?? '', 'tour_ghep')
   const active = GROUPS.filter((g) => filters[g.key])
   const visibleGroups = GROUPS.filter((g) => (options[g.option] as FilterOption[]).length > 1 || filters[g.key])
+
+  const pickupArea = filters.pickup ? options.pickups.find((o) => o.value === filters.pickup)?.label : undefined
+  const pickupNote = (tour: TourCardModel) =>
+    pickupArea && tour.pickupAreas.some((a) => a.slug === filters.pickup && !a.clear) ? fillPickupText(pickupText.cardFilterNote, { area: pickupArea }) : undefined
+
+  // A shared link "?pickup=..." may point at a chip outside the phone screen: bring it into the strip.
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const box = strip.current
+    const chip = box?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!box || !chip) return
+    const left = chip.getBoundingClientRect().left - box.getBoundingClientRect().left
+    if (left < 0 || left + chip.offsetWidth > box.clientWidth) box.scrollLeft += left
+  }, [filters.pickup])
 
   const labelOf = (key: FilterKey, value: string) => {
     const group = GROUPS.find((g) => g.key === key)!
@@ -239,6 +274,34 @@ export function GroupTourListing({
         </div>
       )}
 
+      {options.pickups.length > 1 && (
+        <div className="mt-4 flex items-center gap-3">
+          <p className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-mv-deep-navy">
+            <MapPin className="size-4 text-mv-offer-red" /> {pickupText.stripTitle}
+          </p>
+          <div ref={strip} className="flex min-w-0 gap-2 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {options.pickups.map((o) => {
+              const on = filters.pickup === o.value
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => update({ pickup: on ? undefined : o.value })}
+                  className={cn(
+                    'shrink-0 rounded-full px-4 py-2 text-sm font-bold transition-colors',
+                    on ? 'bg-mv-journey-blue text-white shadow-sm' : 'bg-white text-mv-deep-navy ring-1 ring-mv-border-soft hover:ring-mv-journey-blue',
+                  )}
+                >
+                  {fillPickupText(pickupText.stripChip, { area: o.label })}{' '}
+                  <span className={cn('text-xs font-medium', on ? 'text-white/85' : 'text-muted-foreground')}>{o.count} tour</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
         <aside className="hidden lg:block">
           <div className="sticky top-28 rounded-3xl bg-white p-5 shadow-soft ring-1 ring-black/5">{filterPanel}</div>
@@ -260,23 +323,43 @@ export function GroupTourListing({
               </button>
             ))}
             {(active.length > 0 || filters.q) && (
-              <button type="button" onClick={() => setFilters(() => (writeUrl({}), {}))} className="text-xs font-semibold text-mv-offer-red underline">
+              <button type="button" onClick={() => {
+                  writeUrl({})
+                  setFilters({})
+                  setLimit(PAGE_SIZE)
+                }} className="text-xs font-semibold text-mv-offer-red underline">
                 Xóa bộ lọc
               </button>
             )}
           </div>
 
+          {results.length >= COMPARE_MIN && (
+            <p className="mb-5 flex items-start gap-2.5 rounded-2xl bg-mv-ice-blue px-4 py-3 text-sm leading-relaxed text-mv-royal">
+              <Scale className="mt-0.5 size-4 shrink-0" /> {compareText.listHint}
+            </p>
+          )}
+
           {results.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {results.map((tour, i) => (
+              {results.slice(0, limit).map((tour, i) => (
                 <TourCard
                   key={tour.id}
                   tour={tour}
                   priority={i < 3}
+                  pickupNote={pickupNote(tour)}
                   popularity={tags[productTagKey(groupTourProductType(tour.market), tour.slug)]}
-                  compare={{ checked: picked.includes(tour.id), disabled: picked.length >= COMPARE_MAX, onToggle: () => togglePick(tour) }}
+                  compare={{ checked: picked.includes(tour.id), disabled: picked.length >= COMPARE_MAX, onToggle: () => togglePick(tour), text: compareText }}
                 />
               ))}
+              {results.length > limit && (
+                <button
+                  type="button"
+                  onClick={() => setLimit(limit + PAGE_SIZE)}
+                  className="col-span-full mx-auto rounded-full bg-white px-6 py-3 font-semibold text-mv-journey-blue ring-1 ring-mv-journey-blue hover:bg-mv-ice-blue"
+                >
+                  {fillPickupText(pickupText.moreTours, { count: String(results.length - limit) })}
+                </button>
+              )}
             </div>
           ) : (
             <div className="rounded-3xl border border-dashed border-mv-border-soft bg-white p-10 text-center">
@@ -294,23 +377,26 @@ export function GroupTourListing({
       {pickedTours.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-50 border-t border-mv-border-soft bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(10,22,40,0.12)] backdrop-blur">
           <div className="container-mv flex flex-wrap items-center gap-3">
-            <Scale className="size-5 shrink-0 text-mv-journey-blue" />
-            <ul className="flex min-w-0 flex-1 flex-wrap gap-2">
-              {pickedTours.map((t) => (
-                <li key={t.id} className="flex max-w-[16rem] items-center gap-1 rounded-full bg-mv-ice-blue py-1 pr-1 pl-3 text-xs font-semibold text-mv-royal">
-                  <span className="truncate">{t.name}</span>
-                  <button type="button" onClick={() => togglePick(t)} aria-label={`Bỏ ${t.name}`} className="rounded-full p-0.5 hover:bg-white">
-                    <X className="size-3.5" />
-                  </button>
-                </li>
-              ))}
+            <Scale className="hidden size-5 shrink-0 text-mv-journey-blue sm:block" />
+            {/* Phone: names scroll sideways on their own row, buttons sit below. */}
+            <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+              <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden">
+                {pickedTours.map((t) => (
+                  <li key={t.id} className="flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full bg-mv-ice-blue py-1 pr-1 pl-3 text-xs font-semibold text-mv-royal">
+                    <span className="truncate">{t.name}</span>
+                    <button type="button" onClick={() => togglePick(t)} aria-label={`Bỏ ${t.name}`} className="rounded-full p-0.5 hover:bg-white">
+                      <X className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
               {pickedTours.length < COMPARE_MAX && (
-                <li className="py-1 text-xs text-muted-foreground">
-                  {pickedTours.length < COMPARE_MIN ? 'Chọn thêm ít nhất 1 tour' : `Chọn được tối đa ${COMPARE_MAX} tour`}
-                </li>
+                <p className="mt-1.5 text-xs text-foreground/75" role="status">
+                  {pickedTours.length < COMPARE_MIN ? compareText.pickMore : compareText.canAddMore}
+                </p>
               )}
-            </ul>
-            <button type="button" onClick={() => setPicked([])} className="text-xs font-semibold text-muted-foreground underline">
+            </div>
+            <button type="button" onClick={() => setPicked([])} className="mr-auto text-xs font-semibold text-muted-foreground underline sm:mr-0">
               Bỏ chọn
             </button>
             {pickedTours.length >= COMPARE_MIN ? (

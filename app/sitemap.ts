@@ -1,12 +1,16 @@
+import { comboHref } from '@/lib/scheduled-combos/derive'
+import { getScheduledCombos } from '@/lib/scheduled-combos/public'
 import type { MetadataRoute } from 'next'
 import { getShowroom } from '@/lib/showroom/showroom-repository'
 import { getGroupTours } from '@/lib/group-tours/repository'
+import { getCmsPageContent } from '@/lib/cms/page-content'
 import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
+import { SAMPLE_PROGRAMS_PATH, sampleProgramPath, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
 import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-repository'
 import { SITE_URL } from '@/constants/seo'
+import { programsByLevel, studentProgramPath } from '@/lib/student-tours/student-tours-content'
 import { getPolicyPages } from '@/lib/support/get-policy-page'
 import { isCareersPageLive } from '@/lib/careers/get-careers-page'
-import { tours } from '@/lib/site-data'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
 import { getSitemapContent } from '@/lib/content/content-public'
 import { getDealSitemapEntries } from '@/lib/deals/deals-public'
@@ -35,7 +39,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/cruises`, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${SITE_URL}/ve-may-bay`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${SITE_URL}/ve-vui-choi`, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${SITE_URL}/ve-vui-choi/tat-ca`, changeFrequency: 'daily', priority: 0.7 },
     { url: `${SITE_URL}/visa`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/insurance`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/insurance/kien-thuc`, changeFrequency: 'weekly', priority: 0.5 },
@@ -48,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/hoi-dap`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/tour-thiet-ke`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/tour-doanh-nghiep`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE_URL}/tour-hoc-sinh-sinh-vien`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/tour-gia-dinh`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/team-building`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/car-rental`, changeFrequency: 'weekly', priority: 0.8 },
@@ -81,11 +85,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ]
 
-  const tourRoutes: MetadataRoute.Sitemap = tours.map((tour) => ({
-    url: `${SITE_URL}/tour/${tour.id}`,
-    changeFrequency: 'weekly',
-    priority: 0.7,
-  }))
 
   // Combo and Vé vui chơi showrooms: one entry per destination page and
   // per product page, from the same catalog the pages render (seed + CMS).
@@ -100,6 +99,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     )
   ).flat()
+
+  // Showroom + tour ghép detail pages (the old /tour/<id> samples were removed, work order mục I).
+  const tourRoutes: MetadataRoute.Sitemap = []
 
   // Showroom detail pages (/cruises/<slug>, /hotels/<slug>). getShowroom()
   // never throws: it falls back to the code seed when the DB is unreachable.
@@ -117,6 +119,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     )
   }
 
+  // Combo có lịch và giá (empty before migration 0057).
+  tourRoutes.push(
+    ...(await getScheduledCombos()).map((combo) => ({ url: `${SITE_URL}${comboHref(combo.slug)}`, changeFrequency: 'daily' as const, priority: 0.8 })),
+  )
+
   // Tour ghép: both listing pages and every published tour.
   for (const market of ['INTERNATIONAL', 'DOMESTIC'] as const) {
     const { tours: groupTours } = await getGroupTours(market)
@@ -129,6 +136,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: 'weekly' as const,
         priority: 0.7,
       })),
+    )
+  }
+
+  // Chương trình mẫu tour đoàn (CMS key chuong-trinh-mau): list + every program shown on the web.
+  const samples = await getCmsPageContent('chuong-trinh-mau')
+  tourRoutes.push(
+    { url: `${SITE_URL}${SAMPLE_PROGRAMS_PATH}`, changeFrequency: 'weekly' as const, priority: 0.7 },
+    ...visiblePrograms(samples).map((p) => ({ url: `${SITE_URL}${sampleProgramPath(p.slug)}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
+  )
+
+  // Tour học sinh, sinh viên: mỗi chương trình mẫu đang hiện có trang riêng (owner 21/12/2026).
+  const studentTours = await getCmsPageContent('tour-hoc-sinh-sinh-vien')
+  for (const { featured, more } of programsByLevel(studentTours)) {
+    tourRoutes.push(
+      ...[...featured, ...more].map((p) => ({ url: `${SITE_URL}${studentProgramPath(p.slug)}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
     )
   }
 

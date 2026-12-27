@@ -9,7 +9,7 @@ import JSZip from 'jszip'
  *  - Merged cells: a block merged DOWN (one price for several date rows) is
  *    repeated on every row it covers, so each row reads on its own
  *    ("20/02/2027 | 11.990.000"). A block merged ACROSS is written once.
- *  - Dates stored as Excel serial numbers are written dd/mm/yyyy; money with
+ *  - Dates stored as Excel serial numbers are written dd/mm/yyyy, clock times hh:mm; money with
  *    Vietnamese thousand dots; percentages as "90%". Formulas use the value
  *    Excel saved with the file.
  *  - Hidden sheets are skipped (often internal: net price, commission).
@@ -51,10 +51,12 @@ export function cellRef(ref: string): { row: number; col: number } | null {
   return { row: Number(m[2]) - 1, col: col - 1 }
 }
 
-const BUILTIN_DATE_FORMATS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57])
+const BUILTIN_DATE_FORMATS = new Set([14, 15, 16, 17, 22, 27, 30, 36, 50, 57])
+/** h:mm, h:mm:ss, mm:ss... without a day: a clock time, not a date. */
+const BUILTIN_TIME_FORMATS = new Set([18, 19, 20, 21, 45, 46, 47])
 const BUILTIN_PERCENT_FORMATS = new Set([9, 10])
 
-type CellStyle = 'date' | 'percent' | 'number'
+type CellStyle = 'date' | 'time' | 'percent' | 'number'
 
 /** Style index → how to show the number (from styles.xml cellXfs + numFmts). */
 export function readStyles(xml: string | null): CellStyle[] {
@@ -69,12 +71,14 @@ export function readStyles(xml: string | null): CellStyle[] {
   return [...xfs.matchAll(/<xf\b[^>]*\/?>/g)].map((m) => {
     const id = Number(attr(m[0], 'numFmtId') ?? 0)
     if (BUILTIN_DATE_FORMATS.has(id)) return 'date'
+    if (BUILTIN_TIME_FORMATS.has(id)) return 'time'
     if (BUILTIN_PERCENT_FORMATS.has(id)) return 'percent'
     const code = custom.get(id)
     if (code) {
       // Drop quoted text, escapes and colours before looking for date letters.
       const bare = code.replace(/"[^"]*"/g, '').replace(/\\./g, '').replace(/\[[^\]]*\]/g, '')
       if (bare.includes('%')) return 'percent'
+      if (/h/i.test(bare) && !/[dy]/i.test(bare)) return 'time'
       if (/[dmy]/i.test(bare) && !/[#0]/.test(bare)) return 'date'
     }
     return 'number'
@@ -91,8 +95,15 @@ export function serialToDate(serial: number, date1904 = false): string {
   return `${dd}/${mm}/${d.getUTCFullYear()}`
 }
 
+/** Fraction of a day → "07:15" (flight times in supplier schedules). */
+export function serialToTime(serial: number): string {
+  const minutes = Math.round((serial - Math.floor(serial)) * 1440) % 1440
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+}
+
 export function formatNumber(value: number, style: CellStyle, date1904 = false): string {
   if (!Number.isFinite(value)) return ''
+  if (style === 'time') return value >= 0 ? serialToTime(value) : ''
   if (style === 'date' && value > 0 && value < 2_958_466) return serialToDate(value, date1904)
   if (style === 'percent') return `${Number((value * 100).toFixed(2))}%`
   if (Number.isInteger(value) && Math.abs(value) >= 1000) return value.toLocaleString('vi-VN').replace(/ /g, '.').replace(/,/g, '.')

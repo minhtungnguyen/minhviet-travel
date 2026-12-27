@@ -57,6 +57,22 @@ import { getServiceRoleEnv } from '@/shared/env'
  *      after the permission check and after the document row was read
  *      through the session client (RLS policies/0036).
  *
+ *   8. Duyệt bài qua Telegram (lib/ai-marketing/telegram/): a button press
+ *      arrives from Telegram without a Supabase session. The webhook checks
+ *      Telegram's secret, the signed link Telegram account → staff account,
+ *      then loads that person's CURRENT permissions (shared/auth/load-actor.ts);
+ *      `ContentService` still checks permission and website access.
+ *
+ *   9. Combo du lịch reading the supplier's Google Sheet
+ *      (lib/scheduled-combos/sheet-sync-run.ts): a scheduled job has no
+ *      signed-in user. Called after the CRON_SECRET check, or after
+ *      `ScheduledComboService.canReadSheetNow` for the "Đọc ngay" button.
+ *
+ *  10. Xác thực 2 lớp (modules/access-control/infrastructure/
+ *      two-factor-admin.ts): store the hash of a recovery code and remove
+ *      two-factor after a lost phone. Called only after a valid TOTP code,
+ *      a valid recovery code, or the SUPER_ADMIN check in `StaffAccountService`.
+ *
  * Never use this client for an ordinary authenticated user's own action —
  * that goes through `getServerSupabaseClient()` so RLS remains the actual
  * gate, per docs/security/security-model.md's two-layer model.

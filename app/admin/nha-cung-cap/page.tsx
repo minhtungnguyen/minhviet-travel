@@ -9,6 +9,7 @@ import { SupplierService } from '@/lib/suppliers/service'
 import { SupplierManager } from '@/components/admin/suppliers/supplier-manager'
 import { SupplierDocRepository } from '@/lib/suppliers/documents/repository'
 import { SupplierDocService } from '@/lib/suppliers/documents/service'
+import { ProductLinkService } from '@/lib/suppliers/product-links-service'
 import { docReminders } from '@/lib/suppliers/documents/model'
 import { describeSupplier } from '@/lib/suppliers/describe'
 import { loadSupplierLookups } from '@/lib/suppliers/lookups'
@@ -57,6 +58,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           lookups={lookups}
           editId={typeof params.sua === 'string' ? params.sua : undefined}
           canManage={hasPermission(actor, 'supplier.manage')}
+          canLinkProducts={ProductLinkService.kinds(actor).length > 0}
           standardReady={repository.standardReady}
           reminders={reminders}
           seesAllProducts={SupplierService.seesAllProducts(actor)}

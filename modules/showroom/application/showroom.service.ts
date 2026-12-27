@@ -12,6 +12,7 @@ import {
 } from '@/modules/showroom/schemas/showroom.schema'
 import { findMoneyText } from '@/lib/showroom/hotel-spec'
 import { SupplierService } from '@/lib/suppliers/service'
+import { nextHotelCode } from '@/lib/showroom/hotel-code'
 import { cruiseGroupOf } from '@/lib/showroom/cruise-groups'
 import {
   ADMIN_PAGE_SIZE,
@@ -22,17 +23,6 @@ import {
   searchWords,
   type ShowroomAdminFilters,
 } from '@/lib/showroom/admin-filters'
-
-/** Next free KS_<KÝ HIỆU>_NNN from the codes already used. */
-export function nextHotelCode(supplierCode: string, usedCodes: string[]) {
-  const prefix = `KS_${supplierCode}_`
-  const max = usedCodes
-    .filter((code) => code.startsWith(prefix))
-    .map((code) => Number(code.slice(prefix.length)))
-    .filter((n) => Number.isInteger(n))
-    .reduce((a, b) => Math.max(a, b), 0)
-  return `${prefix}${String(max + 1).padStart(3, '0')}`
-}
 
 /**
  * Admin-side rules for the showroom. The database enforces the same rules

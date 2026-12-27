@@ -728,6 +728,8 @@ export function GroupTourForm({
             canPickSupplier={canPickSupplier}
             lockedCode={Boolean(tour?.internalCode)}
             readOnly={readOnly}
+            countries={parseTags(f.countries)}
+            domestic={f.market === 'DOMESTIC'}
           />
         </Section>
       )}

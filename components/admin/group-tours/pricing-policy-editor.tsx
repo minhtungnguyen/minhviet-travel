@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import { Plus, Trash2, Wand2 } from 'lucide-react'
-import { COUNTRY_CODES, describeGroupDiscount, kidPolicyLines } from '@/lib/group-tours/pricing'
+import { COUNTRY_CODE_GROUPS, suggestCountryCode } from '@/lib/group-tours/country-codes'
+import { describeGroupDiscount, kidPolicyLines } from '@/lib/group-tours/pricing'
 import type { GroupDiscount, GroupDiscountMode } from '@/modules/group-tours/schemas/group-tour.schema'
 import { suggestInternalCodeAction } from '@/app/admin/tour-ghep/actions'
 
@@ -77,6 +78,8 @@ export function PricingPolicyEditor({
   canPickSupplier,
   lockedCode,
   readOnly,
+  countries,
+  domestic,
 }: {
   value: PricingPolicyForm
   onChange: (next: PricingPolicyForm) => void
@@ -86,8 +89,14 @@ export function PricingPolicyEditor({
   /** The code was saved already: it never changes. */
   lockedCode: boolean
   readOnly: boolean
+  /** The tour's "Quốc gia / tỉnh", to pick the main country for staff. */
+  countries: string[]
+  domestic: boolean
 }) {
-  const [country, setCountry] = useState('')
+  const [pickedCountry, setCountry] = useState<string | null>(null)
+  // A saved code shows its own country, not a new suggestion.
+  const savedCountry = lockedCode ? value.internalCode.split('_').at(-2) : undefined
+  const country = savedCountry ?? pickedCountry ?? suggestCountryCode(countries, domestic)
   const [codeError, setCodeError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const set = (patch: Partial<PricingPolicyForm>) => onChange({ ...value, ...patch })
@@ -98,7 +107,9 @@ export function PricingPolicyEditor({
 
   function makeCode() {
     setCodeError(null)
-    if (!supplier || !country) return setCodeError('Chọn nhà cung cấp và nước chính trước.')
+    if (!supplier && !country) return setCodeError('Chọn nhà cung cấp và nước chính trước.')
+    if (!supplier) return setCodeError('Chọn nhà cung cấp trước.')
+    if (!country) return setCodeError('Chọn nước chính trước.')
     startTransition(async () => {
       const result = await suggestInternalCodeAction(websiteId, supplier.code, country)
       if (result.ok) set({ internalCode: result.code })
@@ -188,10 +199,14 @@ export function PricingPolicyEditor({
             </select>
             <select className={INPUT} value={country} disabled={readOnly || lockedCode} onChange={(e) => setCountry(e.target.value)}>
               <option value="">Nước chính...</option>
-              {COUNTRY_CODES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} · {c.label}
-                </option>
+              {COUNTRY_CODE_GROUPS.map(({ group, items }) => (
+                <optgroup key={group} label={group}>
+                  {items.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code} · {c.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
             <button
@@ -212,7 +227,7 @@ export function PricingPolicyEditor({
         )}
         {codeError && <p className="text-xs text-red-700">{codeError}</p>}
         <p className="text-xs text-muted-foreground">
-          Mã có dạng MV_KÝ HIỆU NCC_NƯỚC_SỐ, vd MV_DSV_TQ_001. Chữ MV do hệ thống tự thêm, không sửa được. Tour nhiều nước chọn nước chính. Đã lưu thì mã giữ nguyên.
+          Mã có dạng MV_KÝ HIỆU NCC_NƯỚC_SỐ, vd MV_DSV_TQ_001. Chữ MV do hệ thống tự thêm, không sửa được. Nước chính tự chọn theo ô Quốc gia / tỉnh, sửa được; nước không có tên riêng thì chọn mã khu vực. Đã lưu thì mã giữ nguyên.
         </p>
       </div>
     </div>

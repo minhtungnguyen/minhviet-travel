@@ -1,5 +1,6 @@
 import { ORGANIZATION_BRAND_NAME, SITE_URL } from '@/constants/seo'
 import { shareImage } from '@/lib/media/optimized-image'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /**
  * Structured data for detail pages that had none: Khách sạn/Resort, Du
@@ -15,11 +16,6 @@ const ORG_REF = { '@id': `${SITE_URL}/#organization`, name: ORGANIZATION_BRAND_N
 const SITE_REF = { '@id': `${SITE_URL}/#website` }
 
 const absolute = (url: string) => (url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? '' : '/'}${url}`)
-
-function serialize(graph: unknown) {
-  // Escape "<" so no text can close the <script> element.
-  return JSON.stringify(graph).replace(/</g, '\\u003c')
-}
 
 function breadcrumbList(items: { name: string; path: string }[]) {
   return {
@@ -106,7 +102,7 @@ export function ShowroomItemJsonLd(i: ShowroomJsonLdInput) {
       entity,
     ],
   }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialize(graph) }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
 }
 
 export function DealJsonLd({
@@ -153,5 +149,5 @@ export function DealJsonLd({
       },
     ],
   }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialize(graph) }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
 }

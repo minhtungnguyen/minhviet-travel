@@ -11,6 +11,7 @@ import { getHomepageContent } from '@/lib/cms/client'
 import { SITE_URL } from '@/constants/seo'
 import { cn } from '@/lib/utils'
 import { MascotHeading } from '@/components/mascot/mascot-heading'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /**
  * /kham-pha-hai-phong — brief item 07 (with the item 08 block for
@@ -88,7 +89,7 @@ export default async function HaiPhongPage() {
 
   return (
     <SiteChrome>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
 
       {/* Hero */}
       <section className="relative isolate overflow-hidden bg-mv-deep-navy">

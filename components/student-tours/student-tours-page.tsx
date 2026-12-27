@@ -15,6 +15,7 @@ import { menuParentOf } from '@/lib/site-menu/menu-breadcrumb'
 import { programsByLevel, publishedProgramCount, STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
 import { STUDENT_LEAD_TAGS } from '@/lib/student-tours/student-tours-meta'
 import { cn } from '@/lib/utils'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /** Tiêu đề section: phần thường + phần nhấn màu. */
 function Title({ text, accent, accentClass, className }: { text: string; accent?: string; accentClass: string; className?: string }) {
@@ -63,7 +64,7 @@ export async function StudentToursPage() {
   return (
     <SiteChrome>
       <DecoDefs />
-      {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />}
+      {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(faqJsonLd) }} />}
 
       {/* ───── Hero ───── */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#0B1F5C] via-[#1E3FA8] to-[#2F5BD8] text-white">

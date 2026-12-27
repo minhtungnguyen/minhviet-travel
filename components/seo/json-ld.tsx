@@ -4,6 +4,7 @@ import { buildTravelAgencySchema, travelAgencyRef } from '@/lib/seo/organization
 import { getHomepageTourCards } from '@/lib/group-tours/homepage-tours'
 import type { FlightAirport, FlightDetail, FlightHomeContent } from '@/types/flight'
 import type { InsuranceArticle, InsuranceLandingContent } from '@/types/insurance'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /**
  * Homepage tour list for search engines: exactly the tour ghép cards shown
@@ -27,7 +28,7 @@ export async function HomepageJsonLd() {
       name: tour.name,
     })),
   }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
 }
 
 /**
@@ -91,7 +92,7 @@ export async function FlightHomeJsonLd({ content }: { content: FlightHomeContent
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }}
     />
   )
 }
@@ -150,7 +151,7 @@ export function FlightSearchResultsJsonLd({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }}
     />
   )
 }
@@ -189,7 +190,7 @@ export async function InsuranceLandingJsonLd({ content }: { content: InsuranceLa
     '@graph': [organization, breadcrumbList, faqPage],
   }
 
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
 }
 
 /** Structured data for `/insurance/kien-thuc/[slug]` — Organization + BreadcrumbList + Article, mirrors `FlightDetailJsonLd`'s shape. */
@@ -223,7 +224,7 @@ export async function InsuranceArticleJsonLd({ article, pageUrl }: { article: In
     '@graph': [organization, breadcrumbList, articleSchema],
   }
 
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
 }
 
 /**
@@ -280,7 +281,7 @@ export function FlightDetailJsonLd({ detail, pageUrl }: { detail: FlightDetail; 
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }}
     />
   )
 }
@@ -302,5 +303,5 @@ export async function SiteJsonLd() {
       { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: ORGANIZATION_BRAND_NAME, inLanguage: 'vi-VN', publisher: travelAgencyRef() },
     ],
   }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
 }

@@ -8,6 +8,7 @@ import {
 } from '@/constants/seo'
 import { MV_OFFICE_STREET } from '@/lib/service-page/contact'
 import type { ServiceFaqGroup } from '@/lib/service-page/contact'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /**
  * Structured data for a bright service page (/visa, /insurance): the
@@ -108,5 +109,5 @@ export function ServicePageJsonLd({
     '@graph': [organization, service, webPage, breadcrumbList, ...(faqPage ? [faqPage] : [])],
   }
 
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }} />
 }

@@ -1,10 +1,13 @@
 import { PHASE_PRODUCTION_BUILD } from 'next/constants.js'
+import { SECURITY_HEADERS } from './lib/security/headers.mjs'
 import { assertProductionEnv } from './scripts/check-production-env.mjs'
 
 const IMAGE_OPTIMIZATION_ON = process.env.IMAGE_OPTIMIZATION === 'on'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // No "X-Powered-By: Next.js": visitors do not need to know what runs the site.
+  poweredByHeader: false,
   experimental: {
     // proxy.ts also runs on /api, and Next then keeps only the first 10 MB of
     // a request body by default: bigger uploads reached the route cut off
@@ -47,6 +50,9 @@ const nextConfig = {
       { protocol: 'https', hostname: 'sun-ecommerce-cdn.azureedge.net' },
       { protocol: 'https', hostname: 'static.vinwonders.com' },
     ],
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: SECURITY_HEADERS }]
   },
   async redirects() {
     return [

@@ -10,6 +10,7 @@ import {
   flightServiceSeo,
 } from '@/lib/flight/flight-service-content'
 import type { PublicFaqGroup } from '@/lib/faq/public-faq'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 /**
  * Structured data for the /ve-may-bay service page: the agency (with its
@@ -97,7 +98,7 @@ export function FlightServiceJsonLd({ faqGroups }: { faqGroups: PublicFaqGroup[]
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdText(graph) }}
     />
   )
 }

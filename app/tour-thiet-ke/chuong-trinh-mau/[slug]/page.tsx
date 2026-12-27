@@ -12,6 +12,7 @@ import { SampleProgramForm, SAMPLE_PROGRAM_FORM_ID } from '@/components/custom-t
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import { SAMPLE_PROGRAMS_PATH, sampleProgramPath, visiblePrograms, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
 import { SITE_URL } from '@/constants/seo'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 export const revalidate = 300
 /** Programs added in Admin get a page on first visit, no redeploy needed. */
@@ -105,7 +106,7 @@ export default async function SampleProgramPage({ params }: { params: Promise<{ 
 
   return (
     <SiteChrome>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
       <div className="bg-gradient-to-b from-mv-ice-blue to-mv-warm-white">
         <div className="container-mv pt-36 pb-8 lg:pt-56">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">

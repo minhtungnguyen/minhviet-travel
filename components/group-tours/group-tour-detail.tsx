@@ -49,6 +49,7 @@ import { cardPickupAreas, type GuestPrices } from '@/lib/group-tour-pickups/publ
 import type { PublicGroupTour } from '@/lib/group-tours/repository'
 import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
 import { SITE_URL } from '@/constants/seo'
+import { jsonLdText } from '@/lib/seo/json-ld-text'
 
 function ListBlock({ title, items, tone = 'plain' }: { title: string; items: string[]; tone?: 'yes' | 'no' | 'plain' }) {
   if (items.length === 0) return null
@@ -85,7 +86,7 @@ function TourJsonLd({ tour, path, price }: { tour: GroupTour; path: string; pric
     provider: { '@type': 'TravelAgency', '@id': `${SITE_URL}/#organization`, name: 'Minh Việt Travel', url: SITE_URL },
     ...(price ? { offers: { '@type': 'Offer', price, priceCurrency: 'VND', availability: 'https://schema.org/InStock', url: `${SITE_URL}${path}` } } : {}),
   }
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(data) }} />
 }
 
 export async function GroupTourDetail({ tour, all }: { tour: PublicGroupTour; all: PublicGroupTour[] }) {

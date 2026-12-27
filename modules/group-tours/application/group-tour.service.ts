@@ -48,6 +48,11 @@ export class GroupTourService {
     return this.repository.listAll(websiteId, market)
   }
 
+  async listForAdminTable(actor: ActorContext, websiteId: string, today: string) {
+    requirePermission(actor, 'group_tour.read')
+    return this.repository.listForAdminTable(websiteId, today)
+  }
+
   async getForAdmin(actor: ActorContext, id: string) {
     requirePermission(actor, 'group_tour.read')
     const tour = await this.repository.findById(id)

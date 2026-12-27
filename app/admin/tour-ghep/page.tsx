@@ -1,72 +1,161 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ExternalLink, Layers, MapPin, Plus, Sparkles, Upload } from 'lucide-react'
+import { ChevronDown, Layers, MapPin, Plus, Sparkles, Upload } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
-import { loadGroupTourAdmin, isMissingTable } from '@/app/admin/tour-ghep/load'
-import { anyTourCode } from '@/lib/group-tours/tour-code'
-import { formatDate, formatMillions, GROUP_TOUR_PATHS, recurrenceLabel, todayInVietnam, tourPriceFrom, upcomingDepartures } from '@/lib/group-tours/derive'
-import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
-import { getServerSupabaseClient } from '@/shared/supabase/server-client'
-import { PickupRepository } from '@/lib/group-tour-pickups/repository'
-import { needsPickupWork } from '@/lib/group-tour-pickups/schema'
-import { pendingSuggestions } from '@/lib/group-tours/compare'
-
-const MISSING_PICKUPS = 'diem-don'
+import { loadGroupTourAdmin, isMissingTable, loadTourSuppliers } from '@/app/admin/tour-ghep/load'
+import { ListPager } from '@/components/admin/list/list-pager'
+import { ListStats } from '@/components/admin/list/list-stats'
+import { ListToolbar, type ListSelect } from '@/components/admin/list/list-toolbar'
+import { TourListTable } from '@/components/admin/group-tours/tour-list-table'
+import { listHref, pageOf, type RawParams } from '@/lib/admin-list/core'
+import {
+  TOUR_GAPS,
+  TOUR_GAP_LABEL,
+  TOUR_LIST_PATH,
+  filterTourList,
+  parseTourListFilters,
+  placeCounts,
+  sortTourList,
+  toTourListItem,
+  tourListQuery,
+  tourListStats,
+} from '@/lib/group-tours/admin-list'
+import { countPendingSuggestions } from '@/lib/group-tours/compare'
+import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
+import type { GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 
 export const metadata: Metadata = { title: 'Tour ghép | Minh Việt Travel Admin' }
-
-const STATUS_LABEL: Record<string, { label: string; className: string }> = {
-  PUBLISHED: { label: 'Đang hiển thị', className: 'bg-success/15 text-success' },
-  DRAFT: { label: 'Nháp', className: 'bg-secondary text-secondary-foreground' },
-  ARCHIVED: { label: 'Đã ẩn', className: 'bg-muted text-muted-foreground' },
-}
 
 const MARKETS: { value: GroupTourMarket; label: string }[] = [
   { value: 'INTERNATIONAL', label: 'Quốc tế' },
   { value: 'DOMESTIC', label: 'Trong nước' },
 ]
 
-export default async function AdminGroupToursPage({ searchParams }: { searchParams: Promise<{ market?: string; websiteId?: string; thieu?: string }> }) {
+export default async function AdminGroupToursPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const params = await searchParams
-  const market: GroupTourMarket = params.market === 'DOMESTIC' ? 'DOMESTIC' : 'INTERNATIONAL'
+  const filters = parseTourListFilters(params)
+  const { market } = filters
   const actor = await resolveActor()
   if (!hasPermission(actor, 'group_tour.read')) return <AdminUnauthorized />
 
-  const { service, websiteId } = await loadGroupTourAdmin(params.websiteId)
-  let tours: GroupTour[] = []
+  const { service, websiteId } = await loadGroupTourAdmin(typeof params.websiteId === 'string' ? params.websiteId : undefined)
+  const today = todayInVietnam()
+  let rows: Awaited<ReturnType<typeof service.listForAdminTable>> = []
   let setupMissing = false
-  if (websiteId) {
-    try {
-      tours = await service.listForAdmin(actor, websiteId, market)
-    } catch (error) {
-      if (!isMissingTable(error)) throw error
-      setupMissing = true
-    }
-  }
+  const [loaded, suppliers] = websiteId
+    ? await Promise.all([
+        service.listForAdminTable(actor, websiteId, today).catch((error: unknown) => {
+          if (!isMissingTable(error)) throw error
+          return null
+        }),
+        loadTourSuppliers(actor, websiteId),
+      ])
+    : [[], null]
+  if (loaded) rows = loaded
+  else setupMissing = true
+
+  const items = rows.map((row) => toTourListItem(row, today))
+  const stats = tourListStats(items, market)
+  const found = sortTourList(filterTourList(items, filters, today), filters.sort)
+  const paged = pageOf(found, filters.page)
+  const places = placeCounts(items, filters, today)
+  // Searching in one tab says when the other tab has matches too.
+  const other = MARKETS.find((m) => m.value !== market)!
+  const elsewhere = filters.q ? filterTourList(items, parseTourListFilters({ market: other.value, q: filters.q }), today).length : 0
+
+  const query = tourListQuery({ ...filters, page: paged.page })
+  const only = (change: Record<string, string>) => listHref(TOUR_LIST_PATH, { market, ...change })
+  const domestic = market === 'DOMESTIC'
+  const supplierNames = suppliers && new Map(suppliers.map((s) => [s.id, s.fullName]))
+  const inUse = new Set(items.filter((t) => t.market === market).map((t) => t.supplierId))
+  const gaps = TOUR_GAPS.filter((gap) => gap !== 'ncc' || suppliers)
+
+  const selects: ListSelect[] = [
+    ...(suppliers
+      ? [{ param: 'ncc', label: 'Nhà cung cấp', allLabel: 'Mọi nhà cung cấp', options: suppliers.filter((s) => inUse.has(s.id) || s.id === filters.supplier).map((s) => ({ value: s.id, label: `${s.code} · ${s.fullName}` })) }]
+      : []),
+    {
+      param: 'di',
+      label: 'Ngày đi',
+      allLabel: 'Mọi ngày đi',
+      options: [
+        { value: '7', label: '7 ngày tới' },
+        { value: '30', label: '30 ngày tới' },
+        { value: 'khoang', label: 'Chọn khoảng ngày' },
+      ],
+      range: { option: 'khoang', from: 'tu', to: 'den' },
+      pills: true,
+    },
+    { param: 'thieu', label: 'Còn thiếu', allLabel: 'Tất cả', options: gaps.map((gap) => ({ value: gap, label: TOUR_GAP_LABEL[gap] })), pills: true, phoneOnly: true },
+    {
+      param: 'tt',
+      label: 'Trạng thái',
+      allLabel: 'Mọi trạng thái',
+      options: [
+        { value: 'hien', label: 'Đang hiển thị' },
+        { value: 'nhap', label: 'Nháp' },
+        { value: 'an', label: 'Đã ẩn' },
+      ],
+      pills: true,
+    },
+    {
+      param: 'sap',
+      label: 'Sắp xếp',
+      allLabel: 'Ngày đi gần nhất',
+      options: [
+        { value: 'gia-tang', label: 'Giá thấp trước' },
+        { value: 'gia-giam', label: 'Giá cao trước' },
+        { value: 'moi', label: 'Mới cập nhật' },
+      ],
+      pills: true,
+      sort: true,
+    },
+  ]
+
   const canManage = hasPermission(actor, 'group_tour.manage')
   // Same shared AI Import queue as AI Hub › Nhập bằng AI — a shortcut, not a second engine.
   const canAiImport = hasPermission(actor, 'ai_import.run')
-  const today = todayInVietnam()
-  // Migration 0062: null = not on this database yet, the filter stays hidden.
-  const pickups = tours.length ? await new PickupRepository(await getServerSupabaseClient()).summaries(tours.map((t) => t.id)) : null
-  const missingPickups = pickups ? tours.filter((t) => needsPickupWork(pickups.get(t.id))) : []
-  const onlyMissing = Boolean(pickups) && params.thieu === MISSING_PICKUPS
-  const shown = onlyMissing ? missingPickups : tours
-  const suggestionCount = pendingSuggestions(tours).length
+  const suggestionCount = canManage ? countPendingSuggestions(rows.filter((t) => t.market === market)) : 0
+  const tools = [
+    { href: `/admin/tour-ghep/goi-y-gom-nhom?market=${market}`, label: 'Gợi ý gom nhóm', hint: 'Các tour hệ thống thấy giống hành trình, chờ bấm Đồng ý hoặc Bỏ qua', Icon: Layers, count: suggestionCount },
+    { href: '/admin/tour-ghep/diem-don', label: 'Danh mục điểm đón', hint: 'Khu vực và địa điểm đón dùng chung cho mọi tour', Icon: MapPin, count: 0 },
+    { href: '/admin/tour-ghep/nhap', label: 'Nhập JSON hàng loạt', hint: 'Nhập hoặc xuất nhiều tour bằng file JSON', Icon: Upload, count: 0 },
+  ]
 
   return (
-    <div className="max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">Tour ghép</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Tour quốc tế hiện ở {GROUP_TOUR_PATHS.INTERNATIONAL}, tour trong nước ở {GROUP_TOUR_PATHS.DOMESTIC}, mỗi loại một khối trên trang chủ.
-            Ngày khởi hành đã qua tự ẩn trên web.
-          </p>
-        </div>
+    <div className="max-w-7xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-bold text-foreground">Tour ghép</h1>
         {(canManage || canAiImport) && !setupMissing && (
           <div className="flex flex-wrap gap-2">
+            {canManage && (
+              <details className="group relative">
+                <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-secondary [&::-webkit-details-marker]:hidden">
+                  Công cụ
+                  {suggestionCount > 0 && (
+                    <span className="rounded-full bg-sky-600 px-2 text-xs text-white" title={`${suggestionCount} gợi ý gom nhóm đang chờ`}>
+                      {suggestionCount}
+                    </span>
+                  )}
+                  <ChevronDown className="size-4 group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="absolute left-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-1.5 shadow-lg md:left-auto md:right-0">
+                  {tools.map(({ href, label, hint, Icon, count }) => (
+                    <Link key={href} href={href} className="flex gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-secondary">
+                      <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                      <span>
+                        <span className="font-semibold">
+                          {label}
+                          {count > 0 && ` (${count})`}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">{hint}</span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            )}
             {canAiImport && (
               <Link
                 href="/admin/nhap-ai"
@@ -77,35 +166,9 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
               </Link>
             )}
             {canManage && (
-              <>
-                <Link
-                  href={`/admin/tour-ghep/goi-y-gom-nhom?market=${market}`}
-                  title="Các tour hệ thống thấy giống hành trình, chờ bấm Đồng ý hoặc Bỏ qua"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-sky-300 bg-sky-50 px-4 text-sm font-semibold text-sky-900 hover:bg-sky-100"
-                >
-                  <Layers className="size-4" /> Gợi ý gom nhóm{suggestionCount > 0 && <span className="rounded-full bg-sky-600 px-2 text-xs text-white">{suggestionCount}</span>}
-                </Link>
-                <Link
-                  href="/admin/tour-ghep/diem-don"
-                  title="Khu vực và địa điểm đón dùng chung cho mọi tour"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary"
-                >
-                  <MapPin className="size-4" /> Danh mục điểm đón
-                </Link>
-                <Link
-                  href="/admin/tour-ghep/nhap"
-                  title="Nhập hoặc xuất nhiều tour bằng file JSON theo định dạng minhviet.group-tours.v1"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary"
-                >
-                  <Upload className="size-4" /> Nhập JSON hàng loạt
-                </Link>
-                <Link
-                  href={`/admin/tour-ghep/new?market=${market}`}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep"
-                >
-                  <Plus className="size-4" /> Thêm tour
-                </Link>
-              </>
+              <Link href={`/admin/tour-ghep/new?market=${market}`} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep">
+                <Plus className="size-4" /> Thêm tour
+              </Link>
             )}
           </div>
         )}
@@ -115,117 +178,62 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
         {MARKETS.map((m) => (
           <Link
             key={m.value}
-            href={`/admin/tour-ghep?market=${m.value}`}
+            href={listHref(TOUR_LIST_PATH, { market: m.value })}
+            aria-current={m.value === market ? 'page' : undefined}
             className={`rounded-full px-4 py-1.5 font-medium ${m.value === market ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
           >
-            {m.label}
+            {m.label} {!setupMissing && <span className="font-semibold text-primary">{tourListStats(items, m.value).total}</span>}
           </Link>
         ))}
       </div>
 
-      {pickups && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Link
-            href={`/admin/tour-ghep?market=${market}`}
-            className={`rounded-lg border px-3 py-1.5 ${onlyMissing ? 'border-border text-muted-foreground' : 'border-primary bg-primary text-primary-foreground'}`}
-          >
-            Tất cả ({tours.length})
-          </Link>
-          <Link
-            href={`/admin/tour-ghep?market=${market}&thieu=${MISSING_PICKUPS}`}
-            className={`rounded-lg border px-3 py-1.5 ${onlyMissing ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground'}`}
-          >
-            Còn thiếu điểm đón ({missingPickups.length})
-          </Link>
-        </div>
-      )}
-
-      {setupMissing && (
+      {setupMissing ? (
         <p className="rounded-lg bg-warning/15 px-4 py-3 text-sm text-foreground">
-          Cơ sở dữ liệu chưa có bảng tour ghép (migration 0031). Website đang hiển thị dữ liệu mẫu trong code. Sau khi chạy migration 0031,
-          policies 0017 và seed 0024, các tour sẽ hiện ở đây để sửa.
+          Không đọc được danh sách tour ghép từ cơ sở dữ liệu. Tải lại trang; nếu vẫn vậy, kiểm tra các migration 0031, 0052, 0061 và 0062 đã chạy chưa.
         </p>
-      )}
-
-      {!setupMissing && (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-secondary/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">Tour</th>
-                <th className="px-4 py-2.5 font-medium">Khu vực</th>
-                <th className="px-4 py-2.5 font-medium">Ngày sắp tới</th>
-                <th className="px-4 py-2.5 font-medium">Giá từ</th>
-                <th className="px-4 py-2.5 font-medium">Trạng thái</th>
-                <th className="px-4 py-2.5" />
-              </tr>
-            </thead>
-            <tbody>
-              {shown.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                    {onlyMissing ? 'Mọi tour đã đủ điểm đón, giờ đón và giá.' : 'Chưa có tour nào. Thêm tay, dùng Nhập bằng AI hoặc Nhập JSON hàng loạt.'}
-                  </td>
-                </tr>
-              )}
-              {shown.map((tour) => {
-                const pickup = pickups?.get(tour.id)
-                const upcoming = upcomingDepartures(tour.departures, today)
-                const from = tourPriceFrom(upcoming, tour.recurrence, tour.priceOptions)
-                return (
-                  <tr key={tour.id} className="border-t border-border">
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/tour-ghep/${tour.id}`} className="font-medium text-foreground hover:text-primary">
-                        {tour.name}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {anyTourCode(tour) ? `${anyTourCode(tour)} · ` : ''}
-                        {tour.durationDays}N{tour.durationNights}Đ{tour.isFeatured ? ' · Nổi bật' : ''}
-                        {tour.internalNote ? ' · Có ghi chú nội bộ' : ''}
-                      </p>
-                      {pickups && needsPickupWork(pickup) && (
-                        <Link href={`/admin/tour-ghep/${tour.id}#diem-don`} className="text-xs text-amber-800 hover:underline">
-                          {pickup?.total ? `${pickup.incomplete}/${pickup.total} điểm đón còn thiếu thông tin` : 'Chưa có điểm đón'}
-                        </Link>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{tour.countries.join(', ') || tour.region}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {tour.recurrence && <span className="block font-medium text-emerald-700">{recurrenceLabel(tour.recurrence)}</span>}
-                      {upcoming.length
-                        ? `${upcoming.length} ngày, gần nhất ${formatDate(upcoming[0].departureDate).dmy}`
-                        : tour.recurrence
-                          ? null
-                          : 'Hết lịch'}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{from ? formatMillions(from) : 'Liên hệ'}</td>
-                    <td className="px-4 py-3">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_LABEL[tour.status]?.className}`}>
-                        {STATUS_LABEL[tour.status]?.label ?? tour.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {tour.status === 'PUBLISHED' && (
-                        <a
-                          href={`${GROUP_TOUR_PATHS[tour.market]}/${tour.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex text-muted-foreground hover:text-primary"
-                          aria-label="Xem trên web"
-                        >
-                          <ExternalLink className="size-4" />
-                        </a>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+      ) : (
+        <>
+          <ListStats
+            stats={[
+              { key: 'hien', label: 'Đang hiển thị', value: stats.published, href: only({ tt: 'hien' }), active: filters.status === 'hien' && !filters.gap },
+              ...gaps.map((gap) => ({ key: gap, label: TOUR_GAP_LABEL[gap], value: stats.gaps[gap], href: only({ thieu: gap }), active: filters.gap === gap, warn: true })),
+            ]}
+          />
+          <ListToolbar
+            key={market}
+            basePath={TOUR_LIST_PATH}
+            query={query}
+            placeholder="Tìm tên, mã, nơi đến, điểm đón"
+            sheetTitle="Lọc tour ghép"
+            selects={selects}
+            chips={{
+              param: 'noi',
+              label: domestic ? 'Nơi đến' : 'Nước',
+              allLabel: domestic ? 'Mọi nơi đến' : 'Tất cả nước',
+              allCount: places.total,
+              options: places.places,
+              moreLabel: domestic ? 'Nơi khác' : 'Nước khác',
+            }}
+          />
+          <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground" aria-live="polite">
+            <b className="text-foreground">{found.length.toLocaleString('vi-VN')} tour</b>
+            {elsewhere > 0 && (
+              <Link href={listHref(TOUR_LIST_PATH, { market: other.value, q: filters.q })} className="text-primary hover:underline">
+                Còn {elsewhere} tour khớp &quot;{filters.q}&quot; ở mục {other.label}
+              </Link>
+            )}
+          </p>
+          <TourListTable
+            rows={paged.rows}
+            backQuery={listHref('', query, { trang: query.trang }).slice(1)}
+            supplierNames={supplierNames}
+            empty={stats.total ? 'Không có tour nào khớp. Thử gõ ít chữ hơn hoặc xóa bộ lọc.' : 'Chưa có tour nào. Thêm tay, dùng Nhập bằng AI hoặc Nhập JSON hàng loạt.'}
+          />
+          <ListPager basePath={TOUR_LIST_PATH} query={query} page={paged.page} pages={paged.pages} total={paged.total} noun="tour" />
+        </>
       )}
       <p className="text-xs text-muted-foreground">
-        Tiêu đề, ảnh bìa và chữ trên hai trang tour ghép sửa ở Nội dung trang → Tour ghép quốc tế / Tour ghép trong nước.
+        Khách xem ở {GROUP_TOUR_PATHS[market]}; ngày khởi hành đã qua tự ẩn. Tiêu đề, ảnh bìa và chữ trên trang đó sửa ở Nội dung trang → {domestic ? 'Tour ghép trong nước' : 'Tour ghép quốc tế'}.
       </p>
     </div>
   )

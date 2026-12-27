@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { nextInternalCode, withInternalCodePrefix } from '@/lib/group-tours/pricing'
+import { nextInternalCode } from '@/lib/group-tours/pricing'
+import { anyTourCode, mvTourCode, nameWithCode, withInternalCodePrefix } from '@/lib/group-tours/tour-code'
 import { internalTourCodeSchema } from '@/modules/group-tours/schemas/group-tour.schema'
 
 describe('mã tour nội bộ MV_', () => {
@@ -17,6 +18,15 @@ describe('mã tour nội bộ MV_', () => {
     expect(withInternalCodePrefix('MV_THS_TQ_001')).toBe('MV_THS_TQ_001')
     expect(withInternalCodePrefix('MV_TQ_001')).toBe('MV_MV_TQ_001')
     expect(nextInternalCode('MV', 'TQ', ['MV_TQ_001'])).toBe('MV_MV_TQ_002')
+  })
+
+  it('shows one full code to customers and staff', () => {
+    expect(mvTourCode({ internalCode: 'THS_TQ_001' })).toBe('MV_THS_TQ_001')
+    expect(mvTourCode({})).toBeUndefined()
+    expect(anyTourCode({ internalCode: 'MV_DSV_HK_001', code: 'DSV-HK-01' })).toBe('MV_DSV_HK_001')
+    expect(anyTourCode({ code: 'COMBO-01' })).toBe('COMBO-01')
+    expect(nameWithCode('Quý Châu', 'MV_THS_TQ_001')).toBe('Quý Châu (MV_THS_TQ_001)')
+    expect(nameWithCode('Quý Châu', undefined)).toBe('Quý Châu')
   })
 
   it('reads both formats and refuses anything else', () => {

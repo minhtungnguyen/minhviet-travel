@@ -1,4 +1,5 @@
 import { formatVnd } from '@/lib/group-tours/derive'
+import { INTERNAL_CODE_PREFIX, withInternalCodePrefix } from '@/lib/group-tours/tour-code'
 import {
   DEFAULT_CHILD_AGE_UNDER,
   DEFAULT_INFANT_AGE_UNDER,
@@ -119,17 +120,6 @@ export const SUPPLIER_CODE_PATTERN = /^[A-Z0-9]{2,10}$/
 export function normalizeSupplierCode(raw: string): string | null {
   const code = raw.trim().toUpperCase()
   return SUPPLIER_CODE_PATTERN.test(code) ? code : null
-}
-
-/** Every internal tour code starts with this; staff cannot change it (owner 23/12/2026). */
-export const INTERNAL_CODE_PREFIX = 'MV_'
-
-/** Codes issued before migration 0061. */
-const UNPREFIXED_CODE_PATTERN = /^[A-Z0-9]{2,10}_[A-Z]{2,3}_[0-9]{3,4}$/
-
-/** "THS_TQ_001" → "MV_THS_TQ_001"; a code that has the prefix is returned as is (a supplier may itself be called MV). */
-export function withInternalCodePrefix(code: string): string {
-  return UNPREFIXED_CODE_PATTERN.test(code) ? `${INTERNAL_CODE_PREFIX}${code}` : code
 }
 
 /** Next free number for MV_SUPPLIER_COUNTRY_, from the codes already used (any status, with or without MV_). */

@@ -67,7 +67,7 @@ export function pricingPolicyPayload(form: PricingPolicyForm, pricingReady: bool
 
 /**
  * Admin block "Giá trẻ em, ưu đãi nhóm và mã nội bộ" (migration 0052).
- * Supplier and internal code are staff-only; % and ưu đãi nhóm show on the web.
+ * The supplier is staff-only; the tour code, % and ưu đãi nhóm show on the web.
  */
 export function PricingPolicyEditor({
   value,
@@ -173,7 +173,7 @@ export function PricingPolicyEditor({
       </div>
 
       <div className="space-y-2 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-4">
-        <div className="text-sm font-medium">Nhà cung cấp và mã tour nội bộ <span className="text-xs font-normal text-amber-800">(chỉ nhân viên thấy, không hiện ra web)</span></div>
+        <div className="text-sm font-medium">Nhà cung cấp và mã tour <span className="text-xs font-normal text-amber-800">(mã tour hiện ra web cho khách, tên nhà cung cấp chỉ nhân viên thấy)</span></div>
         {canPickSupplier ? (
           <div className="grid gap-3 sm:grid-cols-[1fr_200px_auto_220px]">
             <select className={INPUT} value={value.supplierId} disabled={readOnly || lockedCode} onChange={(e) => set({ supplierId: e.target.value })}>
@@ -206,7 +206,7 @@ export function PricingPolicyEditor({
           </div>
         ) : (
           <p className="text-sm">
-            Mã nội bộ: <span className="font-mono font-bold">{value.internalCode || 'chưa có'}</span>
+            Mã tour: <span className="font-mono font-bold">{value.internalCode || 'chưa có'}</span>
             <span className="ml-2 text-xs text-muted-foreground">(người có quyền xem nhà cung cấp mới chọn được)</span>
           </p>
         )}

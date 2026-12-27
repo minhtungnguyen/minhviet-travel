@@ -109,6 +109,8 @@ export function buildLeadTelegramMessage(lead: LeadForTelegram): string {
   const pageTitle = lead.pageTitle || SERVICE_FALLBACK_TITLE[lead.source] || lead.source
   lines.push(`📌 Tại trang: ${e(pageTitle)}`)
   if (lead.pageUrl) lines.push(`🔗 Link: ${e(lead.pageUrl)}`)
+  // Tour ghép: tên + mã tour, ngày khách chọn, các tour đang so sánh.
+  if (lead.serviceType === 'GROUP_TOUR' && lead.aiContext) lines.push(`🎫 Khách chọn: ${e(lead.aiContext.slice(0, 500))}`)
 
   const eventBits = [
     typeof lead.eventGuestCount === 'string' && lead.eventGuestCount ? `${lead.eventGuestCount} khách` : '',

@@ -7,8 +7,8 @@ export const dynamic = 'force-dynamic'
 
 /**
  * Xem trước file chương trình (kể cả tour nháp) cho nhân viên có quyền xem
- * tour ghép. Same public-only builder as the website file: never supplier,
- * internal code or cost.
+ * tour ghép. Same public-only builder as the website file: never
+ * supplier or cost.
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const actor = await resolveActor()

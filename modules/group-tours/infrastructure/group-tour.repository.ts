@@ -23,7 +23,7 @@ type Row = Record<string, unknown>
 const PUBLIC_TOUR_COLUMNS =
   'id, market, code, slug, name, route, summary, duration_days, duration_nights, departure_cities, region, countries, destinations, themes, transport_modes, carrier, transport_legs, transport_note, hotel_stars_min, hotel_stars_max, hotel_note, group_size_note, single_supplement_note, recurrence, price_options, highlights, itinerary, includes, excludes, child_policy, notes, cancellation_policy, gallery, is_featured, position, status, seo_title, seo_description, updated_at'
 const STAFF_TOUR_COLUMNS = `${PUBLIC_TOUR_COLUMNS}, internal_note, source_ref`
-/** Migration 0052: price-policy columns (public) and supplier / internal code (staff only). */
+/** Migration 0052: price-policy columns (public) and the supplier (staff only). internal_code is public from policies/0043. */
 const PRICING_PUBLIC_COLUMNS = 'child_percent, infant_percent, infant_age_under, child_age_under, group_discounts, compare_group, spec'
 const PRICING_STAFF_COLUMNS = `${PRICING_PUBLIC_COLUMNS}, supplier_id, internal_code`
 const PRICING_KEYS = ['child_percent', 'infant_percent', 'infant_age_under', 'child_age_under', 'group_discounts', 'compare_group', 'spec', 'supplier_id', 'internal_code'] as const
@@ -48,10 +48,14 @@ const visaKnownMissing = () => Date.now() < visaMissingUntil
 const markVisaMissing = () => {
   visaMissingUntil = Date.now() + 5 * 60_000
 }
+/** Before policies/0043 the anon role may not read internal_code (42501): the site then runs without tour codes. */
+let codeDeniedUntil = 0
+const isDenied = (error: PostgrestError | null) => error?.code === '42501'
 /** Test hook. */
 export function resetPricingColumnCache() {
   pricingMissingUntil = 0
   visaMissingUntil = 0
+  codeDeniedUntil = 0
 }
 const DEPARTURE_COLUMNS =
   'id, tour_id, departure_date, return_date, price_adult, price_child, price_child_note, price_infant, price_infant_note, single_supplement, seats_total, seats_available, status, note'
@@ -276,7 +280,7 @@ export class GroupTourRepository {
 
   /** Public site: published tours of one website with their dates. RLS hides the rest. */
   async listPublished(websiteId: string, market?: GroupTourMarket) {
-    const { data, error } = await this.withPricing(PUBLIC_TOUR_COLUMNS, PRICING_PUBLIC_COLUMNS, (columns) => {
+    const run = (columns: string) => {
       let query = this.db
         .from('group_tours')
         .select(columns)
@@ -286,7 +290,13 @@ export class GroupTourRepository {
         .order('position')
       if (market) query = query.eq('market', market)
       return query
-    })
+    }
+    const withCode = Date.now() >= codeDeniedUntil
+    let { data, error } = await this.withPricing(PUBLIC_TOUR_COLUMNS, withCode ? `${PRICING_PUBLIC_COLUMNS}, internal_code` : PRICING_PUBLIC_COLUMNS, run)
+    if (withCode && isDenied(error)) {
+      codeDeniedUntil = Date.now() + 5 * 60_000
+      ;({ data, error } = await this.withPricing(PUBLIC_TOUR_COLUMNS, PRICING_PUBLIC_COLUMNS, run))
+    }
     if (error) this.fail(error, 'GroupTour')
     return this.attachDepartures((data ?? []) as unknown as Row[])
   }

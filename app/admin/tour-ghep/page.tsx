@@ -4,6 +4,7 @@ import { ExternalLink, Layers, Plus, Sparkles, Upload } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { loadGroupTourAdmin, isMissingTable } from '@/app/admin/tour-ghep/load'
+import { anyTourCode } from '@/lib/group-tours/tour-code'
 import { formatDate, formatMillions, GROUP_TOUR_PATHS, recurrenceLabel, todayInVietnam, tourPriceFrom, upcomingDepartures } from '@/lib/group-tours/derive'
 import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 import { pendingSuggestions } from '@/lib/group-tours/compare'
@@ -143,7 +144,7 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
                         {tour.name}
                       </Link>
                       <p className="text-xs text-muted-foreground">
-                        {tour.code ? `${tour.code} · ` : ''}
+                        {anyTourCode(tour) ? `${anyTourCode(tour)} · ` : ''}
                         {tour.durationDays}N{tour.durationNights}Đ{tour.isFeatured ? ' · Nổi bật' : ''}
                         {tour.internalNote ? ' · Có ghi chú nội bộ' : ''}
                       </p>

@@ -153,15 +153,13 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
         {/* Title box */}
         <View style={{ marginTop: 14, borderWidth: 1.2, borderColor: C.goldSoft, backgroundColor: C.pale, paddingVertical: 12, paddingHorizontal: 14, alignItems: 'center' }}>
           <Text style={{ fontSize: 8.5, fontWeight: 700, color: C.gold, letterSpacing: 0.6 }}>{m.texts.coverEyebrow} · {m.texts.marketLabel}</Text>
-          {(m.internalCode || m.code) && (
+          {m.code && (
             <View style={{ backgroundColor: C.indigo, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 2, marginTop: 5 }}>
               <Text style={{ fontSize: 8.6, color: C.goldLight, fontWeight: 700, letterSpacing: 0.5 }}>
-                MÃ TOUR: {m.internalCode ?? m.code}
-                {m.internalCode && m.code ? `  ·  Mã trên web: ${m.code}` : ''}
+                MÃ TOUR: {m.code}
               </Text>
             </View>
           )}
-          {m.internalCode && <Text style={{ fontSize: 6.8, color: C.red, marginTop: 2 }}>Bản xem trước nội bộ: mã có ký hiệu nhà cung cấp. File khách tải chỉ có mã trên web.</Text>}
           <Text style={{ ...H, fontSize: 18, color: C.indigo, textAlign: 'center', marginTop: 4 }}>{m.name.toUpperCase()}</Text>
           {m.route && <Text style={{ fontSize: 9, fontWeight: 600, color: C.deep, textAlign: 'center', marginTop: 3 }}>({m.route})</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 7 }}>

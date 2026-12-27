@@ -96,6 +96,7 @@ export function TourCard({
             {tour.name}
           </Link>
         </h3>
+        {tour.tourCode && <p className="mt-1 text-xs font-semibold text-muted-foreground">Mã tour: {tour.tourCode}</p>}
         {tour.route && <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">{tour.route}</p>}
 
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-foreground/75">

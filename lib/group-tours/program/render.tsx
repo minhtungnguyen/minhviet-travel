@@ -82,8 +82,6 @@ export type ProgramInput = {
   texts: GroupTourPageContent['program']
   giftTexts: GroupTourPageContent['gifts']
   today: string
-  /** Chỉ truyền ở bản xem trước nội bộ của nhân viên. */
-  internalCode?: string
 }
 
 const cache = new Map<string, Buffer>()
@@ -91,7 +89,7 @@ const CACHE_MAX = 40
 
 /** Same tour version + same texts + same day = same file. */
 function cacheKey(input: ProgramInput) {
-  return JSON.stringify([input.tour.id, input.tour.updatedAt ?? '', input.today, input.site, input.texts, input.giftTexts, input.zaloUrl, input.tourUrl, input.internalCode])
+  return JSON.stringify([input.tour.id, input.tour.updatedAt ?? '', input.today, input.site, input.texts, input.giftTexts, input.zaloUrl, input.tourUrl, input.tour.internalCode])
 }
 
 export async function renderProgramPdf(input: ProgramInput, options: { useCache?: boolean } = {}): Promise<Buffer> {
@@ -101,7 +99,7 @@ export async function renderProgramPdf(input: ProgramInput, options: { useCache?
     if (hit) return hit
   }
   registerFonts()
-  const model = buildProgramModel(input.tour, { today: input.today, site: input.site, texts: input.texts, giftTexts: input.giftTexts, internalCode: input.internalCode })
+  const model = buildProgramModel(input.tour, { today: input.today, site: input.site, texts: input.texts, giftTexts: input.giftTexts })
   const [logo, cover, side1, side2, qrZalo, qrTour] = await Promise.all([
     // PNG kept as PNG: the logo is transparent (JPEG would paint it black).
     readFile(path.join(PUBLIC_DIR, 'logo-minhviet.png')).then((b) => `data:image/png;base64,${b.toString('base64')}`),

@@ -3,7 +3,7 @@
 -- (migration 0061). Only the ký hiệu check changed from policies/0034; the
 -- frozen-code and supplier.read checks are the same. The trigger stays as is.
 --
--- Rollback: re-run the group_tours_guard_supplier() block of policies/0034
+-- Rollback: revoke select (internal_code) on group_tours from anon; then re-run the group_tours_guard_supplier() block of policies/0034
 -- together with the rollback of migration 0061.
 
 create or replace function group_tours_guard_supplier()
@@ -39,3 +39,7 @@ begin
 end;
 $$;
 revoke execute on function group_tours_guard_supplier() from public, anon, authenticated;
+
+-- Owner 27/12/2026: customers see the full tour code (published tours only, RLS).
+-- supplier_id and the suppliers table stay staff-only.
+grant select (internal_code) on group_tours to anon;

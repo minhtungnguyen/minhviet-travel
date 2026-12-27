@@ -7,7 +7,8 @@ import type { GroupTourRepository } from '@/modules/group-tours/infrastructure/g
 import { groupTourInputSchema, type GroupTourInput, type GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 import { mergeDepartures, type CsvDepartureRow, type ImportFile } from '@/lib/group-tours/import-format'
 import { slugify } from '@/lib/group-tours/slugify'
-import { nextInternalCode, withInternalCodePrefix } from '@/lib/group-tours/pricing'
+import { nextInternalCode } from '@/lib/group-tours/pricing'
+import { withInternalCodePrefix } from '@/lib/group-tours/tour-code'
 import { groupMembers, proposeGroupKey } from '@/lib/group-tours/compare'
 import type { TourSpec } from '@/modules/group-tours/schemas/group-tour.schema'
 

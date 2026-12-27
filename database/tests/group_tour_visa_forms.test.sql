@@ -65,8 +65,8 @@ select from pg_temp.check_sql('anon does not see a draft tour visa', 'anon', nul
   $q$select visa_info from group_tours where id = '53000000-0000-4000-8000-000000000002'$q$, false);
 select from pg_temp.check_sql('anon cannot write visa', 'anon', null,
   $q$update group_tours set visa_info = 'x' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
-select from pg_temp.check_sql('anon still cannot read internal code', 'anon', null,
-  $q$select internal_code from group_tours where id = '53000000-0000-4000-8000-000000000001'$q$, false);
+select from pg_temp.check_sql('anon cannot read the supplier', 'anon', null,
+  $q$select supplier_id from group_tours where id = '53000000-0000-4000-8000-000000000001'$q$, false);
 
 select label, case when ok then 'PASS' else 'FAIL' end as result, detail from results;
 do $$ begin

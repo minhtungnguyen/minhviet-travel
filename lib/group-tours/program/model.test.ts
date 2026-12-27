@@ -9,7 +9,7 @@ const hk = groupToursSeed.find((t) => t.slug === 'hong-kong-quang-chau-tham-quye
 const build = (tour = hk, today = '2026-12-15') => buildProgramModel(tour, { today, site, texts: content.program, giftTexts: content.gifts })
 
 describe('buildProgramModel (file chương trình tour)', () => {
-  it('never carries supplier, internal code, internal note, source or cost fields', () => {
+  it('never carries supplier, internal note, source or cost fields', () => {
     const secret = {
       ...hk,
       supplierId: '11111111-1111-4111-8111-111111111111',
@@ -19,13 +19,11 @@ describe('buildProgramModel (file chương trình tour)', () => {
       spec: { ...hk.spec, compareSkip: ['xyz-skip'] },
     }
     const json = JSON.stringify(build(secret))
-    for (const leak of ['11111111-1111', 'MV_DSV_TQ_001', 'GHI-CHU-NOI-BO', 'FILE-NCC-BI-MAT', 'xyz-skip']) expect(json).not.toContain(leak)
+    for (const leak of ['11111111-1111', 'GHI-CHU-NOI-BO', 'FILE-NCC-BI-MAT', 'xyz-skip']) expect(json).not.toContain(leak)
   })
-  it('carries the full internal code only when staff preview passes it', () => {
-    const t = { ...hk, internalCode: 'MV_DSV_TQ_001' }
-    expect(build(t).internalCode).toBeUndefined()
-    const m = buildProgramModel(t, { today: '2026-12-15', site, texts: content.program, giftTexts: content.gifts, internalCode: t.internalCode })
-    expect(m.internalCode).toBe('MV_DSV_TQ_001')
+  it('prints the full MV_ code for customers, else the older code', () => {
+    expect(build({ ...hk, internalCode: 'MV_DSV_TQ_001', code: 'DSV-HK-01' }).code).toBe('MV_DSV_TQ_001')
+    expect(build({ ...hk, internalCode: undefined, code: 'COMBO-01' }).code).toBe('COMBO-01')
   })
   it('prints gifts, meals, the day badge and future dates only', () => {
     const m = build(hk, '2027-02-01')

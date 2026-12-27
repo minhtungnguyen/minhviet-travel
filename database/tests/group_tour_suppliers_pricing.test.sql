@@ -86,10 +86,11 @@ do $$ begin
   end;
 end $$;
 
--- Anonymous visitor: price policy yes, supplier / internal code / cost no
+-- Anonymous visitor: price policy and tour code yes (published tours only), supplier / cost no
 select from pg_temp.check_sql('anon reads % and group discounts', 'anon', null,
   'select child_percent, infant_percent, infant_age_under, child_age_under, group_discounts, compare_group, spec from group_tours', true);
-select from pg_temp.check_sql('anon cannot read internal_code', 'anon', null, 'select internal_code from group_tours', false);
+select from pg_temp.check_sql('anon reads the tour code', 'anon', null, 'select internal_code from group_tours', true);
+select from pg_temp.check_sql('anon cannot write the tour code', 'anon', null, $q$update group_tours set internal_code = 'MV_DSV_TQ_099'$q$, false);
 select from pg_temp.check_sql('anon cannot read supplier_id', 'anon', null, 'select supplier_id from group_tours', false);
 select from pg_temp.check_sql('anon cannot read suppliers', 'anon', null, 'select * from suppliers', false);
 select from pg_temp.check_sql('anon cannot read costs', 'anon', null, 'select * from group_tour_costs', false);
@@ -149,6 +150,8 @@ select from pg_temp.check_sql('duplicate internal code refused', 'authenticated'
 insert into group_tours (id, website_id, market, slug, name, summary, duration_days, duration_nights, region, status, supplier_id, internal_code)
 values ('5b000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'INTERNATIONAL', 'tq-nhap-gia', 'Nháp có mã',
   'Tóm tắt', 5, 4, 'Trung Quốc', 'DRAFT', '5a000000-0000-4000-8000-000000000001', 'MV_DSV_TQ_002');
+select from pg_temp.check_sql('anon does not see the code of a draft', 'anon', null,
+  $q$select internal_code from group_tours where id = '5b000000-0000-4000-8000-000000000002'$q$, false);
 select from pg_temp.check_sql('editor edits a coded draft without touching the code', 'authenticated', '52525252-0000-4000-8000-000000000006',
   $q$update group_tours set summary = 'Sửa' where id = '5b000000-0000-4000-8000-000000000002'$q$, true);
 select from pg_temp.check_sql('editor cannot set an internal code', 'authenticated', '52525252-0000-4000-8000-000000000006',

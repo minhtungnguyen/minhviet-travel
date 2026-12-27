@@ -7,12 +7,12 @@ import {
   MIN_PHOTOS,
   hasActiveFilters,
   isUnverifiedStar,
-  pageCount,
-  pageWindow,
-  rangeLabel,
-  showroomAdminHref,
+  SHOWROOM_LIST_PATH,
+  showroomAdminQuery,
   type ShowroomAdminFilters,
 } from '@/lib/showroom/admin-filters'
+import { ListPager } from '@/components/admin/list/list-pager'
+import { listHref, pageCount } from '@/lib/admin-list/core'
 import type { ShowroomAdminRow } from '@/modules/showroom/infrastructure/showroom.repository'
 import type { ShowroomArea } from '@/modules/showroom/schemas/showroom.schema'
 
@@ -90,7 +90,7 @@ export function ShowroomAdminTable({
 }) {
   const hotel = filters.kind === 'HOTEL'
   const areaById = new Map(areas.map((area) => [area.id, area]))
-  const pages = pageCount(total)
+  const pages = pageCount(total, ADMIN_PAGE_SIZE)
   const page = Math.min(filters.page, pages)
   const supplierCell = (row: ShowroomAdminRow) =>
     row.supplierId ? <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px]">{supplierCodes?.get(row.supplierId) ?? 'Đã gắn'}</span> : <span className="text-muted-foreground">Chưa gắn</span>
@@ -115,7 +115,7 @@ export function ShowroomAdminTable({
     return (
       <div className="rounded-xl border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
         {total === 0 && !hasActiveFilters(filters) ? `Chưa có ${noun} nào.` : `Không có ${noun} nào khớp bộ lọc.`}{' '}
-        <Link href={showroomAdminHref(filters, { q: '', area: undefined, group: undefined, type: undefined, stars: undefined, supplier: undefined, status: undefined, missingPhotos: false })} className="font-medium text-primary underline">
+        <Link href={listHref(SHOWROOM_LIST_PATH, { kind: filters.kind })} className="font-medium text-primary underline">
           Xem tất cả
         </Link>
       </div>
@@ -123,9 +123,9 @@ export function ShowroomAdminTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card max-md:border-0 max-md:bg-transparent">
+    <div className="space-y-3">
       {/* Desktop table */}
-      <div className="hidden overflow-x-auto md:block">
+      <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
         <table className="w-full text-sm">
           <thead className="bg-secondary/50 text-left text-xs text-muted-foreground">
             <tr>
@@ -195,38 +195,7 @@ export function ShowroomAdminTable({
         ))}
       </ul>
 
-      <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2.5 text-xs text-muted-foreground max-md:mt-2 max-md:border-0 max-md:px-0">
-        <span>
-          Hiển thị {rangeLabel(page, total)} {noun} · {ADMIN_PAGE_SIZE} mục mỗi trang
-        </span>
-        {pages > 1 && (
-          <div className="flex items-center gap-1">
-            <PageLink filters={filters} page={page - 1} disabled={page <= 1} label="‹ Trước" />
-            {pageWindow(page, pages).map((n, index) =>
-              n === null ? (
-                <span key={`gap-${index}`} className="px-1">…</span>
-              ) : (
-                <PageLink key={n} filters={filters} page={n} current={n === page} label={String(n)} />
-              ),
-            )}
-            <PageLink filters={filters} page={page + 1} disabled={page >= pages} label="Sau ›" />
-          </div>
-        )}
-      </nav>
+      <ListPager basePath={SHOWROOM_LIST_PATH} query={showroomAdminQuery(filters)} page={page} pages={pages} total={total} pageSize={ADMIN_PAGE_SIZE} noun={noun} />
     </div>
-  )
-}
-
-function PageLink({ filters, page, label, current, disabled }: { filters: ShowroomAdminFilters; page: number; label: string; current?: boolean; disabled?: boolean }) {
-  const base = 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2.5 text-xs'
-  if (disabled) return <span className={`${base} border-border opacity-40`}>{label}</span>
-  return (
-    <Link
-      href={showroomAdminHref(filters, { page })}
-      aria-current={current ? 'page' : undefined}
-      className={`${base} ${current ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:border-primary'}`}
-    >
-      {label}
-    </Link>
   )
 }

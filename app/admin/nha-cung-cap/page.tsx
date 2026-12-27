@@ -10,7 +10,6 @@ import { SupplierManager } from '@/components/admin/suppliers/supplier-manager'
 import { SupplierDocRepository } from '@/lib/suppliers/documents/repository'
 import { SupplierDocService } from '@/lib/suppliers/documents/service'
 import { docReminders } from '@/lib/suppliers/documents/model'
-import { parseSupplierFilters } from '@/lib/suppliers/directory'
 import { describeSupplier } from '@/lib/suppliers/describe'
 import { loadSupplierLookups } from '@/lib/suppliers/lookups'
 import { vietnamToday } from '@/lib/ai-import/job-model'
@@ -60,7 +59,6 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           canManage={hasPermission(actor, 'supplier.manage')}
           standardReady={repository.standardReady}
           reminders={reminders}
-          initialFilters={parseSupplierFilters(params, lookups.categories.map((c) => c.key))}
           seesAllProducts={SupplierService.seesAllProducts(actor)}
         />
       )}

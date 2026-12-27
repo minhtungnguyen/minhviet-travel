@@ -1,16 +1,18 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Plus, Sparkles } from 'lucide-react'
+import { Building2, Eye, EyeOff, ImageOff, PencilLine, Plus, Ship, Sparkles, StarOff } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { ShowroomAreaForm } from '@/components/admin/showroom/showroom-area-form'
 import { ShowroomAreaList } from '@/components/admin/showroom/showroom-area-editor'
 import { loadHotelSupplierPicks, loadShowroomAdmin, isMissingTable } from '@/app/admin/showroom/load'
-import { ShowroomAdminStatsCards } from '@/components/admin/showroom/showroom-admin-stats'
-import { ShowroomAdminFilterBar } from '@/components/admin/showroom/showroom-admin-filters'
+import { ListStats } from '@/components/admin/list/list-stats'
+import { ListToolbar, type ListSelect } from '@/components/admin/list/list-toolbar'
 import { ShowroomAdminTable } from '@/components/admin/showroom/showroom-admin-table'
-import { pageCount, parseShowroomAdminFilters, showroomAdminHref } from '@/lib/showroom/admin-filters'
+import { listHref, pageCount } from '@/lib/admin-list/core'
+import { ADMIN_PAGE_SIZE, CRUISE_GROUP_FILTERS, MIN_PHOTOS, SHOWROOM_LIST_PATH, STAR_FILTERS, STATUS_FILTERS, parseShowroomAdminFilters, showroomAdminQuery } from '@/lib/showroom/admin-filters'
+import { PROPERTY_TYPES, PROPERTY_TYPE_LABELS } from '@/lib/showroom/hotel-spec'
 import { SHOWROOM_CONFIG } from '@/lib/showroom/showroom-config'
 import type { ShowroomArea, ShowroomKind } from '@/modules/showroom/schemas/showroom.schema'
 
@@ -38,14 +40,30 @@ export default async function AdminShowroomPage({ searchParams }: { searchParams
   }
   // A page number past the end (after a filter or a delete) jumps to the last page.
   if (data && data.rows.length === 0 && data.total > 0 && filters.page > 1) {
-    redirect(showroomAdminHref(filters, { page: pageCount(data.total) }))
+    redirect(listHref(SHOWROOM_LIST_PATH, showroomAdminQuery(filters), { trang: String(pageCount(data.total, ADMIN_PAGE_SIZE)) }))
   }
   const areas: ShowroomArea[] = data?.areas ?? []
   const canManage = hasPermission(actor, 'showroom.manage')
   const supplierPicks = kind === 'HOTEL' && websiteId ? await loadHotelSupplierPicks(actor, websiteId) : { canPickSupplier: false, suppliers: [] }
   const suppliers = supplierPicks.canPickSupplier ? supplierPicks.suppliers.map((s) => ({ id: s.id, code: s.code, name: s.name })) : null
   const supplierCodes = suppliers ? new Map(suppliers.map((s) => [s.id, s.code])) : null
-  const noun = kind === 'HOTEL' ? 'khách sạn' : 'du thuyền'
+  const hotel = kind === 'HOTEL'
+  const noun = hotel ? 'khách sạn' : 'du thuyền'
+  const only = (change: Record<string, string> = {}) => listHref(SHOWROOM_LIST_PATH, { kind, ...change })
+
+  const selects: ListSelect[] = [
+    { param: 'khu-vuc', label: 'Khu vực', allLabel: 'Tất cả khu vực', options: areas.map((area) => ({ value: area.slug, label: area.name })) },
+    ...(hotel
+      ? [
+          { param: 'loai', label: 'Loại', allLabel: 'Tất cả loại', options: PROPERTY_TYPES.map((t) => ({ value: t.toLowerCase(), label: PROPERTY_TYPE_LABELS[t] })), pills: true },
+          { param: 'sao', label: 'Hạng sao', allLabel: 'Tất cả hạng sao', options: STAR_FILTERS, pills: true },
+        ]
+      : [{ param: 'nhom', label: 'Nhóm', allLabel: 'Biển, vịnh & sông', options: CRUISE_GROUP_FILTERS, pills: true }]),
+    // Hidden from people who may not see suppliers.
+    ...(suppliers ? [{ param: 'ncc', label: 'Nhà cung cấp', allLabel: 'Mọi nhà cung cấp', options: suppliers.map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` })) }] : []),
+    { param: 'tt', label: 'Trạng thái', allLabel: 'Tất cả trạng thái', options: STATUS_FILTERS, pills: true },
+    { param: 'anh', label: 'Ảnh', allLabel: 'Tất cả', options: [{ value: 'thieu', label: `Thiếu ảnh (dưới ${MIN_PHOTOS})` }], pills: true, phoneOnly: true },
+  ]
 
   return (
     <div className="max-w-7xl space-y-5">
@@ -99,12 +117,24 @@ export default async function AdminShowroomPage({ searchParams }: { searchParams
 
       {data && (
         <>
-          <ShowroomAdminStatsCards filters={filters} stats={data.stats} noun={noun} />
-          <ShowroomAdminFilterBar
+          <ListStats
+            stats={[
+              { key: 'total', value: data.stats.total, label: `Tổng số ${noun}`, hint: 'Bấm để xem tất cả', Icon: hotel ? Building2 : Ship, href: only(), active: false },
+              { key: 'hien', value: data.stats.published, label: 'Đang hiển thị', hint: 'Khách đang thấy', Icon: Eye, href: only({ tt: 'hien' }), active: filters.status === 'hien' },
+              { key: 'nhap', value: data.stats.draft, label: 'Nháp', hint: 'Chưa đăng', Icon: PencilLine, href: only({ tt: 'nhap' }), active: filters.status === 'nhap' },
+              hotel
+                ? { key: 'sao', value: data.stats.unverifiedStars, label: 'Chưa xác minh sao', hint: 'Web không hiện sao', Icon: StarOff, href: only({ sao: 'chua' }), active: filters.stars === 'chua', warn: true }
+                : { key: 'an', value: data.stats.archived, label: 'Đã ẩn', hint: 'Không còn trên web', Icon: EyeOff, href: only({ tt: 'an' }), active: filters.status === 'an' },
+              { key: 'anh', value: data.stats.missingPhotos, label: 'Thiếu ảnh', hint: `Dưới ${MIN_PHOTOS} ảnh`, Icon: ImageOff, href: only({ anh: 'thieu' }), active: filters.missingPhotos, warn: true },
+            ]}
+          />
+          <ListToolbar
             key={kind}
-            filters={filters}
-            areas={areas.map((area) => ({ slug: area.slug, name: area.name }))}
-            suppliers={suppliers}
+            basePath={SHOWROOM_LIST_PATH}
+            query={showroomAdminQuery(filters)}
+            placeholder="Tìm tên, slug, khu vực"
+            sheetTitle={`Lọc ${noun}`}
+            selects={selects}
           />
           <ShowroomAdminTable
             filters={filters}

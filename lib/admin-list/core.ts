@@ -35,6 +35,17 @@ export function listHref(basePath: string, query: ListQuery, change: ListQuery =
   return text ? `${basePath}?${text}` : basePath
 }
 
+/**
+ * A list whose rows are all in the browser already gives the kit this: it only
+ * changes the address (no trip to the server) and the list redraws from it.
+ */
+export type ListNavigate = (href: string, replace?: boolean) => void
+/** For `<Link onNavigate>`; opening in a new tab still works. */
+export const navigateWith = (navigate: ListNavigate, href: string) => (event: { preventDefault: () => void }) => {
+  event.preventDefault()
+  navigate(href)
+}
+
 /** Lower-case, no Vietnamese accents, single spaces: "Đài  Loan" → "dai loan". */
 export function foldText(text: string): string {
   return text

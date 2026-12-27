@@ -10,7 +10,6 @@ import {
   type Supplier,
 } from '@/lib/suppliers/schema'
 import { findPossibleDuplicates } from '@/lib/suppliers/duplicates'
-import { EMPTY_SUPPLIER_FILTERS, type SupplierFilters } from '@/lib/suppliers/directory'
 import { SUPPLIER_TIERS, SUPPLIER_TIER_LABELS, pickableCategories } from '@/lib/suppliers/groups'
 import { areaOptions, fromAreaCodes, toAreaCodes } from '@/lib/suppliers/areas'
 import type { SupplierLookups } from '@/lib/suppliers/describe'
@@ -66,7 +65,6 @@ export function SupplierManager({
   canManage,
   standardReady = true,
   reminders = [],
-  initialFilters = EMPTY_SUPPLIER_FILTERS,
   seesAllProducts = true,
   lookups,
   editId,
@@ -78,7 +76,6 @@ export function SupplierManager({
   standardReady?: boolean
   /** "Nhắc việc" from supplier documents the person may see. */
   reminders?: { supplierId: string; text: string; tone: 'warn' | 'danger' }[]
-  initialFilters?: SupplierFilters
   /** false = some products are hidden from this person, so "chưa gắn sản phẩm" is not shown. */
   seesAllProducts?: boolean
   lookups: SupplierLookups
@@ -312,7 +309,6 @@ export function SupplierManager({
 
       <SupplierDirectory
         suppliers={suppliers}
-        initialFilters={initialFilters}
         seesAllProducts={seesAllProducts}
         categories={lookups.categories}
         areaNames={areaNames}

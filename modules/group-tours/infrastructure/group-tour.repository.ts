@@ -59,6 +59,10 @@ export function resetPricingColumnCache() {
 }
 const DEPARTURE_COLUMNS =
   'id, tour_id, departure_date, return_date, price_adult, price_child, price_child_note, price_infant, price_infant_note, single_supplement, seats_total, seats_available, status, note'
+/** The dates of each tour, nested in its row. */
+const TOUR_DEPARTURES = `group_tour_departures(${DEPARTURE_COLUMNS})`
+/** PostgREST answers with at most this many rows. */
+const PAGE_ROWS = 1000
 
 const orUndefined = <T>(value: T | null | undefined) => (value === null ? undefined : value)
 const num = (value: unknown) => (value === null || value === undefined ? undefined : Number(value))
@@ -221,6 +225,12 @@ function toDepartureRow(tourId: string, d: GroupTourDeparture) {
   }
 }
 
+/** A tour row read with TOUR_DEPARTURES, dates earliest first. */
+function mapTourWithDepartures(row: Row): GroupTour | null {
+  const departures = compact(((row.group_tour_departures ?? []) as Row[]).map(mapDepartureRow))
+  return mapTourRow(row, departures.sort((a, b) => a.departureDate.localeCompare(b.departureDate)))
+}
+
 function without(row: Record<string, unknown>, keys: readonly string[]) {
   const copy = { ...row }
   for (const key of keys) delete copy[key]
@@ -240,23 +250,21 @@ export class GroupTourRepository {
     throw mapDatabaseError(error, context)
   }
 
-  private async attachDepartures(rows: Row[]): Promise<GroupTour[]> {
-    if (rows.length === 0) return []
-    const ids = rows.map((r) => r.id as string)
-    const { data, error } = await this.db
-      .from('group_tour_departures')
-      .select(DEPARTURE_COLUMNS)
-      .in('tour_id', ids)
-      .order('departure_date')
-    if (error) this.fail(error, 'GroupTourDeparture')
-    const byTour = new Map<string, GroupTourDeparture[]>()
-    for (const row of (data ?? []) as Row[]) {
-      const departure = mapDepartureRow(row)
-      if (!departure) continue
-      const key = row.tour_id as string
-      byTour.set(key, [...(byTour.get(key) ?? []), departure])
+  /**
+   * Every row of a tour query, 1,000 at a time (the most PostgREST returns in
+   * one answer). The dates come nested in their tour: nested rows have no such
+   * limit, while a separate query for the dates silently lost the farthest
+   * ones once all tours together had more than 1,000.
+   */
+  private async allRows(run: (from: number, to: number) => PromiseLike<{ data: unknown; error: PostgrestError | null }>) {
+    const rows: Row[] = []
+    for (let from = 0; ; from += PAGE_ROWS) {
+      const { data, error } = await run(from, from + PAGE_ROWS - 1)
+      if (error) return { data: null, error }
+      const page = (data ?? []) as Row[]
+      rows.push(...page)
+      if (page.length < PAGE_ROWS) return { data: rows, error: null }
     }
-    return compact(rows.map((row) => mapTourRow(row, byTour.get(row.id as string) ?? [])))
   }
 
   /**
@@ -271,7 +279,7 @@ export class GroupTourRepository {
       if (!visaKnownMissing()) groups.push(VISA_COLUMNS)
     }
     for (;;) {
-      const result = await run([base, ...groups].join(', '))
+      const result = await run([base, ...groups, TOUR_DEPARTURES].join(', '))
       if (!isMissingColumn(result.error) || groups.length === 0) return result
       if (groups.pop() === VISA_COLUMNS) markVisaMissing()
       else markPricingMissing()
@@ -280,17 +288,12 @@ export class GroupTourRepository {
 
   /** Public site: published tours of one website with their dates. RLS hides the rest. */
   async listPublished(websiteId: string, market?: GroupTourMarket) {
-    const run = (columns: string) => {
-      let query = this.db
-        .from('group_tours')
-        .select(columns)
-        .eq('website_id', websiteId)
-        .eq('status', 'PUBLISHED')
-        .is('deleted_at', null)
-        .order('position')
-      if (market) query = query.eq('market', market)
-      return query
-    }
+    const run = (columns: string) =>
+      this.allRows((from, to) => {
+        let query = this.db.from('group_tours').select(columns).eq('website_id', websiteId).eq('status', 'PUBLISHED').is('deleted_at', null)
+        if (market) query = query.eq('market', market)
+        return query.order('position').order('id').range(from, to)
+      })
     const withCode = Date.now() >= codeDeniedUntil
     let { data, error } = await this.withPricing(PUBLIC_TOUR_COLUMNS, withCode ? `${PRICING_PUBLIC_COLUMNS}, internal_code` : PRICING_PUBLIC_COLUMNS, run)
     if (withCode && isDenied(error)) {
@@ -298,17 +301,19 @@ export class GroupTourRepository {
       ;({ data, error } = await this.withPricing(PUBLIC_TOUR_COLUMNS, PRICING_PUBLIC_COLUMNS, run))
     }
     if (error) this.fail(error, 'GroupTour')
-    return this.attachDepartures((data ?? []) as unknown as Row[])
+    return compact((data ?? []).map(mapTourWithDepartures))
   }
 
   async listAll(websiteId: string, market?: GroupTourMarket) {
-    const { data, error } = await this.withPricing(STAFF_TOUR_COLUMNS, PRICING_STAFF_COLUMNS, (columns) => {
-      let query = this.db.from('group_tours').select(columns).eq('website_id', websiteId).is('deleted_at', null).order('position')
-      if (market) query = query.eq('market', market)
-      return query
-    })
+    const { data, error } = await this.withPricing(STAFF_TOUR_COLUMNS, PRICING_STAFF_COLUMNS, (columns) =>
+      this.allRows((from, to) => {
+        let query = this.db.from('group_tours').select(columns).eq('website_id', websiteId).is('deleted_at', null)
+        if (market) query = query.eq('market', market)
+        return query.order('position').order('id').range(from, to)
+      }),
+    )
     if (error) this.fail(error, 'GroupTour')
-    return this.attachDepartures((data ?? []) as unknown as Row[])
+    return compact((data ?? []).map(mapTourWithDepartures))
   }
 
   async findById(id: string) {
@@ -318,7 +323,7 @@ export class GroupTourRepository {
     if (error) this.fail(error, 'GroupTour')
     if (!data) return null
     const row = data as unknown as Row
-    const [tour] = await this.attachDepartures([row])
+    const tour = mapTourWithDepartures(row)
     return tour ? { ...tour, websiteId: row.website_id as string } : null
   }
 

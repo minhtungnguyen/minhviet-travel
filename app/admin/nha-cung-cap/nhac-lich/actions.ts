@@ -16,7 +16,9 @@ import { priceSheetInputSchema } from '@/lib/supplier-sheets/model'
 import { revalidatePublicTours } from '@/lib/group-tours/revalidate'
 import { GroupTourService } from '@/modules/group-tours/application/group-tour.service'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
-import { approvedDepartures, nextKept, reviewTour, sameRow } from '@/lib/supplier-sheets/review'
+import { GroupTourCostRepository } from '@/lib/group-tour-costs/repository'
+import { GroupTourCostService } from '@/lib/group-tour-costs/service'
+import { approvedDepartures, costInputs, nextKept, reviewCosts, reviewTour, sameRow } from '@/lib/supplier-sheets/review'
 import { doubtfulLink, linkedProgram } from '@/lib/supplier-sheets/seats'
 import { readSheetNow, refreshTourSeats } from '@/lib/supplier-sheets/run'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
@@ -109,26 +111,55 @@ const decisionSchema = z.object({
   keep: z.array(rowSchema).max(400),
 })
 
+async function reviewed(tourId: string) {
+  const client = await getServerSupabaseClient()
+  const store = new PriceSheetStore(client)
+  const tour = (await store.linkedTours({ tourId }))?.[0]
+  const sheet = tour && (await store.byId(tour.link.priceSheetId))
+  if (!tour || !sheet) throw new Error('Tour này không còn nối với bảng nào. Tải lại trang.')
+  return { client, store, tour, sheet, program: linkedProgram(tour.link, sheet.programs ?? []), today: todayInVietnam() }
+}
+
+const CHANGED = 'Bảng hoặc tour vừa thay đổi. Tải lại trang rồi xem lại trước khi duyệt.'
+
+/** Adult cost of these dates = table price minus Com. A cost typed by hand is left alone. */
+async function saveCosts(actor: ActorContext, tourId: string, dates: string[]) {
+  const { client, tour, sheet, program, today } = await reviewed(tourId)
+  const inputs = costInputs(tour, reviewCosts(tour, program, today).filter((r) => dates.includes(r.date)))
+  const service = new GroupTourCostService(new GroupTourCostRepository(client), recordAuditLog)
+  for (const input of inputs) await service.save(actor, sheet.websiteId, tourId, input, newRequestId())
+  if (inputs.length) revalidatePath(`/admin/tour-ghep/${tourId}`)
+  return inputs.length
+}
+
+export async function approveCostsAction(tourId: string, raw: unknown): Promise<SheetActionResult> {
+  return run(async (actor) => {
+    const wanted = z.array(z.object({ date: z.string(), cost: z.number().int() })).min(1).max(400).parse(raw)
+    const { tour, program, today } = await reviewed(tourId)
+    const rows = reviewCosts(tour, program, today).filter((r) => !r.byHand)
+    if (wanted.some((w) => !rows.some((r) => r.date === w.date && r.cost === w.cost))) throw new Error(CHANGED)
+    return { message: `Đã ghi giá vốn ${await saveCosts(actor, tourId, wanted.map((w) => w.date))} ngày của tour ${tour.name}.` }
+  })
+}
+
 /** "Duyệt lên web" and "Giữ như web". Only rows that still stand exactly as the person saw them are accepted. */
 export async function decideReviewAction(tourId: string, raw: unknown): Promise<SheetActionResult> {
   return run(async (actor) => {
     const { approve, keep } = decisionSchema.parse(raw)
     if (!approve.length && !keep.length) throw new Error('Chọn ít nhất một ngày.')
     if (approve.some((a) => a.kind !== 'GONE' && !a.prices.adult)) throw new Error('Giá người lớn chưa có ở một ngày đã chọn.')
-    const client = await getServerSupabaseClient()
-    const store = new PriceSheetStore(client)
-    const tour = (await store.linkedTours({ tourId }))?.[0]
-    const sheet = tour && (await store.byId(tour.link.priceSheetId))
-    if (!tour || !sheet) throw new Error('Tour này không còn nối với bảng nào. Tải lại trang.')
-    const today = todayInVietnam()
-    const { rows } = reviewTour(tour, linkedProgram(tour.link, sheet.programs ?? []), tour.kept, today)
-    if ([...approve, ...keep].some((d) => !rows.some((r) => sameRow(r, d)))) throw new Error('Bảng hoặc tour vừa thay đổi. Tải lại trang rồi xem lại trước khi duyệt.')
+    const { client, store, tour, program, today } = await reviewed(tourId)
+    const { rows } = reviewTour(tour, program, tour.kept, today)
+    if ([...approve, ...keep].some((d) => !rows.some((r) => sameRow(r, d)))) throw new Error(CHANGED)
     if (approve.length) {
       await new GroupTourService(new GroupTourRepository(client), client, recordAuditLog).mergeApprovedDates(actor, tourId, approvedDepartures(tour, approve), newRequestId())
       revalidatePublicTours()
     }
     const kept = nextKept(tour.kept, keep, approve, today)
     if (JSON.stringify(kept) !== JSON.stringify(tour.kept)) await store.saveKept(tourId, kept)
-    return { message: approve.length ? `Đã lên web ${approve.length} ngày của tour ${tour.name}. File chương trình tự theo sau vài phút.` : `Đã giữ như web ${keep.length} ngày. Chỉ hỏi lại khi nhà cung cấp đổi giá khác.` }
+    // The new dates have an id only now. The website is right already: a failure here just leaves the cost waiting in the list.
+    const dates = approve.filter((a) => a.kind !== 'GONE').map((a) => a.date)
+    const costs = dates.length ? await saveCosts(actor, tourId, dates).catch(() => 0) : 0
+    return { message: approve.length ? `Đã lên web ${approve.length} ngày của tour ${tour.name}${costs ? `, ghi giá vốn ${costs} ngày` : ''}. File chương trình tự theo sau vài phút.` : `Đã giữ như web ${keep.length} ngày. Chỉ hỏi lại khi nhà cung cấp đổi giá khác.` }
   })
 }

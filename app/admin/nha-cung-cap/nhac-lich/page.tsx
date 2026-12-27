@@ -8,7 +8,7 @@ import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { vietnamToday } from '@/lib/ai-import/job-model'
 import { SupplierSheetsOverview } from '@/components/admin/suppliers/supplier-sheets-overview'
 import { SheetReview } from '@/components/admin/suppliers/sheet-review'
-import { reviewTour } from '@/lib/supplier-sheets/review'
+import { reviewCosts, reviewTour } from '@/lib/supplier-sheets/review'
 import { linkedProgram } from '@/lib/supplier-sheets/seats'
 import { runningOut } from '@/lib/supplier-sheets/reminders'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
@@ -26,11 +26,12 @@ export default async function SupplierSchedulePage() {
   const [tours, names, group] = websiteId && sheets ? await Promise.all([store.webTours(websiteId), store.supplierNames(websiteId), linkedGroup(websiteId)]) : [[], {} as Record<string, string>, null]
   // null = SQL 0073 has not run.
   const linked = websiteId && sheets ? await store.linkedTours({ websiteId }) : null
-  const reviews = (linked ?? []).flatMap(({ departures, childPercent, infantPercent, ...t }) => {
+  const reviews = (linked ?? []).flatMap((t) => {
     const sheet = sheets?.find((s) => s.id === t.link.priceSheetId)
     if (!sheet) return []
-    const review = reviewTour({ name: t.name, departures, childPercent, infantPercent }, linkedProgram(t.link, sheet.programs ?? []), t.kept, vietnamToday())
-    return review.rows.length || review.doubt ? [{ id: t.id, name: t.name, supplierId: sheet.supplierId, supplierName: names[sheet.supplierId] ?? '', programName: t.link.programName, checkedAt: sheet.checkedAt, ...review }] : []
+    const program = linkedProgram(t.link, sheet.programs ?? [])
+    const review = { ...reviewTour(t, program, t.kept, vietnamToday()), costs: reviewCosts(t, program, vietnamToday()) }
+    return review.rows.length || review.costs.length || review.doubt ? [{ id: t.id, name: t.name, supplierId: sheet.supplierId, supplierName: names[sheet.supplierId] ?? '', programName: t.link.programName, checkedAt: sheet.checkedAt, ...review }] : []
   })
   return (
     <div className="max-w-5xl space-y-6">

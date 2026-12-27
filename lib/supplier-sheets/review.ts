@@ -1,5 +1,7 @@
+import type { GroupTourCost } from '@/lib/group-tour-costs/schema'
+import { formatVnd } from '@/lib/group-tours/derive'
 import { percentOf } from '@/lib/group-tours/pricing'
-import { upcoming, type SheetProgram } from '@/lib/supplier-sheets/model'
+import { costOf, upcoming, type SheetProgram } from '@/lib/supplier-sheets/model'
 import { doubtfulLink, namesDiffer } from '@/lib/supplier-sheets/seats'
 import type { GroupTourDeparture } from '@/modules/group-tours/schemas/group-tour.schema'
 
@@ -21,6 +23,8 @@ export type ReviewRow = {
   web?: number
   /** Adult price in the table. */
   sheet?: number
+  /** Table price minus Com, saved together with an approved price. */
+  cost?: number
   /** Prices of this date, or of the nearest date, that the child prices are worked out from. */
   ref: Prices
   suggested: Prices
@@ -63,7 +67,8 @@ export function reviewTour(tour: ReviewTour, program: SheetProgram | undefined, 
   const ahead = upcoming(program, today)
   const rows: ReviewRow[] = []
   let unpriced = 0
-  for (const { date, price } of ahead) {
+  for (const d of ahead) {
+    const { date, price } = d
     const on = web.get(date)
     if ((on && !live(on)) || (price !== undefined && (price === on?.priceAdult || price === kept[date]))) continue
     if (price === undefined) {
@@ -73,7 +78,7 @@ export function reviewTour(tour: ReviewTour, program: SheetProgram | undefined, 
     const from = on?.priceAdult ? on : nearest(tour, date)
     const ref: Prices = { adult: from?.priceAdult, child: from?.priceChild, infant: from?.priceInfant }
     const off = ref.adult ? Math.abs(price - ref.adult) / ref.adult : 0
-    rows.push({ date, kind: on ? 'PRICE' : 'NEW', web: on?.priceAdult, sheet: price, ref, suggested: pricesFor(price, ref), far: off > FAR, near: on?.priceAdult !== undefined && off < NEAR })
+    rows.push({ date, kind: on ? 'PRICE' : 'NEW', web: on?.priceAdult, sheet: price, cost: costOf(d), ref, suggested: pricesFor(price, ref), far: off > FAR, near: on?.priceAdult !== undefined && off < NEAR })
   }
   const inSheet = new Set(ahead.map((d) => d.date))
   for (const d of ahead.length ? tour.departures : []) {
@@ -111,4 +116,51 @@ export function nextKept(kept: Kept, keep: Pick<ReviewRow, 'date' | 'kind' | 'sh
   for (const r of keep) next[r.date] = r.kind === 'GONE' ? 'GONE' : r.sheet!
   for (const a of approvals) if (a.kind !== 'GONE' && a.sheet !== undefined && a.prices.adult !== a.sheet) next[a.date] = a.sheet
   return next
+}
+
+// Giá vốn -----------------------------------------------------------------------
+
+/** Marks a cost that came from the table: the next table may renew it. A cost saved by hand has no such note and is never replaced. */
+export const COST_FROM_SHEET = 'Theo bảng nhà cung cấp'
+export type CostRow = {
+  date: string
+  /** Table price minus Com, adults only (owner 28/12/2026): the table says nothing about children. */
+  cost: number
+  com: number
+  comText: string
+  /** Adult price on the website now. */
+  web?: number
+  /** Cost already kept for this date. */
+  current?: number
+  /** Typed by a person and different: shown, never replaced. */
+  byHand: boolean
+}
+
+export function reviewCosts(tour: ReviewTour & { costs: GroupTourCost[] }, program: SheetProgram | undefined, today: string): CostRow[] {
+  if (!program || namesDiffer(tour.name, program)) return []
+  return upcoming(program, today).flatMap((d) => {
+    const cost = costOf(d)
+    const on = tour.departures.find((x) => x.departureDate === d.date)
+    if (cost === undefined || cost <= 0 || !on?.id || !live(on)) return []
+    const saved = tour.costs.find((c) => c.departureId === on.id)
+    if (saved?.costAdult === cost) return []
+    return [{ date: d.date, cost, com: d.com!, comText: d.comNote ?? `Com ${formatVnd(d.com!)} một khách người lớn`, web: on.priceAdult, current: saved?.costAdult, byHand: saved?.costAdult !== undefined && saved.note !== COST_FROM_SHEET }]
+  })
+}
+
+/** What to save for those dates. Child, infant and single room stay as they are. */
+export function costInputs(tour: ReviewTour & { costs: GroupTourCost[] }, rows: CostRow[]) {
+  return rows.filter((r) => !r.byHand).map((r) => {
+    const departureId = tour.departures.find((d) => d.departureDate === r.date)!.id!
+    const saved = tour.costs.find((c) => c.departureId === departureId)
+    return {
+      departureId,
+      costAdult: r.cost,
+      costChild: saved?.costChild,
+      costInfant: saved?.costInfant,
+      costSingleSupplement: saved?.costSingleSupplement,
+      commissionNote: saved?.commissionNote && saved.note !== COST_FROM_SHEET ? saved.commissionNote : r.comText,
+      note: COST_FROM_SHEET,
+    }
+  })
 }

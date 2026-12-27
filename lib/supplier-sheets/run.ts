@@ -11,7 +11,7 @@ import { changeMessages, readErrorMessage, reminderMessages, waitingMessages } f
 import type { PriceSheet, SheetProgram } from '@/lib/supplier-sheets/model'
 import { parseSupplierSheets } from '@/lib/supplier-sheets/parse'
 import { dueReminders, runningOut } from '@/lib/supplier-sheets/reminders'
-import { reviewTour } from '@/lib/supplier-sheets/review'
+import { reviewCosts, reviewTour } from '@/lib/supplier-sheets/review'
 import { followLinks, linkedProgram, seatRows } from '@/lib/supplier-sheets/seats'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { linkedGroup } from '@/lib/supplier-sheets/telegram-group'
@@ -89,7 +89,10 @@ async function send(chatId: number, parts: string[]): Promise<boolean> {
 /** What a person still has to approve. The other messages are already out: a failure here waits for tomorrow. */
 async function deliverWaiting(store: PriceSheetStore, websiteId: string, chatId: number, sheets: PriceSheet[], today: string): Promise<number> {
   try {
-    const waiting = ((await store.linkedTours({ websiteId })) ?? []).map((t) => ({ name: t.name, ...reviewTour(t, linkedProgram(t.link, sheets.find((s) => s.id === t.link.priceSheetId)?.programs ?? []), t.kept, today) }))
+    const waiting = ((await store.linkedTours({ websiteId })) ?? []).map((t) => {
+      const program = linkedProgram(t.link, sheets.find((s) => s.id === t.link.priceSheetId)?.programs ?? [])
+      return { name: t.name, ...reviewTour(t, program, t.kept, today), costs: reviewCosts(t, program, today) }
+    })
     const parts = waitingMessages(waiting, SITE_URL)
     return parts.length && (await send(chatId, parts)) ? 1 : 0
   } catch (e) {

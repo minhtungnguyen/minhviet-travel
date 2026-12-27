@@ -10,5 +10,5 @@ const CMS_KEY = { INTERNATIONAL: 'tour-ghep-quoc-te', DOMESTIC: 'tour-ghep-trong
 /** Same cards for the visible homepage section and its structured data, so the two never differ. */
 export const getHomepageTourCards = cache(async (market: GroupTourMarket) => {
   const [content, data] = await Promise.all([getCmsPageContent(CMS_KEY[market]), getGroupTours(market)])
-  return homepageTourCards(data.tours, todayInVietnam(), content.gifts)
+  return homepageTourCards(data.tours, todayInVietnam(), content.gifts, undefined, content.pickup)
 })

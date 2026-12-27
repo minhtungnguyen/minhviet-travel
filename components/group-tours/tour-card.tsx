@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { PublicProductTag } from '@/lib/product-tags/product-ref'
 import { PopularityBadge } from '@/components/product-tags/popularity-badge'
-import { CalendarDays, Clock3, Gift, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Gift, Hotel, MapPin, Plane, Repeat, TrainFront, Bus, Ship, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { FastFerryIcon, HighSpeedTrainIcon, SleeperBusIcon, SpeedboatIcon } from '@/components/group-tours/transport-icons'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import {
@@ -45,6 +45,7 @@ export function TourCard({
   className,
   compare,
   popularity,
+  pickupNote,
 }: {
   tour: TourCardModel
   priority?: boolean
@@ -52,7 +53,11 @@ export function TourCard({
   compare?: TourCardCompare
   /** Real-data tag (migrations/0070), shown top-right; "Nổi bật" moves under it. */
   popularity?: PublicProductTag
+  /** Listing filtered by an area whose time and place are not known yet. */
+  pickupNote?: string
 }) {
+  const clearAreas = tour.pickupAreas.filter((a) => a.clear).map((a) => a.name)
+  const unclearAreas = tour.pickupAreas.filter((a) => !a.clear).map((a) => a.name)
   const compareTipId = compare && !compare.checked && !compare.disabled ? `so-sanh-${tour.id}` : undefined
   const next = tour.departures.slice(0, 4)
   const more = tour.departures.length - next.length
@@ -133,12 +138,22 @@ export function TourCard({
               <UtensilsCrossed className="size-3.5 text-mv-journey-blue" /> {tour.perks.meals}
             </li>
           )}
-          {tour.departureCities[0] && (
-            <li className="flex items-center gap-1.5">
-              <Clock3 className="size-3.5 text-mv-journey-blue" /> Từ {tour.departureCities.join(', ')}
-            </li>
-          )}
         </ul>
+        {tour.pickupAreas.length > 0 && (
+          <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-foreground/85">
+            <MapPin className="mt-0.5 size-3.5 shrink-0 text-mv-offer-red" />
+            <span>
+              <strong className="text-mv-deep-navy">{tour.pickupText.label}:</strong> {clearAreas.join(', ')}
+              {unclearAreas.length > 0 && (
+                <span className="text-muted-foreground">
+                  {clearAreas.length > 0 && ' · '}
+                  {unclearAreas.join(', ')} ({tour.pickupText.unclear})
+                </span>
+              )}
+            </span>
+          </p>
+        )}
+        {pickupNote && <p className="mt-2 rounded-xl bg-mv-cream px-3 py-2 text-xs font-semibold text-mv-deep-navy">{pickupNote}</p>}
 
         {tour.perks?.gift && (
           <p className="mt-3 flex items-start gap-2 rounded-xl bg-mv-cream px-3 py-2 text-xs font-semibold text-mv-deep-navy ring-1 ring-mv-gold/40">

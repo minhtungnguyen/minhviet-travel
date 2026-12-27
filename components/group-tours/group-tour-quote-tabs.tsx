@@ -2,14 +2,22 @@
 
 import { useEffect, useState } from 'react'
 import { ConsultationTabs } from '@/components/homepage/consultation-tabs'
-import { Info } from 'lucide-react'
+import { Info, MapPin } from 'lucide-react'
 import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import type { FinalCtaContent } from '@/types/homepage'
+import { hasPriceDifference, pickupLeadLabel, pickupOptionLabel, type GuestPrices, type PickupText, type PublicPickup } from '@/lib/group-tour-pickups/public'
+import { OTHER_PICKUP, usePickupChoice } from '@/components/group-tours/use-pickup-choice'
 import type { GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /** Fired by the departure calendar when a visitor picks a date. */
 export const DEPARTURE_PICKED_EVENT = 'group-tour:departure-picked'
-export type DeparturePickedDetail = { label: string }
+export type DeparturePickedDetail = {
+  label: string
+  /** YYYY-MM-DD */
+  date: string
+  /** Standard price of that day; missing = not priced, or by the option table. */
+  prices?: GuestPrices
+}
 /** Fired by "Tư vấn cho tôi chọn" under a compare table (bước D1). */
 export const COMPARE_ADVICE_EVENT = 'group-tour:compare-advice'
 export type CompareAdviceDetail = { tours: string[] }
@@ -21,6 +29,8 @@ export function GroupTourQuoteTabs({
   serviceValue,
   tourName,
   booking,
+  pickups = [],
+  pickupText,
 }: {
   content: FinalCtaContent
   serviceOptions: { value: string; label: string }[]
@@ -28,9 +38,15 @@ export function GroupTourQuoteTabs({
   serviceValue: string
   tourName?: string
   booking?: GroupTourPageContent['quote']['booking']
+  pickups?: PublicPickup[]
+  pickupText: PickupText
 }) {
   const [departure, setDeparture] = useState<string>()
   const [comparing, setComparing] = useState<string[]>([])
+  const [pickupId, choosePickup] = usePickupChoice(pickups)
+  const priceDiffers = hasPriceDifference(pickups)
+  const pickup = pickups.find((p) => p.id === pickupId)
+  const pickupLabel = pickup ? pickupLeadLabel(pickup, pickupText, priceDiffers) : pickupId === OTHER_PICKUP ? pickupText.formOther : undefined
 
   useEffect(() => {
     const onPick = (event: Event) => setDeparture((event as CustomEvent<DeparturePickedDetail>).detail.label)
@@ -46,6 +62,7 @@ export function GroupTourQuoteTabs({
   const context = [
     tourName && `Tour: ${tourName}`,
     departure && `Ngày khởi hành: ${departure}`,
+    pickupLabel && `Điểm đón: ${pickupLabel}`,
     comparing.length > 1 && `Đang phân vân giữa: ${comparing.join(' / ')}`,
   ]
     .filter(Boolean)
@@ -62,6 +79,27 @@ export function GroupTourQuoteTabs({
         <p className="mb-4 rounded-2xl bg-white px-4 py-3 text-center text-sm font-semibold text-mv-deep-navy ring-1 ring-mv-border-soft">
           Ngày bạn chọn: {departure}
         </p>
+      )}
+      {pickups.length > 0 && (
+        <label className="mb-4 block rounded-2xl bg-white px-4 py-3 ring-1 ring-mv-border-soft">
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-mv-deep-navy">
+            <MapPin className="size-4 text-mv-offer-red" /> {pickupText.formLabel}
+          </span>
+          <select
+            value={pickupId}
+            onChange={(e) => choosePickup(e.target.value)}
+            className="mt-2 h-11 w-full truncate rounded-xl border border-mv-border-soft bg-white px-3 text-sm text-mv-deep-navy"
+          >
+            <option value="">{pickupText.formEmpty}</option>
+            {pickups.map((p) => (
+              <option key={p.id} value={p.id}>
+                {pickupOptionLabel(p, pickupText)}
+              </option>
+            ))}
+            <option value={OTHER_PICKUP}>{pickupText.formOther}</option>
+          </select>
+          {pickupLabel && pickup && <span className="mt-2 block text-sm text-foreground/75">{pickupLabel}</span>}
+        </label>
       )}
       {booking && (
         <p className="mb-4 flex items-center justify-center gap-2 rounded-2xl bg-mv-cream px-4 py-3 text-center text-sm text-mv-deep-navy ring-1 ring-mv-gold/30">

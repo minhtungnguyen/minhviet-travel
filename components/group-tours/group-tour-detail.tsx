@@ -44,6 +44,9 @@ import {
 } from '@/lib/group-tours/derive'
 import { buildComparison, sameRouteChoices, shoppingSummary, tipLines } from '@/lib/group-tours/compare'
 import { TourCompareTable } from '@/components/group-tours/tour-compare-table'
+import { PickupPicker } from '@/components/group-tours/pickup-picker'
+import { cardPickupAreas, type GuestPrices } from '@/lib/group-tour-pickups/public'
+import type { PublicGroupTour } from '@/lib/group-tours/repository'
 import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
 import { SITE_URL } from '@/constants/seo'
 
@@ -85,7 +88,7 @@ function TourJsonLd({ tour, path, price }: { tour: GroupTour; path: string; pric
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
 }
 
-export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: GroupTour[] }) {
+export async function GroupTourDetail({ tour, all }: { tour: PublicGroupTour; all: PublicGroupTour[] }) {
   const [content, site, tags] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY[tour.market]), getSiteInfo(), getPublicProductTags()])
   const tagType = groupTourProductType(tour.market)
   const popularity = tags[productTagKey(tagType, tour.slug)]
@@ -117,13 +120,23 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
       }),
     ),
   )
+  const pickups = tour.pickups ?? []
+  const guestPrices = (d: { priceAdult?: number; priceChild?: number; priceChildNote?: string; priceInfant?: number; priceInfantNote?: string }): GuestPrices | undefined => {
+    if (!d.priceAdult) return undefined
+    const kids = effectiveKidPrices(tour, d)
+    return { adult: d.priceAdult, child: kids.child, childNote: d.priceChildNote, infant: kids.infant, infantNote: d.priceInfantNote }
+  }
+  // Ordinary days of a repeating tour: its own price, or the only line of the price list.
+  const pricedOptions = tour.priceOptions.filter((o) => o.priceAdult)
+  const dailyPrices = rec && (guestPrices(rec) ?? (pricedOptions.length === 1 ? guestPrices({ ...rec, priceAdult: pricedOptions[0].priceAdult }) : undefined))
+  const nextDated = upcoming.find((d) => d.departureDate === next)
   const choices = sameRouteChoices(tour, all, today)
   const comparison = choices.length > 1 ? buildComparison(choices, today) : null
   const shopping = shoppingSummary(tour)
   const tips = tipLines(tour)
   const related = all
     .filter((t) => t.id !== tour.id && !choices.some((c) => c.id === t.id))
-    .map((t) => toCardModel(t, today, content.gifts))
+    .map((t) => toCardModel(t, today, content.gifts, content.pickup))
     .sort((a, b) => Number(b.region === tour.region) - Number(a.region === tour.region) || Number(hasDates(b)) - Number(hasDates(a)))
     .slice(0, 3)
   const [cover, ...rest] = tour.gallery
@@ -132,7 +145,11 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
   const giftDays = new Set(gifts.map((g) => g.day).filter(Boolean))
   const facts = [
     { icon: Clock3, label: 'Thời gian', value: durationLong(tour.durationDays, tour.durationNights) },
-    tour.departureCities.length ? { icon: MapPin, label: 'Khởi hành từ', value: tour.departureCities.join(', ') } : null,
+    pickups.length
+      ? { icon: MapPin, label: content.pickup.cardLabel, value: cardPickupAreas(tour).map((a) => a.name).join(', ') }
+      : tour.departureCities.length
+        ? { icon: MapPin, label: 'Khởi hành từ', value: tour.departureCities.join(', ') }
+        : null,
     {
       icon: TRANSPORT_ICONS[tour.transportModes[0] ?? 'FLIGHT'] ?? PlaneTakeoff,
       label: 'Phương tiện',
@@ -239,7 +256,8 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                   quickDates={repeating.slice(0, 8)}
                   today={today}
                   maxDate={repeating[repeating.length - 1] ?? addDays(today, RECURRENCE_HORIZON_DAYS)}
-                  specialDates={upcoming.map((d) => ({ date: d.departureDate, priced: Boolean(d.priceAdult) }))}
+                  specialDates={upcoming.map((d) => ({ date: d.departureDate, priced: Boolean(d.priceAdult), prices: guestPrices(d) }))}
+                  prices={dailyPrices}
                   quote={content.quote}
                   spanDays={tripSpanDays(tour.durationDays, tour.durationNights)}
                   fallbackFrom={tour.priceOptions.length > 0 ? from : undefined}
@@ -284,6 +302,15 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
                 </div>
               )}
             </section>
+
+            {pickups.length > 0 && (
+              <PickupPicker
+                pickups={pickups}
+                text={content.pickup}
+                next={next ? { date: next, prices: nextDated ? guestPrices(nextDated) : dailyPrices } : undefined}
+                byOption={tour.priceOptions.length > 0}
+              />
+            )}
 
             {comparison && (
               <section id="so-sanh" className="scroll-mt-28">
@@ -527,6 +554,7 @@ export async function GroupTourDetail({ tour, all }: { tour: GroupTour; all: Gro
         text={content.quote.text}
         tourName={nameWithCode(tour.name, code)}
         booking={from ? content.quote.booking : undefined}
+        pickups={pickups}
       />
     </SiteChrome>
   )

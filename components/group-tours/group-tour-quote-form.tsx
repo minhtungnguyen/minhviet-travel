@@ -2,6 +2,8 @@ import { getHomepageContent } from '@/lib/cms/client'
 import { SectionHeading } from '@/components/homepage/section-heading'
 import { GroupTourQuoteTabs } from '@/components/group-tours/group-tour-quote-tabs'
 import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import type { PublicPickup } from '@/lib/group-tour-pickups/public'
 import type { GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 
 const SERVICE_OPTION: Record<GroupTourMarket, { value: string; label: string }> = {
@@ -19,6 +21,7 @@ export async function GroupTourQuoteForm({
   text,
   tourName,
   booking,
+  pickups,
 }: {
   market: GroupTourMarket
   title: string
@@ -26,8 +29,13 @@ export async function GroupTourQuoteForm({
   tourName?: string
   /** Set when the tour has a price: the form then sends a hold request, not a quote request. */
   booking?: GroupTourPageContent['quote']['booking']
+  /** The tour's pickup points: the form then has a "Điểm đón" box. */
+  pickups?: PublicPickup[]
 }) {
-  const { finalCta, coreServices } = await getHomepageContent()
+  const [{ finalCta, coreServices }, page] = await Promise.all([
+    getHomepageContent(),
+    getCmsPageContent(market === 'INTERNATIONAL' ? 'tour-ghep-quoc-te' : 'tour-ghep-trong-nuoc'),
+  ])
   const existing = coreServices.groups.flatMap((g) => g.services).map((s) => ({ value: s.id, label: s.title }))
   const option = SERVICE_OPTION[market]
   const serviceOptions = existing.some((o) => o.value === option.value) ? existing : [option, ...existing]
@@ -44,6 +52,8 @@ export async function GroupTourQuoteForm({
             serviceValue={option.value}
             tourName={tourName}
             booking={booking}
+            pickups={pickups}
+            pickupText={page.pickup}
           />
         </div>
       </div>

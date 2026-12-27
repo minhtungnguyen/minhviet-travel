@@ -13,6 +13,7 @@ import {
   type PickupSummary,
   type TourPickup,
 } from '@/lib/group-tour-pickups/schema'
+import { toPublicPickups, type PublicPickup } from '@/lib/group-tour-pickups/public'
 
 type Row = Record<string, unknown>
 
@@ -21,6 +22,8 @@ const isMissingTable = (error: PostgrestError | null) => error?.code === '42P01'
 
 const AREA_COLUMNS = 'id, name, slug, position, is_active'
 const PLACE_COLUMNS = 'id, area_id, kind, name, address, map_url, is_default, is_active'
+/** What visitors may read (policies/0044 grants anon no `is_default`). */
+const PUBLIC_PLACE_COLUMNS = 'id, area_id, kind, name, address, map_url, is_active'
 const PICKUP_COLUMNS =
   'id, tour_id, position, route_label, area_id, place_id, kind, time_mode, pickup_time, pickup_time_to, day_offset, adjust_type, adjust_unit, amount_adult, amount_child, amount_infant, dropoff_note, note'
 
@@ -137,8 +140,8 @@ export class PickupRepository {
     return ((data ?? []) as Row[]).map(mapPickupRow).filter((p): p is TourPickup => p !== null)
   }
 
-  /** Counts per tour for the admin list. null = migration 0062 is not on this database yet. */
-  async summaries(tourIds: string[]): Promise<Map<string, PickupSummary> | null> {
+  /** Points of many tours, in route order. null = migration 0062 is not on this database yet. */
+  async listForTours(tourIds: string[]): Promise<Map<string, TourPickup[]> | null> {
     const byTour = new Map<string, TourPickup[]>()
     // Pages of 1.000 rows (PostgREST limit), 100 tours per request so the URL stays short.
     for (let i = 0; i < tourIds.length; i += 100) {
@@ -148,6 +151,8 @@ export class PickupRepository {
           .from('group_tour_pickups')
           .select(PICKUP_COLUMNS)
           .in('tour_id', ids)
+          .order('tour_id')
+          .order('position')
           .order('id')
           .range(from, from + 999)
         if (isMissingTable(error)) return null
@@ -160,7 +165,33 @@ export class PickupRepository {
         if (rows.length < 1000) break
       }
     }
-    return new Map([...byTour].map(([id, list]) => [id, summarizePickups(list)]))
+    return byTour
+  }
+
+  /** Counts per tour for the admin list. null = migration 0062 is not on this database yet. */
+  async summaries(tourIds: string[]): Promise<Map<string, PickupSummary> | null> {
+    const byTour = await this.listForTours(tourIds)
+    return byTour && new Map([...byTour].map(([id, list]) => [id, summarizePickups(list)]))
+  }
+
+  /** What the website shows, per tour. Works with the anon key; empty before migration 0062. */
+  async publicForTours(websiteId: string, tourIds: string[]): Promise<Map<string, PublicPickup[]>> {
+    if (!tourIds.length) return new Map()
+    const [areas, points] = await Promise.all([
+      this.db.from('pickup_areas').select(AREA_COLUMNS).eq('website_id', websiteId).eq('is_active', true),
+      this.listForTours(tourIds),
+    ])
+    if (isMissingTable(areas.error) || !points?.size) return new Map()
+    if (areas.error) this.fail(areas.error, 'PickupArea')
+    const areaList = ((areas.data ?? []) as Row[]).map(mapArea)
+    const placeIds = [...new Set([...points.values()].flat().flatMap((p) => p.placeId ?? []))]
+    const places: PickupPlace[] = []
+    for (let i = 0; i < placeIds.length; i += 100) {
+      const { data, error } = await this.db.from('pickup_places').select(PUBLIC_PLACE_COLUMNS).in('id', placeIds.slice(i, i + 100))
+      if (error) this.fail(error, 'PickupPlace')
+      places.push(...((data ?? []) as Row[]).map(mapPlace))
+    }
+    return new Map([...points].map(([id, list]) => [id, toPublicPickups(list, areaList, places)]))
   }
 
   /**

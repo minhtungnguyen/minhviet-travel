@@ -28,6 +28,14 @@ export function isMissingTable(error: unknown) {
   return /unexpected database error|does not exist|schema cache/i.test(message)
 }
 
+/** Suppliers for the tour form and the list filter; null when this person may not pick one. */
+export async function loadTourSuppliers(actor: ActorContext, websiteId: string): Promise<SupplierOption[] | null> {
+  if (!SupplierService.canPick(actor)) return null
+  const list = (await new SupplierRepository(await getServerSupabaseClient()).list(websiteId)) ?? []
+  // "DSV · Di Sản Việt" everywhere (chuẩn hóa 15/12/2026): the picker shows code · this name.
+  return list.map((s) => ({ id: s.id, code: s.code, fullName: s.shortName || s.fullName, status: s.status }))
+}
+
 /**
  * Extra props for the tour form (migration 0052): whether the new columns
  * exist yet, and the suppliers the person may pick from (supplier.read).
@@ -40,12 +48,7 @@ export async function loadTourFormExtras(actor: ActorContext, websiteId: string)
   // Picking a supplier for a tour needs supplier.read / supplier.manage (DB guard, policies/0034);
   // the hồ sơ permissions of seed 0054 only show the supplier list.
   const canPickSupplier = pricingReady && SupplierService.canPick(actor)
-  let suppliers: SupplierOption[] = []
-  if (canPickSupplier) {
-    const list = (await new SupplierRepository(supabase).list(websiteId)) ?? []
-    // "DSV · Di Sản Việt" everywhere (chuẩn hóa 15/12/2026): the picker shows code · this name.
-    suppliers = list.map((s) => ({ id: s.id, code: s.code, fullName: s.shortName || s.fullName, status: s.status }))
-  }
+  const suppliers = (canPickSupplier && (await loadTourSuppliers(actor, websiteId))) || []
   return { pricingReady, visaReady, canPickSupplier, suppliers, sharedCountries: await loadSharedCountries(supabase) }
 }
 

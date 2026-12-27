@@ -153,6 +153,7 @@ export function GroupTourForm({
   visaReady = false,
   sharedCountries = null,
   pickupSummary,
+  backHref,
 }: {
   websiteId: string
   market: GroupTourMarket
@@ -169,6 +170,8 @@ export function GroupTourForm({
   sharedCountries?: SharedCountry[] | null
   /** Điểm đón are edited in their own panel below this form (migration 0062); only counted here. */
   pickupSummary?: PickupSummary
+  /** The filtered list the person came from; default: the tour's market. */
+  backHref?: string
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -435,14 +438,14 @@ export function GroupTourForm({
     startTransition(async () => {
       const result = await deleteGroupTourAction(tour.id)
       if (!result.ok) return setError(result.message)
-      router.replace(`/admin/tour-ghep?market=${tour.market}`)
+      router.replace(backHref ?? `/admin/tour-ghep?market=${tour.market}`)
     })
   }
 
   return (
     <form onSubmit={submit} className="max-w-5xl space-y-6">
       <div>
-        <Link href={`/admin/tour-ghep?market=${f.market}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link href={backHref ?? `/admin/tour-ghep?market=${f.market}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" /> Danh sách tour ghép
         </Link>
         <h1 className="mt-2 font-display text-2xl font-bold text-foreground">{tour ? tour.name : 'Thêm tour ghép mới'}</h1>

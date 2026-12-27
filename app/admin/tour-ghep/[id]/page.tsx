@@ -1,3 +1,4 @@
+import { tourListBackHref } from "@/lib/group-tours/admin-list";
 import type { Metadata } from "next";
 import { hasPermission, resolveActor } from "@/shared/auth/session";
 import { AdminUnauthorized } from "@/components/admin/admin-unauthorized";
@@ -23,10 +24,13 @@ export const metadata: Metadata = {
 
 export default async function EditGroupTourPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ ve?: string | string[] }>;
 }) {
   const { id } = await params;
+  const { ve } = await searchParams;
   const actor = await resolveActor();
   if (!hasPermission(actor, "group_tour.read")) return <AdminUnauthorized />;
   const { service } = await loadGroupTourAdmin();
@@ -59,6 +63,7 @@ export default async function EditGroupTourPage({
       canManage={canManage}
       canPublish={canPublish}
       pickupSummary={pickup ? summarizePickups(pickup.pickups) : undefined}
+      backHref={tourListBackHref(ve, tour.market)}
       {...extras}
     />
   );

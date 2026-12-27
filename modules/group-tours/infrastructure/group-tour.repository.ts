@@ -1,9 +1,16 @@
+import { z } from 'zod'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import type { SupabaseClientLike } from '@/shared/supabase/types'
 import { mapDatabaseError } from '@/shared/errors/db-error-mapper'
+import type { TourListRow } from '@/lib/group-tours/admin-list'
+import type { SuggestionRow } from '@/lib/group-tours/compare'
+import { GALLERY_MIN } from '@/lib/group-tours/gallery-rules'
+import { summarizePickups } from '@/lib/group-tour-pickups/schema'
 import {
   departureSchema,
   groupTourSchema,
+  priceOptionSchema,
+  recurrenceSchema,
   type GroupTour,
   type GroupTourDeparture,
   type GroupTourInput,
@@ -63,6 +70,14 @@ const DEPARTURE_COLUMNS =
 const TOUR_DEPARTURES = `group_tour_departures(${DEPARTURE_COLUMNS})`
 /** PostgREST answers with at most this many rows. */
 const PAGE_ROWS = 1000
+
+/** Admin list: only what a row shows or a filter needs. `gallery->N` reads the first photos without the whole gallery. */
+const LIST_COLUMNS = [
+  'id, market, status, slug, name, route, code, internal_code, duration_days, duration_nights, region, countries, destinations, departure_cities, carrier, recurrence, price_options, supplier_id, internal_note, is_featured, position, updated_at, compare_group, spec->compareSkip',
+  ...Array.from({ length: GALLERY_MIN }, (_, i) => `photo${i}:gallery->${i}->>src`),
+  'group_tour_departures(departure_date, price_adult, status)',
+  'group_tour_pickups(place_id, kind, time_mode, adjust_type, pickup_areas(name))',
+].join(', ')
 
 const orUndefined = <T>(value: T | null | undefined) => (value === null ? undefined : value)
 const num = (value: unknown) => (value === null || value === undefined ? undefined : Number(value))
@@ -148,6 +163,50 @@ export function mapTourRow(row: Row, departures: GroupTourDeparture[]): GroupTou
     return null
   }
   return parsed.data
+}
+
+function mapListRow(row: Row): TourListRow & SuggestionRow {
+  const photos = Array.from({ length: GALLERY_MIN }, (_, i) => row[`photo${i}`] as string | null).filter((src): src is string => Boolean(src))
+  const pickups = (row.group_tour_pickups ?? []) as Row[]
+  const pickup = summarizePickups(
+    pickups.map((p) => ({ placeId: orUndefined(p.place_id), kind: p.kind, timeMode: p.time_mode, adjustType: p.adjust_type })) as Parameters<typeof summarizePickups>[0],
+  )
+  return {
+    id: row.id as string,
+    market: row.market as GroupTourMarket,
+    status: row.status as GroupTour['status'],
+    slug: row.slug as string,
+    name: row.name as string,
+    route: orUndefined(row.route) as string | undefined,
+    code: orUndefined(row.code) as string | undefined,
+    internalCode: orUndefined(row.internal_code) as string | undefined,
+    durationDays: Number(row.duration_days),
+    durationNights: Number(row.duration_nights),
+    region: row.region as string,
+    countries: (row.countries ?? []) as string[],
+    destinations: (row.destinations ?? []) as string[],
+    departureCities: (row.departure_cities ?? []) as string[],
+    carrier: orUndefined(row.carrier) as string | undefined,
+    recurrence: recurrenceSchema.safeParse(row.recurrence).data,
+    priceOptions: z.array(priceOptionSchema).safeParse(row.price_options).data ?? [],
+    departures: ((row.group_tour_departures ?? []) as Row[]).map((d) => ({
+      departureDate: d.departure_date as string,
+      priceAdult: num(d.price_adult),
+      status: d.status as GroupTourDeparture['status'],
+    })),
+    supplierId: orUndefined(row.supplier_id) as string | undefined,
+    internalNote: orUndefined(row.internal_note) as string | undefined,
+    isFeatured: Boolean(row.is_featured),
+    position: Number(row.position ?? 0),
+    updatedAt: String(row.updated_at ?? ''),
+    cover: photos[0],
+    photos: photos.length,
+    pickupAreas: [...new Set(pickups.map((p) => (p.pickup_areas as Row | null)?.name as string | undefined).filter((name): name is string => Boolean(name)))],
+    pickupTotal: pickup.total,
+    pickupIncomplete: pickup.incomplete,
+    compareGroup: orUndefined(row.compare_group) as string | undefined,
+    compareSkip: (row.compareSkip ?? []) as string[],
+  }
 }
 
 function toTourRow(input: GroupTourInput) {
@@ -314,6 +373,23 @@ export class GroupTourRepository {
     )
     if (error) this.fail(error, 'GroupTour')
     return compact((data ?? []).map(mapTourWithDepartures))
+  }
+
+  /** Both markets, one light row per tour, for the Admin list. Dates before `today` are left out. */
+  async listForAdminTable(websiteId: string, today: string) {
+    const { data, error } = await this.allRows((from, to) =>
+      this.db
+        .from('group_tours')
+        .select(LIST_COLUMNS)
+        .eq('website_id', websiteId)
+        .is('deleted_at', null)
+        .gte('group_tour_departures.departure_date', today)
+        .order('position')
+        .order('id')
+        .range(from, to),
+    )
+    if (error) this.fail(error, 'GroupTour')
+    return (data ?? []).map(mapListRow)
   }
 
   async findById(id: string) {

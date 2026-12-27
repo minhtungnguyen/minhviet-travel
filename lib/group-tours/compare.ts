@@ -82,6 +82,38 @@ export function pendingSuggestions(all: Tour[]): PendingSuggestion[] {
   return out.sort((x, y) => y.overlap - x.overlap || x.a.name.localeCompare(y.a.name, 'vi'))
 }
 
+/** What a light list row must carry to be counted by countPendingSuggestions. */
+export type SuggestionRow = Pick<Tour, 'id' | 'market' | 'status' | 'durationDays' | 'departureCities' | 'destinations' | 'compareGroup'> & { compareSkip: string[] }
+
+/**
+ * pendingSuggestions(...).length from light rows. Each tour is normalised once
+ * and only compared inside its own market and number of days, so 1.000 tours
+ * do not slow the list down. Tours without destinations are not counted (the
+ * suggestion page reads the sights of their days instead).
+ */
+export function countPendingSuggestions(rows: SuggestionRow[]): number {
+  const shelves = new Map<string, { row: SuggestionRow; cities: string[]; places: Set<string> }[]>()
+  for (const row of rows) {
+    if (row.status === 'ARCHIVED' || row.destinations.length === 0) continue
+    const key = `${row.market}|${row.durationDays}`
+    shelves.set(key, [...(shelves.get(key) ?? []), { row, cities: row.departureCities.map(norm), places: new Set(row.destinations.map(norm)) }])
+  }
+  let count = 0
+  for (const shelf of shelves.values()) {
+    shelf.forEach((a, i) => {
+      for (const b of shelf.slice(i + 1)) {
+        if (a.row.compareGroup && a.row.compareGroup === b.row.compareGroup) continue
+        if (a.row.compareSkip.includes(b.row.id) || b.row.compareSkip.includes(a.row.id)) continue
+        if (a.cities.length && b.cities.length && !b.cities.some((c) => a.cities.includes(c))) continue
+        let shared = 0
+        for (const place of a.places) if (b.places.has(place)) shared += 1
+        if (shared / Math.max(a.places.size, b.places.size) >= SUGGEST_MIN_OVERLAP) count += 1
+      }
+    })
+  }
+  return count
+}
+
 /** Tours sharing `tour`'s group (itself included), archived ones left out. */
 export function groupMembers(tour: Pick<Tour, 'id' | 'compareGroup'>, all: Tour[]): Tour[] {
   if (!tour.compareGroup) return []

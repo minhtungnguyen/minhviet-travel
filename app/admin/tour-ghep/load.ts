@@ -9,6 +9,7 @@ import { GroupTourCostRepository } from '@/lib/group-tour-costs/repository'
 import { GroupTourCostService } from '@/lib/group-tour-costs/service'
 import { PickupRepository } from '@/lib/group-tour-pickups/repository'
 import { PickupService } from '@/lib/group-tour-pickups/service'
+import { loadSharedCountries } from '@/lib/countries/load'
 import type { ActorContext } from '@/shared/auth/guards'
 import type { SupplierOption } from '@/components/admin/group-tours/pricing-policy-editor'
 
@@ -45,7 +46,7 @@ export async function loadTourFormExtras(actor: ActorContext, websiteId: string)
     // "DSV · Di Sản Việt" everywhere (chuẩn hóa 15/12/2026): the picker shows code · this name.
     suppliers = list.map((s) => ({ id: s.id, code: s.code, fullName: s.shortName || s.fullName, status: s.status }))
   }
-  return { pricingReady, visaReady, canPickSupplier, suppliers }
+  return { pricingReady, visaReady, canPickSupplier, suppliers, sharedCountries: await loadSharedCountries(supabase) }
 }
 
 /** Giá vốn rows for the edit page, or null when the person may not see them or the table is not there yet. */

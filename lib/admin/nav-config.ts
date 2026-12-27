@@ -44,6 +44,7 @@ import {
   Clapperboard,
   PlugZap,
   TicketsPlane,
+  Globe2,
 } from 'lucide-react'
 
 /**
@@ -97,6 +98,7 @@ export const ADMIN_NAV_ICONS = {
   aiCare: Headset,
   aiMedia: Clapperboard,
   integrations: PlugZap,
+  countries: Globe2,
 } satisfies Record<string, LucideIcon>
 
 export type AdminNavIconKey = keyof typeof ADMIN_NAV_ICONS
@@ -205,6 +207,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
 
   { label: 'Nhân viên', group: 'system', href: '/admin/users', icon: 'users', permission: 'user.manage' },
   { label: 'Roles & Permissions', group: 'system', href: '/admin/roles', icon: 'roles', permission: 'role.manage' },
+  { label: 'Danh mục nước', group: 'system', href: '/admin/danh-muc-nuoc', icon: 'countries', permission: 'master_data.manage' },
   { label: 'Settings', group: 'system', href: '/admin/settings', icon: 'settings', permission: 'settings.website.read' },
   { label: 'Audit Logs', group: 'system', href: '/admin/audit-logs', icon: 'auditLogs', permission: 'audit.read' },
   { label: 'Tích hợp', group: 'system', href: '/admin/tich-hop', icon: 'integrations', permission: null, comingSoon: true },

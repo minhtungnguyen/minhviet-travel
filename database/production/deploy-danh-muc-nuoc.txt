@@ -1,0 +1,28 @@
+DANH MỤC NƯỚC DÙNG CHUNG, BƯỚC 1
+================================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Merge trước
+cũng không hỏng: chưa có danh sách thì form tour giữ ô gõ tay và mã nước cũ.
+
+Dán một lần vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/danh-muc-nuoc/sql/chay-1-lan.sql
+Nếu trình duyệt không dán được file dài: dán lần lượt du-phong-1, 2, 3.sql.
+Chạy lại lần 2 an toàn, không ghi đè nước nhân viên đã sửa.
+
+Nội dung:
+  1. _backup_0067_group_tour_countries: bản chụp ô Quốc gia của tour quốc tế
+  2. database/migrations/0067_shared_countries.sql
+  3. database/seeds/0073_shared_countries.sql
+  4. dòng schema_migrations 20261227150001
+Không có file policies mới, không thêm quyền: sửa danh mục cần master_data.manage.
+
+Dữ liệu đang hiện trên web sẽ đổi (chỉ tour quốc tế):
+  "Hong Kong" -> "Hồng Kông"
+  "Các Tiểu vương quốc Ả Rập Thống nhất (UAE)" -> "Dubai (UAE)"
+Mã tour đã cấp không đổi.
+
+File tự in kết quả kiểm tra, mong đợi: so_nuoc 198, con_hong_kong_cu 0.
+
+Quay lui: đưa code về bản trước, rồi chạy sql/quay-lui.sql. Ô Quốc gia của các
+tour có từ trước trở về như bản chụp. Sau vài tuần ổn định có thể xóa bảng
+_backup_0067_group_tour_countries (khi đó không quay lui dữ liệu được nữa).

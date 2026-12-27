@@ -31,6 +31,12 @@ export type Language = {
 export type Country = {
   code: string
   name: string
+  /** Shared Vietnamese name (migration 0067). null before it, or when not named yet. */
+  nameVi: string | null
+  /** Letters used for this country inside tour codes MV_<NCC>_<tourCode>_<số>. */
+  tourCode: string | null
+  /** Other names; stored as nameVi when a tour is saved. */
+  aliases: string[]
   nativeName: string | null
   region: string | null
   defaultCurrencyCode: string | null

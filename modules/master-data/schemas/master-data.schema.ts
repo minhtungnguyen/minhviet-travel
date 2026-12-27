@@ -27,6 +27,14 @@ export const countryCreateSchema = z.object({
   name: z.string().min(1).max(100),
   nativeName: z.string().max(100).optional(),
   region: z.string().max(100).optional(),
+  nameVi: z.string().trim().min(1, 'Nhập tên nước').max(80).regex(/^[^,]*$/, 'Tên nước không có dấu phẩy').optional(),
+  tourCode: z
+    .string()
+    .regex(/^[A-Z]{2,3}$/, 'Mã trong mã tour gồm 2 hoặc 3 chữ in hoa, không dấu')
+    .refine((code) => code !== 'MV', 'MV là chữ đầu của mọi mã tour, không dùng cho nước')
+    .nullable()
+    .optional(),
+  aliases: z.array(z.string().trim().min(1).max(80)).max(30, 'Tối đa 30 tên gọi khác').optional(),
   defaultCurrencyCode: z.string().length(3).optional(),
 }).strict()
 export const countryUpdateSchema = countryCreateSchema.omit({ code: true }).partial().extend({

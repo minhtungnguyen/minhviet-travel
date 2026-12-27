@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import { Plus, Trash2, Wand2 } from 'lucide-react'
-import { COUNTRY_CODE_GROUPS, suggestCountryCode } from '@/lib/group-tours/country-codes'
+import { codeOfMainCountry, mainCountryGroups, suggestMainCountry } from '@/lib/countries/tour-code'
+import type { SharedCountry } from '@/lib/countries/model'
 import { describeGroupDiscount, kidPolicyLines } from '@/lib/group-tours/pricing'
 import type { GroupDiscount, GroupDiscountMode } from '@/modules/group-tours/schemas/group-tour.schema'
 import { suggestInternalCodeAction } from '@/app/admin/tour-ghep/actions'
@@ -80,6 +81,7 @@ export function PricingPolicyEditor({
   readOnly,
   countries,
   domestic,
+  sharedCountries = null,
 }: {
   value: PricingPolicyForm
   onChange: (next: PricingPolicyForm) => void
@@ -92,11 +94,13 @@ export function PricingPolicyEditor({
   /** The tour's "Quốc gia / tỉnh", to pick the main country for staff. */
   countries: string[]
   domestic: boolean
+  /** The shared list; null before migration 0067, then the built-in codes are offered. */
+  sharedCountries?: SharedCountry[] | null
 }) {
   const [pickedCountry, setCountry] = useState<string | null>(null)
   // A saved code shows its own country, not a new suggestion.
-  const savedCountry = lockedCode ? value.internalCode.split('_').at(-2) : undefined
-  const country = savedCountry ?? pickedCountry ?? suggestCountryCode(countries, domestic)
+  const savedCode = lockedCode ? value.internalCode.split('_').at(-2) : undefined
+  const country = savedCode ?? pickedCountry ?? suggestMainCountry(sharedCountries, countries, domestic)
   const [codeError, setCodeError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const set = (patch: Partial<PricingPolicyForm>) => onChange({ ...value, ...patch })
@@ -110,8 +114,10 @@ export function PricingPolicyEditor({
     if (!supplier && !country) return setCodeError('Chọn nhà cung cấp và nước chính trước.')
     if (!supplier) return setCodeError('Chọn nhà cung cấp trước.')
     if (!country) return setCodeError('Chọn nước chính trước.')
+    const countryCode = codeOfMainCountry(sharedCountries, country)
+    if (!countryCode) return setCodeError('Nước này chưa có mã. Thêm mã ở Admin → Danh mục nước rồi thử lại.')
     startTransition(async () => {
-      const result = await suggestInternalCodeAction(websiteId, supplier.code, country)
+      const result = await suggestInternalCodeAction(websiteId, supplier.code, countryCode)
       if (result.ok) set({ internalCode: result.code })
       else setCodeError(result.message)
     })
@@ -199,11 +205,12 @@ export function PricingPolicyEditor({
             </select>
             <select className={INPUT} value={country} disabled={readOnly || lockedCode} onChange={(e) => setCountry(e.target.value)}>
               <option value="">Nước chính...</option>
-              {COUNTRY_CODE_GROUPS.map(({ group, items }) => (
+              {savedCode && <option value={savedCode}>{savedCode}</option>}
+              {mainCountryGroups(sharedCountries, country).map(({ group, items }) => (
                 <optgroup key={group} label={group}>
                   {items.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} · {c.label}
+                    <option key={c.value} value={c.value}>
+                      {c.label} · {c.code ?? 'chưa có mã'}
                     </option>
                   ))}
                 </optgroup>
@@ -227,7 +234,7 @@ export function PricingPolicyEditor({
         )}
         {codeError && <p className="text-xs text-red-700">{codeError}</p>}
         <p className="text-xs text-muted-foreground">
-          Mã có dạng MV_KÝ HIỆU NCC_NƯỚC_SỐ, vd MV_DSV_TQ_001. Chữ MV do hệ thống tự thêm, không sửa được. Nước chính tự chọn theo ô Quốc gia / tỉnh, sửa được; nước không có tên riêng thì chọn mã khu vực. Đã lưu thì mã giữ nguyên.
+          Mã có dạng MV_KÝ HIỆU NCC_NƯỚC_SỐ, vd MV_DSV_TQ_001. Chữ MV do hệ thống tự thêm, không sửa được. Nước chính tự chọn theo ô Quốc gia, sửa được; mã của từng nước nằm ở Admin → Danh mục nước. Đã lưu thì mã giữ nguyên.
         </p>
       </div>
     </div>

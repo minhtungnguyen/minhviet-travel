@@ -20,7 +20,7 @@ function fakeClient(granted: boolean) {
         },
         then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve),
       }
-      for (const m of ['eq', 'is', 'in', 'order']) chain[m] = () => chain
+      for (const m of ['eq', 'is', 'in', 'order', 'range']) chain[m] = () => chain
       return chain
     },
   }
@@ -44,5 +44,35 @@ describe('listPublished: mã tour cho khách', () => {
     expect(tour).toMatchObject({ name: 'Tour giả', internalCode: undefined })
     await repository.listPublished('w')
     expect(selects.filter((c) => c.includes('internal_code'))).toHaveLength(1)
+  })
+})
+
+describe('đọc đủ tour và ngày khởi hành khi dữ liệu lớn', () => {
+  beforeEach(resetPricingColumnCache)
+
+  it('pages past 1.000 tours and keeps every nested date, earliest first', async () => {
+    const dates = Array.from({ length: 12 }, (_, i) => ({ id: `d${i}`, departure_date: `2027-${String(12 - i).padStart(2, '0')}-01`, status: 'OPEN' }))
+    const all = Array.from({ length: 1005 }, (_, i) => ({ ...row, id: `t${i}`, slug: `tour-${i}`, group_tour_departures: dates }))
+    const tables = new Set<string>()
+    const client = {
+      from: (table: string) => {
+        tables.add(table)
+        let page = all.slice(0, 1000)
+        const chain: Record<string, unknown> = { then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: page, error: null }).then(resolve) }
+        for (const m of ['select', 'eq', 'is', 'order']) chain[m] = () => chain
+        chain.range = (from: number, to: number) => {
+          page = all.slice(from, Math.min(to + 1, from + 1000))
+          return chain
+        }
+        return chain
+      },
+    }
+    for (const read of ['listPublished', 'listAll'] as const) {
+      const tours = await new GroupTourRepository(client as never)[read]('w')
+      expect(tours).toHaveLength(1005)
+      expect(tours.every((t) => t.departures.length === 12)).toBe(true)
+      expect(tours[1004].departures[0].departureDate).toBe('2027-01-01')
+    }
+    expect([...tables]).toEqual(['group_tours'])
   })
 })

@@ -4,12 +4,14 @@ import { readWorkbookAsShown } from '@/lib/ai-import/xlsx'
 import { sendHtml } from '@/lib/ai-marketing/telegram/bot'
 import { downloadSharePointFile, downloadSheetFile } from '@/lib/google-sheets/download'
 import { todayInVietnam } from '@/lib/group-tours/derive'
+import { expirePublicData } from '@/shared/cache/public-data'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { diffPrograms, looksHalfDone } from '@/lib/supplier-sheets/diff'
 import { changeMessages, readErrorMessage, reminderMessages } from '@/lib/supplier-sheets/messages'
-import type { PriceSheet } from '@/lib/supplier-sheets/model'
+import type { PriceSheet, SheetProgram } from '@/lib/supplier-sheets/model'
 import { parseSupplierSheets } from '@/lib/supplier-sheets/parse'
 import { dueReminders, runningOut } from '@/lib/supplier-sheets/reminders'
+import { followLinks, linkedProgram, seatRows } from '@/lib/supplier-sheets/seats'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { linkedGroup } from '@/lib/supplier-sheets/telegram-group'
 
@@ -22,6 +24,32 @@ const profileUrl = (supplierId: string) => `${SITE_URL}/admin/nha-cung-cap/${sup
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Lỗi không rõ')
 
 export type SheetOutcome = { id: string; ok: boolean; changes: number; error?: string }
+
+/** Seats of the linked tours. The reading itself is already kept: a failure here waits for the next one. */
+async function refreshSeats(store: PriceSheetStore, sheetId: string, before: SheetProgram[] | undefined, programs: SheetProgram[], today: string, at: string) {
+  try {
+    const links = await store.tourLinks({ sheetIds: [sheetId] })
+    if (!links?.length) return
+    for (const [i, link] of followLinks(links, before, programs).entries()) {
+      if (link !== links[i] && JSON.stringify(link) !== JSON.stringify(links[i])) await store.linkTour(link.tourId, link)
+      await store.saveSeats(link.tourId, seatRows(linkedProgram(link, programs), today, at))
+    }
+    expirePublicData('group-tours')
+  } catch (e) {
+    console.error('[nhac-lich-ncc] seats not saved', sheetId, message(e))
+  }
+}
+
+/** Right after a person links a tour to a programme, or ends it. */
+export async function refreshTourSeats(websiteId: string, tourId: string) {
+  const store = new PriceSheetStore(getAdminSupabaseClient())
+  const [link] = (await store.tourLinks({ tourId })) ?? []
+  const sheet = link && (await store.list({ websiteId }))?.find((s) => s.id === link.priceSheetId)
+  const rows = sheet?.programs && sheet.checkedAt ? seatRows(linkedProgram(link, sheet.programs), todayInVietnam(), sheet.checkedAt) : []
+  await store.saveSeats(tourId, rows)
+  expirePublicData('group-tours')
+  return rows
+}
 
 /** Reads one sheet, compares it with the last reading and keeps the result. Never writes to the sheet or the website. */
 async function readOne(store: PriceSheetStore, sheet: PriceSheet, today: string): Promise<SheetOutcome> {
@@ -36,6 +64,7 @@ async function readOne(store: PriceSheetStore, sheet: PriceSheet, today: string)
     const changes = before ? diffPrograms(before, reading.programs, today) : []
     if (before && !changes.length && JSON.stringify([before, sheet.tabs]) === JSON.stringify([reading.programs, reading.tabs])) await store.saveChecked(sheet, at)
     else await store.saveReading(sheet, reading.programs, changes, reading.tabs, at)
+    await refreshSeats(store, sheet.id, before, reading.programs, today, at)
     return { id: sheet.id, ok: true, changes: changes.length }
   } catch (e) {
     const error = message(e)

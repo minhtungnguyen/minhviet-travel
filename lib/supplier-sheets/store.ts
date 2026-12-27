@@ -3,6 +3,7 @@ import type { SupabaseClientLike } from '@/shared/supabase/types'
 import { mapDatabaseError } from '@/shared/errors/db-error-mapper'
 import { AppError } from '@/shared/errors/app-error'
 import { programChangesSchema, sheetProgramsSchema, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetProgram } from '@/lib/supplier-sheets/model'
+import type { TourSeats, TourSheetLink } from '@/lib/supplier-sheets/seats'
 import { forgetBefore, stepOf, type RunningOut, type SentReminder, type WebTour } from '@/lib/supplier-sheets/reminders'
 
 type Row = Record<string, unknown>
@@ -69,6 +70,39 @@ export class PriceSheetStore {
     return ((data ?? []) as Row[]).map(toChange)
   }
 
+  /** null = migration 0072 is not on this database yet. */
+  async tourLinks(where: { sheetIds: string[] } | { tourId: string }): Promise<TourSheetLink[] | null> {
+    const query = this.db.from('group_tour_sheet_links').select('tour_id, price_sheet_id, program_key, program_tab, program_name')
+    const { data, error } = await ('tourId' in where ? query.eq('tour_id', where.tourId) : query.in('price_sheet_id', where.sheetIds))
+    if (missing(error)) return null
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+    return ((data ?? []) as Row[]).map((r) => ({ tourId: String(r.tour_id), priceSheetId: String(r.price_sheet_id), programKey: String(r.program_key), programTab: text(r.program_tab), programName: String(r.program_name) }))
+  }
+
+  /** One tour follows one programme; null ends it. RLS + guard of policies/0052 check the person and the supplier. */
+  async linkTour(tourId: string, link: Omit<TourSheetLink, 'tourId'> | null) {
+    const table = this.db.from('group_tour_sheet_links')
+    const { error } = link
+      ? await table.upsert({ tour_id: tourId, price_sheet_id: link.priceSheetId, program_key: link.programKey, program_tab: link.programTab ?? null, program_name: link.programName }, { onConflict: 'tour_id' })
+      : await table.delete().eq('tour_id', tourId)
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+  }
+
+  /** Dates and seats the supplier gave for one tour. Empty before migration 0072. */
+  async tourSeats(tourId: string, today: string): Promise<TourSeats[]> {
+    const { data, error } = await this.db.from('group_tour_seats').select('departure_date, status, seats_total, seats_left, source_text, checked_at').eq('tour_id', tourId).gte('departure_date', today).order('departure_date')
+    if (missing(error)) return []
+    if (error) throw mapDatabaseError(error, 'GroupTour')
+    return ((data ?? []) as Row[]).map((r) => ({ date: String(r.departure_date), status: (r.status as TourSeats['status'] | null) ?? undefined, total: (r.seats_total as number | null) ?? undefined, left: (r.seats_left as number | null) ?? undefined, text: String(r.source_text), checkedAt: String(r.checked_at) }))
+  }
+
+  /** Tours of one supplier that customers can see, for linking them to a programme. */
+  async supplierTours(supplierId: string, today: string): Promise<{ id: string; name: string; dates: string[] }[]> {
+    const { data, error } = await this.db.from('group_tours').select('id, name, group_tour_departures(departure_date)').eq('supplier_id', supplierId).eq('status', 'PUBLISHED').is('deleted_at', null).gte('group_tour_departures.departure_date', today).order('name').limit(1000)
+    if (error) throw mapDatabaseError(error, 'GroupTour')
+    return ((data ?? []) as Row[]).map((r) => ({ id: String(r.id), name: String(r.name), dates: (r.group_tour_departures as { departure_date: string }[]).map((d) => d.departure_date) }))
+  }
+
   // Admin client only from here on -------------------------------------------------
 
   /** The change is written before the new reading: a crash in between repeats news, never loses it. */
@@ -78,6 +112,18 @@ export class PriceSheetStore {
       if (error) throw mapDatabaseError(error, 'PriceSheet')
     }
     await this.patch(sheet, { programs, tabs, checked_at: at, error: null, alerted_at: null, ...(changes.length ? { changed_at: at } : {}) })
+  }
+
+  /** Makes the kept seats of one tour exactly `rows`. */
+  async saveSeats(tourId: string, rows: TourSeats[]) {
+    if (rows.length) {
+      const { error } = await this.db.from('group_tour_seats').upsert(rows.map((r) => ({ tour_id: tourId, departure_date: r.date, status: r.status ?? null, seats_total: r.total ?? null, seats_left: r.left ?? null, source_text: r.text, checked_at: r.checkedAt })), { onConflict: 'tour_id,departure_date' })
+      if (error) throw mapDatabaseError(error, 'GroupTour')
+    }
+    let old = this.db.from('group_tour_seats').delete().eq('tour_id', tourId)
+    if (rows.length) old = old.not('departure_date', 'in', `(${rows.map((r) => r.date).join(',')})`)
+    const { error } = await old
+    if (error) throw mapDatabaseError(error, 'GroupTour')
   }
 
   async saveChecked(sheet: PriceSheet, at: string) {

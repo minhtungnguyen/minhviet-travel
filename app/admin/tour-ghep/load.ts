@@ -9,6 +9,8 @@ import { GroupTourCostRepository } from '@/lib/group-tour-costs/repository'
 import { GroupTourCostService } from '@/lib/group-tour-costs/service'
 import { PickupRepository } from '@/lib/group-tour-pickups/repository'
 import { PickupService } from '@/lib/group-tour-pickups/service'
+import { todayInVietnam } from '@/lib/group-tours/derive'
+import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { loadSharedCountries } from '@/lib/countries/load'
 import type { ActorContext } from '@/shared/auth/guards'
 import type { SupplierOption } from '@/components/admin/group-tours/pricing-policy-editor'
@@ -69,4 +71,13 @@ export async function loadTourPickups(actor: ActorContext, websiteId: string, to
   const pickups = await repository.listForTour(tourId)
   const costs = PickupService.canReadCosts(actor) ? await repository.listCosts(pickups.map((p) => p.id)) : null
   return { ...catalogue, pickups, costs }
+}
+
+/** Seats told by the supplier's table (staff with group_tour.read, RLS of policies/0052). An extra: a failed read hides the panel. */
+export async function loadTourSeats(tourId: string) {
+  const rows = await new PriceSheetStore(await getServerSupabaseClient()).tourSeats(tourId, todayInVietnam()).catch((error: unknown) => {
+    console.error('[tour-ghep] seats not read:', error instanceof Error ? error.message : error)
+    return []
+  })
+  return { rows, now: Date.now() }
 }

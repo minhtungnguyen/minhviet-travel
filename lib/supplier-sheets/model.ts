@@ -9,8 +9,16 @@ export const REMIND_DAYS_DEFAULT = 45
 /** Second, last call. */
 export const REMIND_DAYS_LAST = 15
 
+export const seatStatusSchema = z.enum(['OPEN', 'LIMITED', 'PAUSED', 'FULL'])
+export type SeatStatus = z.infer<typeof seatStatusSchema>
+/** Admin wording; the website only knows Nhận khách, Sắp đầy, Hết chỗ. */
+export const SEAT_STATUS_LABELS: Record<SeatStatus, string> = { OPEN: 'Còn nhận', LIMITED: 'Sắp đầy', PAUSED: 'Tạm hết', FULL: 'Hết chỗ' }
+/** No status = only the size of the group is known. `left` only when the supplier really counts. */
+export const sheetSeatsSchema = z.object({ status: seatStatusSchema.optional(), total: z.number().optional(), left: z.number().optional(), text: z.string() })
+export type SheetSeats = z.infer<typeof sheetSeatsSchema>
+
 /** One departure date. No price = the supplier has not priced it yet. */
-export const sheetDepartureSchema = z.object({ date: z.string(), price: z.number().optional(), com: z.number().optional(), comNote: z.string().optional() })
+export const sheetDepartureSchema = z.object({ date: z.string(), price: z.number().optional(), com: z.number().optional(), comNote: z.string().optional(), seats: sheetSeatsSchema.optional() })
 export type SheetDeparture = z.infer<typeof sheetDepartureSchema>
 
 export const sheetProgramSchema = z.object({

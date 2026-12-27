@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ExternalLink, FileText, Lock, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { readPriceSheetAction, savePriceSheetAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
+import { SeatBadge } from '@/components/admin/suppliers/seat-badge'
 import { DaysLeft } from '@/components/admin/suppliers/supplier-sheets-overview'
 import { formatVnDate } from '@/lib/suppliers/documents/model'
 import { categoryName, type SupplierCategory } from '@/lib/suppliers/groups'
@@ -67,6 +68,12 @@ function Program({ p, today, remindDays }: { p: SheetProgram; today: string; rem
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {dates.some((d) => d.seats) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">Số chỗ:</span>
+            {dates.map((d) => d.seats && <SeatBadge key={d.date} seats={d.seats} date={`${d.date.slice(8)}/${d.date.slice(5, 7)}`} />)}
           </div>
         )}
         {p.transport && <p className="text-xs text-muted-foreground">{p.transport}</p>}

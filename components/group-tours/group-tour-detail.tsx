@@ -114,7 +114,6 @@ export async function GroupTourDetail({ tour, all }: { tour: PublicGroupTour; al
         priceInfant: effectiveKidPrices(tour, d).infant,
         priceInfantNote: d.priceInfantNote,
         singleSupplement: d.singleSupplement,
-        seatsAvailable: d.seatsAvailable,
         status: effectiveStatus(d),
         note: d.note,
       }),

@@ -1,0 +1,139 @@
+import { diffPairs } from '@/lib/supplier-sheets/diff'
+import { upcoming, type SheetProgram, type SheetSeats, type SeatStatus } from '@/lib/supplier-sheets/model'
+
+/**
+ * "Số chỗ" of a supplier's table → the status of one departure (owner
+ * 28/12/2026). Every supplier writes it differently and many never update what
+ * they sold, so a number only counts as "seats left" when it says so. Pure, tested.
+ */
+export const LIMITED_SEATS = 5
+/** Not read for longer than this: the website goes back to "Nhận khách". */
+export const SEATS_FRESH_DAYS = 2
+
+/** seats: "SỐ CHỖ", "SL". state: "CÒN NHẬN", "TÌNH TRẠNG CHỖ". date: words typed behind the date, "15/12 (FULL)". */
+export type SeatCell = 'seats' | 'state' | 'date'
+
+const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim()
+const TOTAL_MAX = 400
+const NOT_COUNTED = 1
+const byLeft = (left: number): SeatStatus => (left === 0 ? 'FULL' : left <= LIMITED_SEATS ? 'LIMITED' : 'OPEN')
+
+export function readSeats(raw: string, cell: SeatCell): SheetSeats | undefined {
+  const text = fold(raw)
+  if (!text) return undefined
+  const found = ((): Omit<SheetSeats, 'text'> | undefined => {
+    if (/\btam (full|het|day|dung|ngung)\b/.test(text)) return { status: 'PAUSED' }
+    if (/\bsap (day|full|het|kin)\b/.test(text)) return { status: 'LIMITED' }
+    // A cancelled flight takes nobody either; the supplier's own words stay visible in Admin.
+    if (/\b(full|het (cho|ve)|kin cho|du (cho|khach)|huy (chuyen|tour|doan))\b/.test(text)) return { status: 'FULL' }
+    const left = /\bcon (?:nhan |lai |trong |khoang )?:?\s*(\d{1,3})\s*(?:s|cho|khach|pax|slot|ghe|ve)?(?![\d/])\b/.exec(text)
+    if (left) return { status: byLeft(Number(left[1])), left: Number(left[1]) }
+    if (cell === 'date') return undefined
+    // "10/25": 10 sold of 25.
+    const sold = /^(\d{1,3})\s*\/\s*(\d{1,3})(?:\s*(?:cho|khach|pax))?$/.exec(text)
+    if (sold) {
+      const total = Number(sold[2])
+      const rest = Math.max(0, total - Number(sold[1]))
+      if (total < 5 || total > TOTAL_MAX) return undefined
+      // "0/42", "1/26" stand on nearly every far date: the tour is open, but nobody has counted yet.
+      return Number(sold[1]) <= NOT_COUNTED ? { status: 'OPEN', total } : { status: byLeft(rest), total, left: rest }
+    }
+    const number = /^(\d{1,3})\s*(?:s|cho|khach|pax|slot|ghe)?(?:\s*\/\s*(?:chuyen|doan|tour))?$/.exec(text)
+    if (number) {
+      const n = Number(number[1])
+      if (cell === 'state') return { status: byLeft(n), left: n }
+      // Only the size of the group: says nothing about what is left.
+      return n > 0 && n <= TOTAL_MAX ? { total: n } : undefined
+    }
+    return /\b(con (nhan|cho)|nhan khach|dang nhan|mo ban)\b/.test(text) ? { status: 'OPEN' } : undefined
+  })()
+  return found && { ...found, text: raw.replace(/\s+/g, ' ').trim().slice(0, 60) }
+}
+
+const CLOSED: SeatStatus[] = ['FULL', 'PAUSED']
+
+/** Total from one column, FULL from another. Closed beats a number that was not updated. */
+export function mergeSeats(...cells: (SheetSeats | undefined)[]): SheetSeats | undefined {
+  const known = cells.filter((c): c is SheetSeats => c !== undefined)
+  if (!known.length) return undefined
+  const closed = known.find((c) => c.status && CLOSED.includes(c.status))
+  const lead = closed ?? known.find((c) => c.left !== undefined) ?? known.find((c) => c.status)
+  const left = closed ? undefined : lead?.left
+  const total = known.find((c) => c.total !== undefined)?.total
+  return { status: lead?.status, total: total !== undefined && left !== undefined && total < left ? undefined : total, left, text: [...new Set(known.map((c) => c.text))].join(' · ').slice(0, 120) }
+}
+
+/** The seats of every day in one row. Several dates share a word such as FULL, never a count. */
+export function rowSeats(cells: { seats: string; state: string; date: string }, days: number): (SheetSeats | undefined)[] {
+  const lines = (raw: string) => raw.split('\n').map((l) => l.trim()).filter(Boolean)
+  const read = (raw: string, cell: SeatCell): (SheetSeats | undefined)[] => {
+    if (days === 1) return [readSeats(raw, cell)]
+    if (lines(raw).length === days) return lines(raw).map((l) => readSeats(l, cell))
+    // Words behind one of several dates: which date they belong to is a guess.
+    const one = cell === 'date' ? undefined : readSeats(raw, cell)
+    const shared = one && one.left !== undefined ? (one.total === undefined ? undefined : { total: one.total, text: one.text }) : one
+    return Array.from({ length: days }, () => shared)
+  }
+  const [seats, state, date] = [read(cells.seats, 'seats'), read(cells.state, 'state'), read(cells.date, 'date')]
+  return seats.map((s, i) => mergeSeats(s, state[i], date[i]))
+}
+
+// Programme ↔ tour on the website ------------------------------------------------
+
+export type TourSheetLink = { tourId: string; priceSheetId: string; programKey: string; programTab?: string; programName: string }
+export type TourSeats = { date: string; status?: SeatStatus; total?: number; left?: number; text: string; checkedAt: string }
+
+/** The programme a link points at. Another tab under the same key is another tour of the same name. */
+export const linkedProgram = (link: Pick<TourSheetLink, 'programKey' | 'programTab'>, programs: SheetProgram[]) => programs.find((p) => p.key === link.programKey && p.tab === link.programTab)
+
+/** Keys follow the row's name and number: a renamed or moved row keeps its tour. */
+export function followLinks(links: TourSheetLink[], before: SheetProgram[] | undefined, after: SheetProgram[]): TourSheetLink[] {
+  if (!before) return links
+  const next = new Map([...diffPairs(before, after).match].map(([now, old]) => [old, now]))
+  return links.map((link) => {
+    const old = linkedProgram(link, before)
+    const now = old && next.get(old)
+    return now ? { ...link, programKey: now.key, programTab: now.tab, programName: now.name } : link
+  })
+}
+
+/** What to keep for one tour: only dates ahead that say something about seats. */
+export const seatRows = (program: SheetProgram | undefined, today: string, checkedAt: string): TourSeats[] =>
+  program ? upcoming(program, today).flatMap((d) => (d.seats ? [{ date: d.date, ...d.seats, checkedAt }] : [])) : []
+
+/** Programmes most likely to be this tour: same dates first, then the same places in the name. */
+export function suggestPrograms(tour: { name: string; dates: string[] }, programs: SheetProgram[], today: string, max = 3): { program: SheetProgram; sameDates: number }[] {
+  const words = (text: string) => new Set(fold(text).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && w !== 'tour'))
+  const mine = words(tour.name)
+  const dates = new Set(tour.dates.filter((d) => d >= today))
+  return programs
+    .map((program) => {
+      const shared = [...words(program.name)].filter((w) => mine.has(w)).length
+      return { program, shared, sameDates: program.departures.filter((d) => dates.has(d.date)).length }
+    })
+    .filter((s) => s.shared >= 2)
+    .sort((a, b) => b.shared + b.sameDates * 2 - (a.shared + a.sameDates * 2))
+    .slice(0, max)
+    .map(({ program, sameDates }) => ({ program, sameDates }))
+}
+
+// The website -------------------------------------------------------------------
+
+type WebDeparture = { departureDate: string; status: 'OPEN' | 'LIMITED' | 'FULL' | 'CANCELLED'; seatsTotal?: number; seatsAvailable?: number }
+export const isFresh = (checkedAt: string, now: number) => now - Date.parse(checkedAt) <= SEATS_FRESH_DAYS * 86_400_000
+
+/**
+ * Status only (owner 28/12/2026): the numbers never leave Admin. A status typed
+ * by staff wins; an old reading counts for nothing.
+ */
+export function withSeatStatus<T extends { departures: D[] }, D extends WebDeparture>(tour: T, seats: Pick<TourSeats, 'date' | 'status' | 'checkedAt'>[], now: number): T {
+  const byDate = new Map(seats.filter((s) => isFresh(s.checkedAt, now)).map((s) => [s.date, s.status]))
+  return {
+    ...tour,
+    departures: tour.departures.map((d) => {
+      const own = d.status !== 'OPEN' ? d.status : d.seatsAvailable !== undefined ? byLeft(d.seatsAvailable) : undefined
+      const told = byDate.get(d.departureDate)
+      return { ...d, status: own ?? (told === 'PAUSED' ? 'FULL' : told) ?? 'OPEN', seatsTotal: undefined, seatsAvailable: undefined }
+    }),
+  }
+}

@@ -18,7 +18,6 @@ export interface CalendarDeparture {
   priceInfant?: number
   priceInfantNote?: string
   singleSupplement?: number
-  seatsAvailable?: number
   status: DepartureStatus
   note?: string
 }
@@ -141,7 +140,6 @@ export function DepartureCalendar({
                       )}
                     >
                       {DEPARTURE_STATUS_LABELS[d.status]}
-                      {d.seatsAvailable !== undefined && d.status !== 'FULL' ? ` · còn ${d.seatsAvailable} chỗ` : ''}
                     </span>
                     {d.note && <span className="text-[11px] font-semibold text-mv-gold-deep">{d.note}</span>}
                   </span>

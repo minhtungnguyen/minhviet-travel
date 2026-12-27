@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { ZodError } from 'zod'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import type { ActorContext } from '@/shared/auth/guards'
+import { todayInVietnam } from '@/lib/group-tours/derive'
 import { newRequestId } from '@/shared/http/request-id'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
@@ -12,7 +13,8 @@ import { makeStartCode } from '@/lib/ai-marketing/telegram/card'
 import { sheetIdFrom } from '@/lib/scheduled-combos/sheet-sync'
 import { SHAREPOINT_LINK } from '@/lib/google-sheets/download'
 import { priceSheetInputSchema } from '@/lib/supplier-sheets/model'
-import { readSheetNow } from '@/lib/supplier-sheets/run'
+import { linkedProgram } from '@/lib/supplier-sheets/seats'
+import { readSheetNow, refreshTourSeats } from '@/lib/supplier-sheets/run'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { GROUP_CODE, GROUP_PERMISSION } from '@/lib/supplier-sheets/telegram-group'
 import { SupplierRepository } from '@/lib/suppliers/repository'
@@ -65,6 +67,22 @@ export async function readPriceSheetAction(supplierId: string, id: string): Prom
     const { store, supplier } = await supplierOf(supplierId)
     if (!(await store.list({ supplierId }))?.some((s) => s.id === id)) throw new Error('Không tìm thấy bảng này.')
     return { message: await readAndTell(supplier.websiteId, id, '') }
+  })
+}
+
+/** `program` = null ends the link; the tour then shows "Nhận khách" again. */
+export async function linkTourProgramAction(supplierId: string, tourId: string, target: { priceSheetId: string; programKey: string; programTab?: string } | null): Promise<SheetActionResult> {
+  return run(async (actor) => {
+    const { store, supplier } = await supplierOf(supplierId)
+    if (!(await store.supplierTours(supplierId, todayInVietnam())).some((t) => t.id === tourId)) throw new Error('Tour này không thuộc nhà cung cấp.')
+    const program = target && linkedProgram(target, (await store.list({ supplierId }))?.find((s) => s.id === target.priceSheetId)?.programs ?? [])
+    if (target && !program) throw new Error('Không còn thấy chương trình này trong bảng. Tải lại trang rồi chọn lại.')
+    await store.linkTour(tourId, target && program ? { priceSheetId: target.priceSheetId, programKey: program.key, programTab: program.tab, programName: program.name } : null)
+    const rows = await refreshTourSeats(supplier.websiteId, tourId)
+    await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: supplier.websiteId, action: target ? 'group_tour.seats.linked' : 'group_tour.seats.unlinked', entityType: 'group_tour', entityId: tourId, requestId: newRequestId(), source: 'admin-ui', reason: program?.name.slice(0, 200) })
+    revalidatePath('/admin/tour-ghep', 'layout')
+    if (!target) return { message: 'Đã bỏ nối. Tour trở lại cách ghi như trước.' }
+    return { message: rows.length ? `Đã nối. Có tình trạng chỗ của ${rows.length} ngày, web cập nhật ngay.` : 'Đã nối. Bảng này chưa ghi số chỗ cho chương trình, web vẫn ghi "Nhận khách".' }
   })
 }
 

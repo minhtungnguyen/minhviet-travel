@@ -17,6 +17,7 @@ import { slugify } from '@/lib/group-tours/slugify'
 import { digitsOnly, foldAccents } from '@/lib/ai-import/text'
 import { BLOCKED_WORDS, EMAIL, LINK, OWN_CONTACTS, PHONE, buildCorpus, numbersInText, verifyQuote, type ImportFlag, type SourceText } from '@/lib/ai-import/group-tours/checks'
 import { findPossibleDuplicates, normalizeSupplierName, type DuplicateCandidate, type DuplicateHit } from '@/lib/suppliers/duplicates'
+import { shortNameFromContract } from '@/lib/suppliers/short-name'
 import type { AiHotel, AiHotelExtraction } from '@/lib/ai-import/hotels/ai-schema'
 import type { HotelLike } from '@/lib/ai-import/hotels/fields'
 
@@ -262,10 +263,10 @@ export function proposeSupplier(party: { name: string; taxCode: string | null },
   const company = normalizeSupplierName(party.name)
   const hotel = normalizeHotelName(hotelName)
   const direct = company.length >= 3 && hotel.length >= 3 && (company.includes(hotel) || hotel.includes(company))
-  const shortName = (normalizeSupplierName(party.name) ? party.name.replace(/^(công ty|cty)\s+(tnhh|cổ phần|cp)?\s*(mtv|một thành viên)?\s*/i, '') : party.name).trim().slice(0, 80)
+  const shortName = shortNameFromContract(party.name)
   return {
     fullName: party.name.trim().slice(0, 200),
-    shortName: shortName.length >= 2 ? shortName : party.name.trim().slice(0, 80),
+    shortName,
     code: suggestSupplierCode(party.name, suppliers.map((s) => s.code)),
     taxCode: tax && /^[0-9]{10}(-[0-9]{3})?$/.test(tax) ? tax : undefined,
     relation: direct ? 'DIRECT' : 'AGENT',

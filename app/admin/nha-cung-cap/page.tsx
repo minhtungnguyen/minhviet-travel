@@ -10,11 +10,13 @@ import { SupplierManager } from '@/components/admin/suppliers/supplier-manager'
 import { SupplierDocRepository } from '@/lib/suppliers/documents/repository'
 import { SupplierDocService } from '@/lib/suppliers/documents/service'
 import { docReminders } from '@/lib/suppliers/documents/model'
+import { parseSupplierFilters } from '@/lib/suppliers/directory'
 import { vietnamToday } from '@/lib/ai-import/job-model'
 
 export const metadata: Metadata = { title: 'Nhà cung cấp | Minh Việt Travel Admin' }
 
-export default async function SuppliersPage() {
+export default async function SuppliersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const filters = parseSupplierFilters(await searchParams)
   const actor = await resolveActor()
   if (!SupplierService.canRead(actor)) return <AdminUnauthorized />
   const { websiteId } = await loadGroupTourAdmin()
@@ -32,11 +34,15 @@ export default async function SuppliersPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Nhà cung cấp</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Danh sách nội bộ dùng chung cho tour ghép, khách sạn, du thuyền, vé; không bao giờ hiện ra website. Mỗi nơi trong Admin gọi tên theo một
-          kiểu: <b>KÝ HIỆU · Tên ngắn</b> (vd DSV · Di Sản Việt). Ký hiệu không được trùng, và không đổi được nữa khi đã có tour / khách sạn mang mã
-          đó. Bấm <b>Hồ sơ</b> để xem bảng giá TA, chính sách, link ảnh Drive, khuyến mại. Nhà cung cấp không xóa, chỉ chuyển sang &quot;Ngừng
-          dùng&quot;.
+          Danh sách nội bộ dùng chung cho mọi dịch vụ, không bao giờ hiện ra website. Bấm vào tên để mở hồ sơ.
         </p>
+        <details className="mt-1 max-w-3xl text-sm text-muted-foreground">
+          <summary className="cursor-pointer font-medium text-primary">Quy tắc đặt ký hiệu</summary>
+          <p className="mt-1">
+            Mỗi nơi trong Admin gọi tên theo một kiểu: <b>KÝ HIỆU · Tên ngắn</b> (vd DSV · Di Sản Việt). Ký hiệu không được trùng, và không đổi được
+            nữa khi đã có tour / khách sạn mang mã đó. Nhà cung cấp không xóa, chỉ chuyển sang &quot;Ngừng dùng&quot;.
+          </p>
+        </details>
       </div>
       {!websiteId || suppliers === null ? (
         <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
@@ -49,6 +55,8 @@ export default async function SuppliersPage() {
           canManage={hasPermission(actor, 'supplier.manage')}
           standardReady={repository.standardReady}
           reminders={reminders}
+          initialFilters={filters}
+          seesAllProducts={SupplierService.seesAllProducts(actor)}
         />
       )}
     </div>

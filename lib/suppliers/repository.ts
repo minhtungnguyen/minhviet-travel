@@ -74,6 +74,8 @@ function toStandardRow(input: SupplierInput) {
   }
 }
 
+export type LinkedProduct = { supplierId: string; name: string; kind: 'TOUR' | 'HOTEL' | 'CRUISE' | 'COMBO' }
+
 export class SupplierRepository {
   private readonly db: SupabaseClient
 
@@ -134,31 +136,24 @@ export class SupplierRepository {
     if (error) this.fail(error)
   }
 
-  /** How many tours (not deleted) use each supplier. */
-  async tourCounts(websiteId: string): Promise<Map<string, number>> {
-    const { data, error } = await this.db
-      .from('group_tours')
-      .select('supplier_id')
-      .eq('website_id', websiteId)
-      .is('deleted_at', null)
-      .not('supplier_id', 'is', null)
-    const counts = new Map<string, number>()
-    if (error) return counts
-    for (const row of (data ?? []) as Row[]) counts.set(String(row.supplier_id), (counts.get(String(row.supplier_id)) ?? 0) + 1)
-    return counts
-  }
-
-  /** How many hotels / cruises (not deleted) use each supplier (migration 0054). */
-  async showroomCounts(websiteId: string): Promise<Map<string, number>> {
-    const { data, error } = await this.db
-      .from('showroom_items')
-      .select('supplier_id')
-      .eq('website_id', websiteId)
-      .is('deleted_at', null)
-      .not('supplier_id', 'is', null)
-    const counts = new Map<string, number>()
-    if (error) return counts
-    for (const row of (data ?? []) as Row[]) counts.set(String(row.supplier_id), (counts.get(String(row.supplier_id)) ?? 0) + 1)
-    return counts
+  /** Products (not deleted) that name a supplier: tours, hotels, cruises (migration 0054) and combos (0057). */
+  async linkedProducts(websiteId: string): Promise<LinkedProduct[]> {
+    const read = async (table: 'group_tours' | 'showroom_items' | 'combos', columns: string, kindOf: (row: Row) => LinkedProduct['kind']) => {
+      const { data, error } = await this.db
+        .from(table)
+        .select(columns)
+        .eq('website_id', websiteId)
+        .is('deleted_at', null)
+        .not('supplier_id', 'is', null)
+      // A table or column this database does not have yet = no products there.
+      if (error) return []
+      return ((data ?? []) as unknown as Row[]).map((row) => ({ supplierId: String(row.supplier_id), name: String(row.name ?? ''), kind: kindOf(row) }))
+    }
+    const lists = await Promise.all([
+      read('group_tours', 'supplier_id, name', () => 'TOUR'),
+      read('showroom_items', 'supplier_id, name, kind', (row) => (row.kind === 'CRUISE' ? 'CRUISE' : 'HOTEL')),
+      read('combos', 'supplier_id, name', () => 'COMBO'),
+    ])
+    return lists.flat()
   }
 }

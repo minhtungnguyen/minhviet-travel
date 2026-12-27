@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { rowToAdminLead, zaloPhone } from '@/lib/leads/admin-leads'
-import { leadQuestion } from '@/lib/sales-assistant/lead-text'
+import { leadQuestion, leadReplyChannel } from '@/lib/sales-assistant/lead-text'
 import { CHANNELS, needSchema, type Channel, type Need, type Suggestion } from '@/lib/sales-assistant/model'
 
 /** Session client: RLS (policies/0042) decides whose requests a person sees. */
@@ -65,7 +65,7 @@ export async function loadSalesRequest(id: string, me: string): Promise<SalesReq
   return toRequest(data as Record<string, unknown>, me)
 }
 
-export type LeadForReply = { id: string; name: string; question: string; receivedAt: string; email: string; zalo: string | null }
+export type LeadForReply = { id: string; name: string; question: string; receivedAt: string; email: string; zalo: string | null; channel: Channel }
 
 /** The lead this person may see, with what the customer asked. The name and contacts stay on staff's screen. */
 export async function loadLeadForReply(id: string): Promise<LeadForReply | null> {
@@ -73,5 +73,5 @@ export async function loadLeadForReply(id: string): Promise<LeadForReply | null>
   const { data, error } = await db.from('form_submissions').select('*').eq('id', id).eq('website_id', cmsWebsiteId()).maybeSingle()
   if (error || !data) return null
   const lead = rowToAdminLead(data as Record<string, unknown>)
-  return { id: lead.id, name: lead.fullName, question: leadQuestion(lead), receivedAt: lead.submittedAt, email: lead.email, zalo: zaloPhone(lead.phone) }
+  return { id: lead.id, name: lead.fullName, question: leadQuestion(lead), receivedAt: lead.submittedAt, email: lead.email, zalo: zaloPhone(lead.phone), channel: leadReplyChannel(data as Record<string, unknown>) }
 }

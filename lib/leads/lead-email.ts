@@ -34,6 +34,8 @@ export const LEAD_FIELD_LABELS: Record<string, string> = {
   stayChildAges: 'Tuổi trẻ em',
   submittedAt: 'Thời điểm gửi',
   consentMarketing: 'Đồng ý nhận tin',
+  messagedOn: 'Ngày khách nhắn',
+  askBack: 'Nên hỏi lại khách',
 }
 
 const INTENT_LABELS: Record<string, string> = { corporate: 'Doanh nghiệp & đoàn thể', individual: 'Khách lẻ & gia đình' }
@@ -81,7 +83,7 @@ export function formatLeadValue(key: string, value: unknown): string {
     return bits.join(' · ')
   }
   if (key === 'consentMarketing' && typeof value === 'boolean') return value ? 'Có' : 'Không'
-  if ((key === 'stayCheckIn' || key === 'stayCheckOut') && typeof value === 'string') return viDate(value)
+  if ((key === 'stayCheckIn' || key === 'stayCheckOut' || key === 'messagedOn') && typeof value === 'string') return viDate(value)
   if (key === 'submittedAt' && typeof value === 'string') {
     return new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
   }

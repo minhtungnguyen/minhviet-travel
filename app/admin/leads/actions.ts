@@ -8,6 +8,7 @@ import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { manualChannel, manualSourceLabel, normalizePhone, INTERACTION_LABEL, isInteractionKind, isSalesStage, MAX_DEAL_VALUE, SALES_STAGE_LABEL, type InteractionKind, type ManualChannel, type SalesStage } from '@/lib/leads/admin-leads'
 import { findLeadDuplicates, leadClient, loadPipelineConfig, type DuplicateHit } from '@/app/admin/leads/load'
 import { notifyLeadAssigned } from '@/lib/leads/lead-assignment-notify'
+import { serviceText } from '@/lib/leads/chat-paste'
 import { isProductType } from '@/lib/product-tags/product-ref'
 
 export type LeadActionResult = { ok: boolean; message: string }
@@ -213,8 +214,16 @@ export type ManualLeadInput = {
   organization: string
   intent: 'individual' | 'corporate'
   channel: ManualChannel
+  /** LEAD_SERVICES key; '' = not chosen. */
   service: string
+  /** "Trung Quốc, 6 người, dịp Tết" */
+  need: string
+  /** The pasted chat, or a short note. */
   message: string
+  /** Day the customer wrote (YYYY-MM-DD), so "thứ 7 này" can still be understood later. */
+  messagedOn?: string
+  /** What to ask back, read from the chat. */
+  questions?: string[]
   /** Only used by people who can assign; everyone else always gets the lead themself. */
   assignTo?: string
   nextAction?: string
@@ -238,7 +247,9 @@ export async function createManualLeadAction(input: ManualLeadInput, force = fal
     const email = input.email.trim().slice(0, 160)
     const channel = manualChannel(input.channel)
     if (!fullName) return { ok: false, message: 'Vui lòng nhập tên khách (tên Zalo cũng được).' }
-    if (normalizePhone(phone).length < 9) return { ok: false, message: 'Vui lòng nhập số điện thoại của khách (ít nhất 9 chữ số).' }
+    // Khách chưa cho số vẫn tạo được Lead; addLeadPhoneAction adds it later.
+    if (phone && normalizePhone(phone).length < 9) return { ok: false, message: 'Số điện thoại cần ít nhất 9 chữ số. Khách chưa cho số thì để trống.' }
+    if (input.message.length > 4000) return { ok: false, message: 'Đoạn chat dài quá (tối đa 4.000 ký tự). Chỉ giữ phần khách hỏi mua dịch vụ.' }
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, message: 'Email không hợp lệ.' }
     if (!channel) return { ok: false, message: 'Vui lòng chọn kênh khách liên hệ.' }
     if (!actor.organizationId) return { ok: false, message: 'Tài khoản chưa gắn với công ty.' }
@@ -261,6 +272,7 @@ export async function createManualLeadAction(input: ManualLeadInput, force = fal
       const d = new Date(input.nextActionDueIso)
       if (!Number.isNaN(d.getTime())) due = d.toISOString()
     }
+    if (nextAction && !due) return { ok: false, message: 'Vui lòng chọn hạn cho việc hẹn liên hệ lại.' }
 
     const { data, error } = await client
       .from('form_submissions')
@@ -280,12 +292,14 @@ export async function createManualLeadAction(input: ManualLeadInput, force = fal
         assigned_to: assignee,
         created_by: actor.userId,
         source_label: manualSourceLabel(channel.key, String((me as { display_name?: string } | null)?.display_name ?? '')),
-        next_action: nextAction && due ? nextAction : null,
-        next_action_due_at: nextAction && due ? due : null,
+        next_action: nextAction || null,
+        next_action_due_at: due,
         payload: {
           organization: input.organization.trim().slice(0, 160) || undefined,
-          serviceInterestLabel: input.service.trim().slice(0, 120) || undefined,
-          message: input.message.trim().slice(0, 4000) || undefined,
+          serviceInterestLabel: serviceText(input.service, input.need) || undefined,
+          message: input.message.trim() || undefined,
+          messagedOn: /^\d{4}-\d{2}-\d{2}$/.test(input.messagedOn ?? '') ? input.messagedOn : undefined,
+          askBack: (input.questions ?? []).slice(0, 4).map((q) => String(q).slice(0, 160)).join('\n') || undefined,
           formSource: 'manual-entry',
           channel: channel.key,
         },

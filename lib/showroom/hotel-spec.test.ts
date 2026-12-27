@@ -16,7 +16,7 @@ import { emptyMeetingRow, emptyRoomRow, formToSpecInput, specToForm } from '@/li
 import { hotelSpecContentSchema, hotelSpecContentSeed, HOTEL_SPEC_CMS_KEY } from '@/lib/showroom/hotel-spec-content'
 import { CMS_PAGES } from '@/lib/cms/page-registry'
 import { mapItemRow } from '@/modules/showroom/infrastructure/showroom.repository'
-import { nextHotelCode } from '@/modules/showroom/application/showroom.service'
+import { nextHotelCode } from '@/lib/showroom/hotel-code'
 
 const spec = hotelSpecSchema.parse({
   totalRooms: 384,

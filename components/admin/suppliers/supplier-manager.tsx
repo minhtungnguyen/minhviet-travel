@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { AlertTriangle, Plus } from 'lucide-react'
+import { AlertTriangle, Link2, Plus } from 'lucide-react'
 import {
   SUPPLIER_RELATION_LABELS,
   supplierLabel,
@@ -63,6 +63,7 @@ export function SupplierManager({
   websiteId,
   suppliers,
   canManage,
+  canLinkProducts = false,
   standardReady = true,
   reminders = [],
   seesAllProducts = true,
@@ -72,6 +73,8 @@ export function SupplierManager({
   websiteId: string
   suppliers: Supplier[]
   canManage: boolean
+  /** May open "Gắn sản phẩm". */
+  canLinkProducts?: boolean
   /** false until SQL 0054: the new fields are shown but not saved. */
   standardReady?: boolean
   /** "Nhắc việc" from supplier documents the person may see. */
@@ -149,12 +152,19 @@ export function SupplierManager({
           </ul>
         </section>
       )}
-      {canManage && !editing && (
+      {(canManage || canLinkProducts) && !editing && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setEditing({ id: null, draft: EMPTY, lockedCode: false })} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
-            <Plus className="h-4 w-4" /> Thêm nhà cung cấp
-          </button>
-          {lookups.ready && (
+          {canManage && (
+            <button type="button" onClick={() => setEditing({ id: null, draft: EMPTY, lockedCode: false })} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
+              <Plus className="h-4 w-4" /> Thêm nhà cung cấp
+            </button>
+          )}
+          {canLinkProducts && (
+            <Link href="/admin/nha-cung-cap/gan-san-pham" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold">
+              <Link2 className="h-4 w-4" /> Gắn cho sản phẩm
+            </Link>
+          )}
+          {canManage && lookups.ready && (
             <Link href="/admin/nha-cung-cap/nhom" className="inline-flex h-10 items-center rounded-lg border border-border bg-card px-4 text-sm font-semibold">
               Sửa danh sách nhóm
             </Link>

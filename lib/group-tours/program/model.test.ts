@@ -13,19 +13,19 @@ describe('buildProgramModel (file chương trình tour)', () => {
     const secret = {
       ...hk,
       supplierId: '11111111-1111-4111-8111-111111111111',
-      internalCode: 'DSV_TQ_001',
+      internalCode: 'MV_DSV_TQ_001',
       internalNote: 'GHI-CHU-NOI-BO giá vốn 9.000.000',
       sourceRef: 'FILE-NCC-BI-MAT.docx',
       spec: { ...hk.spec, compareSkip: ['xyz-skip'] },
     }
     const json = JSON.stringify(build(secret))
-    for (const leak of ['11111111-1111', 'DSV_TQ_001', 'GHI-CHU-NOI-BO', 'FILE-NCC-BI-MAT', 'xyz-skip']) expect(json).not.toContain(leak)
+    for (const leak of ['11111111-1111', 'MV_DSV_TQ_001', 'GHI-CHU-NOI-BO', 'FILE-NCC-BI-MAT', 'xyz-skip']) expect(json).not.toContain(leak)
   })
   it('carries the full internal code only when staff preview passes it', () => {
-    const t = { ...hk, internalCode: 'DSV_TQ_001' }
+    const t = { ...hk, internalCode: 'MV_DSV_TQ_001' }
     expect(build(t).internalCode).toBeUndefined()
     const m = buildProgramModel(t, { today: '2026-12-15', site, texts: content.program, giftTexts: content.gifts, internalCode: t.internalCode })
-    expect(m.internalCode).toBe('DSV_TQ_001')
+    expect(m.internalCode).toBe('MV_DSV_TQ_001')
   })
   it('prints gifts, meals, the day badge and future dates only', () => {
     const m = build(hk, '2027-02-01')

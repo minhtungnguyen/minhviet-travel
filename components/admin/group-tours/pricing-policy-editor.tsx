@@ -212,7 +212,7 @@ export function PricingPolicyEditor({
         )}
         {codeError && <p className="text-xs text-red-700">{codeError}</p>}
         <p className="text-xs text-muted-foreground">
-          Mã có dạng KÝ HIỆU NCC_NƯỚC_SỐ, vd DSV_TQ_001. Tour nhiều nước chọn nước chính. Đã lưu thì mã giữ nguyên.
+          Mã có dạng MV_KÝ HIỆU NCC_NƯỚC_SỐ, vd MV_DSV_TQ_001. Chữ MV do hệ thống tự thêm, không sửa được. Tour nhiều nước chọn nước chính. Đã lưu thì mã giữ nguyên.
         </p>
       </div>
     </div>

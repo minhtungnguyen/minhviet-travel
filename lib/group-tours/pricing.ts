@@ -88,7 +88,7 @@ export function groupDiscountFor(discounts: GroupDiscount[], guests: number): { 
 }
 
 // ---------------------------------------------------------------------------
-// Mã tour nội bộ: <KÝ HIỆU NCC>_<MÃ NƯỚC>_<SỐ>, vd DSV_TQ_001.
+// Mã tour nội bộ: MV_<KÝ HIỆU NCC>_<MÃ NƯỚC>_<SỐ>, vd MV_DSV_TQ_001.
 
 /** Owner 14/12: TQ/HK/DL/HQ/NB/TL/SG…; tour nhiều nước dùng nước chính. */
 export const COUNTRY_CODES: { code: string; label: string }[] = [
@@ -121,10 +121,22 @@ export function normalizeSupplierCode(raw: string): string | null {
   return SUPPLIER_CODE_PATTERN.test(code) ? code : null
 }
 
-/** Next free number for SUPPLIER_COUNTRY_, from the codes already used (any status). */
+/** Every internal tour code starts with this; staff cannot change it (owner 23/12/2026). */
+export const INTERNAL_CODE_PREFIX = 'MV_'
+
+/** Codes issued before migration 0061. */
+const UNPREFIXED_CODE_PATTERN = /^[A-Z0-9]{2,10}_[A-Z]{2,3}_[0-9]{3,4}$/
+
+/** "THS_TQ_001" → "MV_THS_TQ_001"; a code that has the prefix is returned as is (a supplier may itself be called MV). */
+export function withInternalCodePrefix(code: string): string {
+  return UNPREFIXED_CODE_PATTERN.test(code) ? `${INTERNAL_CODE_PREFIX}${code}` : code
+}
+
+/** Next free number for MV_SUPPLIER_COUNTRY_, from the codes already used (any status, with or without MV_). */
 export function nextInternalCode(supplierCode: string, countryCode: string, usedCodes: string[]): string {
-  const prefix = `${supplierCode}_${countryCode}_`
+  const prefix = `${INTERNAL_CODE_PREFIX}${supplierCode}_${countryCode}_`
   const max = usedCodes
+    .map(withInternalCodePrefix)
     .filter((c) => c.startsWith(prefix))
     .map((c) => Number(c.slice(prefix.length)))
     .filter((n) => Number.isInteger(n))

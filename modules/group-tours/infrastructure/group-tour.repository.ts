@@ -379,14 +379,14 @@ export class GroupTourRepository {
     if (error) this.fail(error, 'GroupTour')
   }
 
-  /** Every internal code already used (hidden tours too), for the next number. Staff only (RLS). */
+  /** Every internal code already used (hidden tours too, with or without MV_), for the next number. Staff only (RLS). */
   async listInternalCodes(websiteId: string, prefix: string): Promise<string[]> {
     if (pricingKnownMissing()) return []
     const { data, error } = await this.db
       .from('group_tours')
       .select('internal_code')
       .eq('website_id', websiteId)
-      .like('internal_code', `${prefix}%`)
+      .like('internal_code', `%${prefix}%`)
     if (isMissingColumn(error)) {
       markPricingMissing()
       return []

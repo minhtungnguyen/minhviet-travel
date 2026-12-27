@@ -44,7 +44,7 @@ export async function GroupTourListingPage({ market }: { market: GroupTourMarket
   // Middle breadcrumb level ("Tour") comes from the header menu (brief mục 16).
   const parent = menuParentOf(menu, GROUP_TOUR_PATHS[market])
   const today = todayInVietnam()
-  const cards = data.tours.map((tour) => toCardModel(tour, today, content.gifts))
+  const cards = data.tours.map((tour) => toCardModel(tour, today, content.gifts, content.pickup))
   const { hero } = content
   const otherMarket: GroupTourMarket = market === 'INTERNATIONAL' ? 'DOMESTIC' : 'INTERNATIONAL'
   const countries = new Set(cards.flatMap((c) => c.countries)).size
@@ -138,6 +138,7 @@ export async function GroupTourListingPage({ market }: { market: GroupTourMarket
             emptyText={content.listing.emptyText}
             tags={tags}
             compareText={content.compare}
+            pickupText={content.pickup}
           />
         </div>
       </section>

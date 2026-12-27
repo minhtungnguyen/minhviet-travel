@@ -120,6 +120,9 @@ function Sec({ C, t, icon, minAhead = 70 }: { C: Theme; t: string; icon: string;
   )
 }
 
+/** Bảng điểm đón: nơi đón, chỗ đón, giờ, giá. */
+const PICKUP_COLS = [1, 2.2, 1.25, 1.25]
+
 export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImages }) {
   const C = themeFor(m.market)
   const s = makeStyles(C)
@@ -284,6 +287,34 @@ export function ProgramDocument({ m, img }: { m: ProgramModel; img: ProgramImage
           )}
           {m.priceNotes.map((t) => <Text key={t} style={{ fontSize: 8, color: C.gray, marginTop: 3 }}>{t}</Text>)}
         </View>
+
+        {/* Điểm đón */}
+        {m.pickups.length > 0 && (
+          <View wrap={m.pickups.length > 8}>
+            <Sec C={C} t={m.pickupTexts.title} icon={ICON.pin} />
+            <View style={{ borderWidth: 1, borderColor: C.line }}>
+              <View style={{ flexDirection: 'row', backgroundColor: C.indigo }}>
+                {[m.pickupTexts.cardLabel, m.pickupTexts.placeLabel, m.pickupTexts.timeLabel, m.pickupTexts.priceLabel].map((t, i) => (
+                  <Text key={i} style={{ flex: PICKUP_COLS[i], color: C.white, fontWeight: 700, fontSize: 8.2, padding: 6 }}>{t}</Text>
+                ))}
+              </View>
+              {m.pickups.map((p, i) => (
+                <View key={i} wrap={false} style={{ flexDirection: 'row', backgroundColor: i % 2 ? C.pale : C.white, borderTopWidth: 0.5, borderTopColor: C.line }}>
+                  <View style={{ flex: PICKUP_COLS[0], padding: 5 }}>
+                    <Text style={{ fontWeight: 700, color: C.indigo, fontSize: 9.6 }}>{p.area}</Text>
+                    {p.route && <Text style={{ fontSize: 7.6, color: C.gray }}>{p.route}</Text>}
+                  </View>
+                  <View style={{ flex: PICKUP_COLS[1], padding: 5 }}>
+                    <Text style={{ fontSize: 8.8 }}>{p.place}</Text>
+                    <Text style={{ fontSize: 7.6, color: C.gray }}>{[p.kind, p.note].filter(Boolean).join('. ')}</Text>
+                  </View>
+                  <Text style={{ flex: PICKUP_COLS[2], padding: 5, fontSize: 9, fontWeight: 700, color: C.deep }}>{p.time}</Text>
+                  <Text style={{ flex: PICKUP_COLS[3], padding: 5, fontSize: 9, fontWeight: 700, color: C.deep }}>{p.price}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
         {/* Includes table */}
         {(m.includes.length > 0 || m.excludes.length > 0) && (

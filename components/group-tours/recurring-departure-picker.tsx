@@ -6,6 +6,7 @@ import { DEPARTURE_PICKED_EVENT, type DeparturePickedDetail } from '@/components
 import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import { dateButtonText } from '@/lib/group-tours/quote-labels'
 import { addDays, formatDate, formatVnd, recurrenceRunsOn } from '@/lib/group-tours/derive'
+import type { GuestPrices } from '@/lib/group-tour-pickups/public'
 import type { GroupTourRecurrence } from '@/modules/group-tours/schemas/group-tour.schema'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +24,7 @@ export function RecurringDeparturePicker({
   today,
   maxDate,
   specialDates,
+  prices,
   spanDays,
   fallbackFrom,
   quote,
@@ -33,7 +35,9 @@ export function RecurringDeparturePicker({
   today: string
   maxDate: string
   /** Dated departures (Tết, holidays) priced separately below. */
-  specialDates: { date: string; priced: boolean }[]
+  specialDates: { date: string; priced: boolean; prices?: GuestPrices }[]
+  /** Price of an ordinary day, for the pickup block. */
+  prices?: GuestPrices
   /** Days from leaving to coming back (tripSpanDays). */
   spanDays: number
   /** "Giá từ" when the price depends on the hotel class (table below). */
@@ -59,7 +63,7 @@ export function RecurringDeparturePicker({
     const f = formatDate(date)
     const special = Boolean(specialOf(date))
     const price = !special && recurrence.priceAdult ? ` (${formatVnd(recurrence.priceAdult)})` : ''
-    window.dispatchEvent(new CustomEvent<DeparturePickedDetail>(DEPARTURE_PICKED_EVENT, { detail: { label: `${f.weekday}, ${f.dmy}${price}` } }))
+    window.dispatchEvent(new CustomEvent<DeparturePickedDetail>(DEPARTURE_PICKED_EVENT, { detail: { label: `${f.weekday}, ${f.dmy}${price}`, date, prices: special ? specialOf(date)?.prices : prices } }))
   }
 
   return (

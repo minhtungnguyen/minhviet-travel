@@ -6,7 +6,7 @@ import { groupTourPageSeeds } from '@/lib/group-tours/cms-content'
 const content = groupTourPageSeeds['tour-ghep-quoc-te']
 const site = { legalName: 'Minh Việt Travel', address: 'Tầng 3, 464 Lạch Tray, Hải Phòng', hotline: '0934 368 132', email: 'info@minhviettravel.com', website: 'minhviettravel.com' }
 const hk = groupToursSeed.find((t) => t.slug === 'hong-kong-quang-chau-tham-quyen-5n4d')!
-const build = (tour = hk, today = '2026-12-15') => buildProgramModel(tour, { today, site, texts: content.program, giftTexts: content.gifts })
+const build = (tour = hk, today = '2026-12-15') => buildProgramModel(tour, { today, site, texts: content.program, giftTexts: content.gifts, pickupTexts: content.pickup })
 
 describe('buildProgramModel (file chương trình tour)', () => {
   it('never carries supplier, internal note, source or cost fields', () => {

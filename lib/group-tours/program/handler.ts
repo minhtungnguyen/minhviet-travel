@@ -5,6 +5,7 @@ import { GROUP_TOUR_PATHS, todayInVietnam } from '@/lib/group-tours/derive'
 import { programFileName } from '@/lib/group-tours/program/model'
 import { renderProgramPdf } from '@/lib/group-tours/program/render'
 import { SITE_URL } from '@/constants/seo'
+import type { WithPickups } from '@/lib/group-tour-pickups/public'
 import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 
 export const GROUP_TOUR_CMS_KEY_BY_MARKET = { INTERNATIONAL: 'tour-ghep-quoc-te', DOMESTIC: 'tour-ghep-trong-nuoc' } as const satisfies Record<GroupTourMarket, string>
@@ -14,7 +15,7 @@ export const GROUP_TOUR_CMS_KEY_BY_MARKET = { INTERNATIONAL: 'tour-ghep-quoc-te'
  * info), texts from Admin → Nội dung trang (CMS `program` + `gifts`).
  * `preview` = staff preview from Admin (any status, never cached, inline).
  */
-export async function programPdfResponse(tour: GroupTour, options: { preview?: boolean } = {}) {
+export async function programPdfResponse(tour: GroupTour & WithPickups, options: { preview?: boolean } = {}) {
   const [content, site] = await Promise.all([getCmsPageContent(GROUP_TOUR_CMS_KEY_BY_MARKET[tour.market]), getSiteInfo()])
   const pdf = await renderProgramPdf(
     {
@@ -25,6 +26,7 @@ export async function programPdfResponse(tour: GroupTour, options: { preview?: b
       site: { legalName: site.legalName, address: site.address, hotline: site.hotline.display, email: site.email, website: site.websiteDisplay },
       texts: content.program,
       giftTexts: content.gifts,
+      pickupTexts: content.pickup,
       today: todayInVietnam(),
     },
     { useCache: !options.preview },

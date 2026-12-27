@@ -54,7 +54,15 @@ export function DepartureCalendar({
     setPicked(d.date)
     const f = formatDate(d.date)
     const label = `${f.weekday}, ${f.dmy}${d.priceAdult ? ` (${formatVnd(d.priceAdult)})` : ''}`
-    window.dispatchEvent(new CustomEvent<DeparturePickedDetail>(DEPARTURE_PICKED_EVENT, { detail: { label } }))
+    window.dispatchEvent(
+      new CustomEvent<DeparturePickedDetail>(DEPARTURE_PICKED_EVENT, {
+        detail: {
+          label,
+          date: d.date,
+          ...(d.priceAdult && { prices: { adult: d.priceAdult, child: d.priceChild, childNote: d.priceChildNote, infant: d.priceInfant, infantNote: d.priceInfantNote } }),
+        },
+      }),
+    )
   }
 
   return (

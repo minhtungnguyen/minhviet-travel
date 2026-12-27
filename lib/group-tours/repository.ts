@@ -5,6 +5,8 @@ import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-
 import type { GroupTour, GroupTourMarket } from '@/modules/group-tours/schemas/group-tour.schema'
 import { groupToursSeed } from '@/lib/group-tours/group-tours-seed'
 import { publicSpec } from '@/lib/group-tours/compare'
+import { PickupRepository } from '@/lib/group-tour-pickups/repository'
+import { withPickups, type PublicPickup, type WithPickups } from '@/lib/group-tour-pickups/public'
 
 /**
  * The one seam the public tour ghép pages and homepage sections read from.
@@ -22,8 +24,11 @@ export type GroupTourSource = 'database' | 'seed'
 export interface GroupTourData {
   market: GroupTourMarket
   source: GroupTourSource
-  tours: GroupTour[]
+  tours: PublicGroupTour[]
 }
+
+/** A published tour with its pickup points (none when the tour has no points yet). */
+export type PublicGroupTour = GroupTour & WithPickups
 
 function fromSeed(market: GroupTourMarket): GroupTourData {
   return {
@@ -48,7 +53,14 @@ async function fromDatabase(market: GroupTourMarket): Promise<GroupTourData | nu
     if (error || !website) return null
     // Staff-only keys of the spec card (gợi ý gom nhóm đã bỏ qua) never reach the page.
     const tours = (await new GroupTourRepository(client).listPublished(website.id as string, market)).map(publicSpec)
-    return { market, source: 'database', tours }
+    // Pickup points are an extra: a failed read shows "Khởi hành từ" as before, never an empty tour page.
+    const pickups = await new PickupRepository(client)
+      .publicForTours(website.id as string, tours.map((t) => t.id))
+      .catch((error: unknown) => {
+        console.error('[group-tours] pickup points not read:', error instanceof Error ? error.message : error)
+        return new Map<string, PublicPickup[]>()
+      })
+    return { market, source: 'database', tours: tours.map((t) => withPickups(t, pickups.get(t.id) ?? [])) }
   } catch (error) {
     // Most likely migration 0031 is not applied on this database yet.
     console.warn('[group-tours] falling back to the code seed:', error instanceof Error ? error.message : error)

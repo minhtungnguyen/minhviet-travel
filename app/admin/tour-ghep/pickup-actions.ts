@@ -34,12 +34,18 @@ async function run<T extends object>(work: (service: PickupService, actor: Actor
   }
 }
 
-const refreshAdmin = () => revalidatePath('/admin/tour-ghep', 'layout')
+/** Points, areas and places show on the tour pages, the cards and the filters. */
+function refresh() {
+  revalidatePath('/admin/tour-ghep', 'layout')
+  revalidatePath('/', 'page')
+  revalidatePath('/tour-ghep-quoc-te', 'layout')
+  revalidatePath('/tour-ghep-trong-nuoc', 'layout')
+}
 
 export async function savePickupsAction(tourId: string, input: unknown): Promise<PickupActionResult> {
   return run(async (service, actor) => {
     await service.saveForTour(actor, tourId, input, newRequestId())
-    refreshAdmin()
+    refresh()
     return {}
   })
 }
@@ -52,7 +58,7 @@ export async function loadPickupsAction(tourId: string): Promise<{ ok: true; pic
 export async function savePickupAreaAction(websiteId: string, id: string | null, input: unknown): Promise<PickupActionResult> {
   return run(async (service, actor) => {
     const savedId = await service.saveArea(actor, websiteId, id, input, newRequestId())
-    refreshAdmin()
+    refresh()
     return { id: savedId }
   })
 }
@@ -60,7 +66,7 @@ export async function savePickupAreaAction(websiteId: string, id: string | null,
 export async function savePickupPlaceAction(websiteId: string, id: string | null, input: unknown): Promise<PickupActionResult> {
   return run(async (service, actor) => {
     const savedId = await service.savePlace(actor, websiteId, id, input, newRequestId())
-    refreshAdmin()
+    refresh()
     return { id: savedId }
   })
 }

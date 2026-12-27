@@ -44,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
 async function marketStats(market: GroupTourMarket, limit: number): Promise<MarketStats> {
   const [data, pageContent] = await Promise.all([getGroupTours(market), getCmsPageContent(GROUP_TOUR_CMS_KEY[market])])
   const today = todayInVietnam()
-  const open = data.tours.map((t) => toCardModel(t, today, pageContent.gifts)).filter(hasDates)
+  const open = data.tours.map((t) => toCardModel(t, today, pageContent.gifts, pageContent.pickup)).filter(hasDates)
   const soonest = sortTours(open, 'khoi-hanh')
   const first = soonest[0]
   const nextIso = [first?.departures[0]?.date, first?.recurrence?.next].filter((d): d is string => Boolean(d)).sort()[0]

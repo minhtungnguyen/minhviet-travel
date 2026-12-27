@@ -299,6 +299,11 @@ export class ShowroomRepository {
       const from = (query.page - 1) * query.pageSize
       return builder.order('position').order('name').range(from, from + query.pageSize - 1)
     })
+    // A page past the end is an error to PostgREST, not an empty list. The caller goes to the last page from the total.
+    if (result.error?.code === 'PGRST103' && query.page > 1) {
+      const { total } = await this.listAdminPage(websiteId, kind, { ...query, page: 1 })
+      return { rows: [], total }
+    }
     if (result.error) this.fail(result.error, 'ShowroomItem')
     const rows = (result.data as Row[]).map((row): ShowroomAdminRow => {
       const gallery = Array.isArray(row.gallery) ? (row.gallery as { src?: unknown }[]) : []

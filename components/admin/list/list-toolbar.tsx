@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { Loader2, Search, SlidersHorizontal, X } from 'lucide-react'
-import { listHref, type ListQuery } from '@/lib/admin-list/core'
+import { listHref, type ListNavigate, type ListQuery } from '@/lib/admin-list/core'
 import { cn } from '@/lib/utils'
 
 export interface ListOption {
@@ -53,6 +53,7 @@ export function ListToolbar({
   selects,
   chips,
   sheetTitle,
+  navigate,
 }: {
   basePath: string
   query: ListQuery
@@ -60,12 +61,17 @@ export function ListToolbar({
   selects: ListSelect[]
   chips?: ListChips
   sheetTitle: string
+  navigate?: ListNavigate
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [q, setQ] = useState(query.q ?? '')
   const [sheetOpen, setSheetOpen] = useState(false)
-  const go = (change: ListQuery) => startTransition(() => router.push(listHref(basePath, query, change), { scroll: false }))
+  const open: ListNavigate = (href, replace) => {
+    if (navigate) navigate(href, replace)
+    else startTransition(() => router[replace ? 'replace' : 'push'](href, { scroll: false }))
+  }
+  const go = (change: ListQuery) => open(listHref(basePath, query, change))
 
   // Keep the box in step when the address changes from elsewhere (stat card, "Xóa bộ lọc").
   const [syncedQ, setSyncedQ] = useState(query.q ?? '')
@@ -75,19 +81,20 @@ export function ListToolbar({
   }
   // Search once typing has stopped. The newest address is read when the timer
   // fires, so a filter picked meanwhile is kept. `replace`: no history entry per word.
-  const latest = useRef({ basePath, query })
+  const wait = navigate ? 0 : 350
+  const latest = useRef({ basePath, query, open })
   useEffect(() => {
-    latest.current = { basePath, query }
+    latest.current = { basePath, query, open }
   })
   useEffect(() => {
     const text = q.trim()
     if (text === (latest.current.query.q ?? '')) return
     const timer = setTimeout(() => {
       const now = latest.current
-      startTransition(() => router.replace(listHref(now.basePath, now.query, { q: text || undefined }), { scroll: false }))
-    }, 350)
+      now.open(listHref(now.basePath, now.query, { q: text || undefined }), true)
+    }, wait)
     return () => clearTimeout(timer)
-  }, [q, router])
+  }, [q, wait])
 
   // Phone: the chips scroll sideways. Opening a shared link shows the chosen one.
   const chipRow = useRef<HTMLDivElement>(null)
@@ -169,7 +176,7 @@ export function ListToolbar({
               {chips.allLabel} <b className="font-semibold">{chips.allCount.toLocaleString('vi-VN')}</b>
             </button>
             {shownChips.map((o) => (
-              <button key={o.value} type="button" aria-pressed={chosenChip === o.value} onClick={() => go({ [chips.param]: chosenChip === o.value ? undefined : o.value })} className={chipClass(chosenChip === o.value)}>
+              <button key={o.value} type="button" aria-pressed={chosenChip === o.value} onClick={() => go({ [chips.param]: chosenChip === o.value ? undefined : o.value })} className={cn(chipClass(chosenChip === o.value), o.count === 0 && chosenChip !== o.value && 'text-muted-foreground')}>
                 {o.label} <b className="font-semibold">{o.count.toLocaleString('vi-VN')}</b>
               </button>
             ))}

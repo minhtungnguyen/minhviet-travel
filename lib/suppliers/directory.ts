@@ -1,4 +1,4 @@
-import { fold } from '@/lib/leads/admin-leads'
+import { firstParam, foldText, listHref, matchesWords, pageParam, pickParam, type ListQuery, type RawParams } from '@/lib/admin-list/core'
 import { SUPPLIER_SERVICE_LABELS, SUPPLIER_SERVICE_TYPES, type Supplier, type SupplierServiceType } from '@/lib/suppliers/schema'
 
 /**
@@ -8,8 +8,11 @@ import { SUPPLIER_SERVICE_LABELS, SUPPLIER_SERVICE_TYPES, type Supplier, type Su
  * answers at once. The filters live in the URL so a filtered list can be
  * shared.
  *
- * URL: /admin/nha-cung-cap?q=bamboo&nhom=hotel&quan-he=direct&tt=ngung&thieu=sdt
+ * It uses the shared Admin list kit (components/admin/list).
+ *
+ * URL: /admin/nha-cung-cap?q=bamboo&nhom=hotel&quan-he=direct&tt=ngung&thieu=sdt&trang=2
  */
+export const SUPPLIER_LIST_PATH = '/admin/nha-cung-cap'
 
 export type SupplierStatusFilter = 'dung' | 'ngung' | 'tat-ca'
 /** "Thiếu gì": no phone number at all, or no product uses this supplier yet. */
@@ -23,45 +26,34 @@ export interface SupplierFilters {
   relation?: 'DIRECT' | 'AGENT'
   status: SupplierStatusFilter
   gap?: SupplierGapFilter
+  page: number
 }
 
-export const EMPTY_SUPPLIER_FILTERS: SupplierFilters = { q: '', status: 'dung' }
-
-export const SUPPLIER_STATUS_FILTERS: { value: SupplierStatusFilter; label: string }[] = [
-  { value: 'dung', label: 'Đang dùng' },
-  { value: 'ngung', label: 'Ngừng dùng' },
-  { value: 'tat-ca', label: 'Mọi trạng thái' },
-]
-
-type Raw = Record<string, string | string[] | undefined>
-const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() ?? ''
-
-function pick<T extends string>(value: string, allowed: readonly T[]): T | undefined {
-  return (allowed as readonly string[]).includes(value) ? (value as T) : undefined
-}
+export const EMPTY_SUPPLIER_FILTERS: SupplierFilters = { q: '', status: 'dung', page: 1 }
 
 /** Unknown values are dropped. */
-export function parseSupplierFilters(params: Raw): SupplierFilters {
+export function parseSupplierFilters(params: RawParams): SupplierFilters {
   return {
-    q: first(params.q).slice(0, 80),
-    group: pick(first(params.nhom).toUpperCase(), [...SUPPLIER_SERVICE_TYPES, 'NONE'] as const),
-    relation: pick(first(params['quan-he']).toUpperCase(), ['DIRECT', 'AGENT'] as const),
-    status: pick(first(params.tt), ['dung', 'ngung', 'tat-ca'] as const) ?? 'dung',
-    gap: pick(first(params.thieu), ['sdt', 'san-pham'] as const),
+    q: firstParam(params.q).slice(0, 80),
+    group: pickParam(firstParam(params.nhom).toUpperCase(), [...SUPPLIER_SERVICE_TYPES, 'NONE'] as const),
+    relation: pickParam(firstParam(params['quan-he']).toUpperCase(), ['DIRECT', 'AGENT'] as const),
+    status: pickParam(firstParam(params.tt), ['dung', 'ngung', 'tat-ca'] as const) ?? 'dung',
+    gap: pickParam(firstParam(params.thieu), ['sdt', 'san-pham'] as const),
+    page: pageParam(params.trang),
   }
 }
 
-/** Defaults are left out so the URL stays short. */
-export function supplierFiltersHref(filters: SupplierFilters): string {
-  const params = new URLSearchParams()
-  if (filters.q.trim()) params.set('q', filters.q.trim())
-  if (filters.group) params.set('nhom', filters.group.toLowerCase())
-  if (filters.relation) params.set('quan-he', filters.relation.toLowerCase())
-  if (filters.status !== 'dung') params.set('tt', filters.status)
-  if (filters.gap) params.set('thieu', filters.gap)
-  const query = params.toString()
-  return query ? `/admin/nha-cung-cap?${query}` : '/admin/nha-cung-cap'
-}
+/** Back to the address. Defaults are left out so it stays short. */
+export const supplierQuery = (f: SupplierFilters): ListQuery => ({
+  q: f.q || undefined,
+  nhom: f.group?.toLowerCase(),
+  'quan-he': f.relation?.toLowerCase(),
+  tt: f.status === 'dung' ? undefined : f.status,
+  thieu: f.gap,
+  trang: f.page > 1 ? String(f.page) : undefined,
+})
+
+export const supplierFiltersHref = (f: SupplierFilters) => listHref(SUPPLIER_LIST_PATH, supplierQuery(f), { trang: supplierQuery(f).trang })
 
 export const hasSupplierFilters = (f: SupplierFilters) => Boolean(f.q.trim() || f.group || f.relation || f.gap || f.status !== 'dung')
 
@@ -96,22 +88,20 @@ export function productSummary(s: Supplier): string {
  * Khách sạn Bamboo Sapa). Phone and tax numbers match without spaces.
  */
 export function supplierMatches(s: Supplier, query: string): boolean {
-  const q = fold(query).trim()
+  const q = foldText(query)
   if (!q) return true
   const compactQuery = q.replace(/[\s.()-]/g, '')
   if (/^\+?\d{4,}$/.test(compactQuery)) {
     const numbers = [s.phone, s.contactPhone, s.taxCode].map((v) => (v ?? '').replace(/\D/g, ''))
     if (numbers.some((n) => n.includes(compactQuery.replace(/\D/g, '')))) return true
   }
-  const hay = fold(
+  return matchesWords(
     [
       s.code, s.shortName, s.fullName, s.brandGroup, s.taxCode, s.directorName, s.contactName, s.phone, s.contactPhone, s.email,
       s.contactEmail, s.website, s.note, ...s.serviceTypes.map((t) => SUPPLIER_SERVICE_LABELS[t]), ...(s.productNames ?? []),
-    ]
-      .filter(Boolean)
-      .join(' \n '),
+    ],
+    q,
   )
-  return q.split(/\s+/).every((word) => hay.includes(word))
 }
 
 const inStatus = (s: Supplier, status: SupplierStatusFilter) => status === 'tat-ca' || (status === 'dung') === (s.status === 'ACTIVE')

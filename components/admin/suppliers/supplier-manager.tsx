@@ -13,7 +13,6 @@ import {
   type SupplierServiceType,
 } from '@/lib/suppliers/schema'
 import { findPossibleDuplicates } from '@/lib/suppliers/duplicates'
-import { EMPTY_SUPPLIER_FILTERS, type SupplierFilters } from '@/lib/suppliers/directory'
 import { SupplierDirectory } from '@/components/admin/suppliers/supplier-directory'
 import { saveSupplierAction } from '@/app/admin/nha-cung-cap/actions'
 import { cn } from '@/lib/utils'
@@ -61,7 +60,6 @@ export function SupplierManager({
   canManage,
   standardReady = true,
   reminders = [],
-  initialFilters = EMPTY_SUPPLIER_FILTERS,
   seesAllProducts = true,
 }: {
   websiteId: string
@@ -71,7 +69,6 @@ export function SupplierManager({
   standardReady?: boolean
   /** "Nhắc việc" from supplier documents the person may see. */
   reminders?: { supplierId: string; text: string; tone: 'warn' | 'danger' }[]
-  initialFilters?: SupplierFilters
   /** false = some products are hidden from this person, so "chưa gắn sản phẩm" is not shown. */
   seesAllProducts?: boolean
 }) {
@@ -235,7 +232,6 @@ export function SupplierManager({
 
       <SupplierDirectory
         suppliers={suppliers}
-        initialFilters={initialFilters}
         seesAllProducts={seesAllProducts}
         onEdit={
           canManage

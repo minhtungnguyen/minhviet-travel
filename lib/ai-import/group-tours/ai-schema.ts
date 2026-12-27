@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { transportModeSchema } from '@/modules/group-tours/schemas/group-tour.schema'
+import { PICKUP_ADJUST_TYPES, PICKUP_KINDS, PICKUP_TIME_MODES } from '@/lib/group-tour-pickups/schema'
 
 /**
  * What Claude must return when it reads a supplier file for tour ghép.
@@ -65,6 +66,39 @@ export const aiPriceOptionSchema = z.object({
   note: nullableText,
   priceQuote: nullableText,
 })
+
+/**
+ * Điểm đón (owner 27/12/2026). The model copies; a full price per point goes to
+ * priceAdult and code works out the difference (lib/ai-import/group-tours/pickups.ts).
+ */
+export const aiPickupSchema = z.object({
+  /** City / province: "Hải Phòng", "Hải Dương". */
+  area: z.string(),
+  place: nullableText,
+  /** "Xe từ Hà Nội": only when separate buses run from different cities. */
+  routeLabel: nullableText,
+  kind: z.enum(PICKUP_KINDS),
+  timeMode: z.enum(PICKUP_TIME_MODES),
+  /** HH:MM. */
+  time: nullableText,
+  timeTo: nullableText,
+  nightBefore: z.boolean(),
+  adjustType: z.enum(PICKUP_ADJUST_TYPES),
+  adjustUnit: z.enum(['PER_GUEST', 'PER_GROUP']),
+  amountAdult: nullableMoney,
+  amountChild: nullableMoney,
+  amountInfant: nullableMoney,
+  /** Full tour price when picked up here, only when the file writes one. */
+  priceAdult: nullableMoney,
+  priceChild: nullableMoney,
+  dropoffNote: nullableText,
+  note: nullableText,
+  /** Exact text that names the place and the time. */
+  quote: nullableText,
+  /** Exact text that shows the surcharge, discount or full price. */
+  priceQuote: nullableText,
+})
+export type AiPickup = z.infer<typeof aiPickupSchema>
 
 /** A tour photo chosen by staff on the review page (never by the AI). */
 export const aiTourImageSchema = z.object({ src: z.string().max(1000), alt: z.string().max(300) })
@@ -185,6 +219,8 @@ export const aiTourSchema = z.object({
     })
     .nullable()
     .optional(),
+  /** Điểm đón theo thứ tự xe chạy. Optional: jobs read before 27/12/2026 have none. */
+  pickups: z.array(aiPickupSchema).optional(),
   /** Supplier / operator names, logos text, phones, websites seen in the file (kept internal, never published). */
   supplierMentions: z.array(z.string()),
   /** Anything unclear, contradictory or missing, one short Vietnamese sentence each. */

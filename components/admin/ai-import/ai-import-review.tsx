@@ -18,6 +18,7 @@ import type { TourGate } from '@/lib/ai-import/group-tours/decide'
 import { AI_EVENT_STEP_LABEL, describeEvent, type AiImportEvent, type AiImportItem } from '@/lib/ai-import/item-model'
 import { TourDecision, type DecisionRights } from '@/components/admin/ai-import/tour-decision'
 import { HotelImportReview, type HotelReviewItem, type HotelReviewRights } from '@/components/admin/ai-import/hotel-import-review'
+import { TourPickups } from '@/components/admin/ai-import/tour-pickups'
 import { ExtractionForm, updateTour } from '@/components/admin/ai-import/extraction-form'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
 import type { GroupTourImage } from '@/modules/group-tours/schemas/group-tour.schema'
@@ -67,6 +68,8 @@ type Props = {
   events: AiImportEvent[]
   /** actor id → display name, for the step log. */
   names: Record<string, string>
+  /** Area names of the shared catalogue, suggested while typing. */
+  pickupAreas?: string[]
   /** Khách sạn & Resort jobs (migration 0055). */
   hotel?: {
     items: HotelReviewItem[]
@@ -271,6 +274,8 @@ function TourCard({ tour, existingOptions, onFind, decision, photos }: { tour: R
         </ul>
       )}
 
+      {source?.pickups && <TourPickups source={source} sellPrice={draft?.departures.find((d) => d.priceAdult)?.priceAdult ?? draft?.recurrence?.priceAdult ?? draft?.priceOptions[0]?.priceAdult} onFind={onFind} />}
+
       {source && (
         <details className="rounded-lg border border-border p-3 text-sm">
           <summary className="cursor-pointer font-semibold">Lịch trình {source.itinerary.length} ngày, điểm nổi bật, bao gồm / không bao gồm</summary>
@@ -391,7 +396,7 @@ function EventLog({ events, names, itemWord = 'tour' }: { events: AiImportEvent[
 const vnTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
 
-export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names, hotel }: Props) {
+export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names, hotel, pickupAreas }: Props) {
   const isHotel = job.productType === 'hotel'
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -667,6 +672,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
                     <div className="mt-3">
                       <ExtractionForm
                         value={form}
+                        pickupAreas={pickupAreas}
                         lockedIndexes={tours.filter((t) => t.item && (t.item.status === 'imported' || t.item.status === 'importing')).map((t) => t.index)}
                         onChange={(next) => {
                           setForm(next)

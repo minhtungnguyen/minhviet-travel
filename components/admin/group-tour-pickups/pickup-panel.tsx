@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { ArrowDown, ArrowUp, MapPin, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, MapPin, Plus, Trash2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { loadPickupsAction, savePickupPlaceAction, savePickupsAction } from '@/app/admin/tour-ghep/pickup-actions'
 import {
@@ -22,6 +22,7 @@ import {
   type PickupTimeMode,
   type TourPickup,
 } from '@/lib/group-tour-pickups/schema'
+import { pickupPriceWarnings, type PriceSource } from '@/lib/group-tour-pickups/price-check'
 
 const INPUT = 'h-9 w-full min-w-0 rounded-md border border-border bg-background px-2 text-sm outline-none focus:border-primary disabled:opacity-60'
 const NEW_PLACE = '__new__'
@@ -121,6 +122,7 @@ export function PickupPanel({
   areas,
   places: initialPlaces,
   otherTours,
+  prices = [],
   readOnly,
 }: {
   websiteId: string
@@ -129,6 +131,8 @@ export function PickupPanel({
   areas: PickupArea[]
   places: PickupPlace[]
   otherTours: { id: string; name: string }[]
+  /** Saved prices of the tour with their notes, to compare the differences with. */
+  prices?: PriceSource[]
   readOnly: boolean
 }) {
   const router = useRouter()
@@ -234,6 +238,10 @@ export function PickupPanel({
   }
 
   const gapCount = rows.filter((r) => pickupGaps({ ...r, placeId: r.placeId || undefined }).length).length
+  const warnings = pickupPriceWarnings(
+    rows.map((r) => ({ area: areas.find((a) => a.id === r.areaId)?.name ?? '', adjustType: r.adjustType, adjustUnit: r.adjustUnit, amountAdult: int(r.amountAdult) })),
+    prices,
+  )
   const locked = readOnly || pending
 
   return (
@@ -435,6 +443,19 @@ export function PickupPanel({
           <Link href="/admin/tour-ghep/diem-don" className="text-sm text-primary hover:underline">
             Danh mục điểm đón
           </Link>
+        </div>
+      )}
+      {warnings.length > 0 && (
+        <div role="alert" className="space-y-1 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900" data-testid="pickup-price-warnings">
+          <p className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="size-4 shrink-0" /> Giá theo điểm đón chưa khớp giá tour
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            {warnings.slice(0, 5).map((w) => (
+              <li key={w.message}>{w.message}.</li>
+            ))}
+            {warnings.length > 5 && <li>Và {warnings.length - 5} chỗ tương tự.</li>}
+          </ul>
         </div>
       )}
       {!readOnly && (

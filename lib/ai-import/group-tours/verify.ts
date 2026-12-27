@@ -16,7 +16,7 @@ export type VerifyResult = { ok: boolean; checked: number; mismatches: VerifyMis
 const money = (n: number | null | undefined) => (typeof n === 'number' ? `${n.toLocaleString('vi-VN')}đ` : '—')
 const show = (v: unknown) => (v === undefined || v === null || v === '' ? '—' : String(v))
 
-export function verifyImportedTour(expected: ImportTour, saved: GroupTour): VerifyResult {
+export function verifyImportedTour(expected: ImportTour, saved: GroupTour, pickups?: { expected: number; saved: number } | null): VerifyResult {
   const mismatches: VerifyMismatch[] = []
   let checked = 0
   const same = (field: string, e: unknown, g: unknown, fmt: (v: never) => string = show as never) => {
@@ -58,6 +58,8 @@ export function verifyImportedTour(expected: ImportTour, saved: GroupTour): Veri
   if (expected.spec?.tipMode) same('Tiền tip', expected.spec.tipMode, saved.spec?.tipMode)
   if (expected.spec?.shoppingPlaces?.length) same('Số điểm mua sắm', expected.spec.shoppingPlaces.length, saved.spec?.shoppingPlaces?.length ?? 0)
   if (expected.spec?.gifts?.length) same('Số quà tặng', expected.spec.gifts.length, saved.spec?.gifts?.length ?? 0)
+  // Points live in their own table and are saved right after the tour.
+  if (pickups) same('Số điểm đón', pickups.expected, pickups.saved)
 
   return { ok: mismatches.length === 0, checked, mismatches: mismatches.slice(0, 40) }
 }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AiExtraction, AiTour } from '@/lib/ai-import/group-tours/ai-schema'
+import { AiPickupFields } from '@/components/admin/ai-import/pickup-fields'
 import { GROUP_TOUR_GIFT_LABELS } from '@/lib/group-tours/cms-content'
 import { countMeals } from '@/lib/group-tours/meals'
 import { GIFT_KINDS } from '@/modules/group-tours/schemas/group-tour.schema'
@@ -111,7 +112,7 @@ const TIP_MODES: { value: string; label: string }[] = [
   { value: 'VOLUNTARY', label: 'Tự nguyện' },
 ]
 
-export function ExtractionForm({ value, onChange, lockedIndexes = [] }: { value: AiExtraction; onChange: (next: AiExtraction) => void; lockedIndexes?: number[] }) {
+export function ExtractionForm({ value, onChange, lockedIndexes = [], pickupAreas }: { value: AiExtraction; onChange: (next: AiExtraction) => void; lockedIndexes?: number[]; pickupAreas?: string[] }) {
   const [active, setActive] = useState(0)
   const index = Math.min(active, Math.max(0, value.tours.length - 1))
   const tour = value.tours[index]
@@ -219,6 +220,8 @@ export function ExtractionForm({ value, onChange, lockedIndexes = [] }: { value:
           </button>
           <p className="text-[11px] text-muted-foreground">Câu trích phải chép nguyên văn từ file (Excel: chép cả hàng, giữ dấu “|”). Máy sẽ dò lại khi bấm “Lưu &amp; tính lại”.</p>
         </div>
+
+        <AiPickupFields value={tour.pickups ?? []} onChange={(pickups) => set({ pickups })} areaNames={pickupAreas} />
 
         <div className="grid gap-3 md:grid-cols-4">
           <Num label="Trẻ em = % giá người lớn" value={tour.childPercent} onChange={(v) => set({ childPercent: v })} />

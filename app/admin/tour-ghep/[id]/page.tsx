@@ -6,6 +6,7 @@ import { CostPanel } from "@/components/admin/group-tours/cost-panel";
 import { PickupPanel } from "@/components/admin/group-tour-pickups/pickup-panel";
 import { PickupCostPanel } from "@/components/admin/group-tour-pickups/pickup-cost-panel";
 import { pickupPriceText, summarizePickups } from "@/lib/group-tour-pickups/schema";
+import { pickupPriceSources } from "@/lib/group-tour-pickups/price-check";
 import { CompareGroupPanel } from "@/components/admin/group-tours/compare-group-panel";
 import { toGroupPanelModel } from "@/lib/group-tours/compare";
 import { todayInVietnam } from "@/lib/group-tours/derive";
@@ -74,6 +75,7 @@ export default async function EditGroupTourPage({
           otherTours={sameMarket
             .filter((t) => t.id !== tour.id)
             .map((t) => ({ id: t.id, name: t.name }))}
+          prices={pickupPriceSources(tour)}
           readOnly={readOnly}
         />
       )}

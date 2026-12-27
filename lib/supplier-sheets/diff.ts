@@ -35,7 +35,18 @@ export function diffPairs(before: SheetProgram[], after: SheetProgram[]) {
     match.set(now, old)
     free.delete(old)
   }
-  return { match, gone: [...free] }
+  // Rows that used to be read as two programmes and are now one: the old one is part of it, not gone.
+  const joined = new Map<SheetProgram, SheetProgram>()
+  for (const old of free) {
+    const now = after.find((n) => {
+      const first = match.get(n)
+      if (!first || n.tab !== old.tab || baseKey(n) !== baseKey(old) || old.links.some((l) => !n.links.includes(l))) return false
+      const has = (list: SheetProgram) => old.departures.some((d) => list.departures.some((x) => x.date === d.date))
+      return has(n) && !has(first)
+    })
+    if (now) joined.set(old, now)
+  }
+  return { match, joined, gone: [...free].filter((old) => !joined.has(old)) }
 }
 
 function values(before: Map<string, SheetDeparture>, after: SheetDeparture[], pick: (d: SheetDeparture) => number | undefined): ValueChange[] {
@@ -52,12 +63,14 @@ function values(before: Map<string, SheetDeparture>, after: SheetDeparture[], pi
 }
 
 export function diffPrograms(before: SheetProgram[], after: SheetProgram[], today: string): ProgramChange[] {
-  const { match, gone } = diffPairs(before, after)
+  const { match, joined, gone } = diffPairs(before, after)
   const out: ProgramChange[] = []
   const base = (p: SheetProgram) => ({ key: p.key, name: [p.name, p.remark].filter(Boolean).join(' · ').slice(0, 200), duration: p.duration, added: [], removed: [], prices: [], coms: [], newLinks: [] })
 
   for (const now of after) {
-    const old = match.get(now)
+    const first = match.get(now)
+    const parts = [...joined].flatMap(([part, whole]) => (whole === now ? [part] : []))
+    const old = first && { ...first, departures: [first, ...parts].flatMap((p) => p.departures), links: [first, ...parts].flatMap((p) => p.links) }
     const dates = upcoming(now, today)
     if (!old) {
       if (dates.length || now.links.length) out.push({ ...base(now), kind: 'NEW', added: dates, newLinks: now.links, note: now.note })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseSupplierSheets } from '@/lib/supplier-sheets/parse'
 import type { SheetProgram } from '@/lib/supplier-sheets/model'
-import { followLinks, linkedProgram, mergeSeats, readSeats, rowSeats, seatRows, suggestPrograms, withSeatStatus, type TourSheetLink } from '@/lib/supplier-sheets/seats'
+import { doubtfulLink, followLinks, linkedProgram, mergeSeats, readSeats, rowSeats, seatRows, suggestPrograms, withSeatStatus, type TourSheetLink } from '@/lib/supplier-sheets/seats'
 
 // Fake suppliers and tours; the wording copies the ways suppliers really write seats.
 const TODAY = '2026-12-28'
@@ -105,6 +105,20 @@ describe('nối tour với chương trình', () => {
     const list = [program('1', 'BẮC KINH - THƯỢNG HẢI', ['2027-01-01']), program('2', 'BẮC KINH - THƯỢNG HẢI', ['2027-02-01', '2027-02-08']), program('3', 'PHÚ QUỐC', ['2027-02-01'])]
     const found = suggestPrograms({ name: 'Tour Bắc Kinh Thượng Hải 5N4Đ', dates: ['2027-02-01', '2027-02-08'] }, list, TODAY)
     expect(found.map((f) => [f.program.key, f.sameDates])).toEqual([['2', 2], ['1', 0]])
+  })
+})
+
+describe('nối nhầm chương trình', () => {
+  const tour = { name: 'Dubai – Abu Dhabi 6N5Đ: bay thẳng', dates: ['2027-02-04'] }
+  const japan = program('1', 'NHẬT BẢN 6N5Đ BAY NGÀY', ['2027-02-04'])
+  const dubai = program('2', 'DUBAI & ABU DHABI', ['2027-02-04'])
+  it('length and "bay" are no reason to suggest another country', () => {
+    expect(suggestPrograms(tour, [japan, dubai], TODAY).map((s) => s.program.key)).toEqual(['2'])
+  })
+  it('warns about another name or no date in common', () => {
+    expect(doubtfulLink(tour, japan, TODAY)).toContain('nối nhầm')
+    expect(doubtfulLink(tour, program('3', 'DUBAI', ['2027-03-04']), TODAY)).toContain('Chưa trùng ngày')
+    expect(doubtfulLink(tour, dubai, TODAY)).toBeUndefined()
   })
 })
 

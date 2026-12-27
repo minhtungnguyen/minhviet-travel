@@ -89,7 +89,8 @@ export const linkedProgram = (link: Pick<TourSheetLink, 'programKey' | 'programT
 /** Keys follow the row's name and number: a renamed or moved row keeps its tour. */
 export function followLinks(links: TourSheetLink[], before: SheetProgram[] | undefined, after: SheetProgram[]): TourSheetLink[] {
   if (!before) return links
-  const next = new Map([...diffPairs(before, after).match].map(([now, old]) => [old, now]))
+  const { match, joined } = diffPairs(before, after)
+  const next = new Map([...[...match].map(([now, old]) => [old, now] as const), ...joined])
   return links.map((link) => {
     const old = linkedProgram(link, before)
     const now = old && next.get(old)
@@ -101,17 +102,28 @@ export function followLinks(links: TourSheetLink[], before: SheetProgram[] | und
 export const seatRows = (program: SheetProgram | undefined, today: string, checkedAt: string): TourSeats[] =>
   program ? upcoming(program, today).flatMap((d) => (d.seats ? [{ date: d.date, ...d.seats, checkedAt }] : [])) : []
 
+/** Words that name a place, not "6N5Đ", "bay thẳng" or "chương trình cao cấp", which every tour has. */
+const COMMON = new Set('tour bay thang hang khong chuong trinh cao cap tiet kiem khoi hanh ngay dem tron khach san tai tang mien phi gia tet duong lich nguyen dan cung hon ngoc dao quoc the gioi kham pha hanh trinh mua airlines'.split(' '))
+const placeWords = (text: string) => new Set(fold(text).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/^\d/.test(w) && !COMMON.has(w)))
+
+/** Why a link looks wrong, in words for staff; nothing when it looks right. */
+export function doubtfulLink(tour: { name: string; dates: string[] }, program: SheetProgram, today: string): string | undefined {
+  const mine = placeWords(tour.name)
+  const dates = tour.dates.filter((d) => d >= today)
+  if (mine.size && ![...placeWords([program.name, program.remark].filter(Boolean).join(' '))].some((w) => mine.has(w))) return 'Tên chương trình không giống tên tour. Có thể đã nối nhầm.'
+  if (dates.length && !program.departures.some((d) => dates.includes(d.date))) return 'Chưa trùng ngày khởi hành nào với tour trên web, nên web chưa ghi được tình trạng chỗ.'
+}
+
 /** Programmes most likely to be this tour: same dates first, then the same places in the name. */
 export function suggestPrograms(tour: { name: string; dates: string[] }, programs: SheetProgram[], today: string, max = 3): { program: SheetProgram; sameDates: number }[] {
-  const words = (text: string) => new Set(fold(text).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && w !== 'tour'))
-  const mine = words(tour.name)
+  const mine = placeWords(tour.name)
   const dates = new Set(tour.dates.filter((d) => d >= today))
   return programs
     .map((program) => {
-      const shared = [...words(program.name)].filter((w) => mine.has(w)).length
+      const shared = [...placeWords(program.name)].filter((w) => mine.has(w)).length
       return { program, shared, sameDates: program.departures.filter((d) => dates.has(d.date)).length }
     })
-    .filter((s) => s.shared >= 2)
+    .filter((s) => s.shared >= 2 || (s.shared && s.sameDates))
     .sort((a, b) => b.shared + b.sameDates * 2 - (a.shared + a.sameDates * 2))
     .slice(0, max)
     .map(({ program, sameDates }) => ({ program, sameDates }))

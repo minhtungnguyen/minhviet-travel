@@ -7,7 +7,7 @@ import { Armchair } from 'lucide-react'
 import { linkTourProgramAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
 import { SeatBadge } from '@/components/admin/suppliers/seat-badge'
 import { upcoming, type PriceSheet, type SheetProgram } from '@/lib/supplier-sheets/model'
-import { linkedProgram, suggestPrograms, type TourSheetLink } from '@/lib/supplier-sheets/seats'
+import { doubtfulLink, linkedProgram, suggestPrograms, type TourSheetLink } from '@/lib/supplier-sheets/seats'
 import { cn } from '@/lib/utils'
 
 type Tour = { id: string; name: string; dates: string[] }
@@ -20,6 +20,7 @@ function Row({ tour, link, sheets, today, canEdit, pending, onPick }: { tour: To
   const [open, setOpen] = useState(false)
   const all: Choice[] = sheets.flatMap((sheet) => (sheet.programs ?? []).filter((p) => upcoming(p, today).length).map((program) => ({ sheet, program })))
   const program = link && linkedProgram(link, sheets.find((s) => s.id === link.priceSheetId)?.programs ?? [])
+  const doubt = program && doubtfulLink(tour, program, today)
   const seats = program ? upcoming(program, today).filter((d) => d.seats) : []
   const suggestions = open ? suggestPrograms(tour, all.map((c) => c.program), today) : []
   const suggested = suggestions.flatMap((s) => all.filter((c) => c.program === s.program).map((c) => ({ ...c, sameDates: s.sameDates })))
@@ -46,6 +47,7 @@ function Row({ tour, link, sheets, today, canEdit, pending, onPick }: { tour: To
           </div>
         )}
       </div>
+      {doubt && <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900">{doubt}{canEdit ? ' Kiểm tra lại, bấm Đổi nếu sai.' : ''}</p>}
       {program && (seats.length ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {seats.slice(0, SHOWN).map((d) => <SeatBadge key={d.date} seats={d.seats!} date={short(d.date)} />)}

@@ -177,10 +177,12 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
     let columns: Columns | null = null
     let endsToo = false
     let section: string | undefined
-    let open: { cell: string; stt: string; program: Omit<SheetProgram, 'departures'>; entries: Entry[] } | null = null
+    type Group = { cell: string; stt: string; program: Omit<SheetProgram, 'departures'>; entries: Entry[] }
+    let open: Group | null = null
+    const groups: Group[] = []
 
     /** Some suppliers number every date, not every programme: same name, same file, another date. */
-    const continues = (o: NonNullable<typeof open>, r: number) => {
+    const continues = (o: Group, r: number) => {
       const url = columns?.link === undefined ? undefined : sheet.links[r]?.[columns.link]
       if (url && o.program.links.length && !o.program.links.includes(cleanLink(url))) return false
       const cells = sheet.rows[r]
@@ -189,9 +191,18 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
       return days.length > 0 && !days.some((d) => seen.has(`${d.day}/${d.month}/${d.year}`))
     }
 
-    const close = () => {
-      if (!open) return
-      const { program, entries } = open
+    /**
+     * Lists sorted by date mix the rows of two tours: A, B, A, B. The later A
+     * goes on with the first one. Only when every date has its year written:
+     * without it the order of the rows is what tells the year.
+     */
+    const earlier = (cell: string, duration: string | undefined, r: number) => {
+      const written = parseDays(sheet.rows[r][columns!.dates!] ?? '', null, endsToo)
+      if (!written.length || written.some((d) => !d.year)) return undefined
+      return groups.find((g) => g.cell === cell && g.program.duration === duration && g.program.section === section && g.entries.every((e) => e.days.every((d) => d.year)) && continues(g, r))
+    }
+
+    const finish = ({ program, entries }: Group) => {
       program.key = freeKey(program.key, sheet.name, used)
       const before = previous.find((p) => p.key === program.key)
       const first = entries.flatMap((e) => e.days)[0]
@@ -204,13 +215,12 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
       const written = new Set(entries.flatMap((e) => e.days).flatMap((d) => (d.year ? [iso(d, d.year)] : [])))
       const departures = result.departures.filter((d) => !written.has(d.date) || daysBetween(d.date, today) <= PASSED_DAYS_MAX)
       if (departures.length || !written.size) programs.push({ ...program, ...result, departures })
-      open = null
     }
 
     sheet.rows.forEach((cells, r) => {
       const header = headerOf(cells)
       if (header) {
-        close()
+        open = null
         columns = header
         endsToo = /ket thuc|ngay ve/.test(fold(cells[header.dates!] ?? ''))
         return
@@ -220,22 +230,24 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
       const filled = cells.filter(Boolean)
       // A title across the table: "QUẢNG ĐÔNG".
       if (filled.length === 1 && !at('dates')) {
-        close()
+        open = null
         section = filled[0].split('\n')[0].slice(0, 160)
         return
       }
       const cell = at('name')
       const stt = cells[0] ?? ''
       if (cell && (!open || open.cell !== cell || (open.stt !== stt && !continues(open, r)))) {
-        close()
         const [name, ...rest] = cell.split('\n').map((l) => l.trim()).filter(Boolean)
         const duration = at('duration').replace(/\n/g, ' ') || undefined
-        open = {
+        const known = earlier(cell, duration, r)
+        if (known) known.stt = stt
+        open = known ?? {
           cell,
           stt,
           program: { key: keyOf(cell, duration), name: name.slice(0, 200), tab: sheets.length > 1 ? sheet.name.slice(0, 100) : undefined, remark: rest.join(' · ').slice(0, 300) || undefined, section, duration, transport: at('transport').replace(/\n/g, ' · ').slice(0, 300) || undefined, links: [], note: undefined },
           entries: [],
         }
+        if (!known) groups.push(open)
       }
       if (!open) return
       const { program, entries } = open
@@ -255,7 +267,7 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
       const sane = com !== undefined && (price === undefined || com < price / 2)
       entries.push({ days, inOrder: columns.month === undefined || label !== null, price, com: sane ? com : undefined, comNote: comText && !(plain && sane) ? comText.slice(0, 120) : undefined, seats: rowSeats({ seats: at('seats'), state: at('state'), date: at('dates') }, days.length) })
     })
-    close()
+    groups.forEach(finish)
   }
 
   if (!tabs.length) return { ok: false, error: 'Chưa nhận ra bảng: cần một dòng tiêu đề có cột Hành trình, Ngày khởi hành và Giá.' }

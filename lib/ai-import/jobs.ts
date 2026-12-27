@@ -56,6 +56,8 @@ export async function budgetState() {
   return { spent, budget, left: Math.max(0, budget - spent), exhausted: spent >= budget }
 }
 
+export const JOB_LIST_LIMIT = 200
+
 /** Session client: what this person may see (RLS). `ready: false` = migration 0046 not applied yet. */
 export async function listJobs(client: SupabaseClient): Promise<{ ready: boolean; jobs: AiImportJob[] }> {
   const { data, error } = await client
@@ -63,7 +65,7 @@ export async function listJobs(client: SupabaseClient): Promise<{ ready: boolean
     .select(AI_JOB_COLUMNS)
     .eq('website_id', cmsWebsiteId())
     .order('created_at', { ascending: false })
-    .limit(200)
+    .limit(JOB_LIST_LIMIT)
   if (error) {
     if (error.code === '42P01' || error.code === 'PGRST205' || /ai_import_jobs/.test(error.message)) return { ready: false, jobs: [] }
     throw new Error(error.message)

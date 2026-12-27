@@ -22,6 +22,10 @@ export type WorkerRun = {
   /** Sentence for the log; '' keeps the run out of it. */
   log: string
   href: string
+  /** Minutes somebody waited until a person decided (KPI, see WorkerReport.waitedFor). */
+  waitedMin?: number | null
+  /** For the KPI when `state` does not tell: `none` = nothing to judge (no news found), `used` = was in use, now taken down. */
+  outcome?: 'used' | 'none'
 }
 
 export type WorkerReport = {
@@ -31,6 +35,10 @@ export type WorkerReport = {
   autoRun: boolean
   /** Work planned per product, e.g. "8 bài/tuần". */
   plan?: Partial<Record<ProductArea, string>>
+  /** What `waitedMin` measures, e.g. "chờ duyệt". */
+  waitedFor?: string
+  /** `runs` holds at most this many. */
+  readLimit?: number
 }
 
 export type WorkerSpend = { spentUsd: number; capUsd: number }
@@ -47,7 +55,7 @@ export type Punctuality = { tone: 'ok' | 'bad' | 'none'; label: string; late: bo
 const GRACE_MIN = 30
 const UNKNOWN: Punctuality = { tone: 'none', label: 'Chưa ghi nhận lần chạy', late: false }
 
-function duration(minutes: number): string {
+export function duration(minutes: number): string {
   const total = Math.round(minutes)
   const h = Math.floor(total / 60)
   const m = total % 60

@@ -74,6 +74,7 @@ export async function assertBudget(worker: AiWorkerKey) {
   if (spentUsd >= capUsd) throw new AiImportError('config', 'budget_exhausted', `${aiWorker(worker).name} đã dùng hết hạn mức tháng này (${spentUsd.toFixed(2)}/${capUsd} USD).`)
 }
 
+const READ_LIMIT = 600
 type LogWords = Partial<Record<RunState, string>>
 
 /** Control-room reader for any AI that writes to ai_runs. `staleHours`: nobody decides on older waiting items any more. */
@@ -84,7 +85,7 @@ export async function sharedLogReport(client: SupabaseClient, worker: AiWorkerKe
     .eq('website_id', cmsWebsiteId())
     .eq('worker_key', worker)
     .order('created_at', { ascending: false })
-    .limit(600)
+    .limit(READ_LIMIT)
   if (error) {
     if (missingTable(error)) return null
     throw new Error(error.message)
@@ -92,9 +93,12 @@ export async function sharedLogReport(client: SupabaseClient, worker: AiWorkerKe
   const oldest = options.staleHours ? Date.now() - options.staleHours * 3_600_000 : 0
   return {
     autoRun: true,
+    readLimit: READ_LIMIT,
     runs: ((data ?? []) as Record<string, unknown>[]).map((r): WorkerRun => {
       const createdAt = String(r.created_at)
       let state = fromRow(r.status)
+      // Left half-way: no result was ever produced.
+      const outcome = state === 'running' ? 'none' : undefined
       if ((state === 'waiting' || state === 'running') && Date.parse(createdAt) < oldest) state = 'closed'
       const title = String(r.title || aiWorker(worker).name)
       const word = options.words[state]
@@ -109,6 +113,7 @@ export async function sharedLogReport(client: SupabaseClient, worker: AiWorkerKe
         title,
         log: word ? `${word}: ${title}` : '',
         href: options.hrefOf?.(String(r.id)) ?? aiWorker(worker).href,
+        outcome,
       }
     }),
   }

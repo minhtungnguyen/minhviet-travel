@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SuggestionActions } from "@/components/admin/group-tours/suggestion-actions";
 import { placeDiff, type PendingSuggestion } from "@/lib/group-tours/compare";
 import { durationLabel } from "@/lib/group-tours/derive";
+import { anyTourCode } from "@/lib/group-tours/tour-code";
 import type { GroupTour } from "@/modules/group-tours/schemas/group-tour.schema";
 
 const STATUS: Record<GroupTour["status"], string> = {
@@ -21,7 +22,7 @@ function TourName({ t }: { t: GroupTour }) {
       </Link>
       <span className="block text-xs text-muted-foreground">
         {[
-          t.code,
+          anyTourCode(t),
           STATUS[t.status],
           t.compareGroup ? `nhóm ${t.compareGroup}` : "chưa có nhóm",
         ]

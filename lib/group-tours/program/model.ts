@@ -14,12 +14,13 @@ import {
   transportLabels,
   upcomingDepartures,
 } from '@/lib/group-tours/derive'
+import { anyTourCode } from '@/lib/group-tours/tour-code'
 
 /**
  * Everything the "Chương trình tour chi tiết" PDF prints, built from the
  * approved tour only (no AI call). Pure and unit-tested.
  *
- * Public fields only: never supplierId, internalCode, internalNote, sourceRef,
+ * Public fields only: never supplierId, internalNote, sourceRef,
  * compareSkip or costs. Like a menu printed for guests: the kitchen's supplier
  * list and purchase prices never go on it.
  */
@@ -39,9 +40,8 @@ export type ProgramDay = { day: number; title: string; meals: MealFlags & { raw?
 export type ProgramModel = {
   name: string
   route?: string
+  /** MV_THS_TQ_001 (owner 27/12/2026: khách thấy mã đầy đủ), tour chưa có thì mã cũ. */
   code?: string
-  /** Chỉ có ở bản xem trước nội bộ của nhân viên (có ký hiệu NCC). Không bao giờ vào file khách tải. */
-  internalCode?: string
   summary: string
   market: GroupTour['market']
   facts: ProgramFact[]
@@ -95,7 +95,7 @@ function dayLines(description: string): ProgramDay['lines'] {
 
 export function buildProgramModel(
   tour: GroupTour,
-  input: { today: string; site: ProgramSite; texts: GroupTourPageContent['program']; giftTexts: GroupTourPageContent['gifts']; internalCode?: string },
+  input: { today: string; site: ProgramSite; texts: GroupTourPageContent['program']; giftTexts: GroupTourPageContent['gifts'] },
 ): ProgramModel {
   const { today } = input
   const upcoming = upcomingDepartures(tour.departures, today)
@@ -148,8 +148,7 @@ export function buildProgramModel(
   return {
     name: tour.name,
     route: tour.route,
-    code: tour.code,
-    internalCode: input.internalCode,
+    code: anyTourCode(tour),
     summary: tour.summary,
     market: tour.market,
     facts: facts.slice(0, 6),

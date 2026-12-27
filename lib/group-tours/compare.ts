@@ -1,3 +1,4 @@
+import { anyTourCode, mvTourCode } from '@/lib/group-tours/tour-code'
 import type { GroupTour, TipCurrency } from '@/modules/group-tours/schemas/group-tour.schema'
 import { mainMealsOf } from '@/lib/group-tours/meals'
 import { durationLabel, fold, formatVnd, hotelLabel, tourHref, tourPriceFrom, transportLabels, upcomingDepartures } from '@/lib/group-tours/derive'
@@ -304,7 +305,7 @@ export function buildComparison(tours: Tour[], today: string): Comparison {
       id: t.id,
       name: t.name,
       href: tourHref(t),
-      code: t.code,
+      code: mvTourCode(t),
       priceFrom: prices[i],
       image: t.gallery[0] ? { src: t.gallery[0].src, alt: t.gallery[0].alt } : undefined,
       badges,
@@ -350,7 +351,7 @@ function panelTour(t: Tour, today: string): GroupPanelTour {
   return {
     id: t.id,
     name: t.name,
-    code: t.code,
+    code: anyTourCode(t),
     status: t.status,
     priceFrom: tourPriceFrom(upcomingDepartures(t.departures, today), t.recurrence, t.priceOptions),
     recommendedReason: t.spec?.recommendedReason,

@@ -1,0 +1,18 @@
+Mã tour nội bộ luôn bắt đầu bằng MV_ (chủ dự án yêu cầu 23/12/2026)
+====================================================================
+
+Nội dung SQL:
+  database/migrations/0061_group_tour_code_mv_prefix.sql   đổi mã cũ THS_TQ_001 -> MV_THS_TQ_001, bắt buộc có MV_
+  database/policies/0043_group_tour_code_mv_prefix.sql     hàm kiểm tra mã theo dạng mới, cho khách đọc mã tour (không đọc được nhà cung cấp)
+
+THỨ TỰ BẮT BUỘC: merge và chờ web mới lên VPS TRƯỚC, rồi mới chạy SQL.
+  Bản cũ không đọc được mã MV_ nên các tour đó sẽ biến mất trong Admin (trang khách xem không bị ảnh hưởng).
+  Trong khoảng giữa hai bước: web và việc sửa tour cũ vẫn bình thường, chỉ chưa lưu được mã MỚI
+  và web chưa hiện mã tour. Sau khi chạy SQL, mã hiện ra trong khoảng 5 phút (cộng thời gian làm mới trang).
+
+Chạy trên production (Supabase SQL Editor): 1-doi-ma-cu-sang-MV.sql
+Quay lui: 9-quay-lui.sql, chạy TRƯỚC khi đưa web về bản cũ.
+  Bộ file: /mnt/project-files/ma-tour-mv/
+
+Kiểm tra sau khi chạy (phải trả về 0):
+  select count(*) from group_tours where internal_code is not null and internal_code not like 'MV\_%';

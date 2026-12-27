@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import type { SupabaseClientLike } from '@/shared/supabase/types'
 import { mapDatabaseError } from '@/shared/errors/db-error-mapper'
 import type {
@@ -94,6 +95,9 @@ const mapLanguage = (r: LanguageRow): Language => ({
 type CountryRow = {
   code: string
   name: string
+  name_vi?: string | null
+  tour_code?: string | null
+  aliases?: string[] | null
   native_name: string | null
   region: string | null
   default_currency_code: string | null
@@ -102,6 +106,9 @@ type CountryRow = {
 const mapCountry = (r: CountryRow): Country => ({
   code: r.code,
   name: r.name,
+  nameVi: r.name_vi ?? null,
+  tourCode: r.tour_code ?? null,
+  aliases: r.aliases ?? [],
   nativeName: r.native_name,
   region: r.region,
   defaultCurrencyCode: r.default_currency_code,
@@ -186,6 +193,11 @@ type EntityStatusLike = 'ACTIVE' | 'INACTIVE' | 'ARCHIVED'
 export class SupabaseMasterDataRepository implements MasterDataRepository {
   constructor(private readonly client: SupabaseClientLike) {}
 
+  /** The generated types do not know the columns of migration 0067 yet. */
+  private get countriesDb() {
+    return this.client as unknown as SupabaseClient
+  }
+
   async listCurrencies(): Promise<Currency[]> {
     const { data, error } = await this.client.from('currencies').select('*').order('code')
     if (error) throw mapDatabaseError(error, 'Currency')
@@ -256,7 +268,7 @@ export class SupabaseMasterDataRepository implements MasterDataRepository {
   }
 
   async createCountry(input: CountryCreateInput): Promise<Country> {
-    const { data, error } = await this.client
+    const { data, error } = await this.countriesDb
       .from('countries')
       .insert({
         code: input.code,
@@ -264,6 +276,10 @@ export class SupabaseMasterDataRepository implements MasterDataRepository {
         native_name: input.nativeName ?? null,
         region: input.region ?? null,
         default_currency_code: input.defaultCurrencyCode ?? null,
+        // Sent only when given, so the API keeps working before migration 0067.
+        ...(input.nameVi !== undefined && { name_vi: input.nameVi }),
+        ...(input.tourCode !== undefined && { tour_code: input.tourCode }),
+        ...(input.aliases !== undefined && { aliases: input.aliases }),
       })
       .select('*')
       .single()
@@ -272,12 +288,15 @@ export class SupabaseMasterDataRepository implements MasterDataRepository {
   }
 
   async updateCountry(code: string, input: CountryUpdateInput): Promise<Country> {
-    const { data, error } = await this.client
+    const { data, error } = await this.countriesDb
       .from('countries')
       .update({
         ...(input.name !== undefined && { name: input.name }),
         ...(input.nativeName !== undefined && { native_name: input.nativeName }),
         ...(input.region !== undefined && { region: input.region }),
+        ...(input.nameVi !== undefined && { name_vi: input.nameVi }),
+        ...(input.tourCode !== undefined && { tour_code: input.tourCode }),
+        ...(input.aliases !== undefined && { aliases: input.aliases }),
         ...(input.defaultCurrencyCode !== undefined && { default_currency_code: input.defaultCurrencyCode }),
         ...(input.status !== undefined && { status: input.status }),
       })

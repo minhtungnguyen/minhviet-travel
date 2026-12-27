@@ -30,6 +30,8 @@ import { countMeals } from '@/lib/group-tours/meals'
 import { programPreviewPath } from '@/lib/group-tours/program/paths'
 import { SpecCardEditor, specCardPayload, toSpecCardForm, type SpecCardForm } from '@/components/admin/group-tours/spec-card-editor'
 import { PricingPolicyEditor, pricingPolicyPayload, toPricingPolicyForm, type PricingPolicyForm, type SupplierOption } from '@/components/admin/group-tours/pricing-policy-editor'
+import { CountryPicker } from '@/components/admin/countries/country-picker'
+import type { SharedCountry } from '@/lib/countries/model'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
 import type {
   DepartureStatus,
@@ -149,6 +151,7 @@ export function GroupTourForm({
   suppliers = [],
   canPickSupplier = false,
   visaReady = false,
+  sharedCountries = null,
   pickupSummary,
 }: {
   websiteId: string
@@ -162,6 +165,8 @@ export function GroupTourForm({
   canPickSupplier?: boolean
   /** Migration 0053 is on the database: show visa / ảnh mẫu hộ chiếu / form tải về. */
   visaReady?: boolean
+  /** The shared list (Admin → Danh mục nước). null before migration 0067: countries are typed as before. */
+  sharedCountries?: SharedCountry[] | null
   /** Điểm đón are edited in their own panel below this form (migration 0062); only counted here. */
   pickupSummary?: PickupSummary
 }) {
@@ -507,9 +512,22 @@ export function GroupTourForm({
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Quốc gia / tỉnh" hint="Cách nhau dấu phẩy. Dùng cho bộ lọc.">
-            <input className={INPUT} {...text('countries')} />
-          </Field>
+          {f.market === 'INTERNATIONAL' && sharedCountries ? (
+            <CountryPicker
+              label="Quốc gia"
+              countries={sharedCountries}
+              value={parseTags(f.countries)}
+              onChange={(names) => set('countries', formatTags(names))}
+              disabled={readOnly}
+            />
+          ) : (
+            <Field
+              label={f.market === 'DOMESTIC' ? 'Tỉnh / thành phố' : 'Quốc gia'}
+              hint="Cách nhau dấu phẩy. Dùng cho bộ lọc."
+            >
+              <input className={INPUT} {...text('countries')} />
+            </Field>
+          )}
           <Field label="Điểm đến" hint="Thành phố, điểm tham quan chính">
             <input className={INPUT} {...text('destinations')} />
           </Field>
@@ -730,6 +748,7 @@ export function GroupTourForm({
             readOnly={readOnly}
             countries={parseTags(f.countries)}
             domestic={f.market === 'DOMESTIC'}
+            sharedCountries={sharedCountries}
           />
         </Section>
       )}

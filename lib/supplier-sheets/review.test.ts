@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { waitingMessages } from '@/lib/supplier-sheets/messages'
 import type { SheetProgram } from '@/lib/supplier-sheets/model'
-import { approvedDepartures, nextKept, pricesFor, reviewTour, type Approval, type ReviewTour } from '@/lib/supplier-sheets/review'
+import { approvedDepartures, COST_FROM_SHEET, costInputs, nextKept, pricesFor, reviewCosts, reviewTour, type Approval, type ReviewTour } from '@/lib/supplier-sheets/review'
 
 const TODAY = '2026-12-28'
 const web = (departureDate: string, priceAdult?: number, more = {}) => ({ departureDate, returnDate: undefined, priceAdult, priceChild: priceAdult && priceAdult * 0.9, priceInfant: 1_500_000, status: 'OPEN' as const, ...more })
@@ -56,9 +56,19 @@ describe('chờ duyệt lên web', () => {
     // Staff rounded the price: that is a decision too.
     expect(nextKept({}, [], [{ ...approvals[0], prices: { adult: 12_490_000 } }], TODAY)).toEqual({ '2027-02-06': 12_000_000 })
   })
+  it('adult cost = table price minus Com; by hand is never replaced', () => {
+    const t = { ...tour, departures: ['a', 'b', 'c', 'd'].map((id, i) => ({ ...web(`2027-01-0${i + 1}`, 10_000_000), id })), costs: [{ id: '1', tourId: 't', departureId: 'b', costAdult: 8_500_000, costChild: 7_000_000 }, { id: '2', tourId: 't', departureId: 'c', costAdult: 8_000_000, costChild: 6_000_000, note: COST_FROM_SHEET, commissionNote: 'cũ' }] }
+    const p = program([1, 2, 3, 4, 5].map((n) => ({ date: `2027-01-0${n}`, price: 9_900_000, com: n === 4 ? undefined : 900_000 })))
+    const rows = reviewCosts(t, p, TODAY)
+    // The 4th has no Com, the 5th is not on the website yet.
+    expect(rows.map((r) => [r.date, r.cost, r.current, r.byHand])).toEqual([['2027-01-01', 9_000_000, undefined, false], ['2027-01-02', 9_000_000, 8_500_000, true], ['2027-01-03', 9_000_000, 8_000_000, false]])
+    expect(costInputs(t, rows)).toMatchObject([{ departureId: 'a', costAdult: 9_000_000, costChild: undefined, note: COST_FROM_SHEET }, { departureId: 'c', costAdult: 9_000_000, costChild: 6_000_000 }])
+    expect(costInputs(t, rows)[1].commissionNote).toContain('900.000')
+    expect(reviewCosts(t, program(p.departures, 'NHẬT BẢN'), TODAY)).toEqual([])
+  })
   it('the morning message counts, and is silent when all is done', () => {
     const { rows } = reviewTour(tour, table, {}, TODAY)
-    expect(waitingMessages([{ name: 'A <b>', rows }, { name: 'B', rows: [] }], 'https://x.vn').join('\n')).toMatch(/1 tour[\s\S]*A &lt;b&gt;<\/b>: 1 ngày mới, 1 ngày lệch giá, 1 ngày họ đã bỏ/)
-    expect(waitingMessages([{ name: 'B', rows: [] }], 'https://x.vn')).toEqual([])
+    expect(waitingMessages([{ name: 'A <b>', rows, costs: [{ byHand: false }, { byHand: true }] }, { name: 'B', rows: [], costs: [{ byHand: true }] }], 'https://x.vn').join('\n')).toMatch(/1 tour[\s\S]*A &lt;b&gt;<\/b>: 1 ngày mới, 1 ngày lệch giá, 1 ngày họ đã bỏ, 1 ngày chờ ghi giá vốn/)
+    expect(waitingMessages([{ name: 'B', rows: [], costs: [] }], 'https://x.vn')).toEqual([])
   })
 })

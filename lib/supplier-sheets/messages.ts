@@ -76,7 +76,7 @@ export function reminderMessages(items: RunningOut[], siteUrl: string): string[]
 export const readErrorMessage = (supplierName: string, error: string, adminUrl: string) =>
   `⚠️ <b>${e(supplierName)}</b>: chưa đọc được bảng tổng hợp\n${e(error)}\nHệ thống vẫn thử lại mỗi ngày. Kiểm tra link: ${adminUrl}`
 
-export type WaitingTour = { name: string; doubt?: string; rows: { kind: 'NEW' | 'PRICE' | 'GONE' }[] }
+export type WaitingTour = { name: string; doubt?: string; rows: { kind: 'NEW' | 'PRICE' | 'GONE' }[]; costs: { byHand: boolean }[] }
 
 /** Morning reminder of what still waits for a person: approve it, or "Giữ như web", and it is gone from here. */
 export function waitingMessages(tours: WaitingTour[], siteUrl: string): string[] {
@@ -86,6 +86,7 @@ export function waitingMessages(tours: WaitingTour[], siteUrl: string): string[]
       [count(t, 'NEW'), 'ngày mới'],
       [count(t, 'PRICE'), 'ngày lệch giá'],
       [count(t, 'GONE'), 'ngày họ đã bỏ'],
+      [t.costs.filter((c) => !c.byHand).length, 'ngày chờ ghi giá vốn'],
     ].flatMap(([n, label]) => (n ? [`${n} ${label}`] : []))
     if (!parts.length && !t.doubt) return []
     return [`• <b>${e(t.name.slice(0, 140))}</b>: ${parts.join(', ') || e(t.doubt!)}`]

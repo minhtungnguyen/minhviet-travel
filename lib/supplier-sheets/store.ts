@@ -3,6 +3,8 @@ import type { SupabaseClientLike } from '@/shared/supabase/types'
 import { mapDatabaseError } from '@/shared/errors/db-error-mapper'
 import { AppError } from '@/shared/errors/app-error'
 import { programChangesSchema, sheetProgramsSchema, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetProgram } from '@/lib/supplier-sheets/model'
+import { mapCostRow } from '@/lib/group-tour-costs/repository'
+import type { GroupTourCost } from '@/lib/group-tour-costs/schema'
 import type { Kept, ReviewTour } from '@/lib/supplier-sheets/review'
 import type { TourSeats, TourSheetLink } from '@/lib/supplier-sheets/seats'
 import { DEPARTURE_COLUMNS, mapDepartureRow } from '@/modules/group-tours/infrastructure/group-tour.repository'
@@ -38,7 +40,7 @@ const toChange = (r: Row): SheetChangeRow => ({ id: String(r.id), priceSheetId: 
 
 export type PriceSheetConfig = Pick<PriceSheet, 'categoryKey' | 'label' | 'sheetId' | 'skippedTabs' | 'enabled' | 'remindDays'>
 
-export type LinkedTour = ReviewTour & { id: string; link: TourSheetLink; kept: Kept }
+export type LinkedTour = ReviewTour & { id: string; link: TourSheetLink; kept: Kept; costs: GroupTourCost[] }
 
 /** Session client: RLS of policies/0051. Admin client: the daily reading. */
 export class PriceSheetStore {
@@ -122,6 +124,10 @@ export class PriceSheetStore {
     const { data, error } = await ('tourId' in where ? query.eq('tour_id', where.tourId) : query.eq('group_tours.website_id', where.websiteId))
     if (missing(error) || missingColumn(error)) return null
     if (error) throw mapDatabaseError(error, 'PriceSheet')
+    const ids = ((data ?? []) as Row[]).map((r) => String(r.tour_id))
+    const saved = ids.length ? await this.db.from('group_tour_costs').select('*').in('tour_id', ids) : { data: [], error: null }
+    if (saved.error) throw mapDatabaseError(saved.error, 'GroupTourCost')
+    const costs = ((saved.data ?? []) as Row[]).map(mapCostRow)
     return ((data ?? []) as Row[]).flatMap((r) => {
       const t = r.group_tours as Row
       if (t.recurrence || (t.price_options as unknown[] | null)?.length) return []
@@ -132,6 +138,7 @@ export class PriceSheetStore {
         infantPercent: t.infant_percent == null ? undefined : Number(t.infant_percent),
         departures: (t.group_tour_departures as Row[]).flatMap((d) => mapDepartureRow(d) ?? []),
         kept: (r.kept ?? {}) as Kept,
+        costs: costs.filter((c) => c.tourId === String(t.id)),
         link: { tourId: String(r.tour_id), priceSheetId: String(r.price_sheet_id), programKey: String(r.program_key), programTab: text(r.program_tab), programName: String(r.program_name) },
       }]
     })

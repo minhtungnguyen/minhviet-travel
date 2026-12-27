@@ -4,13 +4,13 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ClipboardCheck } from 'lucide-react'
-import { decideReviewAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
+import { approveCostsAction, decideReviewAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
 import { formatVnd } from '@/lib/group-tours/derive'
 import { formatVnDate } from '@/lib/suppliers/documents/model'
-import { pricesFor, type Prices, type Review, type ReviewRow } from '@/lib/supplier-sheets/review'
+import { pricesFor, type CostRow, type Prices, type Review, type ReviewRow } from '@/lib/supplier-sheets/review'
 import { cn } from '@/lib/utils'
 
-export type TourReview = Review & { id: string; name: string; supplierId: string; supplierName: string; programName: string; checkedAt?: string }
+export type TourReview = Review & { costs: CostRow[]; id: string; name: string; supplierId: string; supplierName: string; programName: string; checkedAt?: string }
 
 const KIND = {
   NEW: { label: 'Ngày mới', style: 'bg-emerald-100 text-emerald-900' },
@@ -96,6 +96,9 @@ function TourCard({ tour, canApprove, onDone }: { tour: TourReview; canApprove: 
                     ))}
                   </div>
                 )}
+                {r.cost !== undefined && pricesOf(r).adult !== undefined && (
+                  <p className="basis-full text-xs tabular-nums text-muted-foreground">Vốn người lớn {formatVnd(r.cost)}, lãi gộp {formatVnd(pricesOf(r).adult! - r.cost)}. Duyệt là ghi luôn giá vốn, trừ ngày kế toán đã nhập.</p>
+                )}
                 {r.near && <p className="basis-full text-xs text-muted-foreground">Chênh rất nhỏ, có thể đã làm tròn giá bán. Bấm &quot;Giữ như web&quot; nếu đúng ý.</p>}
                 {r.far && <p className="basis-full text-xs font-medium text-red-800">Lệch hơn 20% so với giá đang bán, xem kỹ trước khi duyệt.</p>}
               </li>
@@ -114,7 +117,41 @@ function TourCard({ tour, canApprove, onDone }: { tour: TourReview; canApprove: 
           )}
         </>
       )}
+      <Costs tour={tour} canApprove={canApprove} onDone={onDone} />
     </li>
+  )
+}
+
+/** Adult cost of dates already on the website. Internal, never shown to customers. */
+function Costs({ tour, canApprove, onDone }: { tour: TourReview; canApprove: boolean; onDone: (r: SheetActionResult) => void }) {
+  const [pending, start] = useTransition()
+  if (!tour.costs.length) return null
+  const ready = tour.costs.filter((c) => !c.byHand)
+  return (
+    <div className="mt-4 rounded-lg border border-dashed border-red-300 p-3">
+      <p className="text-sm font-medium">Giá vốn người lớn theo bảng</p>
+      <p className="text-xs text-muted-foreground">Giá trong bảng trừ Com. Nội bộ, không hiện ra web. Vốn trẻ em, em bé, phòng đơn để trống cho kế toán nhập.</p>
+      <ul className="mt-2 divide-y divide-border text-sm tabular-nums">
+        {tour.costs.map((c) => (
+          <li key={c.date} className="flex flex-wrap gap-x-4 gap-y-0.5 py-1.5">
+            <span className="w-24">{formatVnDate(c.date)}</span>
+            <span>Vốn <b>{formatVnd(c.cost)}</b> <span className="text-xs text-muted-foreground">(Com {formatVnd(c.com)})</span></span>
+            {c.web !== undefined && <span className={cn('text-xs leading-5', c.web < c.cost ? 'font-semibold text-red-800' : 'text-muted-foreground')}>Lãi gộp theo giá web {formatVnd(c.web - c.cost)}</span>}
+            {c.current !== undefined && <span className="text-xs leading-5 text-amber-900">{c.byHand ? `Kế toán đang ghi ${formatVnd(c.current)}, giữ nguyên` : `Đang ghi ${formatVnd(c.current)}`}</span>}
+          </li>
+        ))}
+      </ul>
+      {canApprove && ready.length > 0 && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => start(async () => onDone(await approveCostsAction(tour.id, ready.map(({ date, cost }) => ({ date, cost })))))}
+          className="mt-2 h-10 rounded-lg border border-border px-4 text-sm font-semibold hover:border-primary disabled:opacity-60"
+        >
+          {pending ? 'Đang lưu...' : `Ghi giá vốn (${ready.length} ngày)`}
+        </button>
+      )}
+    </div>
   )
 }
 

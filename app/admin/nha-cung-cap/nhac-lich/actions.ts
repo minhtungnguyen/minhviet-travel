@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { ZodError } from 'zod'
+import { z, ZodError } from 'zod'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import type { ActorContext } from '@/shared/auth/guards'
 import { todayInVietnam } from '@/lib/group-tours/derive'
@@ -13,6 +13,10 @@ import { makeStartCode } from '@/lib/ai-marketing/telegram/card'
 import { sheetIdFrom } from '@/lib/scheduled-combos/sheet-sync'
 import { SHAREPOINT_LINK } from '@/lib/google-sheets/download'
 import { priceSheetInputSchema } from '@/lib/supplier-sheets/model'
+import { revalidatePublicTours } from '@/lib/group-tours/revalidate'
+import { GroupTourService } from '@/modules/group-tours/application/group-tour.service'
+import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
+import { approvedDepartures, nextKept, reviewTour, sameRow } from '@/lib/supplier-sheets/review'
 import { doubtfulLink, linkedProgram } from '@/lib/supplier-sheets/seats'
 import { readSheetNow, refreshTourSeats } from '@/lib/supplier-sheets/run'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
@@ -95,5 +99,36 @@ export async function linkSupplierGroupAction(): Promise<SheetActionResult> {
     const { token, username } = await connectBot()
     await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, action: 'supplier.telegram_group.link_requested', entityType: 'user_profile', entityId: actor.userId, requestId: newRequestId(), source: 'admin-ui' })
     return { url: `https://t.me/${username}?startgroup=${makeStartCode(token, actor.userId, Date.now(), GROUP_CODE)}`, message: 'Bấm nút bên dưới, chọn nhóm "Nhắc lịch nhà cung cấp" rồi xác nhận thêm bot. Liên kết có hiệu lực 15 phút.' }
+  })
+}
+
+const price = z.number().int().nonnegative().max(10_000_000_000).optional()
+const rowSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), kind: z.enum(['NEW', 'PRICE', 'GONE']), web: price, sheet: price })
+const decisionSchema = z.object({
+  approve: z.array(rowSchema.extend({ prices: z.object({ adult: price, child: price, infant: price }) })).max(400),
+  keep: z.array(rowSchema).max(400),
+})
+
+/** "Duyệt lên web" and "Giữ như web". Only rows that still stand exactly as the person saw them are accepted. */
+export async function decideReviewAction(tourId: string, raw: unknown): Promise<SheetActionResult> {
+  return run(async (actor) => {
+    const { approve, keep } = decisionSchema.parse(raw)
+    if (!approve.length && !keep.length) throw new Error('Chọn ít nhất một ngày.')
+    if (approve.some((a) => a.kind !== 'GONE' && !a.prices.adult)) throw new Error('Giá người lớn chưa có ở một ngày đã chọn.')
+    const client = await getServerSupabaseClient()
+    const store = new PriceSheetStore(client)
+    const tour = (await store.linkedTours({ tourId }))?.[0]
+    const sheet = tour && (await store.byId(tour.link.priceSheetId))
+    if (!tour || !sheet) throw new Error('Tour này không còn nối với bảng nào. Tải lại trang.')
+    const today = todayInVietnam()
+    const { rows } = reviewTour(tour, linkedProgram(tour.link, sheet.programs ?? []), tour.kept, today)
+    if ([...approve, ...keep].some((d) => !rows.some((r) => sameRow(r, d)))) throw new Error('Bảng hoặc tour vừa thay đổi. Tải lại trang rồi xem lại trước khi duyệt.')
+    if (approve.length) {
+      await new GroupTourService(new GroupTourRepository(client), client, recordAuditLog).mergeApprovedDates(actor, tourId, approvedDepartures(tour, approve), newRequestId())
+      revalidatePublicTours()
+    }
+    const kept = nextKept(tour.kept, keep, approve, today)
+    if (JSON.stringify(kept) !== JSON.stringify(tour.kept)) await store.saveKept(tourId, kept)
+    return { message: approve.length ? `Đã lên web ${approve.length} ngày của tour ${tour.name}. File chương trình tự theo sau vài phút.` : `Đã giữ như web ${keep.length} ngày. Chỉ hỏi lại khi nhà cung cấp đổi giá khác.` }
   })
 }

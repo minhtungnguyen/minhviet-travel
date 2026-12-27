@@ -7,10 +7,11 @@ import { todayInVietnam } from '@/lib/group-tours/derive'
 import { expirePublicData } from '@/shared/cache/public-data'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { diffPrograms, looksHalfDone } from '@/lib/supplier-sheets/diff'
-import { changeMessages, readErrorMessage, reminderMessages } from '@/lib/supplier-sheets/messages'
+import { changeMessages, readErrorMessage, reminderMessages, waitingMessages } from '@/lib/supplier-sheets/messages'
 import type { PriceSheet, SheetProgram } from '@/lib/supplier-sheets/model'
 import { parseSupplierSheets } from '@/lib/supplier-sheets/parse'
 import { dueReminders, runningOut } from '@/lib/supplier-sheets/reminders'
+import { reviewTour } from '@/lib/supplier-sheets/review'
 import { followLinks, linkedProgram, seatRows } from '@/lib/supplier-sheets/seats'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { linkedGroup } from '@/lib/supplier-sheets/telegram-group'
@@ -85,6 +86,18 @@ async function send(chatId: number, parts: string[]): Promise<boolean> {
   }
 }
 
+/** What a person still has to approve. The other messages are already out: a failure here waits for tomorrow. */
+async function deliverWaiting(store: PriceSheetStore, websiteId: string, chatId: number, sheets: PriceSheet[], today: string): Promise<number> {
+  try {
+    const waiting = ((await store.linkedTours({ websiteId })) ?? []).map((t) => ({ name: t.name, ...reviewTour(t, linkedProgram(t.link, sheets.find((s) => s.id === t.link.priceSheetId)?.programs ?? []), t.kept, today) }))
+    const parts = waitingMessages(waiting, SITE_URL)
+    return parts.length && (await send(chatId, parts)) ? 1 : 0
+  } catch (e) {
+    console.error('[nhac-lich-ncc] waiting list failed', message(e))
+    return 0
+  }
+}
+
 /** Everything still unsaid goes to the group "Nhắc lịch nhà cung cấp". Com is in there, so there is no fallback to another group. */
 async function deliver(store: PriceSheetStore, websiteId: string, today: string, reminders: boolean): Promise<{ linked: boolean; sent: number }> {
   const group = await linkedGroup(websiteId)
@@ -104,6 +117,7 @@ async function deliver(store: PriceSheetStore, websiteId: string, today: string,
       sent += due.length
     }
   }
+  if (reminders) sent += await deliverWaiting(store, websiteId, group.chatId, sheets ?? [], today)
   return { linked: true, sent }
 }
 

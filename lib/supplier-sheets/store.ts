@@ -3,13 +3,17 @@ import type { SupabaseClientLike } from '@/shared/supabase/types'
 import { mapDatabaseError } from '@/shared/errors/db-error-mapper'
 import { AppError } from '@/shared/errors/app-error'
 import { programChangesSchema, sheetProgramsSchema, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetProgram } from '@/lib/supplier-sheets/model'
+import type { Kept, ReviewTour } from '@/lib/supplier-sheets/review'
 import type { TourSeats, TourSheetLink } from '@/lib/supplier-sheets/seats'
+import { DEPARTURE_COLUMNS, mapDepartureRow } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import { forgetBefore, stepOf, type RunningOut, type SentReminder, type WebTour } from '@/lib/supplier-sheets/reminders'
 
 type Row = Record<string, unknown>
 const COLUMNS = 'id, website_id, supplier_id, category_key, label, sheet_id, tabs, skipped_tabs, enabled, remind_days, programs, checked_at, changed_at, error, alerted_at'
 /** Migration 0071 is not on this database yet. */
 const missing = (e: PostgrestError | null) => e?.code === '42P01' || e?.code === 'PGRST205'
+/** Migration 0073 is not there yet. */
+const missingColumn = (e: PostgrestError | null) => e?.code === '42703' || e?.code === 'PGRST204'
 const text = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
 
 const toSheet = (r: Row): PriceSheet => ({
@@ -34,6 +38,8 @@ const toChange = (r: Row): SheetChangeRow => ({ id: String(r.id), priceSheetId: 
 
 export type PriceSheetConfig = Pick<PriceSheet, 'categoryKey' | 'label' | 'sheetId' | 'skippedTabs' | 'enabled' | 'remindDays'>
 
+export type LinkedTour = ReviewTour & { id: string; link: TourSheetLink; kept: Kept }
+
 /** Session client: RLS of policies/0051. Admin client: the daily reading. */
 export class PriceSheetStore {
   private readonly db: SupabaseClient
@@ -48,6 +54,12 @@ export class PriceSheetStore {
     if (missing(error)) return null
     if (error) throw mapDatabaseError(error, 'PriceSheet')
     return ((data ?? []) as Row[]).map(toSheet)
+  }
+
+  async byId(id: string): Promise<PriceSheet | undefined> {
+    const { data, error } = await this.db.from('supplier_price_sheets').select(COLUMNS).eq('id', id).maybeSingle()
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+    return data ? toSheet(data as Row) : undefined
   }
 
   async save(websiteId: string, supplierId: string, id: string | null, c: PriceSheetConfig): Promise<string> {
@@ -94,6 +106,41 @@ export class PriceSheetStore {
     if (missing(error)) return []
     if (error) throw mapDatabaseError(error, 'GroupTour')
     return ((data ?? []) as Row[]).map((r) => ({ date: String(r.departure_date), status: (r.status as TourSeats['status'] | null) ?? undefined, total: (r.seats_total as number | null) ?? undefined, left: (r.seats_left as number | null) ?? undefined, text: String(r.source_text), checkedAt: String(r.checked_at) }))
+  }
+
+  /**
+   * Published tours that follow a programme, with all their dates. Tours that
+   * run every day or price by hotel class have no price per date to compare.
+   * null = migration 0072 or 0073 is not on this database yet.
+   */
+  async linkedTours(where: { websiteId: string } | { tourId: string }): Promise<LinkedTour[] | null> {
+    const query = this.db
+      .from('group_tour_sheet_links')
+      .select(`tour_id, price_sheet_id, program_key, program_tab, program_name, kept, group_tours!inner(id, name, child_percent, infant_percent, recurrence, price_options, group_tour_departures(${DEPARTURE_COLUMNS}))`)
+      .eq('group_tours.status', 'PUBLISHED')
+      .is('group_tours.deleted_at', null)
+    const { data, error } = await ('tourId' in where ? query.eq('tour_id', where.tourId) : query.eq('group_tours.website_id', where.websiteId))
+    if (missing(error) || missingColumn(error)) return null
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+    return ((data ?? []) as Row[]).flatMap((r) => {
+      const t = r.group_tours as Row
+      if (t.recurrence || (t.price_options as unknown[] | null)?.length) return []
+      return [{
+        id: String(t.id),
+        name: String(t.name),
+        childPercent: t.child_percent == null ? undefined : Number(t.child_percent),
+        infantPercent: t.infant_percent == null ? undefined : Number(t.infant_percent),
+        departures: (t.group_tour_departures as Row[]).flatMap((d) => mapDepartureRow(d) ?? []),
+        kept: (r.kept ?? {}) as Kept,
+        link: { tourId: String(r.tour_id), priceSheetId: String(r.price_sheet_id), programKey: String(r.program_key), programTab: text(r.program_tab), programName: String(r.program_name) },
+      }]
+    })
+  }
+
+  async saveKept(tourId: string, kept: Kept) {
+    const { data, error } = await this.db.from('group_tour_sheet_links').update({ kept }).eq('tour_id', tourId).select('tour_id')
+    if (error) throw mapDatabaseError(error, 'PriceSheet')
+    if (!data?.length) throw AppError.forbidden('Không lưu được: bạn chưa có quyền sửa giá vốn.')
   }
 
   /** Tours of one supplier that customers can see, for linking them to a programme. */

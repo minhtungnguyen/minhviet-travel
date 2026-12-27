@@ -1,5 +1,5 @@
 -- group_tour_seats.test.sql
--- Tests for migrations/0072, policies/0052. Throw-away local Postgres only. Fake data only.
+-- Tests for migrations/0072 and 0073, policies/0052 and 0053. Throw-away local Postgres only. Fake data only.
 \set ON_ERROR_STOP 1
 set client_min_messages = warning;
 
@@ -87,6 +87,12 @@ select from pg_temp.check_sql('table of another supplier refused', 'authenticate
   $$insert into group_tour_sheet_links (tour_id, price_sheet_id, program_key, program_name) values ('75000000-0000-4000-8000-000000000002', '74000000-0000-4000-8000-000000000002', 'b', 'B')$$, false);
 select from pg_temp.check_sql('server saves seats', 'service_role', null,
   $$insert into group_tour_seats (tour_id, departure_date, status, source_text, checked_at) values ('75000000-0000-4000-8000-000000000001', '2027-02-08', 'PAUSED', 'TẠM FULL', now())$$, true);
+
+-- "Giữ như web" (migrations/0073) -----------------------------------------------------
+select from pg_temp.check_sql('CEO keeps a web price', 'authenticated', 6, $$update group_tour_sheet_links set kept = '{"2027-02-01": 9000000}'$$, true);
+select from pg_temp.check_sql('SALES cannot', 'authenticated', 4, $$update group_tour_sheet_links set kept = '{}'$$, false);
+select from pg_temp.check_sql('PRODUCT cannot', 'authenticated', 5, $$update group_tour_sheet_links set kept = '{}'$$, false);
+select from pg_temp.check_sql('kept is an object', 'authenticated', 6, $$update group_tour_sheet_links set kept = '[]'$$, false);
 
 -- Another supplier: link and seats go.
 update group_tours set name = 'Tour thử 1b' where id = '75000000-0000-4000-8000-000000000001';

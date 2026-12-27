@@ -106,11 +106,16 @@ export const seatRows = (program: SheetProgram | undefined, today: string, check
 const COMMON = new Set('tour bay thang hang khong chuong trinh cao cap tiet kiem khoi hanh ngay dem tron khach san tai tang mien phi gia tet duong lich nguyen dan cung hon ngoc dao quoc the gioi kham pha hanh trinh mua airlines'.split(' '))
 const placeWords = (text: string) => new Set(fold(text).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/^\d/.test(w) && !COMMON.has(w)))
 
+/** Not one place in common: Dubai linked to a Japan programme. */
+export function namesDiffer(tourName: string, program: SheetProgram): boolean {
+  const mine = placeWords(tourName)
+  return mine.size > 0 && ![...placeWords([program.name, program.remark].filter(Boolean).join(' '))].some((w) => mine.has(w))
+}
+
 /** Why a link looks wrong, in words for staff; nothing when it looks right. */
 export function doubtfulLink(tour: { name: string; dates: string[] }, program: SheetProgram, today: string): string | undefined {
-  const mine = placeWords(tour.name)
   const dates = tour.dates.filter((d) => d >= today)
-  if (mine.size && ![...placeWords([program.name, program.remark].filter(Boolean).join(' '))].some((w) => mine.has(w))) return 'Tên chương trình không giống tên tour. Có thể đã nối nhầm.'
+  if (namesDiffer(tour.name, program)) return 'Tên chương trình không giống tên tour. Có thể đã nối nhầm.'
   if (dates.length && !program.departures.some((d) => dates.includes(d.date))) return 'Chưa trùng ngày khởi hành nào với tour trên web, nên web chưa ghi được tình trạng chỗ.'
 }
 

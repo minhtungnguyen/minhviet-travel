@@ -5,6 +5,8 @@ import type { AiCapability } from '@/lib/ai-hub/capabilities'
 import { foldTeam, type CoreProductCard, type LogEntry, type Punctuality, type TeamRow, type WaitingGroup } from '@/lib/ai-hub/control-room'
 import { ALL_AI, switchOf, type AiSwitchBoard } from '@/lib/ai-hub/switch-rules'
 import { StopAll, WorkerSwitch } from '@/components/admin/ai-hub/ai-switches'
+import { AiKpiTable } from '@/components/admin/ai-hub/ai-kpi-table'
+import type { KpiTable } from '@/lib/ai-hub/kpi'
 import { cn } from '@/lib/utils'
 
 export type JobRow = { key: string; name: string; detail: string; schedule: string; lastRun: string | null; state: Punctuality }
@@ -18,6 +20,7 @@ type Props = {
   cost: { spent: number; limit: number }
   capEnvs: string[]
   months: MonthCost[]
+  kpi: KpiTable
   team: TeamRow[]
   products: CoreProductCard[]
   waiting: WaitingGroup[]
@@ -153,7 +156,7 @@ function WaitingList({ group: g }: { group: WaitingGroup }) {
   )
 }
 
-export function AiHubOverviewView({ switches, canControl, configured, model, cost, capEnvs, months, team, products, waiting, jobs, log, capabilities }: Props) {
+export function AiHubOverviewView({ switches, canControl, configured, model, cost, capEnvs, months, kpi, team, products, waiting, jobs, log, capabilities }: Props) {
   const usedPct = Math.round((cost.spent / cost.limit) * 100)
   const maxMonth = Math.max(0.0001, ...months.map((m) => m.costUsd))
   const waitingCount = waiting.reduce((n, g) => n + g.items.length, 0)
@@ -204,6 +207,10 @@ export function AiHubOverviewView({ switches, canControl, configured, model, cos
             <TeamList rows={folded} switches={switches} canControl={canControl && !stopped} />
           </details>
         )}
+      </Panel>
+
+      <Panel title={`Hiệu quả từng AI, ${kpi.days} ngày gần đây`} note="Chỉ tính phần việc anh/chị được xem.">
+        <AiKpiTable kpi={kpi} />
       </Panel>
 
       <section>

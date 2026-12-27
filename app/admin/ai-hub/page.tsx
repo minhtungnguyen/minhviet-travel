@@ -8,6 +8,7 @@ import { AiHubOverviewView } from '@/components/admin/ai-hub/ai-hub-overview'
 import { aiImportConfigured, aiImportModel } from '@/lib/ai-import/claude'
 import { monthlyCosts } from '@/lib/ai-hub/overview'
 import { coreProductCards, punctuality, recentLog, scheduleText, teamRows, waitingGroups } from '@/lib/ai-hub/control-room'
+import { kpiTable } from '@/lib/ai-hub/kpi'
 import { AI_CONTROL_PERMISSION, AI_HUB_PERMISSIONS, AI_WORKERS, SCHEDULES, sharedAiLimitUsd } from '@/lib/ai-hub/registry'
 import { loadJobRuns, loadWorkers } from '@/lib/ai-hub/sources'
 import { loadAiSwitches } from '@/lib/ai-hub/switches'
@@ -44,6 +45,7 @@ export default async function AiHubPage() {
       cost={{ spent: workers.reduce((n, w) => n + w.spend.spentUsd, 0), limit: sharedAiLimitUsd() }}
       capEnvs={AI_WORKERS.map((w) => w.cap.env)}
       months={monthlyCosts(workers.flatMap((w) => w.report?.runs ?? []))}
+      kpi={kpiTable(workers)}
       team={teamRows(workers, SCHEDULES)}
       products={coreProductCards(workers)}
       waiting={[...waitingGroups(workers), ...shares]}

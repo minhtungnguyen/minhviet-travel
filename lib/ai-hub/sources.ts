@@ -1,13 +1,14 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { cmsWebsiteId, getCmsPageContent } from '@/lib/cms/page-content'
-import { budgetState, listJobs } from '@/lib/ai-import/jobs'
+import { budgetState, JOB_LIST_LIMIT, listJobs } from '@/lib/ai-import/jobs'
 import { aiMarketingBudget } from '@/lib/ai-marketing/jobs'
 import { isProductArea, type ProductArea } from '@/lib/ai-marketing/config'
 import { AI_ASSISTANT_CMS_KEY, type AiAssistantContent } from '@/lib/ai-marketing/assistant-content'
 import { lastProductTagRun } from '@/lib/product-tags/run'
 import { sharedLogReport, sharedLogSpend } from '@/lib/ai-hub/run-log'
 import { AI_WORKERS, workerCapUsd, type AiWorkerKey } from '@/lib/ai-hub/registry'
+import { minutesBetween } from '@/lib/ai-hub/kpi'
 import { allStopped, switchOf, type AiSwitchBoard } from '@/lib/ai-hub/switch-rules'
 import type { WorkerInput, WorkerReport, WorkerRun, WorkerSpend } from '@/lib/ai-hub/control-room'
 
@@ -27,6 +28,8 @@ type Source = {
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
 const one = (v: unknown) => (Array.isArray(v) ? v[0] : v) as Record<string, unknown> | null | undefined
 
+const MARKETING_READ_LIMIT = 600
+
 const SOURCES: Record<AiWorkerKey, Source> = {
   'ai-import': {
     async report(client) {
@@ -36,6 +39,8 @@ const SOURCES: Record<AiWorkerKey, Source> = {
       const LOG = { queued: '', processing: '', ready: 'Đọc xong, chờ duyệt', imported: 'Đã nhập', rejected: '', failed: 'Đọc file lỗi' } as const
       return {
         autoRun: true,
+        waitedFor: 'chờ duyệt',
+        readLimit: JOB_LIST_LIMIT,
         runs: jobs.map((j): WorkerRun => {
           const title = j.sourceFiles[0]?.name ?? 'File không tên'
           return {
@@ -49,6 +54,7 @@ const SOURCES: Record<AiWorkerKey, Source> = {
             title,
             log: LOG[j.status] && `${LOG[j.status]}: ${title}`,
             href: `/admin/nhap-ai/${j.id}`,
+            waitedMin: j.status === 'imported' || j.status === 'rejected' ? minutesBetween(j.finishedAt, j.reviewedAt) : null,
           }
         }),
       }
@@ -65,10 +71,10 @@ const SOURCES: Record<AiWorkerKey, Source> = {
       const [jobs, topics, assistant] = await Promise.all([
         client
           .from('ai_marketing_jobs')
-          .select('id, status, created_by, created_at, finished_at, cost_usd, article_id, topic:ai_marketing_topics(title, product_area), article:content_articles(title, status)')
+          .select('id, status, created_by, created_at, finished_at, cost_usd, article_id, topic:ai_marketing_topics(title, product_area), article:content_articles(title, status, published_at, deleted_at)')
           .eq('website_id', websiteId)
           .order('created_at', { ascending: false })
-          .limit(600),
+          .limit(MARKETING_READ_LIMIT),
         client.from('ai_marketing_topics').select('product_area, posts_per_week').eq('website_id', websiteId).eq('is_active', true),
         (getCmsPageContent(AI_ASSISTANT_CMS_KEY) as unknown as Promise<AiAssistantContent>).catch(() => null),
       ])
@@ -80,10 +86,15 @@ const SOURCES: Record<AiWorkerKey, Source> = {
       for (const t of (topics.data ?? []) as { product_area: string; posts_per_week: number }[]) if (isProductArea(t.product_area)) perWeek[t.product_area] = (perWeek[t.product_area] ?? 0) + (Number(t.posts_per_week) || 0)
       return {
         autoRun: assistant?.run.autoRun ?? false,
+        // published_at may be the hour a person scheduled, so this is not approval time alone.
+        waitedFor: 'đến khi đăng',
+        readLimit: MARKETING_READ_LIMIT,
         plan: Object.fromEntries(Object.entries(perWeek).map(([area, n]) => [area, `${n} bài/tuần`])),
         runs: ((jobs.data ?? []) as Record<string, unknown>[]).map((r): WorkerRun => {
           const topic = one(r.topic)
-          const article = one(r.article)
+          const found = one(r.article)
+          // A draft in the bin waits for nobody.
+          const article = found?.deleted_at ? null : found
           const topicTitle = text(topic?.title) || '(chủ đề đã xóa)'
           const title = text(article?.title) || topicTitle
           const status = text(r.status)
@@ -110,6 +121,8 @@ const SOURCES: Record<AiWorkerKey, Source> = {
               : status === 'ready' ? `Soạn xong${published ? ', đã đăng' : ''}: ${title}`
               : '',
             href: article && r.article_id ? `/admin/tin-tuc/${r.article_id}` : '/admin/ai-hub/truyen-thong',
+            waitedMin: published ? minutesBetween(text(r.finished_at), text(article?.published_at)) : null,
+            outcome: status === 'done' ? 'none' : status === 'ready' && article?.status === 'ARCHIVED' && article.published_at ? 'used' : undefined,
           }
         }),
       }
@@ -118,7 +131,16 @@ const SOURCES: Record<AiWorkerKey, Source> = {
   },
 
   'ai-sale': {
-    report: (client) => sharedLogReport(client, 'ai-sale', { words: { waiting: 'Soạn xong, chờ gửi khách', published: 'Đã gửi khách', failed: 'Soạn tin lỗi' }, staleHours: 48 }),
+    async report(client) {
+      const [report, sent] = await Promise.all([
+        sharedLogReport(client, 'ai-sale', { words: { waiting: 'Soạn xong, chờ gửi khách', published: 'Đã gửi khách', failed: 'Soạn tin lỗi' }, staleHours: 48 }),
+        client.from('sales_assist_requests').select('run_id, received_at, sent_at').eq('website_id', cmsWebsiteId()).not('sent_at', 'is', null).order('created_at', { ascending: false }).limit(600),
+      ])
+      if (!report) return null
+      // From the customer's message to our answer. Somebody who may not read requests gets no time, not a wrong one.
+      const waited = new Map(((sent.data ?? []) as { run_id: string | null; received_at: string; sent_at: string }[]).map((r) => [r.run_id, minutesBetween(r.received_at, r.sent_at)]))
+      return { ...report, waitedFor: 'trả lời khách', runs: report.runs.map((r) => ({ ...r, waitedMin: waited.get(r.id) ?? null })) }
+    },
     spend: (admin) => sharedLogSpend('ai-sale', admin),
   },
 }

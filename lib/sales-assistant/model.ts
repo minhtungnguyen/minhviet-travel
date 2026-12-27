@@ -25,6 +25,10 @@ const count = (max: number) => z.number().int().min(0).max(max).nullable().catch
 export const needSchema = z.object({
   summary: z.string().catch('').transform((v) => v.trim().slice(0, 160)),
   destinations: shortLines(6, 60),
+  /** Places we sell in the same area as a destination we do not sell. */
+  nearby: shortLines(6, 60),
+  /** Only a plane ticket, no tour or hotel: staff looks the fare up, there is no product to offer. */
+  flightOnly: z.boolean().catch(false),
   kinds: z
     .array(z.string())
     .catch([])
@@ -87,7 +91,7 @@ export type Suggestion = {
   options: Option[]
   opening: string
   closing: string
-  /** No product fits the place asked for: these are the nearest things on sale. */
+  /** Nothing on sale at the place asked for: `options` holds only products of the same area, or nothing. */
   nothingFits: boolean
   /** Day the prices were read from the web. */
   pricedOn: string

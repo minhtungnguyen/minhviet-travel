@@ -7,6 +7,7 @@ import { AiImportError } from '@/lib/ai-import/ai-error'
 import { isProductArea, type ProductArea } from '@/lib/ai-marketing/config'
 import type { AiSpend } from '@/lib/ai-hub/ask-claude'
 import { aiWorker, workerCapUsd, type AiWorkerKey } from '@/lib/ai-hub/registry'
+import { isTrial } from '@/lib/ai-hub/trial'
 import type { WorkerReport, WorkerRun, WorkerSpend } from '@/lib/ai-hub/control-room'
 
 /**
@@ -97,8 +98,8 @@ export async function sharedLogReport(client: SupabaseClient, worker: AiWorkerKe
     runs: ((data ?? []) as Record<string, unknown>[]).map((r): WorkerRun => {
       const createdAt = String(r.created_at)
       let state = fromRow(r.status)
-      // Left half-way: no result was ever produced.
-      const outcome = state === 'running' ? 'none' : undefined
+      // Left half-way, or only a test: no result to count.
+      const outcome = state === 'running' || (state === 'closed' && isTrial(String(r.title))) ? 'none' : undefined
       if ((state === 'waiting' || state === 'running') && Date.parse(createdAt) < oldest) state = 'closed'
       const title = String(r.title || aiWorker(worker).name)
       const word = options.words[state]

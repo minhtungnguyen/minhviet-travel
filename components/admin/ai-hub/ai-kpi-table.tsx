@@ -112,7 +112,7 @@ export function AiKpiTable({ kpi }: { kpi: KpiTable }) {
         <summary className="cursor-pointer font-semibold text-mv-journey-blue">Cách tính</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>Kết quả được dùng: số bản AI soạn đã nhập, đã đăng hoặc đã gửi khách, trên tổng số bản đã có người quyết định. Lượt không tìm thấy tin mới không tính. Dưới 5 bản thì chưa ghi phần trăm.</li>
-          <li>Tin trả lời khách quá 48 giờ không bấm “đã gửi” được tính là không dùng.</li>
+          <li>Tin trả lời khách quá 48 giờ không bấm “đã gửi” được tính là không dùng. Câu đánh dấu “câu thử” không tính vào kết quả, chỉ tính chi phí.</li>
           <li>Thời gian thường gặp là số đứng giữa: một nửa số lượt nhanh hơn, một nửa chậm hơn.</li>
           <li>Chi phí mỗi kết quả gồm cả tiền của lượt lỗi và lượt không ra bài, chia cho số bản AI soạn được.</li>
           <li>Đang chờ duyệt đếm mọi việc còn chờ, kể cả việc cũ hơn {kpi.days} ngày.</li>

@@ -7,6 +7,7 @@ import { AlertTriangle, CheckCircle2, Copy, ExternalLink, FileText, Loader2, Mai
 import { dismissAction, markSentAction, readNeedAction, suggestAction } from '@/app/admin/ai-hub/ban-hang/actions'
 import type { LeadForReply, SalesRequest } from '@/app/admin/ai-hub/ban-hang/load'
 import { NeedForm, NeedSummary } from '@/components/admin/sales-assistant/need-form'
+import { FLIGHT_BOOKING_SITE } from '@/lib/flight/flight-service-content'
 import { formatDate, formatVnd } from '@/lib/group-tours/derive'
 import { suggestsPrivateTour } from '@/lib/sales-assistant/catalog'
 import { assembleMessage, checkMessage, isBlocked } from '@/lib/sales-assistant/message'
@@ -112,7 +113,8 @@ export function QuickReply({ opened, lead, stopped, changed, bannedPhrases, canE
   const locked = sent || readOnly
   const message = typed ?? draft
   const issues = useMemo(() => (suggestion && need ? checkMessage(message, suggestion.options, need, bannedPhrases) : []), [message, suggestion, need, bannedPhrases])
-  const blocked = isBlocked(issues) || stale.length > 0 || !message.trim() || !suggestion?.options.some((o) => o.selected)
+  const blocked = isBlocked(issues) || stale.length > 0 || !message.trim() || !suggestion
+  const picked = suggestion?.options.some((o) => o.selected) ?? false
 
   const search = async (requestId: string, wanted: Need) => {
     setStep('searching')
@@ -181,10 +183,10 @@ export function QuickReply({ opened, lead, stopped, changed, bannedPhrases, canE
       }
     })
 
-  const dismiss = () =>
+  const dismiss = (trial: boolean) =>
     start(async () => {
       setStep('saving')
-      const r = await dismissAction(id)
+      const r = await dismissAction(id, trial)
       setStep('')
       if (!r.ok) return setNote({ ok: false, text: r.message })
       router.push('/admin/ai-hub/ban-hang')
@@ -341,7 +343,23 @@ export function QuickReply({ opened, lead, stopped, changed, bannedPhrases, canE
 
               <section className={card}>
                 <h2 className="font-display text-lg font-bold text-foreground">3. Sản phẩm phù hợp</h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">{suggestion.nothingFits ? 'Chưa có sản phẩm đúng nơi khách hỏi. Đây là những gì gần nhất đang bán.' : 'Tích chọn sản phẩm muốn đưa vào tin.'}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {need?.flightOnly ? (
+                    <>
+                      Khách chỉ hỏi vé máy bay. Tra chuyến và giá ở{' '}
+                      <a href={FLIGHT_BOOKING_SITE} target="_blank" rel="noreferrer" className="font-semibold text-mv-journey-blue hover:underline">
+                        minhvietbooking.com
+                      </a>{' '}
+                      rồi điền vào tin bên dưới.
+                    </>
+                  ) : suggestion.options.length === 0 ? (
+                    'Chưa có sản phẩm nào đang bán hợp với khách, nên tin không giới thiệu tour hay khách sạn nào. Nhờ điều hành xem và báo giá riêng nếu khách vẫn muốn đi.'
+                  ) : suggestion.nothingFits ? (
+                    'Chưa có sản phẩm đúng nơi khách hỏi. Đây là những nơi cùng vùng đang bán.'
+                  ) : (
+                    'Tích chọn sản phẩm muốn đưa vào tin.'
+                  )}
+                </p>
                 <ul className="mt-3 space-y-3">
                   {suggestion.options
                     .filter((o) => !locked || o.selected)
@@ -359,6 +377,8 @@ export function QuickReply({ opened, lead, stopped, changed, bannedPhrases, canE
                       <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">
                         <XCircle className="size-3.5" aria-hidden /> Cần sửa trước khi gửi
                       </span>
+                    ) : !picked ? (
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">Tin không kèm sản phẩm</span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
                         <CheckCircle2 className="size-3.5" aria-hidden /> Giá và ngày khớp với web
@@ -414,8 +434,11 @@ export function QuickReply({ opened, lead, stopped, changed, bannedPhrases, canE
                       <button type="button" onClick={markSent} disabled={blocked || busy} className={quiet}>
                         <Send className="size-4" aria-hidden /> Đã gửi khách
                       </button>
-                      <button type="button" onClick={dismiss} disabled={busy} className="min-h-11 px-2 text-sm font-semibold text-muted-foreground hover:underline disabled:opacity-50">
+                      <button type="button" onClick={() => dismiss(false)} disabled={busy} className="min-h-11 px-2 text-sm font-semibold text-muted-foreground hover:underline disabled:opacity-50">
                         Bản này không dùng được
+                      </button>
+                      <button type="button" onClick={() => dismiss(true)} disabled={busy} className="min-h-11 px-2 text-sm font-semibold text-muted-foreground hover:underline disabled:opacity-50">
+                        Câu thử, không tính KPI
                       </button>
                     </div>
                   </>

@@ -12,6 +12,7 @@ import { upcomingHolidayWindows } from '@/lib/group-tours/holidays'
 import { AiImportError } from '@/lib/ai-import/ai-error'
 import { askClaudeJson, failedSpend } from '@/lib/ai-hub/ask-claude'
 import { assertBudget, startRun, updateRun } from '@/lib/ai-hub/run-log'
+import { trialTitle } from '@/lib/ai-hub/trial'
 import { aiStoppedReason } from '@/lib/ai-hub/switches'
 import type { ProductArea } from '@/lib/ai-marketing/config'
 import { SALES_ASSISTANT_CMS_KEY, type SalesAssistantContent } from '@/lib/sales-assistant/assistant-content'
@@ -36,6 +37,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const model = () => process.env.AI_SALES_MODEL?.trim() || 'claude-sonnet-5-5'
 const admin = () => getAdminSupabaseClient() as unknown as SupabaseClient
 const AREA: Record<ProductKind, ProductArea> = { group_tour: 'group_tour', hotel: 'hotel', cruise: 'cruise', combo: 'hotel' }
+
+const areaOf = (need: Need, s: Suggestion): ProductArea => {
+  if (need.flightOnly) return 'flight'
+  const kind = s.options[0]?.kind ?? need.kinds[0]
+  return kind ? AREA[kind] : 'general'
+}
 
 export type SalesResult<T = object> = ({ ok: true; notice?: string } & T) | { ok: false; message: string }
 const no = (message: string) => ({ ok: false as const, message })
@@ -131,9 +138,9 @@ export async function suggestAction(id: string, needInput: unknown): Promise<Sal
     const [entries, content] = await Promise.all([loadCatalog(), getCmsPageContent(SALES_ASSISTANT_CMS_KEY) as unknown as Promise<SalesAssistantContent>])
     const today = todayInVietnam()
     const found = findProducts(entries, need, today)
-    if (!found.candidates.length) return no('Không tìm thấy sản phẩm nào đang bán khớp với yêu cầu. Thử bỏ bớt điều kiện.')
-
-    let answer: ReplyAnswer = { opening: '', closing: need.questions[0] ?? '', picks: found.candidates.slice(0, 3).map((c) => ({ ref: c.ref, offerId: null, reason: 'Khớp nhất theo điểm đến, ngày đi và ngân sách.', pitch: '' })) }
+    // Used only when the AI cannot answer. Products of another place are never put in the message by code.
+    const byCode = found.nothingFits ? [] : found.candidates.slice(0, 3)
+    let answer: ReplyAnswer = { opening: '', closing: need.questions[0] ?? '', picks: byCode.map((c) => ({ ref: c.ref, offerId: null, reason: 'Phần mềm xếp theo điểm đến, ngày đi và ngân sách, AI chưa xem.', pitch: '' })) }
     let notice: string | undefined
     const { writing } = content
     try {
@@ -144,7 +151,8 @@ export async function suggestAction(id: string, needInput: unknown): Promise<Sal
         schema: replyAnswerSchema,
         maxTokens: 3000,
       })
-      if (result.answer.picks.some((p) => found.candidates.some((c) => c.ref === p.ref))) answer = result.answer
+      // Choosing nothing is an answer too. Only a list made up of invented products is not.
+      if (!result.answer.picks.length || result.answer.picks.some((p) => found.candidates.some((c) => c.ref === p.ref))) answer = result.answer
       if (request.runId) await updateRun(request.runId, { spend: result.spend })
     } catch (error) {
       if (request.runId) await updateRun(request.runId, { spend: failedSpend(error), error: error instanceof Error ? error.message : 'unknown' })
@@ -153,7 +161,7 @@ export async function suggestAction(id: string, needInput: unknown): Promise<Sal
     const suggestion = buildSuggestion(answer, found, need, { note: writing.closingNote, signature: writing.signature }, today)
     const { error } = await admin().from('sales_assist_requests').update({ need, suggestion }).eq('id', id)
     if (error) throw new Error(error.message)
-    if (request.runId) await updateRun(request.runId, { state: 'waiting', title: need.summary || undefined, product: AREA[suggestion.options[0].kind] })
+    if (request.runId) await updateRun(request.runId, { state: 'waiting', title: need.summary || undefined, product: areaOf(need, suggestion) })
     revalidatePath(PATH)
     return { ok: true, need, suggestion, notice }
   } catch (error) {
@@ -225,20 +233,24 @@ async function followUpLead(db: SupabaseClient, actor: Actor, leadId: string, ki
   return patch.next_action ? 'Đã ghi vào hồ sơ khách và đặt nhắc hỏi lại lúc 9:00 sáng mai.' : 'Đã ghi vào hồ sơ khách.'
 }
 
-/** "Bản nháp không dùng được": closes it, and tells us where the assistant is weak. */
-export async function dismissAction(id: string): Promise<SalesResult> {
+/**
+ * "Bản nháp không dùng được": closes it, and tells us where the assistant is
+ * weak. `trial`: our own test question, which says nothing about how useful
+ * the assistant is, so the KPI table leaves it out.
+ */
+export async function dismissAction(id: string, trial = false): Promise<SalesResult> {
   try {
     const actor = await staff()
     if (!UUID.test(id)) return no('Mã yêu cầu không hợp lệ.')
     const db = await salesClient()
-    const { data, error } = await db.from('sales_assist_requests').update({ rating: 'bad' }).eq('id', id).is('sent_at', null).select('run_id')
+    const { data, error } = await db.from('sales_assist_requests').update({ rating: 'bad' }).eq('id', id).is('sent_at', null).select('run_id, need')
     if (error) throw new Error(error.message)
     if (!data?.length) return no('Không tìm thấy yêu cầu này.')
-    const runId = (data[0] as { run_id: string | null }).run_id
-    if (runId) await updateRun(runId, { state: 'closed' })
-    await audit(actor, 'sales_assistant.dismissed', id)
+    const { run_id: runId, need } = data[0] as { run_id: string | null; need: Partial<Need> | null }
+    if (runId) await updateRun(runId, { state: 'closed', ...(trial ? { title: trialTitle(need?.summary || 'Câu hỏi thử') } : {}) })
+    await audit(actor, 'sales_assistant.dismissed', id, trial ? 'trial' : undefined)
     revalidatePath(PATH)
-    return { ok: true, notice: 'Đã bỏ bản nháp này.' }
+    return { ok: true, notice: trial ? 'Đã đánh dấu là câu thử, không tính vào KPI.' : 'Đã bỏ bản nháp này.' }
   } catch (error) {
     return fail(error)
   }

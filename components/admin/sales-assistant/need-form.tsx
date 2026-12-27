@@ -12,7 +12,7 @@ function rowsOf(n: Need): [string, string][] {
   const guests = [n.adults ? `${n.adults} người lớn` : '', ages.length ? `${ages.length} trẻ em (${ages.every((a) => a === '?') ? 'chưa rõ tuổi' : `${ages.join(', ')} tuổi`})` : ''].filter(Boolean).join(', ')
   return [
     ['Điểm đến', n.destinations.join(', ')],
-    ['Loại dịch vụ', n.kinds.map((k) => KIND_LABEL[k]).join(', ')],
+    ['Loại dịch vụ', n.flightOnly ? 'Vé máy bay' : n.kinds.map((k) => KIND_LABEL[k]).join(', ')],
     ['Số khách', guests],
     ['Thời gian', n.dateFrom || n.dateTo ? [dmy(n.dateFrom), dmy(n.dateTo)].filter(Boolean).join(' – ') : ''],
     ['Số ngày', n.days ? `${n.days} ngày` : ''],
@@ -53,6 +53,7 @@ export function NeedForm({ need, busy, onSubmit, onCancel }: { need: Need; busy:
   const [v, setV] = useState({
     destinations: need.destinations.join(', '),
     kinds: need.kinds,
+    flightOnly: need.flightOnly,
     adults: need.adults?.toString() ?? '',
     ages: need.childAges.map((a) => a ?? '?').join(', '),
     dateFrom: need.dateFrom ?? '',
@@ -72,7 +73,10 @@ export function NeedForm({ need, busy, onSubmit, onCancel }: { need: Need; busy:
         onSubmit({
           ...need,
           destinations: list(v.destinations),
-          kinds: v.kinds,
+          // The AI's neighbours belong to the place it read, not to a corrected one.
+          nearby: v.destinations === need.destinations.join(', ') ? need.nearby : [],
+          flightOnly: v.flightOnly,
+          kinds: v.flightOnly ? [] : v.kinds,
           adults: num(v.adults),
           childAges: list(v.ages).map((a) => (/^\d{1,2}$/.test(a) ? Math.min(Number(a), 17) : null)),
           dateFrom: v.dateFrom || null,
@@ -92,10 +96,14 @@ export function NeedForm({ need, busy, onSubmit, onCancel }: { need: Need; busy:
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {PRODUCT_KINDS.map((k) => (
             <label key={k} className="inline-flex min-h-8 items-center gap-1.5 text-sm">
-              <input type="checkbox" checked={v.kinds.includes(k)} onChange={(e) => set({ kinds: e.target.checked ? [...v.kinds, k] : v.kinds.filter((x) => x !== k) })} />
+              <input type="checkbox" checked={v.kinds.includes(k)} onChange={(e) => set({ flightOnly: false, kinds: e.target.checked ? [...v.kinds, k] : v.kinds.filter((x) => x !== k) })} />
               {KIND_LABEL[k]}
             </label>
           ))}
+          <label className="inline-flex min-h-8 items-center gap-1.5 text-sm">
+            <input type="checkbox" checked={v.flightOnly} onChange={(e) => set({ flightOnly: e.target.checked, kinds: [] })} />
+            Chỉ vé máy bay
+          </label>
         </div>
       </fieldset>
       <label className={label}>

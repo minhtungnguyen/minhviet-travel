@@ -33,6 +33,15 @@ export type CatalogEntry = {
   offers: (need: Need, today: string) => Offer[]
 }
 
+/**
+ * Cities our customers set off from. "Hà Nội – Kuala Lumpur" is not a trip to
+ * Hà Nội, so in a name or a route these words are no destination. A tour that
+ * does visit one of them says so in its own destinations.
+ */
+const START_CITIES = ['ha noi', 'hai phong', 'tp ho chi minh', 'thanh pho ho chi minh', 'ho chi minh', 'tp hcm', 'hcm', 'sai gon']
+const wordsOf = (text: string) => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
+const withoutStartCities = (text: string, departureCity = '') => [...START_CITIES.map((c) => ` ${c} `), wordsOf(departureCity)].reduce((t, city) => (city.trim() ? t.replaceAll(city, ' | ') : t), wordsOf(text))
+
 const uniq = (list: (string | undefined | null)[]) => [...new Set(list.map((v) => v?.trim() ?? '').filter(Boolean))]
 const cut = (v: string, max: number) => (v.length > max ? `${v.slice(0, max - 1).trimEnd()}…` : v)
 /** Dates to look at when the customer gave none. */
@@ -90,7 +99,7 @@ export function tourEntry(tour: GroupTour): CatalogEntry {
     name: tour.name,
     path: tourHref(tour),
     pdfPath: `${tourHref(tour)}/chuong-trinh-tour`,
-    places: uniq([tour.name, tour.route, tour.region, ...tour.countries, ...tour.destinations]).map(fold),
+    places: uniq([...[tour.name, tour.route ?? ''].map((t) => withoutStartCities(t)), ...[tour.region ?? '', ...tour.countries, ...tour.destinations].map(fold)]),
     placeNames: uniq([...tour.countries, ...tour.destinations]),
     departureCities: tour.departureCities,
     days: tour.durationDays,
@@ -152,7 +161,7 @@ export function comboEntry(combo: Combo): CatalogEntry {
     name: combo.name,
     path: comboHref(combo.slug),
     pdfPath: null,
-    places: uniq([combo.name, combo.destination]).map(fold),
+    places: uniq([withoutStartCities(combo.name, combo.departureCity), fold(combo.destination)]),
     placeNames: uniq([combo.destination]),
     departureCities: uniq([combo.departureCity]),
     days: null,
@@ -188,18 +197,24 @@ const matchesPlace = (entry: CatalogEntry, places: string[]) => places.filter((p
 
 export type SearchResult = { candidates: Candidate[]; nothingFits: boolean }
 
-/** Products worth showing for this need, best first. `nothingFits` = no product at the place asked for. */
+/**
+ * Products worth showing for this need, best first. `nothingFits` = no product
+ * at the place asked for; then only the same area counts, and an empty list is
+ * a fair answer: an unrelated tour is worse than none.
+ */
 export function findProducts(entries: CatalogEntry[], need: Need, today: string, limit = 10): SearchResult {
+  if (need.flightOnly) return { nothingFits: false, candidates: [] }
   const places = need.destinations.map(fold).filter(Boolean)
   const atPlace = places.length ? entries.filter((e) => matchesPlace(e, places) > 0) : entries
   const ofKind = (list: CatalogEntry[]) => (need.kinds.length ? list.filter((e) => need.kinds.includes(e.kind)) : list)
   // The place matters more than the kind of product: "khách sạn Trung Quốc" still shows our tours there.
   const pool = ofKind(atPlace).length ? ofKind(atPlace) : atPlace
-  const nothingFits = pool.length === 0
+  const nothingFits = places.length > 0 && pool.length === 0
+  const near = nothingFits ? need.nearby.map(fold).filter(Boolean) : []
   const { from, to } = windowOf(need, today)
   const city = need.departureCity ? fold(need.departureCity) : ''
 
-  const scored = (nothingFits ? ofKind(entries) : pool).flatMap((e) => {
+  const scored = (nothingFits ? ofKind(entries.filter((e) => matchesPlace(e, near) > 0)) : pool).flatMap((e) => {
     const offers = e.offers(need, today)
     if (!offers.length) return []
     const mismatches: string[] = []

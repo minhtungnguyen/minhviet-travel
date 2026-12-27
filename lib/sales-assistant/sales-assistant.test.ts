@@ -85,9 +85,10 @@ describe('finding products', () => {
     expect(c.mismatches).toContain('Ngoài khoảng ngày khách muốn')
   })
   it('says when nothing is sold at that place', () => {
-    const r = findProducts(entries, need({ destinations: ['Nhật Bản'] }), today)
+    const r = findProducts(entries, need({ destinations: ['Nhật Bản'], nearby: ['Trung Quốc'] }), today)
     expect(r.nothingFits).toBe(true)
     expect(r.candidates[0].mismatches).toContain('Khác điểm khách hỏi')
+    expect(findProducts(entries, need({ destinations: ['Nhật Bản'] }), today)).toEqual({ nothingFits: true, candidates: [] })
   })
   it('computes the days of a weekly tour', () => {
     const c = findProducts(entries, need({ destinations: ['Sapa'], dateFrom: '2027-01-01', dateTo: '2027-01-20' }), today).candidates[0]

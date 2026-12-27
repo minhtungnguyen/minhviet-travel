@@ -104,19 +104,23 @@ export function checkMessage(text: string, options: Option[], need: Pick<Need, '
   const issues: MessageIssue[] = []
   const body = text.replace(URLS, ' ')
   // Only what is in the message: the price of a tour that was left out would be the wrong price here.
-  const offers = options.filter((o) => o.selected).flatMap((o) => offerOf(o) ?? [])
+  const selected = options.filter((o) => o.selected)
+  const offers = selected.flatMap((o) => offerOf(o) ?? [])
+  // No product in the message (a plane ticket, a quote of our own): there is no web price to compare
+  // with, so what staff typed is only pointed out.
+  const byHand = selected.length === 0
   const amounts = [...offers.flatMap((o) => [...o.prices.map((p) => p.amount), ...(o.total ? [o.total.amount] : [])]), ...(need.budgetPerPerson ? [need.budgetPerPerson] : [])]
   const seen = new Set<string>()
   const once = (key: string, issue: MessageIssue) => {
     if (!seen.has(key)) issues.push(issue)
     seen.add(key)
   }
-  for (const m of findMoney(body)) if (!amounts.some(m.fits)) once(`m${m.text}`, { level: 'error', message: `Số tiền "${m.text}" không khớp với giá trên web của lựa chọn đã chọn.` })
+  for (const m of findMoney(body)) if (!amounts.some(m.fits)) once(`m${m.text}`, byHand ? { level: 'warn', message: `Số tiền "${m.text}" do anh/chị tự điền, hãy kiểm lại trước khi gửi.` } : { level: 'error', message: `Số tiền "${m.text}" không khớp với giá trên web của lựa chọn đã chọn.` })
 
   const days = [...offers.flatMap((o) => [o.date, o.returnDate]), need.dateFrom, need.dateTo].filter((d): d is string => Boolean(d))
   for (const d of findDates(body)) {
     const known = days.some((iso) => Number(iso.slice(8, 10)) === d.day && Number(iso.slice(5, 7)) === d.month && (!d.year || Number(iso.slice(0, 4)) === d.year))
-    if (!known) once(`d${d.text}`, { level: 'error', message: `Ngày "${d.text}" không có trong lựa chọn đã chọn.` })
+    if (!known) once(`d${d.text}`, byHand ? { level: 'warn', message: `Ngày "${d.text}" do anh/chị tự điền, hãy kiểm lại trước khi gửi.` } : { level: 'error', message: `Ngày "${d.text}" không có trong lựa chọn đã chọn.` })
   }
 
   if (claimsSeats(body)) once('seats', { level: 'error', message: 'Tin đang nói chắc là còn chỗ hoặc đã giữ chỗ. Hãy đổi thành "em kiểm tra lại số chỗ rồi báo ngay".' })

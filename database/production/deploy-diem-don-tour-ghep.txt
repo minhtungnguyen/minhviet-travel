@@ -1,0 +1,35 @@
+ĐIỂM ĐÓN TOUR GHÉP, BƯỚC 1 (Admin và dữ liệu)
+=============================================
+
+Chỉ chạy khi chủ dự án đồng ý. Bước 1 chưa đổi gì ở trang khách xem: chỉ thêm
+khung "Điểm đón khách" trong Admin, danh mục điểm đón và dữ liệu của 49 tour.
+
+Chạy SQL TRƯỚC, merge code sau. Code cũng chịu được nếu merge trước: thiếu
+bảng (42P01 / PGRST205) thì ẩn khung điểm đón và bộ lọc.
+
+Dán lần lượt 2 file vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/diem-don-tour-ghep/sql/1-bang-va-quyen.sql
+  /mnt/project-files/diem-don-tour-ghep/sql/2-du-lieu-49-tour.sql
+Mỗi file là một giao dịch, chạy lại lần 2 an toàn.
+
+Nội dung bên trong:
+  1. database/migrations/0062_group_tour_pickups.sql
+  2. database/policies/0044_group_tour_pickups_policies.sql
+     + 2 dòng schema_migrations 20261227120001, 20261227120002
+  3. database/seeds/0069_group_tour_pickups.sql (tour đã có điểm đón thì bỏ qua)
+
+Không cần env mới, không thêm quyền mới.
+
+Kiểm tra sau khi chạy (mong đợi 13 / 16 / 105 / 49):
+  select (select count(*) from pickup_areas),
+         (select count(*) from pickup_places),
+         (select count(*) from group_tour_pickups),
+         (select count(distinct tour_id) from group_tour_pickups);
+  -- khách không đọc được giá vốn (mong đợi: false):
+  select has_table_privilege('anon', 'public.group_tour_pickup_costs', 'select');
+
+Tour cố ý chưa nhập: cu-lao-cham-1-ngay-hoi-an-cu-lao-cham (file chương trình
+không ghi nơi đón).
+
+Quay lui: đưa code về bản trước, rồi chạy khối "-- Rollback:" ở đầu
+policies/0044 rồi tới khối ở đầu migrations/0062. Điểm đón đã nhập sẽ mất.

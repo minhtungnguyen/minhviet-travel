@@ -1,0 +1,74 @@
+import { upcoming, type ProgramChange, type SheetDeparture, type SheetProgram, type ValueChange } from '@/lib/supplier-sheets/model'
+
+/**
+ * Tonight's reading against the last one. Only dates from today on count, so
+ * a tour that has left is not news. Pure, tested.
+ */
+const docsOf = (p: SheetProgram) => p.links.filter((l) => l.includes('/document/'))
+
+/** Old and new rows of the same programme: same name, or renamed but still on the same Word file. */
+function pairs(before: SheetProgram[], after: SheetProgram[]) {
+  const free = new Set(before)
+  const match = new Map<SheetProgram, SheetProgram>()
+  const take = (now: SheetProgram, old?: SheetProgram) => {
+    if (!old) return
+    match.set(now, old)
+    free.delete(old)
+  }
+  for (const now of after) take(now, [...free].find((o) => o.key === now.key))
+  for (const now of after) if (!match.has(now)) take(now, [...free].find((o) => docsOf(o).some((l) => docsOf(now).includes(l))))
+  return { match, gone: [...free] }
+}
+
+function values(before: Map<string, SheetDeparture>, after: SheetDeparture[], pick: (d: SheetDeparture) => number | undefined): ValueChange[] {
+  const groups = new Map<string, ValueChange>()
+  for (const d of after) {
+    const old = before.get(d.date)
+    if (!old || pick(old) === pick(d)) continue
+    const key = `${pick(old)}|${pick(d)}`
+    const group = groups.get(key) ?? { dates: [], from: pick(old), to: pick(d) }
+    group.dates.push(d.date)
+    groups.set(key, group)
+  }
+  return [...groups.values()]
+}
+
+export function diffPrograms(before: SheetProgram[], after: SheetProgram[], today: string): ProgramChange[] {
+  const { match, gone } = pairs(before, after)
+  const out: ProgramChange[] = []
+  const base = (p: SheetProgram) => ({ key: p.key, name: [p.name, p.remark].filter(Boolean).join(' · ').slice(0, 200), duration: p.duration, added: [], removed: [], prices: [], coms: [], newLinks: [] })
+
+  for (const now of after) {
+    const old = match.get(now)
+    const dates = upcoming(now, today)
+    if (!old) {
+      if (dates.length || now.links.length) out.push({ ...base(now), kind: 'NEW', added: dates, newLinks: now.links, note: now.note })
+      continue
+    }
+    const known = new Map(old.departures.map((d) => [d.date, d]))
+    const present = new Set(dates.map((d) => d.date))
+    const change: ProgramChange = {
+      ...base(now),
+      kind: 'CHANGED',
+      added: dates.filter((d) => !known.has(d.date)),
+      removed: upcoming(old, today).map((d) => d.date).filter((d) => !present.has(d)),
+      prices: values(known, dates, (d) => d.price),
+      coms: values(known, dates, (d) => d.com),
+      newLinks: now.links.filter((l) => !old.links.includes(l)),
+      note: now.note !== old.note ? now.note : undefined,
+      transport: now.transport !== old.transport ? now.transport : undefined,
+    }
+    if (change.added.length || change.removed.length || change.prices.length || change.coms.length || change.newLinks.length || change.note || change.transport) out.push(change)
+  }
+  for (const old of gone) {
+    const left = upcoming(old, today)
+    if (left.length) out.push({ ...base(old), kind: 'GONE', removed: left.map((d) => d.date) })
+  }
+  return out
+}
+
+/** Half the programmes missing at once is more often a table being edited than a real change. */
+export const looksHalfDone = (before: SheetProgram[], after: SheetProgram[], today: string) => {
+  const count = (list: SheetProgram[]) => list.filter((p) => upcoming(p, today).length).length
+  return count(before) >= 4 && count(after) * 2 < count(before)
+}

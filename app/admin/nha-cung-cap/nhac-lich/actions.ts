@@ -1,0 +1,76 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { ZodError } from 'zod'
+import { hasPermission, resolveActor } from '@/shared/auth/session'
+import type { ActorContext } from '@/shared/auth/guards'
+import { newRequestId } from '@/shared/http/request-id'
+import { getServerSupabaseClient } from '@/shared/supabase/server-client'
+import { recordAuditLog } from '@/modules/audit/application/audit.service'
+import { connectBot } from '@/lib/ai-marketing/telegram/webhook'
+import { makeStartCode } from '@/lib/ai-marketing/telegram/card'
+import { sheetIdFrom } from '@/lib/scheduled-combos/sheet-sync'
+import { priceSheetInputSchema } from '@/lib/supplier-sheets/model'
+import { readSheetNow } from '@/lib/supplier-sheets/run'
+import { PriceSheetStore } from '@/lib/supplier-sheets/store'
+import { GROUP_CODE, GROUP_PERMISSION } from '@/lib/supplier-sheets/telegram-group'
+import { SupplierRepository } from '@/lib/suppliers/repository'
+
+export type SheetActionResult = { ok: true; message: string; url?: string } | { ok: false; message: string }
+
+async function run(work: (actor: ActorContext) => Promise<{ message: string; url?: string }>): Promise<SheetActionResult> {
+  try {
+    const actor = await resolveActor()
+    if (!hasPermission(actor, GROUP_PERMISSION)) return { ok: false, message: 'Cần quyền sửa giá vốn để làm việc này.' }
+    const result = await work(actor)
+    revalidatePath('/admin/nha-cung-cap', 'layout')
+    return { ok: true, ...result }
+  } catch (error) {
+    if (error instanceof ZodError) return { ok: false, message: error.issues[0]?.message ?? 'Dữ liệu chưa hợp lệ' }
+    return { ok: false, message: error instanceof Error ? error.message : 'Có lỗi xảy ra.' }
+  }
+}
+
+async function readAndTell(websiteId: string, id: string, saved: string) {
+  const o = await readSheetNow(websiteId, id)
+  if (!o.ok) return `${saved}Chưa đọc được bảng: ${o.error}`
+  return `${saved}Đã đọc bảng${o.changes ? `, ${o.changes} chương trình thay đổi so với lần trước${o.linked ? ', đã báo Telegram' : ' (chưa nối nhóm Telegram nên chưa báo)'}` : ''}.`
+}
+
+/** The supplier is looked up again here: the website id is never taken from the browser. */
+async function supplierOf(supplierId: string) {
+  const client = await getServerSupabaseClient()
+  const supplier = await new SupplierRepository(client).findById(supplierId)
+  if (!supplier) throw new Error('Không tìm thấy nhà cung cấp.')
+  return { store: new PriceSheetStore(client), supplier }
+}
+
+export async function savePriceSheetAction(supplierId: string, id: string | null, raw: unknown): Promise<SheetActionResult> {
+  return run(async (actor) => {
+    const input = priceSheetInputSchema.parse(raw)
+    const sheetId = sheetIdFrom(input.link)
+    if (!sheetId) throw new Error('Đây không phải link Google Sheet. Link đúng bắt đầu bằng https://docs.google.com/spreadsheets/d/')
+    const { store, supplier } = await supplierOf(supplierId)
+    if (!supplier.serviceTypes.includes(input.categoryKey)) throw new Error('Nhà cung cấp này chưa thuộc mảng đó. Chọn nhóm cho nhà cung cấp trước.')
+    const savedId = await store.save(supplier.websiteId, supplierId, id, { ...input, sheetId })
+    await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: supplier.websiteId, action: id ? 'supplier.price_sheet.updated' : 'supplier.price_sheet.created', entityType: 'supplier', entityId: supplierId, requestId: newRequestId(), source: 'admin-ui', reason: `${supplier.code} ${input.categoryKey}` })
+    return { message: input.enabled ? await readAndTell(supplier.websiteId, savedId, 'Đã lưu. ') : 'Đã lưu, đang tạm dừng theo dõi.' }
+  })
+}
+
+export async function readPriceSheetAction(supplierId: string, id: string): Promise<SheetActionResult> {
+  return run(async () => {
+    const { store, supplier } = await supplierOf(supplierId)
+    if (!(await store.list({ supplierId }))?.some((s) => s.id === id)) throw new Error('Không tìm thấy bảng này.')
+    return { message: await readAndTell(supplier.websiteId, id, '') }
+  })
+}
+
+/** Opens Telegram's own "add the bot to a group" screen; the group is saved when Telegram sends the code back. */
+export async function linkSupplierGroupAction(): Promise<SheetActionResult> {
+  return run(async (actor) => {
+    const { token, username } = await connectBot()
+    await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, action: 'supplier.telegram_group.link_requested', entityType: 'user_profile', entityId: actor.userId, requestId: newRequestId(), source: 'admin-ui' })
+    return { url: `https://t.me/${username}?startgroup=${makeStartCode(token, actor.userId, Date.now(), GROUP_CODE)}`, message: 'Bấm nút bên dưới, chọn nhóm "Nhắc lịch nhà cung cấp" rồi xác nhận thêm bot. Liên kết có hiệu lực 15 phút.' }
+  })
+}

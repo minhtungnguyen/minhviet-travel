@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import { CalendarClock } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { loadGroupTourAdmin } from '@/app/admin/tour-ghep/load'
@@ -45,6 +47,11 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
             nữa khi đã có tour / khách sạn mang mã đó. Nhà cung cấp không xóa, chỉ chuyển sang &quot;Ngừng dùng&quot;.
           </p>
         </details>
+        {hasPermission(actor, 'group_tour.cost.read') && (
+          <Link href="/admin/nha-cung-cap/nhac-lich" className="mt-3 inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold hover:border-primary">
+            <CalendarClock className="size-4" aria-hidden /> Nhắc lịch nhà cung cấp
+          </Link>
+        )}
       </div>
       {!websiteId || !lookups || suppliers === null ? (
         <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">

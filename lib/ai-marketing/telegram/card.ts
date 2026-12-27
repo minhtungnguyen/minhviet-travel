@@ -32,19 +32,19 @@ export function safeEqual(a: string, b: string): boolean {
 /** Seal of a stored link: a row edited by hand in the settings table is refused. */
 export const linkSeal = (botToken: string, userId: string, telegramId: number) => sign(botToken, 'link', `${userId}|${telegramId}`).toString('hex')
 
-/** One-time style code for t.me/<bot>?start=<code>: user id + expiry + signature, 48 characters. */
-export function makeStartCode(botToken: string, userId: string, now = Date.now()): string {
+/** One-time style code for t.me/<bot>?start=<code>: user id + expiry + signature, 48 characters. A code only works for the purpose it was made for. */
+export function makeStartCode(botToken: string, userId: string, now = Date.now(), purpose = 'start'): string {
   const head = Buffer.alloc(20)
   Buffer.from(userId.replace(/-/g, ''), 'hex').copy(head)
   head.writeUInt32BE(Math.floor((now + LINK_TTL_MS) / 1000), 16)
-  return Buffer.concat([head, sign(botToken, 'start', head.toString('hex')).subarray(0, 16)]).toString('base64url')
+  return Buffer.concat([head, sign(botToken, purpose, head.toString('hex')).subarray(0, 16)]).toString('base64url')
 }
 
-export function readStartCode(botToken: string, code: string, now = Date.now()): string | null {
+export function readStartCode(botToken: string, code: string, now = Date.now(), purpose = 'start'): string | null {
   if (!/^[A-Za-z0-9_-]{48}$/.test(code)) return null
   const raw = Buffer.from(code, 'base64url')
   const head = raw.subarray(0, 20)
-  if (!timingSafeEqual(raw.subarray(20), sign(botToken, 'start', head.toString('hex')).subarray(0, 16))) return null
+  if (!timingSafeEqual(raw.subarray(20), sign(botToken, purpose, head.toString('hex')).subarray(0, 16))) return null
   if (head.readUInt32BE(16) * 1000 < now) return null
   return head.subarray(0, 16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
 }

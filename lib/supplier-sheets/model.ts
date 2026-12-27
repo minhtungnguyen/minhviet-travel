@@ -1,0 +1,83 @@
+import { z } from 'zod'
+
+/**
+ * Bảng tổng hợp của nhà cung cấp (migration 0071): what one reading of a
+ * supplier's Google Sheet looks like. Prices in the sheet are RETAIL; the
+ * cost is retail minus Com (owner 27/12/2026). Client-safe, no I/O.
+ */
+export const REMIND_DAYS_DEFAULT = 45
+/** Second, last call. */
+export const REMIND_DAYS_LAST = 15
+
+/** One departure date. No price = the supplier has not priced it yet. */
+export const sheetDepartureSchema = z.object({ date: z.string(), price: z.number().optional(), com: z.number().optional(), comNote: z.string().optional() })
+export type SheetDeparture = z.infer<typeof sheetDepartureSchema>
+
+export const sheetProgramSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  /** Lines under the route: "2 BỮA LẨU", "NO SHOP". */
+  remark: z.string().optional(),
+  section: z.string().optional(),
+  duration: z.string().optional(),
+  transport: z.string().optional(),
+  note: z.string().optional(),
+  /** Word programmes. */
+  links: z.array(z.string()),
+  /** The sheet writes "Tháng 12" without a year: the year given to the first date, kept for the next reading. */
+  firstDay: z.string().optional(),
+  departures: z.array(sheetDepartureSchema),
+})
+export type SheetProgram = z.infer<typeof sheetProgramSchema>
+export const sheetProgramsSchema = z.array(sheetProgramSchema)
+
+const pricedSchema = z.object({ dates: z.array(z.string()), from: z.number().optional(), to: z.number().optional() })
+export type ValueChange = z.infer<typeof pricedSchema>
+
+export const programChangeSchema = z.object({
+  kind: z.enum(['NEW', 'GONE', 'CHANGED']),
+  key: z.string(),
+  name: z.string(),
+  duration: z.string().optional(),
+  added: z.array(sheetDepartureSchema),
+  removed: z.array(z.string()),
+  prices: z.array(pricedSchema),
+  coms: z.array(pricedSchema),
+  /** Word files not seen before (all of them for a NEW programme). */
+  newLinks: z.array(z.string()),
+  note: z.string().optional(),
+  transport: z.string().optional(),
+})
+export type ProgramChange = z.infer<typeof programChangeSchema>
+export const programChangesSchema = z.array(programChangeSchema)
+
+export const costOf = (d: Pick<SheetDeparture, 'price' | 'com'>) => (d.price !== undefined && d.com !== undefined ? d.price - d.com : undefined)
+export const upcoming = (p: Pick<SheetProgram, 'departures'>, today: string) => p.departures.filter((d) => d.date >= today)
+export const lastDate = (p: Pick<SheetProgram, 'departures'>) => p.departures.at(-1)?.date
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
+export const sheetUrl = (sheetId: string) => `https://docs.google.com/spreadsheets/d/${sheetId}/edit`
+
+export const priceSheetInputSchema = z.object({
+  categoryKey: z.string().min(1, 'Chọn mảng dịch vụ'),
+  label: z.string().trim().max(120).optional().transform((v) => v || undefined),
+  link: z.string().trim().min(1, 'Dán link Google Sheet'),
+  enabled: z.boolean(),
+  remindDays: z.coerce.number().int().min(REMIND_DAYS_LAST + 1, `Nhắc trước từ ${REMIND_DAYS_LAST + 1} ngày`).max(180, 'Nhắc trước tối đa 180 ngày'),
+})
+
+export type PriceSheet = {
+  id: string
+  websiteId: string
+  supplierId: string
+  categoryKey: string
+  label?: string
+  sheetId: string
+  enabled: boolean
+  remindDays: number
+  programs?: SheetProgram[]
+  checkedAt?: string
+  changedAt?: string
+  error?: string
+  alertedAt?: string
+}
+export type SheetChangeRow = { id: string; priceSheetId: string; foundAt: string; changes: ProgramChange[]; notifiedAt?: string }

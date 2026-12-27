@@ -1,0 +1,28 @@
+NHẮC LỊCH VÀ GIÁ NHÀ CUNG CẤP
+=============================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Merge trước
+cũng không hỏng: hồ sơ Nhà cung cấp chưa hiện mục mới, lượt chạy 7 giờ sáng
+báo "chưa bật" rồi dừng.
+
+Dán một lần vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/nha-cung-cap/sql-nhac-lich/NHAC-LICH-NCC-CHAY-1-LAN.sql
+Chạy lại lần 2 an toàn. Chỉ thêm bảng mới, không sửa dữ liệu đang có.
+
+Nội dung:
+  1. database/migrations/0071_supplier_price_sheets.sql
+  2. database/policies/0051_supplier_price_sheets_policies.sql
+  3. dòng schema_migrations 20261228080001 và 20261228080002
+Không seed, không quyền mới (dùng group_tour.cost.read / .update).
+
+File tự in kết quả, mong đợi: so_bang 3, bang_bat_bao_mat 3, so_chinh_sach 4,
+khach_doc_duoc false, vai_tro_xem_duoc 4.
+
+Sau khi deploy:
+  1. Tạo nhóm Telegram "Nhắc lịch nhà cung cấp".
+  2. Admin > Nhà cung cấp > Nhắc lịch nhà cung cấp > Nối nhóm Telegram.
+  3. Mở hồ sơ nhà cung cấp, mục "Bảng tổng hợp lịch và giá", dán link, Lưu.
+Lịch chạy: crontab VPS 07:00 giờ Việt Nam (lib/ai-hub/schedules.json).
+
+Quay lui: đưa code về bản trước, rồi chạy NHAC-LICH-NCC-QUAY-LUI.sql cùng thư
+mục. Mất link bảng, lịch sử thay đổi, nhóm Telegram đã nối.

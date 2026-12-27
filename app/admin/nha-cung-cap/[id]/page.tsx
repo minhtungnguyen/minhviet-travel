@@ -12,7 +12,9 @@ import { loadSupplierLookups } from '@/lib/suppliers/lookups'
 import { vietnamToday } from '@/lib/ai-import/job-model'
 import { GroupTags } from '@/components/admin/suppliers/group-tags'
 import { SupplierWorkInfo } from '@/components/admin/suppliers/supplier-work-info'
+import { SupplierPriceSheets } from '@/components/admin/suppliers/supplier-price-sheets'
 import { SupplierProfile } from '@/components/admin/suppliers/supplier-profile'
+import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 
 export const metadata: Metadata = { title: 'Hồ sơ nhà cung cấp | Minh Việt Travel Admin' }
 export const dynamic = 'force-dynamic'
@@ -35,6 +37,11 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
   ])
   const supplier = describeSupplier(row, lookups)
   const canManage = hasPermission(actor, 'supplier.manage')
+
+  // Bảng tổng hợp holds cost prices. null = not allowed, or SQL 0071 has not run.
+  const sheetStore = new PriceSheetStore(client)
+  const sheets = hasPermission(actor, 'group_tour.cost.read') ? await sheetStore.list({ supplierId: id }) : null
+  const sheetHistory = sheets ? await sheetStore.history(sheets.map((s) => s.id)) : []
 
   const canDocs = SupplierDocService.canRead(actor)
   const docs = canDocs ? await service.list(actor, id) : []
@@ -76,6 +83,17 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
         canReadTerms={canReadTerms}
         canEditTerms={SupplierService.canEditTerms(actor)}
       />
+      {sheets && (
+        <SupplierPriceSheets
+          supplierId={supplier.id}
+          serviceTypes={supplier.serviceTypes}
+          sheets={sheets}
+          history={sheetHistory}
+          categories={lookups.categories}
+          today={vietnamToday()}
+          canEdit={hasPermission(actor, 'group_tour.cost.update')}
+        />
+      )}
       {!canDocs ? (
         <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">Bạn xem được danh sách nhà cung cấp nhưng chưa được giao quyền xem hồ sơ tài liệu.</p>
       ) : docs === null ? (

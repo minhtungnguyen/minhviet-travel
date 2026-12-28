@@ -220,6 +220,11 @@ const LABELS: Record<string, string> = {
   days: 'Lịch trình theo ngày',
   stops: 'Các điểm dừng / hoạt động',
   highlights: 'Điểm nhấn',
+  clips: 'Các video (ô chưa có link thì không hiện trên web)',
+  youtubeUrl: 'Link YouTube (dán link video, vd. https://youtu.be/…)',
+  clipTitle: 'Tên video (để trống = lấy tên chủ đề)',
+  credit: 'Nguồn video (vd. tên đơn vị quay; để trống = ẩn)',
+  cover: 'Ảnh bìa video (không bắt buộc, bỏ trống = ảnh bìa trên YouTube)',
   business: 'Doanh nghiệp & chuyên gia nước ngoài',
   audiences: 'Nhóm khách',
   servicesTitle: 'Tiêu đề nhóm dịch vụ',
@@ -315,6 +320,9 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['quote.booking.formNote', 'Câu nhắc ngay trên form'],
   ['quote.booking.submitLabel', 'Chữ trên nút gửi của form'],
   ['quote.booking.successMessage', 'Câu hiện sau khi khách gửi form'],
+  ['videos.enabled', 'Hiện khối video (chưa có link nào thì khối tự ẩn)'],
+  ['videos.allLabel', 'Chữ trên nút xem tất cả chủ đề'],
+  ['videos.topics', 'Các chủ đề video'],
   ['routeBoard.routes', 'Các tuyến (mỗi tuyến một dòng giá; tắt "Hiện trên website" để ẩn)'],
 ]
 

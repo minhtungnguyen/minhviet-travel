@@ -1,0 +1,123 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const ID = '0b6f3a2e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
+const NOW = new Date('2026-12-29T01:00:00Z')
+const h = vi.hoisted(() => ({
+  row: {} as Record<string, unknown>,
+  calls: [] as string[],
+  sent: [] as { method: string; body: Record<string, unknown> }[],
+  allowed: true,
+  outcome: 'ok' as string,
+  rpcError: null as { message: string } | null,
+  selectError: null as { code: string; message: string } | null,
+  sendFails: false,
+  enabled: true,
+}))
+
+vi.mock('server-only', () => ({}))
+vi.mock('@/modules/audit/application/audit.service', () => ({ recordAuditLog: async (i: { action: string }) => void h.calls.push(`audit:${i.action}`) }))
+vi.mock('@/lib/cms/page-content', () => ({
+  cmsWebsiteId: () => 'web',
+  getCmsPageContent: async () => ({ daily: { enabled: h.enabled, maxOpen: 3 }, codeLines: { article: 'Nhắn mã {ma} để được tư vấn.' } }),
+}))
+vi.mock('@/lib/share-kit/sources', () => ({ getShareSource: async () => ({ image: { src: '/bia-moi.jpg', alt: '' } }) }))
+vi.mock('@/lib/ai-marketing/telegram/bot', () => ({
+  telegramBotToken: () => 'test-token',
+  callTelegram: async (method: string, body: Record<string, unknown>) => void h.sent.push({ method, body }),
+  sendHtml: async (chat: number, text: string, extra = {}) => {
+    if (h.sendFails) throw new Error('blocked')
+    h.sent.push({ method: 'sendMessage', body: { chat_id: chat, text, ...extra } })
+  },
+}))
+vi.mock('@/lib/ai-marketing/telegram/links', () => ({ actorOfTelegram: async () => (h.allowed ? { userId: 'u', organizationId: 'org' } : null), approverChats: async () => [7] }))
+vi.mock('@/shared/supabase/admin-client', () => ({
+  getAdminSupabaseClient: () => ({
+    rpc: async (_name: string, args: Record<string, unknown>) => {
+      h.calls.push(`rpc:${args.p_actor}`)
+      return { data: h.outcome, error: h.rpcError }
+    },
+    from: (table: string) => {
+      const q: Record<string, unknown> = {}
+      for (const m of ['select', 'eq', 'in', 'is', 'gte', 'lte', 'lt', 'not', 'neq', 'order', 'limit']) q[m] = () => q
+      q.update = (patch: Record<string, unknown>) => (h.calls.push(`update:${JSON.stringify(patch)}`), q)
+      q.maybeSingle = async () => ({ data: h.row, error: null })
+      q.then = (ok: (v: unknown) => unknown) => {
+        const data = table === 'share_kit_posts' ? [h.row] : table === 'content_articles' ? [{ slug: 'bai' }] : []
+        return Promise.resolve(table === 'share_kit_posts' && h.selectError ? { data: null, error: h.selectError } : { data, error: null }).then(ok)
+      }
+      return q
+    },
+  }),
+}))
+
+import { dailyCallback, shareVersion, type DailyAction } from '@/lib/share-kit/daily-post'
+import { handleDailyPress, runDailyPost } from '@/lib/share-kit/daily-telegram'
+
+const version = () => shareVersion({ caption: String(h.row.caption), shareUrl: String(h.row.share_url), imageUrl: String(h.row.image_url) })
+const press = (action: DailyAction, v = version(), type = 'private') =>
+  handleDailyPress({ id: 'q', data: dailyCallback(action, ID, v), from: { id: 7 }, message: { message_id: 5, chat: { id: 7, type } } }, NOW)
+const texts = () => h.sent.map((s) => String(s.body.text ?? '')).join('\n')
+
+beforeEach(() => {
+  Object.assign(h, { calls: [], sent: [], allowed: true, outcome: 'ok', rpcError: null, selectError: null, sendFails: false, enabled: true })
+  h.row = { id: ID, content_type: 'article', content_ref: 'bai', content_title: 'Bài thử', channel: 'facebook', caption: 'Nội dung', share_url: 'https://www.minhviettravel.com/tin-tuc/bai', image_url: '/bia-cu.jpg', status: 'draft', post_code: 'HQ47', created_at: '2026-12-27T00:00:00Z', scheduled_at: null, offered_at: null, remind_on: null, ai_job_id: null }
+})
+
+describe('08:00', () => {
+  it('sends the cover the page has now, the text with its code, and the buttons', async () => {
+    expect(await runDailyPost(NOW)).toEqual({ sent: 1, result: 'new' })
+    expect(h.sent.find((s) => s.method === 'sendPhoto')?.body.photo).toMatch(/\/bia-moi\.jpg$/)
+    expect(texts()).toContain('Nhắn mã HQ47')
+    expect(h.calls).toEqual([`update:${JSON.stringify({ offered_at: NOW.toISOString(), remind_on: null })}`])
+  })
+  it('gives the story back when nothing could be sent', async () => {
+    h.sendFails = true
+    expect((await runDailyPost(NOW)).sent).toBe(0)
+    expect(h.calls.at(-1)).toBe('update:{"offered_at":null,"remind_on":null}')
+  })
+  it('does nothing before the SQL or when switched off', async () => {
+    h.selectError = { code: '42703', message: 'no column' }
+    expect((await runDailyPost(NOW)).result).toBe('no_sql')
+    h.enabled = false
+    expect((await runDailyPost(NOW)).result).toBe('off')
+    expect(h.sent).toEqual([])
+  })
+})
+
+describe('nút', () => {
+  it('Đã đăng: records it as the person who pressed', async () => {
+    await press('posted')
+    expect(h.calls).toEqual(['rpc:u', 'audit:share_kit.shared'])
+    expect(texts()).toContain('Đã ghi nhận đăng')
+  })
+  it('Đã đăng on an edited post: sends the new text, records nothing', async () => {
+    await press('posted', 'f'.repeat(32))
+    expect(h.calls).toEqual([])
+    expect(texts()).toContain('đã được sửa')
+    expect(texts()).toContain('<pre>')
+  })
+  it('refused by the database: says so, keeps the buttons', async () => {
+    h.rpcError = { message: 'no right' }
+    await press('posted')
+    expect(h.calls).toEqual(['rpc:u'])
+    expect(h.sent.some((s) => s.method === 'editMessageReplyMarkup')).toBe(false)
+    expect(texts()).toContain('Chưa ghi nhận được')
+  })
+  it('Để mai: comes back tomorrow', async () => {
+    await press('later')
+    expect(h.calls).toEqual(['update:{"remind_on":"2026-12-30"}'])
+  })
+  it('Bỏ asks first, then archives', async () => {
+    await press('drop')
+    expect(h.calls).toEqual([])
+    await press('drop_yes')
+    expect(h.calls).toEqual(['update:{"status":"archived"}', 'audit:share_kit.archive'])
+  })
+  it('strangers and groups change nothing', async () => {
+    await press('drop_yes', version(), 'group')
+    h.allowed = false
+    await press('posted')
+    expect(h.calls).toEqual([])
+  })
+  it('leaves other buttons alone', async () => expect(await handleDailyPress({ id: 'q', data: 'am:p:x', from: { id: 7 } })).toBe(false))
+})

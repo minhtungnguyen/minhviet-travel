@@ -3,6 +3,7 @@ import { CreateShareKitForm } from '@/components/admin/share-kit/create-share-ki
 import { ShareKitPostCard } from '@/components/admin/share-kit/share-kit-post-card'
 import type { ShareKitPost } from '@/app/admin/chia-se/load'
 import type { ShareSourceOption } from '@/lib/share-kit/sources'
+import type { PostCodeLines } from '@/lib/share-kit/post-code'
 import type { ShareFormContentType, ShareStatus } from '@/lib/share-kit/share-kit'
 import { cn } from '@/lib/utils'
 
@@ -24,10 +25,12 @@ type Props = {
   names: Record<string, string>
   tab: ShareTab
   sources: Record<ShareFormContentType, ShareSourceOption[]>
+  /** CMS sentence that carries the post code, per content type. */
+  codeLines: PostCodeLines
   actor: { userId: string; canCreate: boolean; canApprove: boolean; isSuperAdmin: boolean }
 }
 
-export function ShareKitView({ ready, scheduleReady = false, posts, names, tab, sources, actor }: Props) {
+export function ShareKitView({ ready, scheduleReady = false, posts, names, tab, sources, codeLines, actor }: Props) {
   const current = SHARE_TABS.find((t) => t.key === tab)!
   const shown = posts.filter((p) => (current.statuses as readonly ShareStatus[]).includes(p.status))
   return (
@@ -69,7 +72,7 @@ export function ShareKitView({ ready, scheduleReady = false, posts, names, tab, 
           ) : (
             <ul className="space-y-4">
               {shown.map((p) => (
-                <ShareKitPostCard key={`${p.id}-${p.updatedAt}`} post={p} names={names} actor={actor} scheduleReady={scheduleReady} />
+                <ShareKitPostCard key={`${p.id}-${p.updatedAt}`} post={p} names={names} actor={actor} codeLines={codeLines} scheduleReady={scheduleReady} />
               ))}
             </ul>
           )}

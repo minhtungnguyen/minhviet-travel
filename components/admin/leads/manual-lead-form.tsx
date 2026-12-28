@@ -12,14 +12,17 @@ import { todayInVietnam } from '@/lib/group-tours/derive'
 import { MANUAL_CHANNELS, normalizePhone, toLocalInput, type ManualChannel, type SalesStage } from '@/lib/leads/admin-leads'
 import { ASK_PHONE, canDraftReply, CHAT_MAX, LEAD_SERVICES, REPLY_CUSTOMER, replyDeadline, serviceText } from '@/lib/leads/chat-paste'
 import type { ChatRead } from '@/lib/leads/chat-read'
+import { normalizePostCode } from '@/lib/share-kit/post-code'
+import type { PostRef } from '@/lib/share-kit/post-lookup'
+import { CHANNEL_SPECS } from '@/lib/share-kit/share-kit'
 import { cn } from '@/lib/utils'
 
-type Props = { canAssign: boolean; assignees: LeadAssignee[]; me: string; canUseAssistant: boolean; stageLabels: Record<SalesStage, string> }
-type Filled = 'phone' | 'email' | 'intent' | 'service' | 'need' | 'nextAction' | 'due'
+type Props = { canAssign: boolean; assignees: LeadAssignee[]; me: string; canUseAssistant: boolean; stageLabels: Record<SalesStage, string>; /** null: post codes are not on yet, the field stays hidden. */ posts?: PostRef[] | null }
+type Filled = 'phone' | 'email' | 'intent' | 'service' | 'need' | 'nextAction' | 'due' | 'postCode'
 /** `reading`: about reading the chat, shown beside that button. */
 type Note = { ok: boolean; text: string; href?: string; reading?: boolean }
 
-const blank = (me: string) => ({ channel: 'zalo' as ManualChannel, fullName: '', phone: '', email: '', organization: '', intent: 'individual' as ManualLeadInput['intent'], service: '', need: '', chat: '', messagedOn: todayInVietnam(), assignTo: me })
+const blank = (me: string) => ({ channel: 'zalo' as ManualChannel, fullName: '', phone: '', email: '', organization: '', intent: 'individual' as ManualLeadInput['intent'], service: '', need: '', chat: '', messagedOn: todayInVietnam(), assignTo: me, postCode: '' })
 type Values = ReturnType<typeof blank>
 
 const control = 'w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal text-foreground'
@@ -43,7 +46,7 @@ const findHref = (q: string) => `/admin/leads?giai_doan=all&q=${encodeURICompone
  * fills what it can (green), staff checks and creates the Lead. Nothing about
  * the customer is saved before a button here is pressed.
  */
-export function ManualLeadForm({ canAssign, assignees, me, canUseAssistant, stageLabels }: Props) {
+export function ManualLeadForm({ canAssign, assignees, me, canUseAssistant, stageLabels, posts = null }: Props) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [reading, setReading] = useState(false)
@@ -56,6 +59,10 @@ export function ManualLeadForm({ canAssign, assignees, me, canUseAssistant, stag
   const [read, setRead] = useState<ChatRead | null>(null)
   const [filled, setFilled] = useState<Set<Filled>>(new Set())
   const [otherPhones, setOtherPhones] = useState<string[]>([])
+  /** The post found in the chat; it may be older than the ones offered in the list. */
+  const [readPost, setReadPost] = useState<PostRef | null>(null)
+  /** Nobody looked at the field yet: the server searches the chat itself. */
+  const [postChecked, setPostChecked] = useState(false)
   const [note, setNote] = useState<Note | null>(null)
   const [duplicates, setDuplicates] = useState<DuplicateHit[]>([])
   const [moreOpen, setMoreOpen] = useState(false)
@@ -65,6 +72,8 @@ export function ManualLeadForm({ canAssign, assignees, me, canUseAssistant, stag
     setV((old) => ({ ...old, ...patch }))
     byHand(...(Object.keys(patch) as Filled[]))
     if ('phone' in patch || 'email' in patch) setDuplicates([])
+    if ('postCode' in patch) setPostChecked(true)
+    if ('chat' in patch && !v.postCode) setPostChecked(false)
   }
 
   const hasPhone = normalizePhone(v.phone).length >= 9
@@ -86,6 +95,8 @@ export function ManualLeadForm({ canAssign, assignees, me, canUseAssistant, stag
     setRead(null)
     setFilled(new Set())
     setOtherPhones([])
+    setReadPost(null)
+    setPostChecked(false)
     setDuplicates([])
     setMoreOpen(false)
   }
@@ -123,6 +134,9 @@ export function ManualLeadForm({ canAssign, assignees, me, canUseAssistant, stag
       take('service', r.read?.service)
       take('intent', r.read?.intent)
       take('need', r.read?.need)
+      take('postCode', r.post?.code)
+      setReadPost(r.post)
+      if (r.post) setPostChecked(true)
       setV((old) => ({ ...old, ...patch }))
       setFilled(got)
       setRead(r.read)
@@ -136,8 +150,8 @@ export function ManualLeadForm({ canAssign, assignees, me, canUseAssistant, stag
   const create = (force: boolean, thenReply: boolean) =>
     start(async () => {
       setNote(null)
-      const { chat, ...rest } = v
-      const r = await createManualLeadAction({ ...rest, message: chat, questions: read?.questions, nextAction: actionText, nextActionDueIso: dueIso() }, force)
+      const { chat, postCode, ...rest } = v
+      const r = await createManualLeadAction({ ...rest, message: chat, postCode: postChecked ? postCode : undefined, questions: read?.questions, nextAction: actionText, nextActionDueIso: dueIso() }, force)
       setDuplicates(r.duplicates ?? [])
       if (!r.ok) return setNote(r.duplicates ? null : { ok: false, text: r.message })
       if (thenReply && r.id) return router.push(`/admin/ai-hub/ban-hang?lead=${r.id}`)
@@ -147,11 +161,14 @@ export function ManualLeadForm({ canAssign, assignees, me, canUseAssistant, stag
   const addToOld = (d: DuplicateHit) =>
     start(async () => {
       setNote(null)
-      const r = await addChatToLeadAction(d.id, { channel: v.channel, messagedOn: v.messagedOn, service: serviceText(v.service, v.need), chat: v.chat, nextAction: actionText, nextActionDueIso: dueIso() })
+      const r = await addChatToLeadAction(d.id, { channel: v.channel, messagedOn: v.messagedOn, service: serviceText(v.service, v.need), chat: v.chat, postCode: postChecked ? v.postCode : undefined, nextAction: actionText, nextActionDueIso: dueIso() })
       if (!r.ok) return setNote({ ok: false, text: r.message })
       done(r.message, findHref(d.match === 'phone' ? v.phone.trim() : v.email.trim()))
     })
 
+  const typedPost = normalizePostCode(v.postCode)
+  const post = [...(readPost ? [readPost] : []), ...(posts ?? [])].find((p) => p.code === typedPost)
+  const postName = (p: PostRef) => `${CHANNEL_SPECS[p.channel].label}: ${p.title}`
   const tone = (key: Filled) => (filled.has(key) ? 'border-emerald-400 bg-emerald-50' : 'border-border')
   const from = (key: Filled, machine: string, usual: string) => (filled.has(key) ? machine : usual)
 
@@ -269,6 +286,22 @@ export function ManualLeadForm({ canAssign, assignees, me, canUseAssistant, stag
             <Field label="Nhu cầu" className="sm:col-span-2" hint={read?.details.length ? `Phượng đọc thêm: ${read.details.join(', ')}` : from('need', 'Phượng đọc', '')}>
               <input value={v.need} onChange={(e) => set({ need: e.target.value })} maxLength={120} placeholder="VD: Sapa 3 ngày, 4 người, cuối tháng 1" className={cn(control, tone('need'))} />
             </Field>
+            {posts && (
+              <Field
+                label="Khách đến từ bài nào"
+                className="sm:col-span-2"
+                hint={post ? postName(post) : v.postCode.trim() ? 'Chưa thấy bài mang mã này trong danh sách, hệ thống sẽ kiểm tra khi lưu' : 'Khách nhắn mã trong bài thì máy tự điền. Không có mã thì để trống'}
+              >
+                <input value={v.postCode} onChange={(e) => set({ postCode: e.target.value })} list="ma-bai" maxLength={20} autoComplete="off" placeholder="Mã bài, VD: HQ47" className={cn(control, tone('postCode'))} />
+                <datalist id="ma-bai">
+                  {posts.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {postName(p)}
+                    </option>
+                  ))}
+                </datalist>
+              </Field>
+            )}
             <Field label="Hẹn liên hệ lại" hint={nextAction === null && callBackAt ? read?.callBackNote : undefined}>
               <input value={actionText} onChange={(e) => setNextAction(e.target.value)} maxLength={300} className={cn(control, actionText === ASK_PHONE ? 'border-amber-400 bg-amber-50' : nextAction === null ? 'border-emerald-400 bg-emerald-50' : 'border-border')} />
             </Field>

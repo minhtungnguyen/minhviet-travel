@@ -8,6 +8,8 @@ const BASE = 'submitted_at, created_at, status, sales_stage, first_channel, last
 /** Columns from the CRM migrations (0037: manual leads + merge). */
 const CRM = 'source_label, duplicate_of'
 
+const CLICK_BASE = 'created_at, channel, page_path, last_channel'
+
 /** Enough for the longest range (previous month / 90 days) at today's volume. */
 const LIMIT = 5000
 
@@ -25,14 +27,12 @@ export async function loadSourceReportRows(since: Date): Promise<{ leads: Report
   if (error) throw new Error(error.message)
   const leadRows = (data ?? []) as unknown as Record<string, unknown>[]
 
-  const clickRes = await client
-    .from('contact_click_events')
-    .select('created_at, channel, page_path, last_channel')
-    .eq('website_id', website)
-    .gte('created_at', since.toISOString())
-    .order('created_at', { ascending: false })
-    .limit(LIMIT * 4)
-  const clickRows = (clickRes.error ? [] : (clickRes.data ?? [])) as Record<string, unknown>[]
+  const runClicks = (columns: string) =>
+    client.from('contact_click_events').select(columns).eq('website_id', website).gte('created_at', since.toISOString()).order('created_at', { ascending: false }).limit(LIMIT * 4)
+  let clickRes = await runClicks(`${CLICK_BASE}, utm_source, utm_medium, utm_campaign`)
+  // Campaign on presses: migration 0075.
+  if (clickRes.error?.code === '42703') clickRes = await runClicks(CLICK_BASE)
+  const clickRows = (clickRes.error ? [] : (clickRes.data ?? [])) as unknown as Record<string, unknown>[]
 
   return {
     leads: leadRows.map(rowToReportLead),
@@ -41,6 +41,9 @@ export async function loadSourceReportRows(since: Date): Promise<{ leads: Report
       channel: String(r.channel ?? ''),
       pagePath: String(r.page_path ?? ''),
       lastChannel: String(r.last_channel ?? ''),
+      utmSource: String(r.utm_source ?? ''),
+      utmMedium: String(r.utm_medium ?? ''),
+      utmCampaign: String(r.utm_campaign ?? ''),
     })),
     truncated: leadRows.length >= LIMIT,
   }

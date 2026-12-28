@@ -100,7 +100,7 @@ export function replyDeadline(now: Date, minutes = 30): Date {
 /** Where a chat goes in the care history of a customer we already have. */
 export const CHANNEL_INTERACTION: Record<ManualChannel, InteractionKind> = { zalo: 'zalo', facebook: 'note', phone: 'call', walk_in: 'meeting', referral: 'note' }
 
-export function chatHistoryText(input: { channelLabel: string; messagedOn: string; service: string; chat: string }): string {
-  const head = [`Khách nhắn qua ${input.channelLabel}${input.messagedOn ? ` ngày ${viDate(input.messagedOn)}` : ''}`, input.service].filter(Boolean).join('. ')
+export function chatHistoryText(input: { channelLabel: string; messagedOn: string; service: string; chat: string; post?: { code: string; title: string } | null }): string {
+  const head = [`Khách nhắn qua ${input.channelLabel}${input.messagedOn ? ` ngày ${viDate(input.messagedOn)}` : ''}`, input.post ? `Từ bài ${input.post.code} (${input.post.title.slice(0, 120)})` : '', input.service].filter(Boolean).join('. ')
   return `${head}\n${input.chat.trim()}`.trim().slice(0, 4000)
 }

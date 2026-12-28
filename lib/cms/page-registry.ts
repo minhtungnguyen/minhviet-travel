@@ -176,7 +176,7 @@ export const CMS_PAGES = {
       whyChoose: 'Vì sao chọn Minh Việt (số liệu lấy từ Trang chủ → Dải số liệu)',
       leadership: 'Tiêu đề khối Lãnh đạo (thông điệp và ảnh sửa ở Trang chủ → Hành trình & năng lực → Thông điệp từ lãnh đạo; Tầm nhìn, sứ mệnh sửa ở Hồ sơ năng lực)',
       team: 'Đội ngũ (bật "Hiện trên website" khi đã có danh sách được duyệt; tắt thì link chân trang tự ẩn)',
-      mediaMentions: 'Xuất hiện trên (báo, đài, danh bạ nói về Minh Việt; tắt hoặc trống thì tự ẩn)',
+      mediaMentions: 'Xuất hiện trên (báo, đài, hiệp hội, danh bạ nói về Minh Việt; tắt hoặc trống thì tự ẩn)',
     },
   }),
   // Vé máy bay: only the hero images for now (rest of the copy is in code).

@@ -325,7 +325,7 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['videos.allLabel', 'Chữ trên nút xem tất cả chủ đề'],
   ['videos.topics', 'Các chủ đề video'],
   // Giới thiệu: khối Xuất hiện trên (lib/about/media-mentions.ts)
-  ['mediaMentions.mentions', 'Danh sách báo, đài, danh bạ'],
+  ['mediaMentions.mentions', 'Danh sách báo, đài, hiệp hội, danh bạ'],
   ['routeBoard.routes', 'Các tuyến (mỗi tuyến một dòng giá; tắt "Hiện trên website" để ẩn)'],
 ]
 
@@ -348,11 +348,11 @@ const LONG_KEYS = /description|text|body|answer|subhead|note|intro|summary|conte
 /** Fields inside a list have an index in their path, so these match on the key alone. */
 const MENTION_FIELD_LABELS: Record<string, string> = {
   kind: 'Loại',
-  outlet: 'Tên báo, đài hoặc danh bạ',
+  outlet: 'Tên báo, đài, hiệp hội hoặc danh bạ',
   date: 'Ngày (vd. 18/12/2026 hoặc Tháng 4/2026; có thể để trống)',
   summary: 'Mô tả ngắn (có thể để trống)',
   link: 'Link (bài trên web mình, vd. /tin-tuc/..., hoặc https://...)',
-  image: 'Ảnh ngang (để trống = nền vàng ghi tên báo, đài)',
+  image: 'Ảnh ngang (để trống = nền màu ghi tên báo, đài, hiệp hội)',
   imagePosition: 'Phần ảnh giữ lại khi cắt khung (để trống = phần trên)',
 }
 

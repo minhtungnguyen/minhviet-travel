@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { directoryProfileUrls, mediaMentionsSchema, mediaMentionsSeed, resolveMentionLink, visibleMentions } from '@/lib/about/media-mentions'
+import { companyProfileUrls, mediaMentionsSchema, mediaMentionsSeed, resolveMentionLink, visibleMentions } from '@/lib/about/media-mentions'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
 import { buildTravelAgencySchema } from '@/lib/seo/organization-schema'
 import { SITE_INFO_FALLBACK } from '@/lib/site-info/site-info'
@@ -20,7 +20,7 @@ describe('Xuất hiện trên (/about)', () => {
   })
 
   it('hides when switched off or empty', () => {
-    expect(visibleMentions(seed)).toHaveLength(4)
+    expect(visibleMentions(seed)).toHaveLength(5)
     expect(visibleMentions({ ...seed, show: false })).toEqual([])
     expect(visibleMentions({ ...seed, mentions: [] })).toEqual([])
   })
@@ -37,10 +37,10 @@ describe('Xuất hiện trên (/about)', () => {
     expect(resolveMentionLink('https://bao.vn/a').external).toBe(true)
   })
 
-  it('declares only visible directory profiles as sameAs', () => {
-    const urls = directoryProfileUrls(seed)
-    expect(urls).toEqual([seed.mentions[3].link])
-    expect(directoryProfileUrls({ ...seed, show: false })).toEqual([])
+  it('declares only visible association and directory profiles as sameAs', () => {
+    const urls = companyProfileUrls(seed)
+    expect(urls).toEqual(['https://hpta.vn/danh-ba/HV-0226', seed.mentions[4].link])
+    expect(companyProfileUrls({ ...seed, show: false })).toEqual([])
     const { sameAs } = buildTravelAgencySchema(SITE_INFO_FALLBACK, [...urls, ...urls])
     expect(sameAs.filter((u) => u === urls[0])).toHaveLength(1)
   })

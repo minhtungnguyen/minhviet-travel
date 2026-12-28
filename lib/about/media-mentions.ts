@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { SITE_URL } from '@/constants/seo'
 
 /**
- * "Xuất hiện trên" on /about: newspapers, stations and business directories
- * that mention Minh Việt. Edited in Admin → Nội dung trang → Giới thiệu.
+ * "Xuất hiện trên" on /about: newspapers, stations, associations and business
+ * directories that mention Minh Việt. Edited in Admin → Nội dung trang → Giới thiệu.
  *
  * Added by hand on purpose, never collected from Tin tức: a post may cite a
  * newspaper story that is not about Minh Việt.
@@ -11,7 +11,7 @@ import { SITE_URL } from '@/constants/seo'
 
 const text = (max = 400) => z.string().trim().min(1).max(max)
 
-export const MENTION_KINDS = ['press', 'tv', 'radio', 'directory'] as const
+export const MENTION_KINDS = ['press', 'tv', 'radio', 'association', 'directory'] as const
 export type MentionKind = (typeof MENTION_KINDS)[number]
 
 /** Tag and link text of each kind. Admin's dropdown shows the same tag. */
@@ -19,6 +19,7 @@ export const MENTION_KIND_TEXT: Record<MentionKind, { label: string; action: str
   press: { label: 'Báo chí', action: 'Đọc bài' },
   tv: { label: 'Truyền hình', action: 'Xem video' },
   radio: { label: 'Phát thanh', action: 'Nghe chương trình' },
+  association: { label: 'Hội viên hiệp hội', action: 'Xem trang hội viên' },
   directory: { label: 'Danh bạ doanh nghiệp', action: 'Xem hồ sơ' },
 }
 
@@ -52,7 +53,7 @@ export type MediaMentions = z.infer<typeof mediaMentionsSchema>
 
 export const mediaMentionsSeed: MediaMentions = {
   show: true,
-  eyebrow: 'Báo đài và danh bạ',
+  eyebrow: 'Báo đài, hiệp hội và danh bạ',
   title: 'Minh Việt Travel xuất hiện trên',
   mentions: [
     {
@@ -81,6 +82,13 @@ export const mediaMentionsSeed: MediaMentions = {
       summary: 'Chị Nguyễn Thị Thùy Anh trả lời phỏng vấn về du lịch dịp Tết.',
       link: '/tin-tuc/minh-viet-travel-chia-se-goc-nhin-ve-xu-huong-tet-di-dong-tren-tap-chi-dien-dan-doanh-nghiep',
       image: { src: '/images/xuat-hien-tren/dien-dan-doanh-nghiep-tet-di-dong.webp', alt: 'Chị Nguyễn Thị Thùy Anh tại văn phòng Minh Việt Travel, ảnh trên Tạp chí Diễn đàn Doanh nghiệp' },
+    },
+    {
+      kind: 'association',
+      outlet: 'Hiệp hội Du lịch thành phố Hải Phòng',
+      title: 'Hội viên Hiệp hội Du lịch thành phố Hải Phòng',
+      summary: 'Có tên trong danh bạ hội viên, thuộc Chi hội Lữ hành Hải Phòng.',
+      link: 'https://hpta.vn/danh-ba/HV-0226',
     },
     {
       kind: 'directory',
@@ -112,13 +120,14 @@ export function resolveMentionLink(link: string): { href: string; external: bool
 }
 
 /**
- * Company profiles for `sameAs` in the business JSON-LD. Only directories:
+ * Company profiles for `sameAs` in the business JSON-LD. Only association
+ * member pages and directories:
  * schema.org means "a page that identifies this business", which a news
  * story or a TV interview does not.
  */
-export function directoryProfileUrls(content: MediaMentions): string[] {
+export function companyProfileUrls(content: MediaMentions): string[] {
   return visibleMentions(content)
-    .filter((m) => m.kind === 'directory')
+    .filter((m) => m.kind === 'association' || m.kind === 'directory')
     .map((m) => resolveMentionLink(m.link))
     .filter((l) => l.external)
     .map((l) => l.href)

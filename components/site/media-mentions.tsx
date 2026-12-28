@@ -9,8 +9,12 @@ const TAG: Record<MentionKind, string> = {
   tv: 'bg-blue-700',
   radio: 'bg-amber-700',
   press: 'bg-rose-700',
+  association: 'bg-mv-brand-blue',
   directory: 'bg-emerald-700',
 }
+
+/** Cards per row on desktop, so 5 cards make 3 + 2 and never 4 + 1. The last row is centred. */
+const wideRows = (count: number) => count % 4 === 0 || count === 7
 
 const POSITION = { top: 'object-top', center: 'object-center', bottom: 'object-bottom' }
 
@@ -22,25 +26,25 @@ export function MediaMentions({ content }: { content: MediaMentionsContent }) {
     <section id="xuat-hien-tren" className="scroll-mt-24 bg-gradient-to-b from-mv-ice-blue/70 to-white py-16 lg:py-24">
       <div className="container-mv">
         <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} />
-        <ul className={cn('mt-10 grid gap-5 sm:grid-cols-2', mentions.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
+        <ul className="mt-10 flex flex-wrap justify-center gap-5">
           {mentions.map((m, i) => {
             const { label, action } = MENTION_KIND_TEXT[m.kind]
             const { href, external } = resolveMentionLink(m.link)
             const Arrow = external ? ArrowUpRight : ArrowRight
             return (
-              <li key={`${m.link}-${i}`}>
+              <li key={`${m.link}-${i}`} className={cn('w-full sm:w-[calc(50%-0.625rem)]', wideRows(mentions.length) ? 'lg:w-[calc(25%-0.9375rem)]' : 'lg:w-[calc(33.333%-0.8334rem)]')}>
                 <Link
                   href={href}
                   {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-mv-border-soft transition-shadow hover:shadow-soft-lg"
                 >
-                  <span className="relative block aspect-video overflow-hidden bg-gradient-to-br from-amber-200 to-amber-400">
+                  <span className={cn('relative block aspect-video overflow-hidden bg-gradient-to-br', m.kind === 'association' ? 'from-sky-100 to-sky-300' : 'from-amber-200 to-amber-400')}>
                     {m.image ? (
                       <Image
                         src={m.image.src}
                         alt={m.image.alt}
                         fill
-                        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                         className={cn('object-cover', POSITION[m.imagePosition ?? 'top'])}
                       />
                     ) : (

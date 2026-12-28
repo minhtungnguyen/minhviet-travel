@@ -119,6 +119,9 @@ describe('article body', () => {
   it('maps product areas to the live Tin tức categories', () => {
     expect(categoryFor('visa', 'international')).toEqual({ category: 'visa', serviceTopic: 'visa' })
     expect(categoryFor('group_tour', 'domestic').category).toBe('du-lich-viet-nam')
+    expect(categoryFor('hai_phong', 'domestic', 'hai-phong-foodtour')).toEqual({ category: 'hai-phong-foodtour', serviceTopic: 'tour' })
+    expect(categoryFor('hai_phong', 'domestic', null).category).toBe('du-lich-viet-nam')
+    expect(categoryFor('visa', 'domestic', 'check-in-cat-ba').category).toBe('visa')
     expect(categoryFor('general', 'international')).toEqual({ category: 'du-lich-quoc-te', serviceTopic: null })
   })
 })

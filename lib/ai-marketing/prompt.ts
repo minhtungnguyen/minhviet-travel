@@ -36,6 +36,7 @@ Bố cục bài web:
 - sources: 1–5 trang đã dùng, kèm tên đơn vị đăng tin và ngày đăng (YYYY-MM-DD) nếu trang có ghi.
 - scope: "domestic" nếu tin về điểm đến trong nước, "international" nếu nước ngoài.
 - place: địa danh chính của tin (dùng để chọn ảnh bìa). Nếu tin nói chủ yếu về một nơi có trong danh sách "Địa danh có ảnh bìa", ghi CHÍNH XÁC tên như trong danh sách. Nếu nơi đó không có trong danh sách, ghi tên nơi đó. Nếu tin không gắn với một địa danh cụ thể (visa, vé máy bay, thông báo chung) hoặc nói về nhiều nơi ngang nhau, ghi null.
+- haiPhongSection: chỉ dùng khi mảng dịch vụ là "Du lịch Hải Phòng" và tin nói về Hải Phòng; các trường hợp khác ghi null. Chọn một: "hai-phong-foodtour" (món ăn, quán, lễ hội ẩm thực), "check-in-cat-ba" (Cát Bà, vịnh Lan Hạ), "den-chua-phia-tay-hai-phong" (Côn Sơn, Kiếp Bạc, Mao Điền, An Phụ, Kính Chủ và đền chùa phía Tây thành phố), "hai-phong-nang-dong" (sự kiện, điểm đến mới, đổi mới sáng tạo và các tin Hải Phòng còn lại).
 
 Bài mạng xã hội (không chèn link, không chèn số điện thoại; hệ thống tự thêm):
 - facebook: 80–180 chữ, mở bằng một câu gây chú ý từ chính tin, 2–4 ý chính, kết bằng lời mời xem chi tiết.

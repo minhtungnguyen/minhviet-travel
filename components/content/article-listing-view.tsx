@@ -1,6 +1,6 @@
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Breadcrumb, type Crumb } from '@/components/content/breadcrumb'
-import { CategoryNav } from '@/components/content/category-nav'
+import { CategoryNav, SubCategoryNav } from '@/components/content/category-nav'
 import { ArticleSearchForm } from '@/components/content/search-form'
 import { ArticleCard, FeaturedArticleCard } from '@/components/content/article-card'
 import { ArticlePagination } from '@/components/content/pagination'
@@ -18,6 +18,7 @@ export function ArticleListingView({
   crumbs,
   categories,
   activeCategorySlug,
+  subCategories,
   listing,
   search,
 }: {
@@ -27,6 +28,8 @@ export function ArticleListingView({
   crumbs: Crumb[]
   categories: PublicCategory[]
   activeCategorySlug?: string
+  /** Second row of chips on a category that has children. */
+  subCategories?: { parent: PublicCategory; items: PublicCategory[]; activeSlug: string }
   listing: ArticleListing
   search?: string
 }) {
@@ -51,6 +54,7 @@ export function ArticleListingView({
           </div>
           <div className="mt-8">
             <CategoryNav categories={categories} activeSlug={activeCategorySlug} />
+            {subCategories && subCategories.items.length > 0 && <SubCategoryNav {...subCategories} />}
           </div>
         </div>
       </section>

@@ -18,7 +18,7 @@ import {
   findRenamedArticleSlug,
   getArticleExpiresAt,
   getPublicArticle,
-  getPublicCategories,
+  getAllPublicCategories,
   getPublicCategory,
   getRelatedArticles,
   listPublicArticles,
@@ -52,6 +52,7 @@ function articleCrumbs(article: PublicArticleDetail): Crumb[] {
   return [
     { name: 'Trang chủ', href: '/' },
     { name: CONTENT_HUB_NAME, href: CONTENT_BASE_PATH },
+    ...(article.category?.parent ? [{ name: article.category.parent.name, href: categoryPath(article.category.parent.slug) }] : []),
     ...(article.category ? [{ name: article.category.name, href: categoryPath(article.category.slug) }] : []),
     { name: article.title },
   ]
@@ -117,18 +118,21 @@ export default async function ContentSlugPage({ params, searchParams }: { params
     const query = await searchParams
     const search = first(query.q)?.trim().slice(0, 100) || undefined
     const page = Math.max(1, Number.parseInt(first(query.trang) ?? '1', 10) || 1)
-    const [categories, listing] = await Promise.all([
-      getPublicCategories(),
+    const [allCategories, listing] = await Promise.all([
+      getAllPublicCategories(),
       listPublicArticles({ categorySlug: category.slug, search, page, pageSize: CONTENT_PAGE_SIZE }),
     ])
+    const top = category.parentSlug ? allCategories.find((c) => c.slug === category.parentSlug) ?? category : category
+    const parentCrumb = top === category ? [] : [{ name: top.name, href: categoryPath(top.slug) }]
     return (
       <ArticleListingView
         title={category.name}
         description={category.description}
         basePath={categoryPath(category.slug)}
-        crumbs={[{ name: 'Trang chủ', href: '/' }, { name: CONTENT_HUB_NAME, href: CONTENT_BASE_PATH }, { name: category.name }]}
-        categories={categories}
-        activeCategorySlug={category.slug}
+        crumbs={[{ name: 'Trang chủ', href: '/' }, { name: CONTENT_HUB_NAME, href: CONTENT_BASE_PATH }, ...parentCrumb, { name: category.name }]}
+        categories={allCategories.filter((c) => c.parentSlug === null)}
+        activeCategorySlug={top.slug}
+        subCategories={{ parent: top, items: allCategories.filter((c) => c.parentSlug === top.slug && (c.articleCount > 0 || c.slug === category.slug)), activeSlug: category.slug }}
         listing={listing}
         search={search}
       />

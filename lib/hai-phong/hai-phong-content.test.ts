@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { CONTENT_CATEGORY_PRESETS } from '@/constants/content'
+import { HAI_PHONG_SECTIONS } from '@/lib/ai-marketing/draft'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -31,5 +34,17 @@ describe('Hải Phòng chuyên đề content (brief items 06-08)', () => {
       ...haiPhongContentSeed.itineraries.items.map((t) => t.image),
     ]
     for (const image of images) expect(existsSync(join(process.cwd(), 'public', image.src))).toBe(true)
+  })
+
+  it('news slugs match the presets and seed 0074', () => {
+    const { news, routes } = haiPhongContentSeed
+    const children = CONTENT_CATEGORY_PRESETS.filter((c) => c.parentSlug === news.categorySlug)
+    expect(children.map((c) => c.slug)).toEqual([...HAI_PHONG_SECTIONS])
+    for (const r of routes.items) expect(children.map((c) => c.slug)).toContain(r.newsCategorySlug)
+    const sql = readFileSync(join(process.cwd(), 'database/seeds/0074_content_categories_hai_phong.sql'), 'utf8')
+    for (const c of children) {
+      expect(sql).toContain(`('${c.slug}', '${c.name}', '${c.description}'`)
+      expect(existsSync(join(process.cwd(), 'public', c.fallbackImage))).toBe(true)
+    }
   })
 })

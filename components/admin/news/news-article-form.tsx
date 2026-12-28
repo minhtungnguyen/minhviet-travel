@@ -107,7 +107,7 @@ export function NewsArticleForm({
   /** URL and pixel size of the Media Library photos already in the body (Admin preview). */
   bodyMedia?: BodyMediaInfo
   websiteId: string
-  categories: { id: string; name: string; status: string }[]
+  categories: { id: string; parentId: string | null; name: string; status: string }[]
   authors: { id: string; name: string }[]
   article?: NewsFormArticle
   seo?: { title: string; description: string }
@@ -496,7 +496,7 @@ export function NewsArticleForm({
               <select className={INPUT} {...text('categoryId')}>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {c.parentId ? `— ${c.name}` : c.name}
                     {c.status !== 'ACTIVE' ? ' (đang ẩn)' : ''}
                   </option>
                 ))}

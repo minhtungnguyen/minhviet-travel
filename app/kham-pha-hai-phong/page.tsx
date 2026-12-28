@@ -9,6 +9,9 @@ import { ConsultationTabs } from '@/components/homepage/consultation-tabs'
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import { getHomepageContent } from '@/lib/cms/client'
 import { SITE_URL } from '@/constants/seo'
+import { HaiPhongNews } from '@/components/hai-phong/hai-phong-news'
+import { categoryPath } from '@/constants/content'
+import { getCategoryNews } from '@/lib/content/content-public'
 import { cn } from '@/lib/utils'
 import { MascotHeading } from '@/components/mascot/mascot-heading'
 import { jsonLdText } from '@/lib/seo/json-ld-text'
@@ -68,6 +71,7 @@ function Photo({ src, alt, className, sizes, priority }: { src: string; alt: str
 
 export default async function HaiPhongPage() {
   const [c, { finalCta }] = await Promise.all([getCmsPageContent('hai-phong'), getHomepageContent()])
+  const news = c.news.enabled ? await getCategoryNews(c.news.categorySlug, c.news.limit) : null
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -192,6 +196,14 @@ export default async function HaiPhongPage() {
                       ))}
                     </ul>
                   )}
+                  {news?.children
+                    .filter((g) => g.slug === route.newsCategorySlug)
+                    .map((g) => (
+                      <Link key={g.slug} href={categoryPath(g.slug)} className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-mv-journey-blue hover:underline">
+                        {c.news.routeLinkLabel} {g.name}
+                        <ArrowRight className="size-4" aria-hidden />
+                      </Link>
+                    ))}
                 </Reveal>
               </article>
             ))}
@@ -262,6 +274,16 @@ export default async function HaiPhongPage() {
           </div>
         </div>
       </section>
+
+      {/* News of the Hải Phòng categories: hidden until one article is published */}
+      {news && (
+        <section id="tin-tuc" className="section-py-lg scroll-mt-28 bg-mv-mist-blue">
+          <div className="container-mv">
+            <Heading eyebrow={c.news.eyebrow} title={c.news.title} description={c.news.description || undefined} center />
+            <HaiPhongNews parent={news.parent} items={news.children} allLabel={c.news.allLabel} moreLabel={c.news.moreLabel} />
+          </div>
+        </section>
+      )}
 
       {/* Organisations & foreign experts (brief item 08) */}
       <section id="doanh-nghiep" className="section-py-lg scroll-mt-28 bg-mv-cream">

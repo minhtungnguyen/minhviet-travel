@@ -7,6 +7,7 @@ import { getPublicEnv } from '@/shared/env'
 import { SupabaseContentRepository } from '@/modules/content/infrastructure/content.repository'
 import type { ContentArticle, ContentAuthor, ContentCategory, ContentSchemaType } from '@/modules/content/domain/types'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
+import { orderCategoryTree } from '@/modules/content/domain/category-tree'
 import { buildTableOfContents, foldVietnamese, type TocEntry } from '@/modules/content/domain/article-content'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
 import { SEED_ARTICLES, seedArticleBody, type SeedArticle } from '@/lib/content/seed-articles'
@@ -41,12 +42,17 @@ import { ServiceTopicRepository } from '@/modules/content/infrastructure/service
 export type PublicCategory = {
   id: string | null
   slug: string
+  /** Set on a child category ("Check in Cát Bà" → "hai-phong"). */
+  parentSlug: string | null
   name: string
   description: string
   fallbackImage: string
+  /** A parent counts the articles of its children too. */
   articleCount: number
   isIndexable: boolean
 }
+
+export type PublicCardCategory = { slug: string; name: string; parent?: { slug: string; name: string } }
 
 export type PublicArticleCard = {
   key: string
@@ -56,7 +62,7 @@ export type PublicArticleCard = {
   excerpt: string
   image: { src: string; alt: string }
   publishedAt: string
-  category: { slug: string; name: string } | null
+  category: PublicCardCategory | null
   isFeatured: boolean
   readingMinutes: number | null
   source: 'cms' | 'legacy'
@@ -240,39 +246,57 @@ const getDbCategories = cache(async (): Promise<{ categories: ContentCategory[];
   })),
 )
 
-export const getPublicCategories = cache(async (): Promise<PublicCategory[]> => {
+/** Every visible category, children included. Navigation uses getPublicCategories (top level only). */
+export const getAllPublicCategories = cache(async (): Promise<PublicCategory[]> => {
   const [db, legacy, fallback] = await Promise.all([getDbCategories(), getLegacyCards(), getFallbackCards()])
   const legacyCount = (slug: string) => legacy.filter((card) => card.category?.slug === slug).length
   const fallbackCount = (slug: string) => fallback.filter((card) => card.category?.slug === slug).length
   const presetBySlug = new Map(CONTENT_CATEGORY_PRESETS.map((p) => [p.slug, p]))
 
   const base = db?.categories.length
-    ? db.categories
-        .filter((c) => c.parentId === null)
-        .map((c) => ({ id: c.id, slug: c.slug, name: c.name, description: c.description ?? presetBySlug.get(c.slug)?.description ?? '', dbCount: db.counts.get(c.id) ?? 0 }))
-    : CONTENT_CATEGORY_PRESETS.map((p) => ({ id: null, slug: p.slug, name: p.name, description: p.description, dbCount: fallbackCount(p.slug) }))
+    ? orderCategoryTree(db.categories)
+        // Hiding a parent hides its children: listCategories() no longer returns the parent.
+        .flatMap((c) => {
+          const parent = c.parentId ? db.categories.find((p) => p.id === c.parentId) : null
+          return c.parentId && !parent ? [] : [{ ...c, parentSlug: parent?.slug ?? null }]
+        })
+        .map((c) => ({ id: c.id, slug: c.slug, parentSlug: c.parentSlug, name: c.name, description: c.description ?? presetBySlug.get(c.slug)?.description ?? '', dbCount: db.counts.get(c.id) ?? 0 }))
+    : CONTENT_CATEGORY_PRESETS.map((p) => ({ id: null, slug: p.slug, parentSlug: p.parentSlug ?? null, name: p.name, description: p.description, dbCount: fallbackCount(p.slug) }))
 
   return base.map((c) => {
-    const articleCount = c.dbCount + legacyCount(c.slug)
+    const family = base.filter((x) => x.slug === c.slug || x.parentSlug === c.slug)
+    const hubCount = family.reduce((sum, x) => sum + x.dbCount, 0)
+    const articleCount = hubCount + legacyCount(c.slug)
     return {
       id: c.id,
       slug: c.slug,
+      parentSlug: c.parentSlug,
       name: c.name,
       description: c.description,
       fallbackImage: presetBySlug.get(c.slug)?.fallbackImage ?? DEFAULT_ARTICLE_IMAGE,
       articleCount,
       // Legacy cards live on their own URLs, so only hub articles count toward indexing.
-      isIndexable: c.dbCount >= MIN_ARTICLES_TO_INDEX_CATEGORY,
+      isIndexable: hubCount >= MIN_ARTICLES_TO_INDEX_CATEGORY,
     }
   })
 })
 
+/** Top-level categories, for the chips on /tin-tuc. */
+export async function getPublicCategories(): Promise<PublicCategory[]> {
+  return (await getAllPublicCategories()).filter((c) => c.parentSlug === null)
+}
+
 export async function getPublicCategory(slug: string): Promise<PublicCategory | null> {
-  const categories = await getPublicCategories()
+  const categories = await getAllPublicCategories()
   return categories.find((c) => c.slug === slug.toLowerCase()) ?? null
 }
 
 // Articles ----------------------------------------------------------------------------
+
+function cardCategory(category: PublicCategory, all: PublicCategory[]): PublicCardCategory {
+  const parent = category.parentSlug ? all.find((c) => c.slug === category.parentSlug) : undefined
+  return { slug: category.slug, name: category.name, ...(parent ? { parent: { slug: parent.slug, name: parent.name } } : {}) }
+}
 
 function toCard(article: ContentArticle, categories: PublicCategory[], mediaUrls: Map<string, string>): PublicArticleCard {
   const category = categories.find((c) => c.id === article.primaryCategoryId) ?? null
@@ -286,7 +310,7 @@ function toCard(article: ContentArticle, categories: PublicCategory[], mediaUrls
     excerpt: article.excerpt ?? '',
     image: { src: featured ?? article.coverImagePath ?? category?.fallbackImage ?? DEFAULT_ARTICLE_IMAGE, alt: article.title },
     publishedAt: article.publishedAt ?? article.createdAt,
-    category: category ? { slug: category.slug, name: category.name } : null,
+    category: category ? cardCategory(category, categories) : null,
     isFeatured: article.isFeatured,
     readingMinutes: article.readingMinutes,
     source: 'cms',
@@ -303,22 +327,27 @@ async function resolveMediaUrls(ctx: HubContext, ids: (string | null | undefined
 const loadDbCards = cache(async (search: string): Promise<{ card: PublicArticleCard; id: string; categoryId: string }[]> =>
   safely([], async (ctx) => {
     const result = await ctx.repository.listPublishedArticles({ websiteId: ctx.websiteId, locale: 'vi', search: search || undefined, page: 1, pageSize: 500 })
-    const [categories, mediaUrls] = await Promise.all([getPublicCategories(), resolveMediaUrls(ctx, result.items.map((a) => a.featuredMediaId))])
+    const [categories, mediaUrls] = await Promise.all([getAllPublicCategories(), resolveMediaUrls(ctx, result.items.map((a) => a.featuredMediaId))])
     return result.items.map((a) => ({ card: toCard(a, categories, mediaUrls), id: a.id, categoryId: a.primaryCategoryId }))
   }),
 )
 
 /** Hub articles (DB) for a category/search, featured then newest first, at most `limit`. */
-async function listDbCards(options: { categoryId?: string | null; search?: string; limit: number; excludeId?: string }): Promise<PublicArticleCard[]> {
-  if (options.categoryId === null) return []
+async function listDbCards(options: { categoryIds?: string[]; search?: string; limit: number; excludeId?: string }): Promise<PublicArticleCard[]> {
+  if (options.categoryIds?.length === 0) return []
   const all = await loadDbCards(options.search ? foldVietnamese(options.search) : '')
   return all
-    .filter((a) => (options.categoryId === undefined || a.categoryId === options.categoryId) && a.id !== options.excludeId)
+    .filter((a) => (options.categoryIds === undefined || options.categoryIds.includes(a.categoryId)) && a.id !== options.excludeId)
     .slice(0, options.limit)
     .map((a) => a.card)
 }
 
 export type ArticleListing = { items: PublicArticleCard[]; total: number; page: number; pageCount: number }
+
+/** A category with its children: a parent page lists the whole group. Empty when the slug is unknown. */
+async function categoryFamily(slug: string): Promise<PublicCategory[]> {
+  return (await getAllPublicCategories()).filter((c) => c.slug === slug || c.parentSlug === slug)
+}
 
 /**
  * Listing for /tin-tuc and /tin-tuc/[category]. Up to 500 recent hub
@@ -326,23 +355,43 @@ export type ArticleListing = { items: PublicArticleCard[]; total: number; page: 
  * for the launch volume, revisit (DB-side pagination only) past ~500.
  */
 export async function listPublicArticles(options: { categorySlug?: string; search?: string; page?: number; pageSize: number }): Promise<ArticleListing> {
-  const category = options.categorySlug ? await getPublicCategory(options.categorySlug) : null
+  const family = options.categorySlug ? await categoryFamily(options.categorySlug) : null
   const search = options.search?.trim() || undefined
   const [dbCards, legacy, fallback] = await Promise.all([
-    listDbCards({ categoryId: options.categorySlug ? category?.id ?? null : undefined, search, limit: 500 }),
+    listDbCards({ categoryIds: family?.flatMap((c) => c.id ?? []), search, limit: 500 }),
     getLegacyCards(),
     getFallbackCards(),
   ])
   const foldedSearch = search ? foldVietnamese(search) : null
   const legacyMatches = [...fallback, ...legacy].filter(
     (card) =>
-      (!options.categorySlug || card.category?.slug === options.categorySlug) &&
+      (!family || family.some((c) => c.slug === card.category?.slug)) &&
       (!foldedSearch || foldVietnamese(`${card.title} ${card.excerpt}`).includes(foldedSearch)),
   )
   const all = [...dbCards, ...legacyMatches].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || b.publishedAt.localeCompare(a.publishedAt))
   const pageCount = Math.max(1, Math.ceil(all.length / options.pageSize))
   const page = Math.min(Math.max(1, options.page ?? 1), pageCount)
   return { items: all.slice((page - 1) * options.pageSize, page * options.pageSize), total: all.length, page, pageCount }
+}
+
+export type NewsGroup = { slug: string; name: string; items: PublicArticleCard[] }
+
+/**
+ * Newest articles of a parent category for a page section, then the same per
+ * child that has articles (filter buttons). Reads the cached list every news
+ * page shares, so it adds no query. null = no such category or no article.
+ */
+export async function getCategoryNews(slug: string, limit: number): Promise<{ parent: NewsGroup; children: NewsGroup[] } | null> {
+  const [parent, ...children] = await categoryFamily(slug)
+  if (!parent) return null
+  const { items } = await listPublicArticles({ categorySlug: slug, pageSize: 500 })
+  if (items.length === 0) return null
+  const newest = [...items].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+  const group = (c: PublicCategory, all: PublicArticleCard[]): NewsGroup => ({ slug: c.slug, name: c.name, items: all.slice(0, limit) })
+  return {
+    parent: group(parent, newest),
+    children: children.map((c) => group(c, newest.filter((a) => a.category?.slug === c.slug))).filter((g) => g.items.length > 0),
+  }
 }
 
 /** Latest N across hub + legacy, for the homepage block. */
@@ -388,7 +437,7 @@ const getDbArticle = async (slug: string): Promise<PublicArticleDetail | null> =
     const article = await ctx.repository.findPublishedArticleBySlug(ctx.websiteId, 'vi', slug)
     if (!article) return null
     const [categories, seoResult, author, reviewer] = await Promise.all([
-      getPublicCategories(),
+      getAllPublicCategories(),
       ctx.db
         .from('seo_metadata')
         .select('title, meta_description, og_title, og_description, og_image_media_id, is_indexed, is_followed, canonical_url')
@@ -442,7 +491,12 @@ export async function findRenamedArticleSlug(oldSlug: string): Promise<string | 
 
 export async function getRelatedArticles(article: PublicArticleDetail, limit = 3): Promise<PublicArticleCard[]> {
   const category = article.category ? await getPublicCategory(article.category.slug) : null
-  const sameCategory = await listDbCards({ categoryId: category?.id ?? undefined, limit: limit + 1, excludeId: article.id })
+  const sameCategory = await listDbCards({ categoryIds: category?.id ? [category.id] : undefined, limit: limit + 1, excludeId: article.id })
+  // A child category with few articles: its sisters come before the general news.
+  if (sameCategory.length < limit && category?.parentSlug) {
+    const group = await listDbCards({ categoryIds: (await categoryFamily(category.parentSlug)).flatMap((c) => c.id ?? []), limit: limit * 2, excludeId: article.id })
+    sameCategory.push(...group.filter((card) => !sameCategory.some((c) => c.key === card.key)))
+  }
   if (sameCategory.length >= limit) return sameCategory.slice(0, limit)
   const latest = (await listPublicArticles({ pageSize: limit + 4 })).items.filter(
     (card) => card.key !== article.key && !sameCategory.some((c) => c.key === card.key),
@@ -466,7 +520,7 @@ export async function getServiceTopicArticles(topicKey: string, limit: number): 
     const ids = await topics.listArticleIdsForTopic(topic.id)
     const articles = await ctx.repository.listPublishedArticlesByIds(ctx.websiteId, 'vi', ids, Math.max(1, Math.min(limit, 6)))
     if (articles.length === 0) return []
-    const [categories, mediaUrls] = await Promise.all([getPublicCategories(), resolveMediaUrls(ctx, articles.map((a) => a.featuredMediaId))])
+    const [categories, mediaUrls] = await Promise.all([getAllPublicCategories(), resolveMediaUrls(ctx, articles.map((a) => a.featuredMediaId))])
     return articles.map((a) => toCard(a, categories, mediaUrls))
   })
 }
@@ -479,7 +533,7 @@ export async function getArticleExpiresAt(articleId: string): Promise<string | n
 
 /** For sitemap.ts: every hub article URL + indexable category URLs. Promotions are listed by lib/deals. */
 export async function getSitemapContent(): Promise<{ articles: { slug: string; lastModified: string }[]; categories: string[] }> {
-  const all = await getPublicCategories()
+  const all = await getAllPublicCategories()
   const categories = all.filter((c) => c.isIndexable && c.slug !== DEAL_CATEGORY_SLUG).map((c) => c.slug)
   const dealCategoryId = all.find((c) => c.slug === DEAL_CATEGORY_SLUG)?.id ?? null
   const articles = await safely([] as { slug: string; lastModified: string }[], async (ctx) => {

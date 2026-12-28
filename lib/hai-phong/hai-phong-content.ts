@@ -69,6 +69,8 @@ export const haiPhongContentSchema = z.object({
           image,
           gallery: z.array(image).max(4),
           places: z.array(text(80)).max(8),
+          /** Tin tức category this route links to; empty = no link. Hidden while it has no article. */
+          newsCategorySlug: z.string().trim().regex(/^[a-z0-9-]*$/, 'Chỉ dùng chữ thường không dấu, số và dấu gạch ngang'),
         }),
       )
       .min(1)
@@ -96,6 +98,22 @@ export const haiPhongContentSchema = z.object({
       )
       .min(1)
       .max(6),
+  }),
+  /** Tin tức block after the itineraries (owner 28/12/2026). Articles come from the category, never from here. */
+  news: z.object({
+    /** Tắt thì khối ẩn hẳn. */
+    enabled: z.boolean(),
+    eyebrow: text(60),
+    title: text(160),
+    description: z.string().trim().max(400),
+    /** Đường dẫn chuyên mục cha trong Admin → Tin tức → Chuyên mục. */
+    categorySlug: z.string().trim().regex(/^[a-z0-9-]+$/, 'Chỉ dùng chữ thường không dấu, số và dấu gạch ngang'),
+    /** Số bài tối đa mỗi lần xem (3–9). */
+    limit: z.number().int().min(3).max(9),
+    allLabel: text(40),
+    moreLabel: text(60),
+    /** Link under each of the three routes; the category name follows it. */
+    routeLinkLabel: text(60),
   }),
   /** Brief item 08: organisations and foreign experts. */
   business: z.object({
@@ -183,6 +201,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
           { src: `${IMG}/ga-hai-phong.webp`, alt: 'Ga Hải Phòng với kiến trúc Pháp' },
           { src: `${IMG}/buu-dien-hai-phong.webp`, alt: 'Bưu điện Hải Phòng về đêm' },
         ],
+        newsCategorySlug: 'den-chua-phia-tay-hai-phong',
         places: ['Côn Sơn – Kiếp Bạc', 'Văn Miếu Mao Điền', 'Đền Nghè', 'Nhà hát Lớn', 'Bảo tàng Hải Phòng', 'Tháp Tường Long'],
       },
       {
@@ -196,6 +215,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
           { src: `${IMG}/nem-cua-be.webp`, alt: 'Nem cua bể Hải Phòng ăn kèm rau sống' },
           { src: `${IMG}/banh-da-cua-cua-dong.webp`, alt: 'Bánh đa cua bên mâm cua, tôm và chả' },
         ],
+        newsCategorySlug: 'hai-phong-foodtour',
         places: ['Phố đi bộ trung tâm', 'Bến Tam Bạc', 'Sông Cấm về đêm', 'Bánh đa cua', 'Nem cua bể', 'Bánh mì cay'],
       },
       {
@@ -209,6 +229,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
           { src: `${IMG}/bai-tam-cat-ba.webp`, alt: 'Bãi tắm trên đảo Cát Bà' },
           { src: `${IMG}/hai-dang-hon-dau.webp`, alt: 'Hải đăng Hòn Dáu, Đồ Sơn' },
         ],
+        newsCategorySlug: 'check-in-cat-ba',
         places: ['Vịnh Lan Hạ', 'Đảo Cát Bà', 'Làng chài Cái Bèo', 'Làng cổ Việt Hải', 'Đồ Sơn', 'Đảo Hòn Dáu'],
       },
     ],
@@ -310,6 +331,17 @@ export const haiPhongContentSeed: HaiPhongContent = {
         cta: { label: 'Nhận tư vấn hành trình 3N2Đ', href: '#tu-van' },
       },
     ],
+  },
+  news: {
+    enabled: true,
+    eyebrow: 'Tin tức Hải Phòng',
+    title: 'Đọc thêm trước khi lên đường',
+    description: 'Sự kiện mới, món ngon, góc check in Cát Bà và chuyện đền chùa phía Tây thành phố.',
+    categorySlug: 'hai-phong',
+    limit: 6,
+    allLabel: 'Tất cả',
+    moreLabel: 'Xem tất cả',
+    routeLinkLabel: 'Đọc bài:',
   },
   business: {
     eyebrow: 'Doanh nghiệp & chuyên gia nước ngoài',

@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { articleBodySchema } from '@/modules/content/schemas/content.schema'
 import {
   aiNewsDraftSchema,
+  dateInUrl,
+  dateOfPageAge,
+  freshnessChecks,
+  withSourceDates,
   buildArticleBody,
   categoryFor,
   ctaPath,
@@ -32,7 +36,7 @@ function draft(over: Partial<AiNewsDraft> = {}): AiNewsDraft {
       { heading: 'Ai được áp dụng', paragraphs: [para(150)] },
     ],
     tips: ['Chuẩn bị hộ chiếu còn hạn ít nhất 6 tháng.'],
-    sources: [{ url: 'https://www.vn.emb-japan.go.jp/itpr_vi/visa.html', title: 'Thông báo thị thực', publisher: 'Đại sứ quán Nhật Bản', publishedOn: '2026-12-10', usedFor: 'Ngày áp dụng' }],
+    sources: [{ url: 'https://www.vn.emb-japan.go.jp/itpr_vi/visa.html', title: 'Thông báo thị thực', publisher: 'Đại sứ quán Nhật Bản', publishedOn: '2026-12-15', usedFor: 'Ngày áp dụng' }],
     social: { facebook: 'Tin vui cho khách đi Nhật.', zalo: 'Nhật Bản mở rộng visa điện tử.', tiktok: 'Đi Nhật dễ hơn rồi!', google_business: 'Cập nhật thị thực Nhật Bản.' },
     hashtags: ['#VisaNhatBan'],
     ...over,
@@ -48,6 +52,7 @@ const ctx: CheckContext = {
   bannedPhrases: aiAssistantContentSeed.writing.bannedPhrases,
   recentUrls: [],
   today: '2026-12-22',
+  newsMaxAgeDays: 10,
 }
 
 describe('answer format', () => {
@@ -101,6 +106,52 @@ describe('code checks', () => {
   })
 })
 
+describe('news window (owner 29/12/2026)', () => {
+  const src = (url: string, publishedOn: string | null) => ({ url, title: 't', publisher: 'p', publishedOn, usedFor: null })
+  const official = 'https://vn.emb-japan.go.jp/a'
+  const errors = (...sources: ReturnType<typeof src>[]) => freshnessChecks(draft({ sources }), ctx).filter((c) => c.level === 'error').map((c) => c.code)
+
+  it('follows the window of the topic', () => {
+    const d = draft({ sources: [src('https://vnexpress.net/a', '2026-12-18')] })
+    expect(freshnessChecks(d, { ...ctx, newsMaxAgeDays: 3 }).map((c) => c.code)).toEqual(['old_news', 'no_recent_source'])
+    expect(freshnessChecks(d, ctx)).toEqual([])
+  })
+
+  it('accepts day 10 and refuses day 11', () => {
+    expect(errors(src('https://vnexpress.net/a', '2026-12-12'))).toEqual([])
+    expect(errors(src('https://vnexpress.net/a', '2026-12-11'))).toEqual(['old_news', 'no_recent_source'])
+  })
+  it('refuses an old newspaper page even next to a recent one, but lets an old official page back it up', () => {
+    expect(errors(src('https://vnexpress.net/a', '2026-12-20'), src('https://vnexpress.net/b', '2026-12-01'))).toEqual(['old_news'])
+    expect(errors(src('https://vnexpress.net/a', '2026-12-20'), src(official, '2026-08-20'))).toEqual([])
+    expect(errors(src(official, '2026-08-20'))).toEqual(['no_recent_source'])
+  })
+  it('refuses a story whose sources carry no date, or a date in the future', () => {
+    expect(errors(src('https://vnexpress.net/a', null))).toEqual(['no_recent_source'])
+    expect(errors(src('https://vnexpress.net/a', '2027-01-05'))).toEqual(['no_recent_source'])
+  })
+  it('reads the day from the address and from the search result', () => {
+    expect(dateInUrl('https://dantri.com.vn/du-lich/khach-viet-di-trung-quoc-20261110101926081.htm')).toBe('2026-11-10')
+    expect(dateInUrl('https://tuoitre.vn/vietjet-mo-ban-ve-tet-2027-voi-gia-tu-0-dong-10026120311522834.htm')).toBe('2026-12-03')
+    expect(dateInUrl('https://thanhnien.vn/don-nam-moi-2027-o-mang-den-18526121516291291.htm')).toBe('2026-12-15')
+    expect(dateInUrl('https://baochinhphu.vn/trung-quoc-mien-thi-thuc-102260820155626636.htm')).toBe('2026-08-20')
+    expect(dateInUrl('https://vnexpress.net/bai-viet-4839201.html')).toBeNull()
+    expect(dateInUrl('https://tuoitre.vn/bai-viet-20261399093012345.htm')).toBeNull()
+    expect(dateOfPageAge('December 10, 2026', '2026-12-22')).toBe('2026-12-10')
+    expect(dateOfPageAge('3 days ago', '2026-12-22')).toBe('2026-12-19')
+    expect(dateOfPageAge('unknown', '2026-12-22')).toBeNull()
+  })
+  it('trusts the address over the day Claude noted, and fills a missing day', () => {
+    const d = withSourceDates(draft({ sources: [src('https://dantri.com.vn/a-20261101093012345.htm', '2026-12-20'), src('https://www.vnexpress.net/b', null)] }), { 'https://vnexpress.net/b': { pageAge: 'December 21, 2026' } }, '2026-12-22')
+    expect(d.sources.map((x) => x.publishedOn)).toEqual(['2026-11-01', '2026-12-21'])
+  })
+  it('tells Claude the exact dates', () => {
+    const text = newsUserMessage({ today: '2026-12-22', topic: { title: 'T', brief: '', productArea: 'visa' }, sources: [], recentUrls: [], styleNote: '', newsMaxAgeDays: 10 })
+    expect(text).toContain('từ 2026-12-12 đến 2026-12-22')
+    expect(NEWS_SYSTEM_PROMPT).not.toContain('30 ngày')
+  })
+})
+
 describe('article body', () => {
   it('is a valid Tin tức body with tips, call-to-action, sources and the closing note', () => {
     const body = buildArticleBody(draft(), {
@@ -113,7 +164,7 @@ describe('article body', () => {
     expect(articleBodySchema.safeParse(body).success).toBe(true)
     expect(body.find((b) => b.type === 'cta')).toMatchObject({ href: '/visa' })
     const sources = body.filter((b) => b.type === 'list').at(-1)
-    expect(sources).toMatchObject({ ordered: true, items: ['Thông báo thị thực (Đại sứ quán Nhật Bản, vn.emb-japan.go.jp, 10/12/2026)'] })
+    expect(sources).toMatchObject({ ordered: true, items: ['Thông báo thị thực (Đại sứ quán Nhật Bản, vn.emb-japan.go.jp, 15/12/2026)'] })
     expect(body.at(-1)).toMatchObject({ type: 'callout', text: expect.stringContaining('22/12/2026') })
   })
   it('maps product areas to the live Tin tức categories', () => {
@@ -150,6 +201,7 @@ describe('prompt and CMS settings', () => {
       today: '2026-12-22',
       topic: { title: 'Visa Nhật', brief: 'Tập trung thị thực điện tử', productArea: 'visa' },
       sources: [{ domain: 'vn.emb-japan.go.jp', name: 'ĐSQ Nhật', tier: 'official' }],
+      newsMaxAgeDays: 3,
       recentUrls: [],
       styleNote: 'Viết ngắn.',
     })

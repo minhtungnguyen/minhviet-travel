@@ -17,6 +17,7 @@ const NO_PERMISSION: AiMarketingActionResult = { ok: false, message: 'Bạn khô
 function failure(error: unknown): AiMarketingActionResult {
   const e = error as { code?: string; message?: string }
   if (e?.code === '23505') return { ok: false, message: 'Tên miền này đã có trong danh sách.' }
+  if (e?.code === 'PGRST204' || e?.code === '42703') return { ok: false, message: 'Cần chạy file SQL 0074 (số ngày lấy tin theo chủ đề) trước khi lưu.' }
   return { ok: false, message: e?.message || 'Có lỗi xảy ra.' }
 }
 
@@ -62,12 +63,12 @@ export async function deleteSourceAction(id: string): Promise<AiMarketingActionR
 
 export async function saveTopicAction(
   id: string | null,
-  raw: { title: string; brief: string; productArea: string; linkPath: string; postsPerWeek: string; channels: string[] },
+  raw: { title: string; brief: string; productArea: string; linkPath: string; postsPerWeek: string; newsMaxAgeDays: string; channels: string[] },
 ): Promise<AiMarketingActionResult> {
   const parsed = parseTopicInput(raw)
   if (!parsed.ok) return parsed
   const v = parsed.value
-  const row = { title: v.title, brief: v.brief, product_area: v.productArea, link_path: v.linkPath, posts_per_week: v.postsPerWeek, channels: v.channels }
+  const row = { title: v.title, brief: v.brief, product_area: v.productArea, link_path: v.linkPath, posts_per_week: v.postsPerWeek, news_max_age_days: v.newsMaxAgeDays, channels: v.channels }
   if (id && !UUID.test(id)) return { ok: false, message: 'Mã chủ đề không hợp lệ.' }
   return id
     ? write('ai_marketing.topic.update', 'ai_marketing_topic', (db) => db.from('ai_marketing_topics').update(row).eq('id', id).eq('website_id', cmsWebsiteId()).select('id'), 'Đã lưu chủ đề.', v.title)

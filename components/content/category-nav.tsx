@@ -32,3 +32,30 @@ export function CategoryNav({ categories, activeSlug }: { categories: PublicCate
     </nav>
   )
 }
+
+/** Second row: the children of the open category, first chip = the whole group. */
+export function SubCategoryNav({ parent, items, activeSlug }: { parent: PublicCategory; items: PublicCategory[]; activeSlug: string }) {
+  return (
+    <nav aria-label={`Mục con của ${parent.name}`} className="-mx-4 mt-3 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <ul className="flex w-max gap-x-5 gap-y-1 sm:w-auto sm:flex-wrap">
+        {[{ slug: parent.slug, name: `Tất cả ${parent.name}` }, ...items].map((item) => {
+          const active = item.slug === activeSlug
+          return (
+            <li key={item.slug}>
+              <Link
+                href={categoryPath(item.slug)}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'inline-flex whitespace-nowrap border-b-2 py-2 text-sm font-semibold transition-colors',
+                  active ? 'border-mv-gold text-mv-deep-navy' : 'border-transparent text-mv-slate hover:text-mv-journey-blue',
+                )}
+              >
+                {item.name}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}

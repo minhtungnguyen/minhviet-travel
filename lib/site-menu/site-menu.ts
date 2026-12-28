@@ -161,7 +161,10 @@ export const siteMenuSeed: SiteMenu = {
         columns: [
           {
             heading: 'Chuyên đề',
-            links: [{ label: 'Khám phá Hải Phòng', href: '/kham-pha-hai-phong', desc: 'Dòng chảy di sản, nhịp sống phố cảng' }],
+            links: [
+              { label: 'Khám phá Hải Phòng', href: '/kham-pha-hai-phong', desc: 'Dòng chảy di sản, nhịp sống phố cảng' },
+              { label: 'Tin tức Hải Phòng', href: '/tin-tuc/hai-phong', desc: 'Sự kiện, ẩm thực, Cát Bà, đền chùa' },
+            ],
           },
         ],
       },

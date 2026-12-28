@@ -32,6 +32,10 @@ export const aiNewsSourceSchema = z.object({
   usedFor: z.string().trim().max(800).nullable(),
 })
 
+/** Child categories of Tin tức → Hải Phòng (seed 0074). */
+export const HAI_PHONG_SECTIONS = ['hai-phong-nang-dong', 'hai-phong-foodtour', 'check-in-cat-ba', 'den-chua-phia-tay-hai-phong'] as const
+export type HaiPhongSection = (typeof HAI_PHONG_SECTIONS)[number]
+
 export const aiNewsDraftSchema = z.object({
   /** 'no_news': nothing new and useful on the approved sources; no draft is written. */
   status: z.enum(['ok', 'no_news']),
@@ -40,6 +44,8 @@ export const aiNewsDraftSchema = z.object({
   scope: z.enum(['domestic', 'international']),
   /** Main place of the story (picks the cover photo; exact label from the Kho ảnh bìa list when one fits), else null. */
   place: z.string().trim().max(80).nullable().optional(),
+  /** Topics of the Hải Phòng area only: which child category the story belongs to; null when it is not about Hải Phòng. */
+  haiPhongSection: z.enum(HAI_PHONG_SECTIONS).nullable().optional(),
   title: z.string().trim().max(120),
   excerpt: z.string().trim().max(300),
   sections: z
@@ -80,6 +86,7 @@ export function readDraftAnswer(answer: unknown): { draft: AiNewsDraft } | { pro
     reason: clip(a.reason ?? null, 500),
     scope: noNews ? 'domestic' : a.scope,
     place: clip(a.place ?? null, 80),
+    haiPhongSection: HAI_PHONG_SECTIONS.find((s) => s === a.haiPhongSection) ?? null,
     title: noNews ? '' : asText(a.title),
     excerpt: noNews ? '' : asText(a.excerpt),
     sections: noNews ? [] : listOf(a.sections),
@@ -217,7 +224,7 @@ export const hasBlockingCheck = (checks: DraftCheck[]) => checks.some((c) => c.l
 // Tin tức category and article body
 
 /** Category slug (prod 22/12/2026) and service-topic key for each product area. */
-export function categoryFor(area: ProductArea, scope: AiNewsDraft['scope']): { category: string; serviceTopic: string | null } {
+export function categoryFor(area: ProductArea, scope: AiNewsDraft['scope'], haiPhongSection?: HaiPhongSection | null): { category: string; serviceTopic: string | null } {
   const travel = scope === 'domestic' ? 'du-lich-viet-nam' : 'du-lich-quoc-te'
   switch (area) {
     case 'visa':
@@ -233,7 +240,7 @@ export function categoryFor(area: ProductArea, scope: AiNewsDraft['scope']): { c
     case 'ticket':
       return { category: 've-vui-choi', serviceTopic: 've-vui-choi' }
     case 'hai_phong':
-      return { category: 'du-lich-viet-nam', serviceTopic: 'tour' }
+      return { category: haiPhongSection ?? 'du-lich-viet-nam', serviceTopic: 'tour' }
     case 'group_tour':
       return { category: travel, serviceTopic: 'tour' }
     default:

@@ -189,13 +189,17 @@ export async function processAiMarketingJob(jobId: string): Promise<AiFailure | 
     const checks: DraftCheck[] = runDraftChecks(draft, { sources, seenUrls: result.seenUrls, bannedPhrases: assistant.writing.bannedPhrases, recentUrls, today })
 
     // Tin tức DRAFT ---------------------------------------------------------
-    const { category: categorySlug, serviceTopic } = categoryFor(topic.productArea, draft.scope)
-    const [{ data: cat }, { data: author }] = await Promise.all([
-      db.from('content_categories').select('id').eq('website_id', websiteId).eq('locale', 'vi').eq('slug', categorySlug).is('deleted_at', null).maybeSingle(),
+    const { category: wantedSlug, serviceTopic } = categoryFor(topic.productArea, draft.scope, draft.haiPhongSection)
+    // The Hải Phòng categories may be renamed or not created yet: the draft then goes to the general one.
+    const { category: generalSlug } = categoryFor(topic.productArea, draft.scope)
+    const [{ data: cats }, { data: author }] = await Promise.all([
+      db.from('content_categories').select('id, slug').eq('website_id', websiteId).eq('locale', 'vi').in('slug', [wantedSlug, generalSlug]).is('deleted_at', null),
       db.from('content_authors').select('id').eq('slug', 'ban-bien-tap').maybeSingle(),
     ])
-    const categoryId = (cat as { id: string } | null)?.id
-    if (!categoryId) throw new AiImportError('system', 'request_invalid', `Không tìm thấy chuyên mục Tin tức "${categorySlug}".`)
+    const found = (cats ?? []) as { id: string; slug: string }[]
+    const category = found.find((c) => c.slug === wantedSlug) ?? found.find((c) => c.slug === generalSlug)
+    if (!category) throw new AiImportError('system', 'request_invalid', `Không tìm thấy chuyên mục Tin tức "${wantedSlug}".`)
+    const { id: categoryId, slug: categorySlug } = category
     const body = buildArticleBody(draft, {
       linkPath: ctaPath(topic.linkPath, draft.scope),
       today,

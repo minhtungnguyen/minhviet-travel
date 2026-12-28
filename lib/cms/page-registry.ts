@@ -294,6 +294,7 @@ export const CMS_PAGES = {
       heritage: 'Di sản thế giới trên hành trình',
       routes: 'Ba lối khám phá',
       itineraries: 'Hành trình 1 ngày, 2N1Đ, 3N2Đ',
+      news: 'Tin tức Hải Phòng (sau các hành trình)',
       business: 'Doanh nghiệp & chuyên gia nước ngoài',
       consult: 'Biểu mẫu tư vấn cuối trang',
     },

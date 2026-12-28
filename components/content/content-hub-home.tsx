@@ -41,7 +41,7 @@ export function ContentHubHome({
   const companyNews = articles.filter((a) => a.category?.slug === COMPANY_NEWS_SLUG).slice(0, 3)
   const guideBlocks = categories
     .filter((c) => c.slug !== COMPANY_NEWS_SLUG)
-    .map((category) => ({ category, items: articles.filter((a) => a.category?.slug === category.slug).slice(0, 3) }))
+    .map((category) => ({ category, items: articles.filter((a) => a.category?.slug === category.slug || a.category?.parent?.slug === category.slug).slice(0, 3) }))
     .filter((block) => block.items.length > 0)
 
   return (

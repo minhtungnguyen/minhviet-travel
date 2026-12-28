@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { CONTENT_CATEGORY_PRESETS } from '@/constants/content'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 
 const allHrefs = () =>
@@ -9,6 +10,8 @@ const allHrefs = () =>
 /** `/tours?type=x#y` → app/tours/page.tsx must exist (no 404 links in the default menu). */
 function routeExists(href: string): boolean {
   const p = href.split(/[?#]/)[0] || '/'
+  // /tin-tuc/<category>: served by app/tin-tuc/[slug] from the news categories.
+  if (p.startsWith('/tin-tuc/')) return CONTENT_CATEGORY_PRESETS.some((c) => `/tin-tuc/${c.slug}` === p)
   const dir = path.join(process.cwd(), 'app', p === '/' ? '' : p)
   return existsSync(path.join(dir, 'page.tsx'))
 }

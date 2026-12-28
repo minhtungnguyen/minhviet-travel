@@ -77,7 +77,7 @@ export function programPlaces(p: Pick<SampleProgram, 'title' | 'route' | 'region
 // ---------------------------------------------------------------------------
 // Article → places
 
-export type ArticleText = { title: string; excerpt?: string | null; categorySlug?: string | null; body: string }
+export type ArticleText = { title: string; excerpt?: string | null; categorySlug?: string | null; /** Set when the category is a child ("hai-phong"). */ parentCategorySlug?: string | null; body: string }
 
 const formsOf = (key: string) => SPELLINGS[key] ?? [key]
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
@@ -119,10 +119,13 @@ export function articlePlaces(article: ArticleText, known: Place[]): Place[] {
     if (found.length) return found.slice(0, MAX_PLACES)
   }
   const travel = article.categorySlug === 'du-lich-viet-nam' || article.categorySlug === 'du-lich-quoc-te'
-  if (!travel) return []
+  const aboutHaiPhong = article.categorySlug === 'hai-phong' || article.parentCategorySlug === 'hai-phong'
+  if (!travel && !aboutHaiPhong) return []
   // "Rừng ngập mặn Hải Phòng" is about Hải Phòng; "khởi hành từ Hải Phòng" is not.
   const title = tidy(article.title).toLowerCase().replace(/(từ|tại)\s+hải phòng/gu, ' ')
-  const home = placesIn(title, known.filter((p) => p.key === 'hải phòng'))
+  const haiPhong = known.filter((p) => p.key === 'hải phòng')
+  if (aboutHaiPhong) return haiPhong
+  const home = placesIn(title, haiPhong)
   if (home.length) return home
   return exactFirst(placesIn(article.body, away, BODY_MENTIONS)).slice(0, MAX_PLACES)
 }

@@ -1,3 +1,4 @@
+import { isPostCode } from '@/lib/share-kit/post-code'
 import { channelLabel, ATTRIBUTION_CHANNELS, type AttributionChannel } from '@/lib/attribution/attribution'
 import { formatLeadValue, LEAD_FIELD_LABELS } from '@/lib/leads/lead-email'
 
@@ -166,6 +167,8 @@ export function rowToAdminLead(row: Record<string, unknown>): AdminLead {
     if (HIDDEN_KEYS.has(key) || ['organization', 'serviceInterest', 'intent', 'fullName', 'phone', 'email'].includes(key)) continue
     push(key, value)
   }
+  // Leads typed in by staff keep the title too (payload.sharePost).
+  if (!payload.sharePost && isPostCode(row.utm_content)) push('sharePost', row.utm_content)
   push('pageTitle', row.page_title)
   push('pageUrl', row.source_url)
   push('source', payload.formSource)

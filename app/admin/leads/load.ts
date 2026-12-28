@@ -14,7 +14,7 @@ export const LEAD_LIST_LIMIT = 2000
 
 /** Columns the screen had before the CRM migrations (PR #56). */
 const BASE_COLUMNS =
-  'id, submitted_at, created_at, submission_type, full_name, phone, email, source_url, page_title, utm_campaign, last_channel, status, sales_stage, is_read, payload'
+  'id, submitted_at, created_at, submission_type, full_name, phone, email, source_url, page_title, utm_campaign, utm_content, last_channel, status, sales_stage, is_read, payload'
 /** CRM tháng 1: migrations 0035 (assign), 0036 (next step), 0037 (manual/dedup), 0038 (consent). */
 const CRM_COLUMNS =
   'assigned_to, assigned_at, next_action, next_action_due_at, last_contacted_at, duplicate_of, source_label, created_by, consent_marketing, consent_marketing_at'

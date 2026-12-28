@@ -18,7 +18,7 @@ function Stat({ label, value, hint }: { label: string; value: number | string; h
 function Bar({ value, max }: { value: number; max: number }) {
   return (
     <div className="h-2 w-full rounded-full bg-secondary">
-      <div className="h-2 rounded-full bg-mv-journey-blue" style={{ width: `${max ? Math.max(4, Math.round((value / max) * 100)) : 0}%` }} />
+      <div className="h-2 rounded-full bg-mv-journey-blue" style={{ width: `${max && value ? Math.max(4, Math.round((value / max) * 100)) : 0}%` }} />
     </div>
   )
 }
@@ -35,17 +35,19 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 
 const Empty = () => <p className="text-sm text-muted-foreground">Chưa có dữ liệu trong kỳ này.</p>
 
-function CountTable({ rows, keyLabel }: { rows: CountRow[]; keyLabel: string }) {
+function CountTable({ rows, keyLabel }: { rows: (CountRow & { clicks?: number })[]; keyLabel: string }) {
   if (rows.length === 0) return <Empty />
   const max = Math.max(...rows.map((r) => r.leads))
+  const withClicks = rows.some((r) => r.clicks !== undefined)
   return (
     <table className="w-full text-sm">
       <thead>
         <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
           <th className="pb-2 font-semibold">{keyLabel}</th>
           <th className="hidden w-40 pb-2 sm:table-cell" />
-          <th className="w-20 pb-2 text-right font-semibold">Khách</th>
-          <th className="w-20 pb-2 text-right font-semibold">Chốt</th>
+          {withClicks && <th className="w-14 pb-2 sm:w-20 text-right font-semibold">Bấm</th>}
+          <th className="w-14 pb-2 sm:w-20 text-right font-semibold">Khách</th>
+          <th className="w-14 pb-2 sm:w-20 text-right font-semibold">Chốt</th>
         </tr>
       </thead>
       <tbody>
@@ -55,6 +57,7 @@ function CountTable({ rows, keyLabel }: { rows: CountRow[]; keyLabel: string }) 
             <td className="hidden py-2 sm:table-cell">
               <Bar value={r.leads} max={max} />
             </td>
+            {withClicks && <td className="py-2 text-right tabular-nums">{r.clicks || ''}</td>}
             <td className="py-2 text-right font-semibold tabular-nums">{r.leads}</td>
             <td className="py-2 text-right tabular-nums text-emerald-700">{r.won || ''}</td>
           </tr>
@@ -96,7 +99,7 @@ export function SourceReportView({ report, range, truncated }: { report: SourceR
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Yêu cầu tư vấn" value={totals.leads} hint={totals.spam ? `Đã bỏ ${totals.spam} spam` : undefined} />
         <Stat label="Đã chốt" value={totals.won} hint={totals.leads ? `${Math.round((totals.won / totals.leads) * 100)}% số yêu cầu` : undefined} />
-        <Stat label="Có gắn chiến dịch" value={totals.withCampaign} hint="Đến từ link có UTM" />
+        <Stat label="Có gắn chiến dịch" value={totals.withCampaign} hint="Khách từ link hoặc mã bài có tên chiến dịch" />
         <Stat label="Lượt bấm liên hệ" value={totals.clicks} hint="Zalo, Gọi, Messenger, Chỉ đường" />
       </div>
 
@@ -143,7 +146,7 @@ export function SourceReportView({ report, range, truncated }: { report: SourceR
         )}
       </Section>
 
-      <Section title="Theo chiến dịch" note="Từ link có gắn utm_campaign / utm_source (ví dụ link trong bài Facebook, Zalo OA, quảng cáo).">
+      <Section title="Theo chiến dịch" note="Từ link có tên chiến dịch (bài Facebook, Zalo OA, quảng cáo) và từ mã bài khách nhắn. “Bấm” là lượt bấm Zalo, Gọi, Messenger, Chỉ đường của khách đến từ link đó.">
         <CountTable rows={report.campaigns} keyLabel="Chiến dịch · nguồn / phương tiện" />
       </Section>
 

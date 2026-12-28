@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { getLeadDatabaseEnv } from '@/shared/env'
 import { contactClickSchema } from '@/lib/attribution/contact-click'
@@ -12,7 +13,7 @@ import { recordProductEngagement, requestFacts } from '@/lib/product-tags/record
  * database is not configured. Writes with the service role because
  * contact_click_events has no anon insert policy.
  */
-const MAX_BODY_BYTES = 2000
+const MAX_BODY_BYTES = 4000
 
 export async function POST(request: Request) {
   try {
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     if (!parsed.success || !db) return new NextResponse(null, { status: 204 })
 
     const click = parsed.data
-    const { error } = await getAdminSupabaseClient().from('contact_click_events').insert({
+    const row = {
       website_id: db.websiteId,
       channel: click.channel,
       page_path: click.pagePath,
@@ -31,7 +32,12 @@ export async function POST(request: Request) {
       first_channel: click.firstChannel ?? null,
       last_channel: click.lastChannel ?? null,
       session_id: click.sessionId ?? null,
-    })
+    }
+    const utm = { utm_source: click.source ?? null, utm_medium: click.medium ?? null, utm_campaign: click.campaign ?? null, utm_content: click.content ?? null }
+    const table = (getAdminSupabaseClient() as unknown as SupabaseClient).from('contact_click_events')
+    let { error } = await table.insert({ ...row, ...utm })
+    // utm_* come with migration 0075: before it the press is still counted.
+    if (error && (error.code === 'PGRST204' || error.code === '42703')) ({ error } = await table.insert(row))
     if (error) console.warn('[contact-clicks] insert failed', error.code, error.message)
     // Pressed on a product page: one "quan tâm" for that product (migrations/0070),
     // once per visitor per day, never for bots or logged-in staff.

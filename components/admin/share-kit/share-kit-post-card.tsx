@@ -13,6 +13,7 @@ import {
 } from '@/app/admin/chia-se/actions'
 import type { ShareKitPost } from '@/app/admin/chia-se/load'
 import { allowedActions, CHANNEL_SPECS, checkPost, CONTENT_TYPE_LABEL, SHARE_STATUS_LABEL, type ShareStatus } from '@/lib/share-kit/share-kit'
+import { postCodeLine, postWithCode, type PostCodeLines } from '@/lib/share-kit/post-code'
 import { isOverdue, isoToVnLocal } from '@/lib/marketing/calendar'
 import { cn } from '@/lib/utils'
 
@@ -52,11 +53,13 @@ export function ShareKitPostCard({
   post,
   names,
   actor,
+  codeLines,
   scheduleReady = false,
 }: {
   post: ShareKitPost
   names: Record<string, string>
   actor: { userId: string; canCreate: boolean; canApprove: boolean; isSuperAdmin: boolean }
+  codeLines: PostCodeLines
   scheduleReady?: boolean
 }) {
   const can = allowedActions(post, actor)
@@ -76,6 +79,9 @@ export function ShareKitPostCard({
   const dirty = caption !== post.caption || hashtags !== post.hashtags.join(' ') || campaign !== post.utmCampaign
   const run = (fn: () => Promise<ShareKitActionResult>) => start(async () => setResult(await fn()))
   const warnings = checkPost({ channel: post.channel, caption, hashtags: hashtags.split(/\s+/).filter(Boolean), image: post.imageUrl && !imageFailed ? { src: post.imageUrl, width: imageWidth } : null })
+  const codeLine = postCodeLine(codeLines, post.contentType, post.postCode)
+  // What staff publish: the approved caption plus the code line, both links naming this post.
+  const ready = postWithCode(post, codeLine)
   const name = (id: string) => (id === actor.userId ? 'bạn' : names[id] || 'nhân viên khác')
   const download = `/admin/chia-se/anh?src=${encodeURIComponent(post.imageUrl)}&kenh=${post.channel}&ten=${encodeURIComponent(post.utmCampaign)}`
 
@@ -84,6 +90,7 @@ export function ShareKitPostCard({
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className={cn('rounded-full px-2.5 py-0.5 font-bold', CHANNEL_TONE[post.channel])}>{spec.label}</span>
         <span className={cn('rounded-full px-2.5 py-0.5 font-semibold', STATUS_TONE[post.status])}>{SHARE_STATUS_LABEL[post.status]}</span>
+        {post.postCode && <span className="rounded-full bg-violet-50 px-2.5 py-0.5 font-bold text-violet-800">Mã bài {post.postCode}</span>}
         <span className="text-muted-foreground">{CONTENT_TYPE_LABEL[post.contentType]}</span>
         <a href={post.contentPath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-mv-journey-blue">
           {post.contentTitle} <ExternalLink className="size-3" aria-hidden />
@@ -105,6 +112,17 @@ export function ShareKitPostCard({
             </span>
             <textarea value={caption} onChange={(e) => setCaption(e.target.value)} readOnly={!can.edit} rows={9} className="mt-1.5 w-full rounded-lg border border-border bg-background p-3 text-sm leading-relaxed read-only:bg-secondary/50" />
           </label>
+          {codeLine && (
+            <p className="rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-900">
+              {ready.caption.includes(codeLine) ? (
+                <>
+                  Khi sao chép, bài có thêm câu: <span className="font-semibold">{codeLine}</span>
+                </>
+              ) : (
+                `Bài gần chạm giới hạn ký tự của ${spec.label} nên câu mời nhắn mã ${post.postCode} không được thêm. Rút ngắn bài nếu cần.`
+              )}
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="text-xs font-semibold text-muted-foreground">Hashtag (cách nhau bằng dấu cách)</span>
@@ -117,7 +135,7 @@ export function ShareKitPostCard({
           </div>
           <div className="rounded-lg bg-secondary/60 px-3 py-2 text-xs">
             <span className="font-semibold text-muted-foreground">Link có UTM: </span>
-            <span className="break-all text-foreground">{post.shareUrl}</span>
+            <span className="break-all text-foreground">{ready.shareUrl}</span>
             {!spec.clickableLinks && <span className="mt-1 block text-muted-foreground">TikTok không bấm được link trong caption: dán link này vào phần giới thiệu (bio).</span>}
           </div>
           {warnings.length > 0 && (
@@ -174,8 +192,8 @@ export function ShareKitPostCard({
 
         {can.copy ? (
           <>
-            <CopyButton text={post.caption} label="Sao chép nội dung" />
-            <CopyButton text={post.shareUrl} label="Sao chép link" />
+            <CopyButton text={ready.caption} label="Sao chép nội dung" />
+            <CopyButton text={ready.shareUrl} label="Sao chép link" />
             {post.imageUrl && (
               <a href={download} className="inline-flex items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
                 <Download className="size-3.5" aria-hidden /> Tải ảnh {spec.image.width}×{spec.image.height}

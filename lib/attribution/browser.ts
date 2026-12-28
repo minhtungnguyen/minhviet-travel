@@ -92,6 +92,10 @@ export function trackContactClick(channel: ContactClickChannel): void {
       firstChannel: attribution?.first.channel,
       lastChannel: attribution?.last.channel,
       sessionId: getSessionId() || undefined,
+      source: attribution?.last.source,
+      medium: attribution?.last.medium,
+      campaign: attribution?.last.campaign,
+      content: attribution?.last.content,
     }
     const json = JSON.stringify(body)
     if (navigator.sendBeacon?.(CONTACT_CLICK_ENDPOINT, new Blob([json], { type: 'application/json' }))) return

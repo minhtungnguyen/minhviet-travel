@@ -61,7 +61,7 @@ export type ReportLead = {
   landingPath: string
 }
 
-export type ReportClick = { createdAt: string; channel: string; pagePath: string; lastChannel: string }
+export type ReportClick = { createdAt: string; channel: string; pagePath: string; lastChannel: string; utmSource?: string; utmMedium?: string; utmCampaign?: string }
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const asChannel = (v: unknown): AttributionChannel | null => ((ATTRIBUTION_CHANNELS as readonly string[]).includes(str(v)) ? (str(v) as AttributionChannel) : null)
@@ -98,6 +98,8 @@ export function rowToReportLead(row: Record<string, unknown>): ReportLead {
 }
 
 export type CountRow = { key: string; label: string; leads: number; won: number }
+/** Presses on Zalo / Gọi / Messenger / Chỉ đường count too: most customers never send the form. */
+export type CampaignRow = CountRow & { clicks: number }
 export type ChannelRow = { channel: ReportChannel; label: string; leads: number; won: number; firstTouchLeads: number; clicks: Record<'zalo' | 'phone' | 'messenger' | 'map', number> }
 export type ClickPageRow = { path: string; zalo: number; phone: number; messenger: number; map: number; total: number }
 
@@ -106,7 +108,7 @@ export type SourceReport = {
   to: string
   totals: { leads: number; won: number; spam: number; clicks: number; withCampaign: number }
   channels: ChannelRow[]
-  campaigns: CountRow[]
+  campaigns: CampaignRow[]
   formPages: CountRow[]
   landingPages: CountRow[]
   clickPages: ClickPageRow[]
@@ -130,6 +132,30 @@ function tally(leads: ReportLead[], keyOf: (l: ReportLead) => { key: string; lab
   return [...map.values()].sort((a, b) => b.leads - a.leads || b.won - a.won || a.label.localeCompare(b.label, 'vi')).slice(0, limit)
 }
 
+/** Only visits that carry a campaign name; utm_source alone is often just the referrer (google.com). */
+function tallyCampaigns(leads: ReportLead[], clicks: ReportClick[], limit: number): CampaignRow[] {
+  const map = new Map<string, CampaignRow>()
+  const rowOf = (campaign = '', source = '', medium = '') => {
+    if (!campaign) return null
+    const from = [source.toLowerCase(), medium.toLowerCase()].filter(Boolean).join(' / ')
+    const key = `${campaign.toLowerCase()}|${source.toLowerCase()}|${medium.toLowerCase()}`
+    const row = map.get(key) ?? { key, label: [campaign, from].filter(Boolean).join(' · '), leads: 0, won: 0, clicks: 0 }
+    map.set(key, row)
+    return row
+  }
+  for (const l of leads) {
+    const row = rowOf(l.utmCampaign, l.utmSource, l.utmMedium)
+    if (!row) continue
+    row.leads += 1
+    if (l.won) row.won += 1
+  }
+  for (const c of clicks) {
+    const row = rowOf(c.utmCampaign, c.utmSource, c.utmMedium)
+    if (row) row.clicks += 1
+  }
+  return [...map.values()].sort((a, b) => b.leads - a.leads || b.clicks - a.clicks || a.label.localeCompare(b.label, 'vi')).slice(0, limit)
+}
+
 const CLICK_KINDS = ['zalo', 'phone', 'messenger', 'map'] as const
 
 export function buildSourceReport(allLeads: ReportLead[], allClicks: ReportClick[], range: ReportRange, now: Date = new Date()): SourceReport {
@@ -149,15 +175,7 @@ export function buildSourceReport(allLeads: ReportLead[], allClicks: ReportClick
     .filter((r) => r.leads + r.firstTouchLeads + Object.values(r.clicks).reduce((a, b) => a + b, 0) > 0)
     .sort((a, b) => b.leads - a.leads || b.firstTouchLeads - a.firstTouchLeads)
 
-  const campaigns = tally(
-    leads,
-    (l) => {
-      if (!l.utmCampaign && !l.utmSource) return null
-      const label = [l.utmCampaign || '(không tên chiến dịch)', [l.utmSource, l.utmMedium].filter(Boolean).join(' / ')].filter(Boolean).join(' · ')
-      return { key: `${l.utmCampaign.toLowerCase()}|${l.utmSource}|${l.utmMedium}`, label }
-    },
-    30,
-  )
+  const campaigns = tallyCampaigns(leads, clicks, 30)
 
   const formPages = tally(leads, (l) => (l.channel === 'manual' ? null : { key: l.formPath || '(không rõ)', label: l.formTitle ? `${l.formTitle} — ${l.formPath}` : l.formPath || '(không rõ)' }), 30)
   const landingPages = tally(leads, (l) => (l.landingPath ? { key: l.landingPath, label: l.landingPath } : null), 30)
@@ -179,7 +197,7 @@ export function buildSourceReport(allLeads: ReportLead[], allClicks: ReportClick
       won: leads.filter((l) => l.won).length,
       spam: period.length - leads.length,
       clicks: clicks.length,
-      withCampaign: leads.filter((l) => l.utmCampaign || l.utmSource).length,
+      withCampaign: leads.filter((l) => l.utmCampaign).length,
     },
     channels,
     campaigns,

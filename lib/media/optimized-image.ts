@@ -1,4 +1,5 @@
 import { getImageProps } from 'next/image'
+import { SITE_URL } from '@/constants/seo'
 
 /** A photo in our own public Media Library (Supabase Storage, bucket media-public). */
 export function isLibraryImage(src: string | null | undefined): src is string {
@@ -29,3 +30,9 @@ export function optimizedSrc(src: string, width: 256 | 640 | 828 | 1200 | 1920):
  * px is what Facebook asks for. Crawlers that do not accept WebP get JPEG.
  */
 export const shareImage = (src: string) => optimizedSrc(src, 1200)
+
+/** `shareImage` as a full address, for structured data (search engines need the domain). */
+export function absoluteShareImage(src: string): string {
+  const url = shareImage(src)
+  return url.startsWith('http') ? url : `${SITE_URL}${url}`
+}

@@ -7,6 +7,7 @@ import { SectionHeader } from '@/components/mv/section'
 import { Reveal } from '@/components/mv/reveal'
 import { WhyChoose } from '@/components/site/why-choose'
 import { Partners } from '@/components/site/partners'
+import { MediaMentions } from '@/components/site/media-mentions'
 import { FinalCTA } from '@/components/site/final-cta'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { getCmsPageContent } from '@/lib/cms/page-content'
@@ -163,6 +164,9 @@ export default async function AboutPage() {
           </div>
         </section>
       )}
+
+      {/* Báo, đài, danh bạ nói về Minh Việt: hidden when off or empty */}
+      <MediaMentions content={content.mediaMentions} />
 
       {/* Clients & partners */}
       <Partners />

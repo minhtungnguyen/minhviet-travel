@@ -5,6 +5,7 @@ import type { z } from 'zod'
 import { cn } from '@/lib/utils'
 import { ImageField, type ImageValue } from '@/components/admin/content-editor/media-picker'
 import { PIPELINE_GUIDE_PATH_LABELS } from '@/lib/pipelines/guide-content'
+import { MENTION_KIND_TEXT } from '@/lib/about/media-mentions'
 
 /**
  * Builds a form straight from a page's Zod schema, so every page in
@@ -323,11 +324,15 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['videos.enabled', 'Hiện khối video (chưa có link nào thì khối tự ẩn)'],
   ['videos.allLabel', 'Chữ trên nút xem tất cả chủ đề'],
   ['videos.topics', 'Các chủ đề video'],
+  // Giới thiệu: khối Xuất hiện trên (lib/about/media-mentions.ts)
+  ['mediaMentions.mentions', 'Danh sách báo, đài, danh bạ'],
   ['routeBoard.routes', 'Các tuyến (mỗi tuyến một dòng giá; tắt "Hiện trên website" để ẩn)'],
 ]
 
 function labelFor(path: string[]): string {
   const joined = path.join('.')
+  const key = path[path.length - 1] ?? ''
+  if (path[0] === 'mediaMentions' && path.length > 2 && MENTION_FIELD_LABELS[key]) return MENTION_FIELD_LABELS[key]
   const match = [...PATH_LABELS, ...PIPELINE_GUIDE_PATH_LABELS].find(([suffix]) => joined === suffix || joined.endsWith(`.${suffix}`))
   return match ? match[1] : humanize(path[path.length - 1] ?? '')
 }
@@ -339,6 +344,23 @@ function humanize(key: string): string {
 }
 
 const LONG_KEYS = /description|text|body|answer|subhead|note|intro|summary|content|excerpt|howToApply/i
+
+/** Fields inside a list have an index in their path, so these match on the key alone. */
+const MENTION_FIELD_LABELS: Record<string, string> = {
+  kind: 'Loại',
+  outlet: 'Tên báo, đài hoặc danh bạ',
+  date: 'Ngày (vd. 18/12/2026 hoặc Tháng 4/2026; có thể để trống)',
+  summary: 'Mô tả ngắn (có thể để trống)',
+  link: 'Link (bài trên web mình, vd. /tin-tuc/..., hoặc https://...)',
+  image: 'Ảnh ngang (để trống = nền vàng ghi tên báo, đài)',
+  imagePosition: 'Phần ảnh giữ lại khi cắt khung (để trống = phần trên)',
+}
+
+/** Vietnamese names of dropdown options, by list and field. Options not listed show their stored value. */
+const OPTION_LABELS: Record<string, Record<string, string>> = {
+  'mediaMentions.kind': Object.fromEntries(Object.entries(MENTION_KIND_TEXT).map(([kind, t]) => [kind, t.label])),
+  'mediaMentions.imagePosition': { top: 'Phần trên', center: 'Phần giữa', bottom: 'Phần dưới' },
+}
 
 export type FieldErrors = Map<string, string>
 
@@ -479,6 +501,7 @@ export function SchemaField(props: FieldProps) {
   }
 
   if (def.type === 'enum' && def.entries) {
+    const optionLabels = OPTION_LABELS[`${path[0]}.${key}`] ?? {}
     return (
       <label className="block text-sm">
         <span className="mb-1 block font-medium text-foreground">{label}</span>
@@ -486,7 +509,7 @@ export function SchemaField(props: FieldProps) {
           {optional && <option value="">(không chọn)</option>}
           {Object.values(def.entries).map((v) => (
             <option key={v} value={v}>
-              {v}
+              {optionLabels[String(v)] ?? v}
             </option>
           ))}
         </select>

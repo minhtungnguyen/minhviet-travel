@@ -2,9 +2,10 @@
 
 import { useRef, useState } from 'react'
 import { optimizedSrc } from '@/lib/media/optimized-image'
-import { AlertCircle, Heading2, Heading3, ImagePlus, Lightbulb, List, ListOrdered } from 'lucide-react'
+import { AlertCircle, Heading2, Heading3, ImagePlus, Lightbulb, List, ListOrdered, Radio } from 'lucide-react'
 import { LibraryDialog } from '@/components/admin/content-editor/media-picker'
 import { BodyImagesPanel, LayoutPicker, type BodyMediaInfo } from '@/components/admin/news/body-images-panel'
+import { LinkBlockDialog, LinkBlocksPanel } from '@/components/admin/content-editor/link-blocks'
 import { markerFor, type BodyEdit } from '@/lib/content/article-form-codec'
 import { ARTICLE_GALLERY_MAX_IMAGES, ARTICLE_TEXT_LIMITS, type ArticleBlock, type ArticleImageLayout } from '@/modules/content/schemas/content.schema'
 import type { MediaImageOption } from '@/app/admin/noi-dung/media-actions'
@@ -46,6 +47,7 @@ export function ArticleBodyEditor({
   const [media, setMedia] = useState<BodyMediaInfo>(initialMedia ?? {})
   /** Photos just picked (2 or more), waiting for the editor to choose how they are laid out. */
   const [pendingGroup, setPendingGroup] = useState<MediaImageOption[] | null>(null)
+  const [addingLink, setAddingLink] = useState(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   /** Until someone clicks in the text there is no cursor: photos then go to the end. */
   const hasCursor = useRef(false)
@@ -152,13 +154,22 @@ export function ArticleBodyEditor({
                 <Icon className="size-3.5" /> {label}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => setPicking(true)}
-              className="ml-auto inline-flex items-center gap-1 rounded-md bg-mv-journey-blue px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90"
-            >
-              <ImagePlus className="size-3.5" /> Tải / chèn ảnh
-            </button>
+            <div className="ml-auto flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setAddingLink(true)}
+                className="inline-flex items-center gap-1 rounded-md bg-mv-journey-blue px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90"
+              >
+                <Radio className="size-3.5" /> Chèn video / FM / báo chí
+              </button>
+              <button
+                type="button"
+                onClick={() => setPicking(true)}
+                className="inline-flex items-center gap-1 rounded-md bg-mv-journey-blue px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90"
+              >
+                <ImagePlus className="size-3.5" /> Tải / chèn ảnh
+              </button>
+            </div>
           </div>
         )}
         <textarea
@@ -191,9 +202,19 @@ export function ArticleBodyEditor({
       )}
       <p className="text-xs leading-relaxed text-muted-foreground">
         Mỗi đoạn cách nhau một dòng trống. <code>## </code> tiêu đề mục, <code>### </code> mục nhỏ, <code>- </code> gạch đầu dòng, <code>1. </code> danh sách đánh số,{' '}
-        <code>! </code> ô lưu ý, <code>&gt; </code> trích dẫn. Dòng <code>[[#1 Ảnh: …]]</code> là ảnh, nhóm ảnh hoặc khối đặc biệt: kéo dòng đó lên xuống để đổi vị trí, xoá dòng để bỏ.
+        <code>! </code> ô lưu ý, <code>&gt; </code> trích dẫn. Dòng <code>[[#1 Ảnh: …]]</code> là ảnh, video, FM, báo chí hoặc khối đặc biệt: kéo dòng đó lên xuống để đổi vị trí, xoá dòng để bỏ.
       </p>
       <BodyImagesPanel edit={value} media={media} readOnly={readOnly} onChange={onChange} />
+      <LinkBlocksPanel edit={value} readOnly={readOnly} onChange={onChange} />
+      {addingLink && (
+        <LinkBlockDialog
+          onClose={() => setAddingLink(false)}
+          onSave={(block) => {
+            setAddingLink(false)
+            insertBlocks([block])
+          }}
+        />
+      )}
       {pendingGroup && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Chọn kiểu trình bày ảnh">
           <div className="w-full max-w-2xl space-y-4 rounded-xl bg-card p-5 shadow-xl">

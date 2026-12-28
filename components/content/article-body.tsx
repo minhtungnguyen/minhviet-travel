@@ -4,6 +4,9 @@ import { cn } from '@/lib/utils'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { TocEntry } from '@/modules/content/domain/article-content'
 import { segmentArticleBody } from '@/lib/content/article-images'
+import { ArticleAudio } from '@/components/content/article-audio'
+import { ArticlePressCard } from '@/components/content/article-press-card'
+import { ArticleVideo } from '@/components/content/article-video'
 import { ArticleImageGroup } from '@/components/content/article-image-group'
 
 /**
@@ -131,6 +134,12 @@ export function ArticleBody({
                 </Link>
               </aside>
             )
+          case 'video':
+            return <ArticleVideo key={index} videoId={block.videoId} title={block.title} start={block.start} vertical={block.vertical} />
+          case 'audio':
+            return <ArticleAudio key={index} url={block.url} title={block.title} station={block.station} airedOn={block.airedOn} />
+          case 'press':
+            return <ArticlePressCard key={index} {...block} />
         }
       })}
     </div>

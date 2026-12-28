@@ -1,4 +1,5 @@
 import { ARTICLE_TEXT_LIMITS, type ArticleBlock, type ArticleImageLayout } from '@/modules/content/schemas/content.schema'
+import { parseYouTubeUrl } from '@/modules/content/domain/external-media'
 import { LAYOUT_LABELS } from '@/lib/content/article-images'
 
 /**
@@ -12,7 +13,9 @@ import { LAYOUT_LABELS } from '@/lib/content/article-images'
  *   > trích dẫn           → quote
  *   anything else         → paragraph (blank line separates paragraphs)
  *
- * Blocks the text cannot express (image, gallery, FAQ, CTA) stay in the
+ *   a YouTube link alone on its line → video
+ *
+ * Blocks the text cannot express (image, gallery, FAQ, CTA, video, FM, press) stay in the
  * text as a marker line such as `[[#1 Ảnh: Đoàn khách tại Đà Nẵng]]`, so
  * they keep their place. Deleting the marker line removes the block.
  *
@@ -34,6 +37,12 @@ function describe(block: ArticleBlock): string {
       return `Hỏi đáp: ${block.title ?? `${block.items.length} câu`}`
     case 'cta':
       return `Nút kêu gọi: ${block.title}`
+    case 'video':
+      return `Video YouTube: ${block.title || block.videoId}`
+    case 'audio':
+      return `Nghe FM: ${block.title}`
+    case 'press':
+      return `Báo chí: ${block.outlet}, ${block.title}`
     default:
       return block.type
   }
@@ -177,7 +186,11 @@ export function textToArticleBlocks(text: string, kept: ArticleBlock[] = []): Ar
   for (const raw of text.replace(/\r\n/g, '\n').split('\n')) {
     const line = raw.trim()
     const marker = MARKER.exec(line)
-    if (!line) {
+    const video = /^\S+$/.test(line) ? parseYouTubeUrl(line) : null
+    if (video) {
+      flushAll()
+      blocks.push({ type: 'video', ...video })
+    } else if (!line) {
       flushAll()
     } else if (marker) {
       flushAll()
@@ -308,6 +321,23 @@ export function groupImages(edit: BodyEdit, keptIndexes: number[], layout: Artic
   let text = replaceMarker(edit.text, keptIndexes[0], [markerFor(newIndex, gallery)])
   for (const i of keptIndexes.slice(1)) text = replaceMarker(text, i, [])
   return { text, kept: [...edit.kept, gallery] }
+}
+
+export type LinkBlock = Extract<ArticleBlock, { type: 'video' | 'audio' | 'press' }>
+export type LinkEntry = { keptIndex: number; block: LinkBlock }
+
+/** Video, FM and press blocks in the order their marker lines appear in the text. */
+export function linkEntries(text: string, kept: ArticleBlock[]): LinkEntry[] {
+  const indexes = new Set(text.split('\n').map(markerIndex).filter((i): i is number => i !== null))
+  return [...indexes].flatMap((keptIndex) => {
+    const block = kept[keptIndex]
+    return block?.type === 'video' || block?.type === 'audio' || block?.type === 'press' ? [{ keptIndex, block }] : []
+  })
+}
+
+/** Take a kept block out of the text. The kept list is not renumbered, so the other markers stay valid. */
+export function removeKeptBlock(edit: BodyEdit, keptIndex: number): BodyEdit {
+  return { ...edit, text: replaceMarker(edit.text, keptIndex, []) }
 }
 
 /** A group → its photos as single photos again, in place. */

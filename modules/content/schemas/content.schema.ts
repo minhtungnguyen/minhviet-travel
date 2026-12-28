@@ -13,6 +13,7 @@ const text = (max: number) => z.string().trim().min(1).max(max)
 
 export { safeHrefSchema } from '@/modules/content/schemas/safe-href'
 import { safeHrefSchema } from '@/modules/content/schemas/safe-href'
+import { YOUTUBE_ID } from '@/modules/content/domain/external-media'
 import { dealSchema, dealLandingSchema } from '@/modules/content/schemas/deal.schema'
 
 /** Site asset path under /public (e.g. /dest-japan.webp). Uploaded images use mediaId. */
@@ -48,6 +49,13 @@ const imageSizeShape = {
   width: z.number().int().positive().max(50000).optional(),
   height: z.number().int().positive().max(50000).optional(),
 }
+
+/** Page of a newspaper, station or YouTube. http is allowed: it is only opened as a link, never loaded into our page. */
+const outboundUrlSchema = z.string().trim().max(1000).regex(/^https?:\/\/[^\s"'<>]+$/i, 'Link phải bắt đầu bằng https:// hoặc http://')
+const calendarDateSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'Ngày chưa đúng')
+
+export const PRESS_KINDS = ['article', 'video', 'audio'] as const
+export type PressKind = (typeof PRESS_KINDS)[number]
 
 export const articleBlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('paragraph'), text: text(ARTICLE_TEXT_LIMITS.paragraph) }).strict(),
@@ -111,6 +119,40 @@ export const articleBlockSchema = z.discriminatedUnion('type', [
       description: z.string().trim().max(500).optional(),
       label: text(60),
       href: safeHrefSchema,
+    })
+    .strict(),
+  /** YouTube video. Only the id is stored, so nothing but a YouTube player can ever be framed. */
+  z
+    .object({
+      type: z.literal('video'),
+      videoId: z.string().regex(YOUTUBE_ID, 'Mã video YouTube chưa đúng'),
+      title: z.string().trim().max(200).optional(),
+      /** Second to start from (…&t=90). */
+      start: z.number().int().positive().max(86400).optional(),
+      /** YouTube Shorts: upright frame. */
+      vertical: z.boolean().optional(),
+    })
+    .strict(),
+  /** Radio programme: a direct audio file plays in the post, any other link opens the station's page. */
+  z
+    .object({
+      type: z.literal('audio'),
+      url: outboundUrlSchema,
+      title: text(200),
+      station: z.string().trim().max(120).optional(),
+      airedOn: calendarDateSchema.optional(),
+    })
+    .strict(),
+  /** Card to a story about us on a newspaper or TV/radio site. */
+  z
+    .object({
+      type: z.literal('press'),
+      kind: z.enum(PRESS_KINDS).default('article'),
+      url: outboundUrlSchema,
+      title: text(300),
+      outlet: text(120),
+      publishedOn: calendarDateSchema.optional(),
+      excerpt: z.string().trim().max(400).optional(),
     })
     .strict(),
 ])

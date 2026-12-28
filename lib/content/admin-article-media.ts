@@ -1,13 +1,10 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bodyImageMediaIds } from '@/lib/content/media-sizes'
+import { publicMediaUrl } from '@/lib/media/media-store'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 
 export type EditorBodyMedia = Record<string, { url: string; width: number | null; height: number | null }>
-
-export function publicMediaUrl(storagePath: string): string {
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/${storagePath.split('/').map(encodeURIComponent).join('/')}`
-}
 
 /**
  * What an article editor (Tin tức, Ưu đãi) needs to show the photos already

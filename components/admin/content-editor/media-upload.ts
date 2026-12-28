@@ -1,11 +1,13 @@
 import { getBrowserSupabaseClient } from '@/shared/supabase/browser-client'
 import { compressPhoto, type PhotoSize } from '@/lib/media/compress-image'
+import { safeFileName } from '@/lib/media/file-name'
 
 /**
  * Browser-side upload to the Media Library, shared by the image picker and
- * the Media page. Files go straight to Supabase Storage (no server hop),
- * then their metadata row is created through /api/v1/media/assets. Photos are
- * made light first (lib/media/compress-image.ts).
+ * the Media page. Public files go through our server to R2 once MEDIA_STORE=r2
+ * (lib/media/media-store.ts). Otherwise, and for private files, they go
+ * straight to Supabase Storage, then their metadata row is created through
+ * /api/v1/media/assets. Photos are made light first (lib/media/compress-image.ts).
  */
 
 export const MAX_IMAGE_UPLOAD_MB = 10
@@ -13,24 +15,6 @@ export const MAX_IMAGE_UPLOAD_MB = 10
 export const UPLOAD_CONCURRENCY = 3
 /** One year: a stored file never changes, a new upload gets a new name. */
 const CACHE_SECONDS = '31536000'
-
-/** "Ảnh Đoàn khách (1).JPG" → "anh-doan-khach-1.jpg". Storage keys stay ASCII and URL-safe. */
-export function safeFileName(name: string): string {
-  const dot = name.lastIndexOf('.')
-  const base = dot > 0 ? name.slice(0, dot) : name
-  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '') : ''
-  const clean =
-    base
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/đ/g, 'd')
-      .replace(/Đ/g, 'D')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 80) || 'anh'
-  return ext ? `${clean}.${ext}` : clean
-}
 
 export function readImageDimensions(file: File): Promise<{ width: number; height: number } | null> {
   if (!file.type.startsWith('image/')) return Promise.resolve(null)
@@ -65,6 +49,31 @@ export async function preparePhoto(file: File, size?: PhotoSize): Promise<File> 
   return compressPhoto(file, size)
 }
 
+/** Asked for each upload, so a switch made meanwhile (or undone) takes effect at once. */
+async function storesOnR2(): Promise<boolean> {
+  const res = await fetch('/api/v1/media/upload', { cache: 'no-store' }).catch(() => null)
+  const body = res?.ok ? await res.json().catch(() => null) : null
+  return body?.data?.store === 'r2'
+}
+
+async function uploadThroughServer(file: File, folderId?: string): Promise<UploadedMedia> {
+  const dims = await readImageDimensions(file)
+  const query = new URLSearchParams({ filename: file.name })
+  if (folderId) query.set('folderId', folderId)
+  if (dims?.width && dims.height) {
+    query.set('width', String(dims.width))
+    query.set('height', String(dims.height))
+  }
+  const res = await fetch(`/api/v1/media/upload?${query}`, {
+    method: 'POST',
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  })
+  const body = await res.json().catch(() => null)
+  if (!res.ok || !body?.data) throw new Error(body?.error?.message ?? `Tải lên thất bại (lỗi ${res.status}).`)
+  return { id: body.data.id, url: body.data.url, alt: '', name: file.name, width: dims?.width ?? null, height: dims?.height ?? null }
+}
+
 export async function uploadFileToLibrary(
   original: File,
   opts: { visibility?: 'PUBLIC' | 'PRIVATE'; folderId?: string; maxMb?: number; imagesOnly?: boolean; photoSize?: PhotoSize; /** Already light: compressing twice loses quality. */ prepared?: boolean } = {},
@@ -73,6 +82,7 @@ export async function uploadFileToLibrary(
   assertUploadable(original, opts)
   // Private files (contracts, scans) are kept exactly as given.
   const file = visibility === 'PUBLIC' && !opts.prepared ? await compressPhoto(original, opts.photoSize) : original
+  if (visibility === 'PUBLIC' && (await storesOnR2())) return uploadThroughServer(file, opts.folderId)
   const bucket = visibility === 'PUBLIC' ? 'media-public' : 'media-private'
   const storagePath = `${crypto.randomUUID()}-${safeFileName(file.name)}`
   const supabase = getBrowserSupabaseClient()

@@ -1,16 +1,17 @@
 import { getImageProps } from 'next/image'
 import { SITE_URL } from '@/constants/seo'
+import { libraryStoragePath } from '@/lib/media/library-url'
 
-/** A photo in our own public Media Library (Supabase Storage, bucket media-public). */
+/** A photo in our own public Media Library, by either of its addresses (lib/media/library-url.ts). */
 export function isLibraryImage(src: string | null | undefined): src is string {
-  return typeof src === 'string' && /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/media-public\/[^?#]+$/i.test(src) && !/\.svg$/i.test(src)
+  return libraryStoragePath(src) !== null && !/\.svg$/i.test(src ?? '')
 }
 
 /**
  * Address of a Library photo resized by our own server (/_next/image on the
  * VPS, which keeps the result 31 days), for places that cannot use
  * `<Image>`: plain `<img>`, link previews (og:image), structured data. The
- * original, often several MB, then leaves Supabase once instead of on every
+ * original, often several MB, then leaves the store once instead of on every
  * view. A photo narrower than `width` is not enlarged. Everything else (site
  * files, SVG, supplier sites) comes back unchanged, and so does a Library
  * photo while IMAGE_OPTIMIZATION is off.

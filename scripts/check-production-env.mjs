@@ -1,3 +1,5 @@
+import { r2Config } from '../lib/media/r2.mjs'
+
 /**
  * Build-time guard for the env vars whose absence silently loses data or
  * breaks user flows in production (rather than crashing loudly).
@@ -74,6 +76,12 @@ export function checkProductionEnv(env) {
     warnings.push('No newsletter channel (RESEND_API_KEY + LEADS_NOTIFY_EMAIL, TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID, or NEWSLETTER_WEBHOOK_URL): the footer newsletter form will show an error to visitors.')
   } else if (env.NEWSLETTER_WEBHOOK_URL && !isUrl(env.NEWSLETTER_WEBHOOK_URL)) {
     errors.push('NEWSLETTER_WEBHOOK_URL is set but is not a valid http(s) URL.')
+  }
+
+  // Public photos on Cloudflare R2 (lib/media/media-store.ts). Half a setup would silently stay on Supabase.
+  const r2Names = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_BUCKET']
+  if (r2Names.some((name) => env[name]) || env.MEDIA_STORE === 'r2') {
+    if (!r2Config(env)) warnings.push(`R2 is only partly set up, photos stay on Supabase. Check: ${r2Names.join(', ')}.`)
   }
 
   return { errors, warnings }

@@ -52,6 +52,11 @@ select from pg_temp.check_sql('PDF tờ khai (FORM) refused: must be Word', 'pos
   $q$update group_tours set download_forms = '[{"kind":"FORM","label":"Tờ khai visa đoàn","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
 select from pg_temp.check_sql('PDF guide accepted', 'postgres', null,
   $q$update group_tours set download_forms = '[{"kind":"GUIDE","label":"Hướng dẫn","url":"https://x.supabase.co/storage/v1/object/public/media-public/f.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, true);
+-- /kho-anh/ (R2, migration 0076)
+select from pg_temp.check_sql('Library address on our own site accepted', 'postgres', null,
+  $q$update group_tours set passport_sample = '{"src":"/kho-anh/a-1.jpg","alt":"x"}', download_forms = '[{"kind":"GUIDE","label":"X","url":"/kho-anh/f-1.pdf","fileName":"f.pdf","mime":"application/pdf","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, true);
+select from pg_temp.check_sql('other site paths refused', 'postgres', null,
+  $q$update group_tours set passport_sample = '{"src":"/kho-anh/../admin","alt":"x"}' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
 select from pg_temp.check_sql('javascript URL refused', 'postgres', null,
   $q$update group_tours set download_forms = '[{"kind":"GUIDE","label":"X","url":"javascript:alert(1)//storage/v1/object/public/media-public/a","fileName":"a.pdf","mime":"application/pdf","sizeBytes":100}]' where id = '53000000-0000-4000-8000-000000000001'$q$, false);
 select from pg_temp.check_sql('passport sample from another site refused', 'postgres', null,

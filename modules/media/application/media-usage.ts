@@ -7,7 +7,7 @@
  *      image, author avatar, brand logo, destination, staff avatar. Public
  *      pages only resolve ids whose row has `deleted_at is null`, so moving
  *      such a photo to the trash breaks it on the website at once.
- *   2. by public URL (`.../media-public/<storage_path>`): promo banners,
+ *   2. by public URL (`.../media-public/<storage_path>` or `/kho-anh/<storage_path>`): promo banners,
  *      Share Kit posts, showroom area covers, URLs pasted into an article.
  *      Those keep working while the row is in the trash (the file stays in
  *      Storage), but would break the day the file is purged.
@@ -18,6 +18,8 @@
  * `matchMediaUsages` is pure (unit-tested); `loadMediaUsageSources` reads
  * the rows. Add any new table that stores Library photos to both.
  */
+
+import { LIBRARY_PATH } from '@/lib/media/library-url'
 
 export type MediaUsageKind = 'article' | 'deal' | 'seo' | 'author' | 'banner' | 'share_kit' | 'showroom_area' | 'group_tour' | 'other'
 
@@ -88,7 +90,7 @@ function pathNeedles(storagePath: string): string[] {
   const raw = storagePath.trim()
   if (!raw) return []
   const encoded = raw.split('/').map(encodeURIComponent).join('/')
-  return [...new Set([`media-public/${raw}`, `media-public/${encoded}`])]
+  return [...new Set([`media-public/${raw}`, `media-public/${encoded}`, `${LIBRARY_PATH}${raw}`, `${LIBRARY_PATH}${encoded}`])]
 }
 
 /** True when a URL / text points at this asset's public file. */

@@ -2,6 +2,7 @@
 
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
+import { publicMediaUrl } from '@/lib/media/media-store'
 import { sanitizeMediaSearch } from '@/lib/media-library/pagination'
 
 export type MediaImageOption = { id: string; url: string; alt: string; name: string; width: number | null; height: number | null }
@@ -11,10 +12,9 @@ export type MediaImagePage = { items: MediaImageOption[]; total: number }
 type ImageRow = { id: string; storage_path: string; alt_text: string | null; original_filename: string; width: number | null; height: number | null }
 
 function toImageOption(m: ImageRow): MediaImageOption {
-  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/`
   return {
     id: m.id,
-    url: base + String(m.storage_path).split('/').map(encodeURIComponent).join('/'),
+    url: publicMediaUrl(m.storage_path),
     alt: m.alt_text ?? '',
     name: m.original_filename,
     width: m.width ?? null,
@@ -84,10 +84,9 @@ export async function listMediaDocumentsAction(search?: string): Promise<MediaDo
   if (term) query = query.ilike('original_filename', `%${term}%`)
   const { data, error } = await query.order('created_at', { ascending: false }).limit(60)
   if (error || !data) return []
-  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/`
   return data.map((m) => ({
     id: m.id,
-    url: base + String(m.storage_path).split('/').map(encodeURIComponent).join('/'),
+    url: publicMediaUrl(m.storage_path),
     name: m.original_filename,
     mime: m.mime_type,
     sizeBytes: Number(m.file_size_bytes),

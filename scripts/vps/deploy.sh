@@ -80,6 +80,25 @@ install_schedules() {
 }
 install_schedules && echo "==> Đã đặt các lịch chạy tự động" || echo "!! Chưa đặt được các lịch chạy tự động"
 
+# Nginx settings the site needs (why: see the file itself). Put back as it was
+# when `nginx -t` refuses the result. Never fails the deploy.
+install_nginx_conf() {
+  local src="$release/scripts/vps/nginx/minhviet-proxy-buffers.conf"
+  local dest="${NGINX_CONF_DIR:-/etc/nginx/conf.d}/minhviet-proxy-buffers.conf"
+  local backup=""
+  cmp -s "$src" "$dest" && return 0
+  if [ -f "$dest" ]; then
+    backup=$(mktemp) || return 1
+    cat "$dest" > "$backup" || return 1
+  fi
+  if sudo install -m 644 "$src" "$dest" && sudo nginx -t && sudo systemctl reload nginx; then
+    return 0
+  fi
+  if [ -n "$backup" ]; then sudo install -m 644 "$backup" "$dest"; else sudo rm -f "$dest"; fi
+  return 1
+}
+install_nginx_conf && echo "==> Nginx: đã đủ chỗ cho cookie đăng nhập" || echo "::warning::Chưa đặt được cấu hình Nginx, đăng nhập Admin có thể lỗi 502"
+
 # Remove old releases, never the one being served.
 ls -1dt "$RELEASES"/*/ | tail -n +$((KEEP + 1)) | while read -r old; do
   [ "$(readlink -f "$old")" = "$(readlink -f "$CURRENT")" ] || rm -rf "$old"

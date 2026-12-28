@@ -1,0 +1,24 @@
+MÃ BÀI VÀ GHI NGUỒN KHÁCH
+=========================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Merge trước
+cũng không hỏng: bài chưa hiện mã, ô "Khách đến từ bài nào" chưa hiện, lượt
+bấm liên hệ vẫn đếm như cũ. Cần SQL 0027 và 0040 (đã có trên production).
+
+Dán một lần vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/ma-bai-nguon-khach/sql/MA-BAI-CHAY-1-LAN.sql
+Chạy lại lần 2 an toàn, mã đã cấp giữ nguyên.
+
+Nội dung:
+  1. database/migrations/0075_share_post_code.sql
+  2. dòng schema_migrations 20261229020001
+Không policies, không seed, không quyền mới, không env mới.
+
+File tự in kết quả, mong đợi: so_bai = so_bai_co_ma = so_ma_khac_nhau, cot_luot_bam 4.
+
+Sau khi deploy: Admin > Chia sẻ mạng xã hội, mỗi bài có nhãn "Mã bài". Bấm sao
+chép, dán thử: có thêm câu mời nhắn mã. Câu này sửa ở Nội dung trang > Chia sẻ
+mạng xã hội. Admin > Yêu cầu tư vấn > Dán chat: có ô "Khách đến từ bài nào".
+
+Quay lui: đưa code về bản trước, rồi chạy MA-BAI-QUAY-LUI.sql cùng thư mục.
+Mất mã bài và tên chiến dịch của lượt bấm; bài, khách, lượt bấm giữ nguyên.

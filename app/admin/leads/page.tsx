@@ -4,6 +4,7 @@ import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { LeadsView } from '@/components/admin/leads/leads-view'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { leadClient, leadProductColumnsReady, listAdminLeads, listDealValues, listLeadAssignees, listLeadInteractions, loadPipelineConfig } from '@/app/admin/leads/load'
+import { listPostRefs } from '@/lib/share-kit/post-lookup'
 import { listProductOptions } from '@/lib/product-tags/catalog'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { listAccountOptions } from '@/app/admin/khach-hang/load'
@@ -23,7 +24,7 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
   // Deal values: CEO, sales managers, system admins only (policies/0026 also enforces it).
   const canSeeValue = hasPermission(actor, 'sales.deal_value.manage')
   const ids = leads.map((l) => l.id)
-  const [interactions, values, accountOptions] = await Promise.all([listLeadInteractions(ids), canSeeValue ? listDealValues(ids) : Promise.resolve({}), listAccountOptions()])
+  const [interactions, values, accountOptions, posts] = await Promise.all([listLeadInteractions(ids), canSeeValue ? listDealValues(ids) : Promise.resolve({}), listAccountOptions(), listPostRefs()])
   // Company controls only once migration 0042 is on (the lead rows then carry contact_id).
   const customersReady = leads.some((l) => l.contactId) || accountOptions.length > 0
   // Product picker (migration 0070): only once the lead rows carry product_type.
@@ -53,6 +54,7 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
       customersReady={customersReady}
       productOptions={productOptions}
       productsReady={productsReady}
+      posts={posts}
     />
   )
 }

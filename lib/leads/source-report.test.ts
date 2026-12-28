@@ -64,8 +64,8 @@ describe('buildSourceReport', () => {
     rowToReportLead(row({ submitted_at: '2026-10-01T00:00:00Z' })),
   ]
   const clicks: ReportClick[] = [
-    { createdAt: '2026-12-11T00:00:00Z', channel: 'zalo', pagePath: '/tour-ghep-trong-nuoc/ha-long', lastChannel: 'facebook' },
-    { createdAt: '2026-12-11T00:00:00Z', channel: 'phone', pagePath: '/', lastChannel: '' },
+    { createdAt: '2026-12-11T00:00:00Z', channel: 'zalo', pagePath: '/tour-ghep-trong-nuoc/ha-long', lastChannel: 'facebook', utmSource: 'facebook', utmMedium: 'social', utmCampaign: 'ha-long-thang-12' },
+    { createdAt: '2026-12-11T00:00:00Z', channel: 'phone', pagePath: '/', lastChannel: '', utmSource: 'google.com', utmCampaign: '' },
     { createdAt: '2026-12-11T00:00:00Z', channel: 'contact_form', pagePath: '/', lastChannel: '' },
     { createdAt: '2026-09-01T00:00:00Z', channel: 'zalo', pagePath: '/', lastChannel: 'facebook' },
   ]
@@ -73,6 +73,12 @@ describe('buildSourceReport', () => {
 
   it('counts only real, non-merged leads inside the period', () => {
     expect(r.totals).toEqual({ leads: 3, won: 1, spam: 1, clicks: 2, withCampaign: 2 })
+  })
+  it('does not call a referrer host a campaign', () => {
+    const google = rowToReportLead(row({ last_channel: 'google_search', utm_source: 'google.com', utm_medium: null, utm_campaign: null }))
+    const report = buildSourceReport([google], [], '30', NOW)
+    expect(report.totals.withCampaign).toBe(0)
+    expect(report.campaigns).toEqual([])
   })
   it('groups by channel with clicks', () => {
     const fb = r.channels.find((c) => c.channel === 'facebook')!
@@ -83,7 +89,7 @@ describe('buildSourceReport', () => {
     expect(r.channels.some((c) => c.channel === 'tiktok')).toBe(false)
   })
   it('groups campaigns, landing pages, form pages and click pages', () => {
-    expect(r.campaigns).toEqual([{ key: 'ha-long-thang-12|facebook|social', label: 'ha-long-thang-12 · facebook / social', leads: 2, won: 1 }])
+    expect(r.campaigns).toEqual([{ key: 'ha-long-thang-12|facebook|social', label: 'ha-long-thang-12 · facebook / social', leads: 2, won: 1, clicks: 1 }])
     expect(r.landingPages[0]).toMatchObject({ key: '/tour-ghep-trong-nuoc/ha-long', leads: 2 })
     expect(r.formPages.map((p) => p.key)).toEqual(['/tour-ghep-trong-nuoc/ha-long', '/contact'])
     expect(r.clickPages).toEqual([

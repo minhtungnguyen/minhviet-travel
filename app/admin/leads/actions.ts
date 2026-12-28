@@ -10,6 +10,8 @@ import { findLeadDuplicates, leadClient, loadPipelineConfig, type DuplicateHit }
 import { notifyLeadAssigned } from '@/lib/leads/lead-assignment-notify'
 import { serviceText } from '@/lib/leads/chat-paste'
 import { isProductType } from '@/lib/product-tags/product-ref'
+import { findPostCodes, normalizePostCode } from '@/lib/share-kit/post-code'
+import { findPostByCodes, postUtm } from '@/lib/share-kit/post-lookup'
 
 export type LeadActionResult = { ok: boolean; message: string }
 
@@ -228,6 +230,8 @@ export type ManualLeadInput = {
   assignTo?: string
   nextAction?: string
   nextActionDueIso?: string | null
+  /** "Khách đến từ bài nào": the code staff left in the field. undefined = field not checked, so the chat is searched. */
+  postCode?: string
 }
 
 export type ManualLeadResult = LeadActionResult & { duplicates?: DuplicateHit[]; id?: string }
@@ -253,6 +257,10 @@ export async function createManualLeadAction(input: ManualLeadInput, force = fal
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, message: 'Email không hợp lệ.' }
     if (!channel) return { ok: false, message: 'Vui lòng chọn kênh khách liên hệ.' }
     if (!actor.organizationId) return { ok: false, message: 'Tài khoản chưa gắn với công ty.' }
+
+    const typedCode = normalizePostCode(input.postCode ?? '')
+    const post = await findPostByCodes(input.postCode === undefined ? findPostCodes(input.message) : typedCode ? [typedCode] : [])
+    if (input.postCode?.trim() && !post) return { ok: false, message: `Không có bài nào mang mã “${input.postCode.trim().slice(0, 20)}”. Kiểm tra lại hoặc để trống.` }
 
     if (!force) {
       const duplicates = await findLeadDuplicates(phone, email)
@@ -294,12 +302,14 @@ export async function createManualLeadAction(input: ManualLeadInput, force = fal
         source_label: manualSourceLabel(channel.key, String((me as { display_name?: string } | null)?.display_name ?? '')),
         next_action: nextAction || null,
         next_action_due_at: due,
+        ...(post ? postUtm(post) : {}),
         payload: {
           organization: input.organization.trim().slice(0, 160) || undefined,
           serviceInterestLabel: serviceText(input.service, input.need) || undefined,
           message: input.message.trim() || undefined,
           messagedOn: /^\d{4}-\d{2}-\d{2}$/.test(input.messagedOn ?? '') ? input.messagedOn : undefined,
           askBack: (input.questions ?? []).slice(0, 4).map((q) => String(q).slice(0, 160)).join('\n') || undefined,
+          sharePost: post ? `${post.code} · ${post.title}` : undefined,
           formSource: 'manual-entry',
           channel: channel.key,
         },

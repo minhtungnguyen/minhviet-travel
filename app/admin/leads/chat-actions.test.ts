@@ -23,6 +23,7 @@ function db() {
         order: () => q,
         limit: () => q,
         eq: (k: string, v: unknown) => (tests.push((r) => r[k] === v), q),
+        in: (k: string, v: unknown[]) => (tests.push((r) => v.includes(r[k])), q),
         is: (k: string, v: unknown) => (tests.push((r) => (r[k] ?? null) === v), q),
         or: () => (tests.push((r) => !r.phone), q),
         update: (patch: Row) => {
@@ -112,6 +113,40 @@ describe('createManualLeadAction', () => {
     expect(await createManualLeadAction({ ...manual, phone: '0900' })).toMatchObject({ ok: false })
     expect(await createManualLeadAction({ ...manual, nextAction: 'Gọi', nextActionDueIso: null })).toMatchObject({ ok: false })
     expect(h.tables.form_submissions ?? []).toHaveLength(0)
+  })
+})
+
+describe('mã bài', () => {
+  const post = { website_id: 'w', post_code: 'HQ47', content_title: 'Hàn Quốc 5N4Đ', channel: 'facebook', utm_campaign: 'tour-ghep-han-quoc' }
+  beforeEach(() => {
+    h.tables.share_kit_posts = [post]
+  })
+
+  it('finds the post in the pasted chat, only when the code is real', async () => {
+    h.permissions.delete('sales_assistant.run')
+    const chat = { customerName: '', messagedOn: '2026-12-27' }
+    expect(await readChatAction({ ...chat, chat: 'Bay VN72, mã hq47 ạ' })).toMatchObject({ post: { code: 'HQ47', title: 'Hàn Quốc 5N4Đ' } })
+    expect(await readChatAction({ ...chat, chat: 'mã AB23' })).toMatchObject({ ok: true, post: null })
+  })
+
+  it('saves the post on a new lead, also when nobody pressed "Đọc đoạn chat"', async () => {
+    await createManualLeadAction({ ...manual, message: 'Cho mình lịch trình mã HQ47' })
+    expect(h.tables.form_submissions[0]).toMatchObject({ utm_source: 'facebook', utm_medium: 'social', utm_campaign: 'tour-ghep-han-quoc', utm_content: 'HQ47', payload: { sharePost: 'HQ47 · Hàn Quốc 5N4Đ' } })
+  })
+
+  it('respects a field staff emptied, and refuses a code that does not exist', async () => {
+    await createManualLeadAction({ ...manual, message: 'mã HQ47', postCode: '' })
+    expect(h.tables.form_submissions[0]).not.toHaveProperty('utm_campaign')
+    expect(await createManualLeadAction({ ...manual, postCode: 'AB23' })).toMatchObject({ ok: false, message: expect.stringContaining('AB23') })
+    expect(h.tables.form_submissions).toHaveLength(1)
+  })
+
+  it('notes the post in the history of a customer we already have, without changing their first source', async () => {
+    h.tables.form_submissions = [lead({ utm_source: 'google.com' })]
+    await addChatToLeadAction(ID, { channel: 'zalo', messagedOn: '2026-12-27', service: 'Tour ghép', chat: 'mã HQ47', nextAction: '', nextActionDueIso: null })
+    expect(h.tables.lead_interactions[0].body).toContain('Từ bài HQ47 (Hàn Quốc 5N4Đ)')
+    expect(h.tables.form_submissions[0]).toMatchObject({ utm_source: 'google.com' })
+    expect(h.tables.form_submissions[0]).not.toHaveProperty('utm_campaign')
   })
 })
 

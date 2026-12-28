@@ -7,6 +7,7 @@ import { LeadCompanyPicker } from '@/components/admin/customers/customer-forms'
 import { LeadFollowUp } from '@/components/admin/leads/lead-follow-up'
 import { LeadMerge } from '@/components/admin/leads/lead-merge'
 import { LeadAddPhone } from '@/components/admin/leads/lead-add-phone'
+import type { PostRef } from '@/lib/share-kit/post-lookup'
 import { ManualLeadForm } from '@/components/admin/leads/manual-lead-form'
 import { assigneeLabel, countLeads, DEFAULT_PIPELINE_CONFIG, dueState, formatVnd, localDuplicates, lostReasonBreakdown, pipelineSummary, SOURCE_FILTERS, sourceFilterLabel, filterLeads, formatLeadTime, LEAD_TAB_LABEL, LEAD_TABS, zaloPhone, type AdminLead, type AssigneeFilter, type AssigneeNames, type DealValues, type LeadInteraction, type LeadTab, type PipelineConfig, type SourceFilter, visitsByContact } from '@/lib/leads/admin-leads'
 import type { LeadAssignee } from '@/app/admin/leads/load'
@@ -60,12 +61,14 @@ type Props = {
   /** Products staff can pick for a lead (migration 0070); productsReady false hides the control before it. */
   productOptions?: ProductOption[]
   productsReady?: boolean
+  /** Share Kit posts with a code, for "Khách đến từ bài nào"; null before migration 0075. */
+  posts?: PostRef[] | null
   /** sales_assistant.run: "Trả lời nhanh" on each lead. */
   canUseAssistant?: boolean
 }
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false, productOptions = [], productsReady = false, canUseAssistant = false }: Props) {
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false, productOptions = [], productsReady = false, posts = null, canUseAssistant = false }: Props) {
   const now = new Date()
   const labels = pipeline.labels
   const tabLabel = (t: LeadTab) => (t === 'all' || t === 'spam' ? LEAD_TAB_LABEL[t] : labels[t])
@@ -97,7 +100,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
         </a>
       </div>
 
-      <ManualLeadForm canAssign={canAssign} assignees={assignees} me={me} canUseAssistant={canUseAssistant} stageLabels={labels} />
+      <ManualLeadForm canAssign={canAssign} assignees={assignees} me={me} canUseAssistant={canUseAssistant} stageLabels={labels} posts={posts} />
 
       <section aria-label="Phễu bán hàng" className="rounded-xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

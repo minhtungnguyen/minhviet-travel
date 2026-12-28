@@ -17,6 +17,8 @@ import { ASK_PHONE, CHANNEL_INTERACTION, CHAT_MAX, CHAT_READ_TITLE, chatHistoryT
 import { CHAT_READ_PROMPT, chatReadMessage, chatReadSchema, type ChatRead } from '@/lib/leads/chat-read'
 import { addLeadInteractionAction, setNextActionAction, type LeadActionResult } from '@/app/admin/leads/actions'
 import { findLeadDuplicates, leadClient, type DuplicateHit } from '@/app/admin/leads/load'
+import { findPostCodes, normalizePostCode } from '@/lib/share-kit/post-code'
+import { findPostByCodes, type PostRef } from '@/lib/share-kit/post-lookup'
 
 /** "Dán chat, tạo Lead" (owner 27/12/2026). Reading a chat saves nothing about the customer. */
 
@@ -47,7 +49,7 @@ async function readWithAi(chat: string, messagedOn: string, userId: string): Pro
 
 export type ReadChatResult =
   | { ok: false; message: string }
-  | { ok: true; phones: string[]; emails: string[]; duplicates: DuplicateHit[]; read: ChatRead | null; notice: string }
+  | { ok: true; phones: string[]; emails: string[]; duplicates: DuplicateHit[]; post: PostRef | null; read: ChatRead | null; notice: string }
 
 /** Phone and email by code, the need by AI. Without the AI the first two still come back, with the reason. */
 export async function readChatAction(input: { chat: string; customerName: string; messagedOn: string }): Promise<ReadChatResult> {
@@ -59,7 +61,7 @@ export async function readChatAction(input: { chat: string; customerName: string
     if (chat.length > CHAT_MAX) return { ok: false, message: `Đoạn chat dài quá (tối đa ${CHAT_MAX.toLocaleString('vi-VN')} ký tự). Chỉ dán phần khách hỏi mua dịch vụ.` }
     const phones = findChatPhones(chat)
     const emails = findChatEmails(chat)
-    const duplicates = phones[0] || emails[0] ? await findLeadDuplicates(phones[0] ?? '', emails[0] ?? '') : []
+    const [duplicates, post] = await Promise.all([phones[0] || emails[0] ? findLeadDuplicates(phones[0] ?? '', emails[0] ?? '') : [], findPostByCodes(findPostCodes(chat))])
     let read: ChatRead | null = null
     let notice = ''
     if (!hasPermission(actor, 'sales_assistant.run')) notice = 'Tài khoản này chưa có quyền dùng AI. Anh/chị điền dịch vụ và nhu cầu bằng tay.'
@@ -71,7 +73,7 @@ export async function readChatAction(input: { chat: string; customerName: string
         notice = `Phượng chưa đọc được đoạn này${error instanceof AiImportError ? ` (${error.message.replace(/\.$/, '')})` : ''}. Anh/chị điền dịch vụ và nhu cầu bằng tay, phần còn lại vẫn dùng được.`
       }
     }
-    return { ok: true, phones, emails, duplicates, read, notice }
+    return { ok: true, phones, emails, duplicates, post, read, notice }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : 'Có lỗi xảy ra.' }
   }
@@ -80,13 +82,18 @@ export async function readChatAction(input: { chat: string; customerName: string
 /** "Ghi vào khách cũ": the chat goes to the care history; a next step already set there is kept. */
 export async function addChatToLeadAction(
   id: string,
-  input: { channel: string; messagedOn: string; service: string; chat: string; nextAction: string; nextActionDueIso: string | null },
+  input: { channel: string; messagedOn: string; service: string; chat: string; nextAction: string; nextActionDueIso: string | null; postCode?: string },
 ): Promise<LeadActionResult> {
   const channel = manualChannel(input.channel)
   if (!UUID.test(id) || !channel) return { ok: false, message: 'Khách hoặc kênh liên hệ không hợp lệ.' }
   if (!input.chat.trim() && !input.service.trim()) return { ok: false, message: 'Chưa có đoạn chat hoặc nhu cầu để ghi.' }
   if (input.chat.length > CHAT_MAX) return { ok: false, message: 'Đoạn chat dài quá. Chỉ dán phần khách hỏi mua dịch vụ.' }
-  const saved = await addLeadInteractionAction(id, CHANNEL_INTERACTION[channel.key], chatHistoryText({ channelLabel: channel.label, messagedOn: DAY.test(input.messagedOn) ? input.messagedOn : '', service: input.service, chat: input.chat }))
+  if (!hasPermission(await resolveActor(), 'forms.submission.read')) return NO_PERMISSION
+  // Kept in the care history only: this customer already has their own first source.
+  const code = normalizePostCode(input.postCode ?? '')
+  const post = await findPostByCodes(input.postCode === undefined ? findPostCodes(input.chat) : code ? [code] : [])
+  if (input.postCode?.trim() && !post) return { ok: false, message: `Không có bài nào mang mã “${input.postCode.trim().slice(0, 20)}”. Kiểm tra lại hoặc để trống.` }
+  const saved = await addLeadInteractionAction(id, CHANNEL_INTERACTION[channel.key], chatHistoryText({ channelLabel: channel.label, messagedOn: DAY.test(input.messagedOn) ? input.messagedOn : '', service: input.service, chat: input.chat, post }))
   if (!saved.ok) return saved
   const client = await leadClient()
   const { data } = await client.from('form_submissions').select('next_action').eq('id', id).maybeSingle()

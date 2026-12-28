@@ -5,9 +5,10 @@ import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { BRAND_COVER_CMS_KEY, type BrandCoverContent } from '@/lib/brand-cover/cover-content'
 import { BAN_TIN, coverDate, findPhotoByKey, parseCoverFile } from '@/lib/brand-cover/cover'
 import { renderBrandCover } from '@/lib/brand-cover/render'
+import { findRemovedPhoto } from '@/lib/brand-cover/removed-photo'
 
 /**
- * GET /anh-bia/<article id>/<ban-tin | photo key>.jpg — the brand cover of
+ * GET /anh-bia/<article id>/<ban-tin | photo key>[-the][-<version>].jpg — the brand cover of
  * one Tin tức article, drawn from its current title and category
  * (lib/brand-cover). Not a stored file: editing the title updates it.
  * Drafts are drawn too (the editor previews them); the article id is a
@@ -43,8 +44,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ articleId: str
   const categoryName = (cat as { name: string } | null)?.name ?? 'Tin tức'
 
   const [content, site] = await Promise.all([getCmsPageContent(BRAND_COVER_CMS_KEY) as unknown as Promise<BrandCoverContent>, getSiteInfo()])
-  const photo = parsed.photo === BAN_TIN ? null : findPhotoByKey(content.photos, parsed.photo)
-  const key = [parsed.articleId, parsed.photo, row.updated_at, categoryName, photo?.src ?? '', content.settings.newsLabel, content.settings.footerLeft, site.hotline.display].join('|')
+  const photo = parsed.photo === BAN_TIN ? null : (findPhotoByKey(content.photos, parsed.photo) ?? (await findRemovedPhoto(db, parsed.photo)))
+  const key = [parsed.articleId, parsed.photo, parsed.card ? 'the' : '', row.updated_at, categoryName, photo?.src ?? '', content.settings.newsLabel, content.settings.footerLeft, site.hotline.display].join('|')
   let jpeg = cache.get(key)
   if (!jpeg) {
     jpeg = await renderBrandCover({
@@ -56,6 +57,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ articleId: str
       hotline: site.hotline.display,
       photoSrc: photo?.src ?? null,
       credit: photo?.credit || undefined,
+      card: parsed.card,
     })
     remember(key, jpeg)
   }

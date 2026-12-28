@@ -7,6 +7,7 @@ import { getPublicEnv } from '@/shared/env'
 import { SupabaseContentRepository } from '@/modules/content/infrastructure/content.repository'
 import type { ContentArticle, ContentAuthor, ContentCategory, ContentSchemaType } from '@/modules/content/domain/types'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
+import { brandCoverImages, coverDate } from '@/lib/brand-cover/cover'
 import { orderCategoryTree } from '@/modules/content/domain/category-tree'
 import { buildTableOfContents, foldVietnamese, type TocEntry } from '@/modules/content/domain/article-content'
 import { getInsuranceArticles } from '@/lib/insurance/insurance-repository'
@@ -60,7 +61,8 @@ export type PublicArticleCard = {
   href: string
   title: string
   excerpt: string
-  image: { src: string; alt: string }
+  /** `share`: another drawing for link previews (brand covers only, lib/brand-cover). */
+  image: { src: string; alt: string; share?: string }
   publishedAt: string
   category: PublicCardCategory | null
   isFeatured: boolean
@@ -301,6 +303,8 @@ function cardCategory(category: PublicCategory, all: PublicCategory[]): PublicCa
 function toCard(article: ContentArticle, categories: PublicCategory[], mediaUrls: Map<string, string>): PublicArticleCard {
   const category = categories.find((c) => c.id === article.primaryCategoryId) ?? null
   const featured = article.featuredMediaId ? mediaUrls.get(article.featuredMediaId) : undefined
+  const publishedAt = article.publishedAt ?? article.createdAt
+  const cover = featured ? null : brandCoverImages(article.coverImagePath, { title: article.title, category: category?.name ?? '', date: coverDate(publishedAt) })
   return {
     key: `cms:${article.id}`,
     slug: article.slug,
@@ -308,8 +312,8 @@ function toCard(article: ContentArticle, categories: PublicCategory[], mediaUrls
     href: category?.slug === DEAL_CATEGORY_SLUG ? dealPath(article.slug) : articlePath(article.slug),
     title: article.title,
     excerpt: article.excerpt ?? '',
-    image: { src: featured ?? article.coverImagePath ?? category?.fallbackImage ?? DEFAULT_ARTICLE_IMAGE, alt: article.title },
-    publishedAt: article.publishedAt ?? article.createdAt,
+    image: cover ? { ...cover, alt: article.title } : { src: featured ?? article.coverImagePath ?? category?.fallbackImage ?? DEFAULT_ARTICLE_IMAGE, alt: article.title },
+    publishedAt,
     category: category ? cardCategory(category, categories) : null,
     isFeatured: article.isFeatured,
     readingMinutes: article.readingMinutes,

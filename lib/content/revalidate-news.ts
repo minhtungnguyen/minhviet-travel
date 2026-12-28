@@ -12,6 +12,7 @@ export function revalidateNews(slug?: string) {
   revalidatePath('/')
   revalidatePath('/sitemap.xml')
   revalidatePath('/admin/tin-tuc', 'layout')
+  revalidatePath('/kham-pha-hai-phong')
   // Service pages that show a "bài viết theo dịch vụ" block (lib/content/service-topic-routes.ts).
   for (const path of SERVICE_TOPIC_BLOCK_PATHS) revalidatePath(path)
 }

@@ -6,6 +6,7 @@ import { getContentService } from '@/lib/content/get-content-service'
 import { loadArticleEditorMedia, publicMediaUrl } from '@/lib/content/admin-article-media'
 import { DEAL_CATEGORY_SLUG } from '@/lib/deals/deal-config'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
+import { categoryFamilyIds, orderCategoryTree } from '@/modules/content/domain/category-tree'
 import type { ServiceTopic } from '@/modules/content/domain/service-topics'
 import { ServiceTopicRepository } from '@/modules/content/infrastructure/service-topic.repository'
 import { loadContentPipelineView } from '@/lib/pipelines/load-views'
@@ -14,6 +15,7 @@ import { selfApprovalBlocked } from '@/lib/pipelines/evaluate'
 export type NewsCategory = {
   id: string
   slug: string
+  parentId: string | null
   name: string
   description: string | null
   position: number
@@ -68,19 +70,19 @@ export async function loadNewsAdmin() {
   if (website) {
     const { data, error } = await db
       .from('content_categories')
-      .select('id, slug, name, description, position, status')
+      .select('id, slug, parent_id, name, description, position, status')
       .eq('website_id', website.id)
       .eq('locale', 'vi')
       .is('deleted_at', null)
       .order('position')
     if (error) schemaReady = false
     else {
-      const rows = (data ?? []) as Omit<NewsCategory, 'articleCount'>[]
+      const rows = ((data ?? []) as (Omit<NewsCategory, 'articleCount' | 'parentId'> & { parent_id: string | null })[]).map(({ parent_id, ...c }) => ({ ...c, parentId: parent_id }))
       dealCategoryId = rows.find((c) => c.slug.toLowerCase() === DEAL_CATEGORY_SLUG)?.id ?? null
       const { data: counts } = await db.from('content_articles').select('primary_category_id').eq('website_id', website.id).is('deleted_at', null).limit(5000)
       const tally = new Map<string, number>()
       for (const r of (counts ?? []) as { primary_category_id: string }[]) tally.set(r.primary_category_id, (tally.get(r.primary_category_id) ?? 0) + 1)
-      categories = rows.filter((c) => c.id !== dealCategoryId).map((c) => ({ ...c, articleCount: tally.get(c.id) ?? 0 }))
+      categories = orderCategoryTree(rows.filter((c) => c.id !== dealCategoryId)).map((c) => ({ ...c, articleCount: tally.get(c.id) ?? 0 }))
     }
   }
 
@@ -104,7 +106,7 @@ export async function listNewsArticles(
     .order('updated_at', { ascending: false })
     .limit(500)
   if (ctx.dealCategoryId) query = query.neq('primary_category_id', ctx.dealCategoryId)
-  if (filter.categoryId) query = query.eq('primary_category_id', filter.categoryId)
+  if (filter.categoryId) query = query.in('primary_category_id', categoryFamilyIds(ctx.categories, filter.categoryId))
   const q = filter.q?.trim()
   if (q) query = query.ilike('title', `%${q.replace(/[%,()]/g, ' ')}%`)
   const { data, error } = await query

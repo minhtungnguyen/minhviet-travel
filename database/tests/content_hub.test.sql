@@ -120,7 +120,10 @@ from content_articles a where a.id in ('00000000-0000-0000-0000-00000000a001', '
 
 -- 1. Seeds ---------------------------------------------------------------------
 insert into test_results select '1.01 eight categories seeded for minhviettravel.com',
-  (select count(*) from content_categories c join websites w on w.id = c.website_id where lower(w.domain) = 'minhviettravel.com' and c.slug not in ('uu-dai', 've-vui-choi')) = 8, null;
+  (select count(*) from content_categories c join websites w on w.id = c.website_id where lower(w.domain) = 'minhviettravel.com' and c.slug not in ('uu-dai', 've-vui-choi', 'hai-phong') and c.parent_id is null) = 8, null;
+insert into test_results select '1.01b Hải Phòng (seed 0074) sits after Du lịch Việt Nam with four children',
+  (select count(*) from content_categories k join content_categories p on p.id = k.parent_id where p.slug = 'hai-phong' and p.parent_id is null) = 4
+  and (select p.position - v.position from content_categories p join content_categories v on v.website_id = p.website_id and v.slug = 'du-lich-viet-nam' where p.slug = 'hai-phong') = 1, null;
 insert into test_results select '1.02 SUPER_ADMIN holds every content.* permission', not exists (
   select 1 from permissions p where p.key like 'content.%' and not exists (
     select 1 from role_permissions rp join roles r on r.id = rp.role_id where r.key = 'SUPER_ADMIN' and rp.permission_id = p.id)), null;

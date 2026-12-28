@@ -43,6 +43,8 @@ describe('which place an article is about (real titles, 12/2026)', () => {
     expect(about('DOANH NGHIỆP HẢI PHÒNG – BAY QUỐC TẾ NGAY TỪ CÁT BI!', { categorySlug: 've-may-bay', excerpt: 'Hải Phòng – Seoul (Incheon)' })).toContain('Seoul')
     expect(about('Tour Tết từ Hải Phòng', { body: 'Sa Pa lạnh. Sapa có tuyết. Đi Sa Pa nhớ áo ấm. Ghé Huế.' })).toBe('Sapa')
     expect(about('Tour Tết từ Hải Phòng', { body: 'Ghé Huế một lần.' })).toBeNull()
+    // A child of the Hải Phòng category is about Hải Phòng even when the title does not say so.
+    expect(about('Một ngày ăn gì', { categorySlug: 'hai-phong-foodtour', parentCategorySlug: 'hai-phong', body: 'Huế, Huế, Huế' })).toEqual(about('Rừng ngập mặn Hải Phòng'))
     expect(about('Ưu đãi thẻ', { categorySlug: 'tin-minh-viet', body: 'Huế, Huế, Huế' })).toBeNull()
   })
 })

@@ -48,6 +48,7 @@ function toMessage(error: unknown, input?: unknown): string {
   if (/content\.article\.publish/i.test(message)) return 'Tài khoản chưa có quyền đăng bài. Hãy bấm “Gửi duyệt” để quản lý đăng.'
   if (/content\.article\.review/i.test(message)) return 'Tài khoản chưa có quyền duyệt bài.'
   if (/saved by someone else/i.test(message)) return 'Có người vừa lưu bài này. Tải lại trang rồi sửa tiếp.'
+  if (/own parent|itself a child|with children/i.test(message)) return 'Chuyên mục chỉ có hai cấp: mục cha không được nằm trong mục khác, và mục đang có mục con thì không chuyển thành mục con được.'
   if (/migration 0047/i.test(message)) return 'Chủ đề dịch vụ và “Hiển thị đến” chưa bật trên database (cần chạy migration 0047). Bài đã lưu, nhưng chưa lưu được hai mục này.'
   if (/Service topic is hidden/i.test(message)) return 'Có chủ đề dịch vụ đang ẩn hoặc không thuộc website này. Bỏ chọn chủ đề đó rồi lưu lại.'
   if (/Changing a published or scheduled article/i.test(message)) return 'Bài đang hiển thị: chỉ người có quyền đăng bài mới đổi được chủ đề dịch vụ và “Hiển thị đến”.'

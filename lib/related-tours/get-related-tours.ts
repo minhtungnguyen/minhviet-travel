@@ -31,7 +31,7 @@ export async function getArticleTours(article: PublicArticleDetail): Promise<Art
     if (!content.block.enabled) return null
     const [tours, samples] = await Promise.all([loadTourCards(), getCmsPageContent('chuong-trinh-mau') as Promise<SampleProgramsContent>])
     const found = relatedTours({
-      article: { title: article.title, excerpt: article.excerpt, categorySlug: article.category?.slug, body: articlePlainText(article.body) },
+      article: { title: article.title, excerpt: article.excerpt, categorySlug: article.category?.slug, parentCategorySlug: article.category?.parent?.slug, body: articlePlainText(article.body) },
       tours: tours.map((item) => ({ item, places: groupTourPlaces(item) })),
       programs: visiblePrograms(samples).map((item) => ({ item, places: programPlaces(item) })),
       extraPlaces: content.places.extra,

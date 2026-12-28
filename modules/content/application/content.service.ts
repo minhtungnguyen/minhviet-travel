@@ -1,3 +1,4 @@
+import { categoryParentIssue } from '@/modules/content/domain/category-tree'
 import { AppError } from '@/shared/errors/app-error'
 import { hasPermission, requirePermission, requireWebsiteAccess, type ActorContext } from '@/shared/auth/guards'
 import type { AuditLogger } from '@/modules/audit/domain/types'
@@ -417,7 +418,10 @@ export class ContentService {
     requirePermission(actor, 'content.taxonomy.manage')
     await this.checkWebsiteAccess(actor, input.websiteId)
     if (RESERVED_ARTICLE_SLUGS.has(input.slug)) throw AppError.conflict(`Slug "${input.slug}" is reserved`)
-    if (input.parentId) await this.assertCategoryBelongs(input.parentId, input.websiteId, input.locale)
+    if (input.parentId) {
+      await this.assertCategoryBelongs(input.parentId, input.websiteId, input.locale)
+      await this.assertCategoryParent(null, input.parentId, input.websiteId, input.locale)
+    }
     const category = await this.repository.insertCategory(input)
     await this.audit(actor, input.websiteId, 'content.category.created', 'content_category', category.id, requestId)
     return category
@@ -430,12 +434,20 @@ export class ContentService {
     await this.checkWebsiteAccess(actor, existing.websiteId)
     if (input.slug && RESERVED_ARTICLE_SLUGS.has(input.slug)) throw AppError.conflict(`Slug "${input.slug}" is reserved`)
     if (input.parentId) {
-      if (input.parentId === id) throw AppError.validation('A category cannot be its own parent')
       await this.assertCategoryBelongs(input.parentId, existing.websiteId, existing.locale)
+      await this.assertCategoryParent(id, input.parentId, existing.websiteId, existing.locale)
     }
     const category = await this.repository.updateCategory(id, input)
     await this.audit(actor, existing.websiteId, 'content.category.updated', 'content_category', id, requestId)
     return category
+  }
+
+  /** Categories go one level deep (parent → child). */
+  private async assertCategoryParent(id: string | null, parentId: string, websiteId: string, locale: string) {
+    const issue = categoryParentIssue(await this.repository.listCategories(websiteId, locale, true), id, parentId)
+    if (issue === 'SELF') throw AppError.validation('A category cannot be its own parent')
+    if (issue === 'NESTED_PARENT') throw AppError.validation('The parent category is itself a child category')
+    if (issue === 'HAS_CHILDREN') throw AppError.validation('A category with children cannot become a child category')
   }
 
   async listTags(actor: ActorContext, websiteId: string, locale: string) {

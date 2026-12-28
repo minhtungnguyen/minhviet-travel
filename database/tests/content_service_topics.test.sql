@@ -120,11 +120,11 @@ select id, 'chu-de-tat', 'Chủ đề đã tắt', 'INACTIVE' from websites wher
 insert into test_results select '1.01 ten topics seeded for minhviettravel.com',
   (select count(*) from content_service_topics t join websites w on w.id = t.website_id where lower(w.domain) = 'minhviettravel.com' and t.status = 'ACTIVE') = 10, null;
 insert into test_results select '1.02 backfill links ve-may-bay category articles to topic ve-may-bay (once, idempotent), unclear categories left empty',
-  (select count(*) from content_article_service_topics l join content_service_topics t on t.id = l.topic_id where t.key = 've-may-bay' and l.article_id::text like '%b00%') = 3
+  (select count(*) from content_article_service_topics l join content_service_topics t on t.id = l.topic_id where t.key = 've-may-bay' and l.article_id::text like '00000000-0000-0000-0000-00000000b00%') = 3
   and (select count(*) from content_article_service_topics l join content_articles a on a.id = l.article_id join content_categories c on c.id = a.primary_category_id
        where c.slug in ('khach-san-du-thuyen', 'tin-minh-viet', 'du-lich-viet-nam', 'du-lich-quoc-te', 'uu-dai')) = 0, null;
 insert into test_results select '1.03 primary category untouched by the backfill',
-  (select count(*) from content_articles a join content_categories c on c.id = a.primary_category_id where c.slug = 've-may-bay' and a.id::text like '%b00%') = 3, null;
+  (select count(*) from content_articles a join content_categories c on c.id = a.primary_category_id where c.slug = 've-may-bay' and a.id::text like '00000000-0000-0000-0000-00000000b00%') = 3, null;
 insert into test_results select '1.04 expires_at column exists and is optional',
   exists (select 1 from information_schema.columns where table_name = 'content_articles' and column_name = 'expires_at' and is_nullable = 'YES'), null;
 

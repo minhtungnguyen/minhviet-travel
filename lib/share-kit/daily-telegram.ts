@@ -1,0 +1,272 @@
+import 'server-only'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { SITE_URL } from '@/constants/seo'
+import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
+import { newRequestId } from '@/shared/http/request-id'
+import type { ActorContext } from '@/shared/auth/guards'
+import { recordAuditLog } from '@/modules/audit/application/audit.service'
+import { cmsWebsiteId, getCmsPageContent } from '@/lib/cms/page-content'
+import { DEFAULT_NEWS_MAX_AGE_DAYS, newsMaxAgeOf } from '@/lib/ai-marketing/config'
+import { callTelegram, sendHtml, telegramBotToken } from '@/lib/ai-marketing/telegram/bot'
+import { quietHours } from '@/lib/ai-marketing/telegram/card'
+import { actorOfTelegram, approverChats } from '@/lib/ai-marketing/telegram/links'
+import { escapeTelegramHtml } from '@/lib/telegram'
+import { isPostCode, postCodeLine, postWithCode } from '@/lib/share-kit/post-code'
+import { getShareSource } from '@/lib/share-kit/sources'
+import { resolveShareImageUrl } from '@/lib/share-kit/image-source'
+import { CHANNEL_SPECS, isShareChannel, isShareContentType, isShareFormContentType, isShareStatus, type ShareChannel } from '@/lib/share-kit/share-kit'
+import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
+import {
+  addDays,
+  dailyIntro,
+  dailyKeyboard,
+  dailyMessage,
+  lastWeek,
+  parseDailyCallback,
+  pickDaily,
+  shareVersion,
+  vnDay,
+  weekReport,
+  type DailyAction,
+  type DailyPost,
+} from '@/lib/share-kit/daily-post'
+
+/**
+ * Tin nhắc đăng bài 08:00: reads the Share Kit, sends one story to the
+ * approver's private chat, and records the buttons. It never posts to a
+ * social network; a person does that by hand.
+ */
+
+const admin = () => getAdminSupabaseClient() as unknown as SupabaseClient
+const adminUrl = `${SITE_URL}/admin/chia-se`
+const COLUMNS = 'id, content_type, content_ref, content_title, channel, caption, share_url, image_url, status, post_code, created_at, scheduled_at, offered_at, remind_on, ai_job_id'
+const OPEN_STATUSES = ['draft', 'pending', 'approved']
+const s = (v: unknown) => (typeof v === 'string' ? v : '')
+const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null))
+/** Column or function of migration 0077 not there yet. */
+const missing = (error: { code?: string }) => ['42703', 'PGRST204', '42883', 'PGRST202'].includes(error.code ?? '')
+
+function toPost(r: Record<string, unknown>): DailyPost | null {
+  if (!isShareChannel(r.channel) || !isShareContentType(r.content_type) || !isShareStatus(r.status)) return null
+  return {
+    id: s(r.id),
+    contentType: r.content_type,
+    contentRef: s(r.content_ref),
+    title: s(r.content_title),
+    channel: r.channel,
+    caption: s(r.caption),
+    shareUrl: s(r.share_url),
+    imageUrl: s(r.image_url),
+    status: r.status,
+    postCode: s(r.post_code),
+    createdAt: s(r.created_at),
+    scheduledAt: s(r.scheduled_at),
+    offeredAt: s(r.offered_at),
+    remindOn: s(r.remind_on),
+    fromNews: Boolean(r.ai_job_id),
+    newestSource: null,
+    maxAgeDays: DEFAULT_NEWS_MAX_AGE_DAYS,
+    live: false,
+  }
+}
+
+/** Posts with the age of their news and whether their page is on the web; null before migration 0077. */
+async function loadPosts(websiteId: string, now: Date): Promise<DailyPost[] | null> {
+  const db = admin()
+  const { data, error } = await db
+    .from('share_kit_posts')
+    .select(COLUMNS)
+    .eq('website_id', websiteId)
+    .in('status', [...OPEN_STATUSES, 'shared'])
+    .gte('created_at', new Date(now.getTime() - 120 * 86_400_000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(1000)
+  if (error) {
+    if (missing(error)) return null
+    throw new Error(error.message)
+  }
+  const rows = (data ?? []) as Record<string, unknown>[]
+  const jobOf = new Map(rows.map((r) => [s(r.id), s(r.ai_job_id)]))
+  const posts = rows.map(toPost).filter((p): p is DailyPost => p !== null)
+  const open = posts.filter((p) => p.status !== 'shared')
+  const slugs = [...new Set(open.filter((p) => p.contentType === 'article').map((p) => p.contentRef))]
+  const jobs = [...new Set(open.map((p) => jobOf.get(p.id) ?? '').filter(Boolean))]
+
+  const [articles, citations, topics] = await Promise.all([
+    slugs.length ? db.from('content_articles').select('slug').eq('website_id', websiteId).eq('status', 'PUBLISHED').is('deleted_at', null).lte('published_at', now.toISOString()).in('slug', slugs) : null,
+    jobs.length ? db.from('ai_marketing_citations').select('job_id, published_on').in('job_id', jobs).not('published_on', 'is', null) : null,
+    // "*" so the page works with and without news_max_age_days (migration 0074).
+    jobs.length ? db.from('ai_marketing_jobs').select('id, topic:ai_marketing_topics(*)').in('id', jobs) : null,
+  ])
+  for (const r of [articles, citations, topics]) if (r?.error) throw new Error(r.error.message)
+  const onWeb = new Set(((articles?.data ?? []) as { slug: string }[]).map((a) => a.slug))
+  const newest = new Map<string, string>()
+  for (const c of (citations?.data ?? []) as { job_id: string; published_on: string }[]) if (c.published_on > (newest.get(c.job_id) ?? '')) newest.set(c.job_id, c.published_on)
+  const window = new Map(((topics?.data ?? []) as unknown as { id: string; topic: unknown }[]).map((j) => [j.id, newsMaxAgeOf(one(j.topic as Record<string, unknown> | Record<string, unknown>[] | null)?.news_max_age_days)]))
+
+  for (const p of open) {
+    const job = jobOf.get(p.id) ?? ''
+    p.newestSource = newest.get(job) ?? null
+    // A topic may search only 3 days back; its article still has 10 days to be posted.
+    p.maxAgeDays = Math.max(DEFAULT_NEWS_MAX_AGE_DAYS, window.get(job) ?? 0)
+    if (p.contentType === 'article') p.live = onWeb.has(p.contentRef)
+    else if (p.contentType === 'group_tour' || p.contentType === 'deal') p.live = Boolean(await getShareSource(p.contentType, p.contentRef).catch(() => null))
+    // Hotels and cruises have no such check, so a person must have approved the post.
+    else p.live = p.status === 'approved'
+  }
+  return posts
+}
+
+const shareContent = () => getCmsPageContent(SHARE_KIT_CMS_KEY) as unknown as Promise<ShareKitContent>
+
+async function sendPost(chat: number, post: DailyPost, content: ShareKitContent) {
+  const version = shareVersion(post)
+  const ready = postWithCode(post, postCodeLine(content.codeLines, post.contentType, post.postCode))
+  // The page's cover of today: a cover changed in Admin does not reach image_url,
+  // and writing it there would send an approved post back to "Chờ duyệt".
+  const page = isShareFormContentType(post.contentType) ? await getShareSource(post.contentType, post.contentRef).catch(() => null) : null
+  const image = resolveShareImageUrl(page?.image?.src ?? '', SITE_URL) ?? resolveShareImageUrl(post.imageUrl, SITE_URL)
+  const silent = { disable_notification: true }
+  // The picture is sent whole: the cover carries text that a crop would cut. The words still go out when Telegram cannot fetch it.
+  const photo = image ? await callTelegram('sendPhoto', { chat_id: chat, photo: image.href, ...silent }).then(() => true, () => false) : false
+  await sendHtml(chat, dailyMessage({ ...post, imageUrl: photo && image ? image.href : '' }, ready), { reply_markup: dailyKeyboard(post.id, version, adminUrl), ...silent })
+}
+
+/** Monday: what last week's posts brought. */
+async function sendWeekReport(websiteId: string, chats: number[], now: Date) {
+  const week = lastWeek(now)
+  if (!week) return
+  const db = admin()
+  const [{ data: shared }, { data: coded }] = await Promise.all([
+    db.from('share_kit_posts').select('channel').eq('website_id', websiteId).not('shared_at', 'is', null).gte('shared_at', week.from).lt('shared_at', week.to).limit(1000),
+    db.from('share_kit_posts').select('post_code').eq('website_id', websiteId).eq('status', 'shared').not('post_code', 'is', null).order('shared_at', { ascending: false }).limit(300),
+  ])
+  const codes = ((coded ?? []) as { post_code: string }[]).map((r) => r.post_code).filter(isPostCode)
+  const [leads, clicks] = codes.length
+    ? await Promise.all([
+        db.from('form_submissions').select('id', { count: 'exact', head: true }).eq('website_id', websiteId).neq('status', 'SPAM').is('duplicate_of', null).in('utm_content', codes).gte('submitted_at', week.from).lt('submitted_at', week.to),
+        db.from('contact_click_events').select('id', { count: 'exact', head: true }).eq('website_id', websiteId).in('utm_content', codes).gte('created_at', week.from).lt('created_at', week.to),
+      ])
+    : [null, null]
+  const channels = ((shared ?? []) as { channel: string }[]).map((r) => r.channel).filter(isShareChannel) as ShareChannel[]
+  for (const chat of chats) await sendHtml(chat, weekReport(channels, leads?.count ?? 0, clicks?.count ?? 0), { disable_notification: true })
+}
+
+export type DailyRunResult = { sent: number; result: 'new' | 'again' | 'full' | 'empty' | 'sent_today' | 'off' | 'no_chat' | 'no_sql' }
+
+export async function runDailyPost(now = new Date()): Promise<DailyRunResult> {
+  const content = await shareContent()
+  if (!content.daily.enabled) return { sent: 0, result: 'off' }
+  const chats = telegramBotToken() ? await approverChats() : []
+  if (!chats.length) return { sent: 0, result: 'no_chat' }
+  const websiteId = cmsWebsiteId()
+  const posts = await loadPosts(websiteId, now)
+  if (!posts) return { sent: 0, result: 'no_sql' }
+  const pick = pickDaily(posts, now, content.daily.maxOpen)
+  if (pick.kind === 'sent_today') return { sent: 0, result: pick.kind }
+
+  await sendWeekReport(websiteId, chats, now).catch((error) => console.error('[nhac-dang-bai] week report', error instanceof Error ? error.message : 'unknown'))
+  if (pick.kind === 'empty') {
+    for (const chat of chats) await sendHtml(chat, `Hôm nay không còn bài nào đủ mới để đăng. Duyệt thêm bài hoặc bổ sung nguồn tin tại ${SITE_URL}/admin/ai-hub/truyen-thong`, { disable_notification: true })
+    return { sent: 0, result: 'empty' }
+  }
+
+  // Marked first, so a second run at the same minute finds the story taken.
+  const claimed: DailyPost[] = []
+  for (const p of pick.posts) {
+    const claim = admin().from('share_kit_posts').update({ offered_at: now.toISOString(), remind_on: null }).eq('id', p.id).in('status', OPEN_STATUSES)
+    const { data, error } = await (p.offeredAt ? claim.eq('offered_at', p.offeredAt) : claim.is('offered_at', null)).select('id')
+    if (error) throw new Error(error.message)
+    if (data?.length) claimed.push(p)
+  }
+  if (!claimed.length) return { sent: 0, result: 'sent_today' }
+  let sent = 0
+  for (const chat of chats) {
+    try {
+      await sendHtml(chat, dailyIntro({ ...pick, posts: claimed }), { disable_notification: quietHours(now) })
+      for (const post of claimed) {
+        await sendPost(chat, post, content)
+        sent++
+      }
+    } catch (e) {
+      console.error('[nhac-dang-bai] send failed', e instanceof Error ? e.message : 'unknown')
+    }
+  }
+  if (sent === 0) {
+    // Nobody saw it: the next run may pick it again.
+    for (const p of claimed) await admin().from('share_kit_posts').update({ offered_at: p.offeredAt || null, remind_on: p.remindOn || null }).eq('id', p.id)
+  }
+  return { sent, result: pick.kind }
+}
+
+// ---------------------------------------------------------------------------
+// Buttons
+
+type Press = { id: string; data?: string; from: { id: number }; message?: { message_id: number; chat: { id: number; type: string } } }
+
+async function audit(actor: ActorContext, action: string, id: string) {
+  await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: cmsWebsiteId(), action, entityType: 'share_kit_post', entityId: id, requestId: newRequestId(), source: 'system', reason: 'Bấm nút trong Telegram' })
+}
+
+/** What to tell the person; `close` takes the buttons away. */
+async function press(actor: ActorContext, action: Exclude<DailyAction, 'drop' | 'back'>, id: string, version: string, now: Date): Promise<{ text: string; close: boolean; resend?: DailyPost }> {
+  const db = admin()
+  const { data, error } = await db.from('share_kit_posts').select(COLUMNS).eq('id', id).eq('website_id', cmsWebsiteId()).maybeSingle()
+  if (error) throw new Error(error.message)
+  const post = data ? toPost(data as Record<string, unknown>) : null
+  if (!post) return { text: 'Bài này không còn nữa.', close: true }
+  const name = `<b>${CHANNEL_SPECS[post.channel].label}</b> · ${escapeTelegramHtml(post.title)}`
+  if (post.status === 'shared') return { text: `${name}\nBài đã được ghi nhận đăng trước đó.`, close: true }
+  if (!OPEN_STATUSES.includes(post.status)) return { text: `${name}\nBài đã được bỏ hoặc trả lại trước đó.`, close: true }
+
+  if (action === 'later') {
+    const { error: failed } = await db.from('share_kit_posts').update({ remind_on: addDays(vnDay(now), 1) }).eq('id', id).in('status', OPEN_STATUSES)
+    if (failed) throw new Error(failed.message)
+    return { text: `⏰ Sáng mai em nhắc lại:\n${name}`, close: true }
+  }
+  if (action === 'drop_yes') {
+    const { error: failed } = await db.from('share_kit_posts').update({ status: 'archived' }).eq('id', id).in('status', OPEN_STATUSES)
+    if (failed) throw new Error(failed.message)
+    await audit(actor, 'share_kit.archive', id)
+    return { text: `🗑 Đã cất vào Lưu trữ:\n${name}`, close: true }
+  }
+
+  const current = shareVersion(post)
+  const changed = { text: `${name}\nBài đã được sửa sau khi gửi tin này. Em gửi lại bản mới bên dưới. Nếu đã đăng bản cũ, anh/chị vẫn bấm "Đã đăng" ở tin mới.`, close: true, resend: post }
+  if (!current.startsWith(version)) return changed
+  const { data: outcome, error: failed } = await db.rpc('share_kit_mark_posted', { p_post: id, p_actor: actor.userId, p_version: current })
+  if (failed) throw new Error(failed.message)
+  if (outcome === 'changed') return changed
+  if (outcome !== 'ok') return { text: `${name}\nBài đã được xử lý trước đó.`, close: true }
+  await audit(actor, 'share_kit.shared', id)
+  return { text: `✅ Đã ghi nhận đăng:\n${name}`, close: true }
+}
+
+/** True when the button belongs to the daily message. */
+export async function handleDailyPress(q: Press, now = new Date()): Promise<boolean> {
+  const parsed = parseDailyCallback(q.data ?? '')
+  if (!parsed) return false
+  const answer = (text?: string) => callTelegram('answerCallbackQuery', { callback_query_id: q.id, ...(text ? { text, show_alert: true } : {}) }).catch(() => undefined)
+  const chat = q.message?.chat
+  const actor = chat?.type === 'private' ? await actorOfTelegram(q.from.id) : null
+  if (!chat || !q.message || !actor) {
+    await answer('Tài khoản Telegram này không có quyền đăng bài.')
+    return true
+  }
+  await answer()
+  const buttons = (reply_markup: unknown) => callTelegram('editMessageReplyMarkup', { chat_id: chat.id, message_id: q.message!.message_id, reply_markup }).catch(() => undefined)
+  if (parsed.action === 'drop' || parsed.action === 'back') {
+    await buttons(dailyKeyboard(parsed.id, parsed.version, adminUrl, parsed.action === 'drop'))
+    return true
+  }
+  try {
+    const out = await press(actor, parsed.action, parsed.id, parsed.version, now)
+    if (out.close) await buttons({ inline_keyboard: [] })
+    await sendHtml(chat.id, out.text)
+    if (out.resend) await sendPost(chat.id, out.resend, await shareContent())
+  } catch (error) {
+    console.error('[nhac-dang-bai] button failed', { action: parsed.action, id: parsed.id, error: error instanceof Error ? error.message : 'unknown' })
+    await sendHtml(chat.id, `Chưa ghi nhận được. Anh/chị thử bấm lại, hoặc xử lý trong Admin: ${adminUrl}`)
+  }
+  return true
+}

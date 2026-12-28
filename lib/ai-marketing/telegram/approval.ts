@@ -15,6 +15,7 @@ import { revalidateNews } from '@/lib/content/revalidate-news'
 import { hasBlockingCheck, type DraftCheck } from '@/lib/ai-marketing/draft'
 import { escapeTelegramHtml } from '@/lib/telegram'
 import { callTelegram, sendHtml, telegramBotToken } from '@/lib/ai-marketing/telegram/bot'
+import { handleDailyPress } from '@/lib/share-kit/daily-telegram'
 import { actorOfTelegram, approver, approverChats, saveLink } from '@/lib/ai-marketing/telegram/links'
 import { ACTION_TTL_MS, callbackData, cardKeyboard, draftMessages, editPrompt, jobIdOfPrompt, nextEightAm, parseCallback, quietHours, readStartCode, versionOf, type CardAction } from '@/lib/ai-marketing/telegram/card'
 
@@ -174,6 +175,7 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
 }
 
 async function handleButton(q: NonNullable<TelegramUpdate['callback_query']>) {
+  if (await handleDailyPress(q)) return
   const answer = (text?: string) => callTelegram('answerCallbackQuery', { callback_query_id: q.id, ...(text ? { text, show_alert: true } : {}) }).catch(() => undefined)
   const parsed = parseCallback(q.data ?? '')
   const chat = q.message?.chat

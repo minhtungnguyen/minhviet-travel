@@ -119,6 +119,8 @@ export type CheckContext = {
   /** Source URLs used by other drafts in the last 30 days. */
   recentUrls: string[]
   today: string
+  /** News window in days. */
+  newsMaxAgeDays: number
 }
 
 /** Comparable form of a URL: no scheme, no www., no fragment, no trailing slash, no utm_*. */
@@ -181,6 +183,67 @@ export function wordCount(d: AiNewsDraft): number {
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
 
+export const addDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
+
+const isoDay = (y: string, m: string, day: string): string | null => {
+  const iso = `${y}-${m}-${day}`
+  return Number.isNaN(Date.parse(`${iso}T00:00:00Z`)) || addDays(iso, 0) !== iso ? null : iso
+}
+
+/**
+ * Publishing day written in the page address, as several Vietnamese papers
+ * do: dantri.com.vn "-20261210…htm", tuoitre.vn "-100261210…htm", thanhnien.vn
+ * "-185261215…htm", baochinhphu.vn "-102260820…htm", or "/2026/12/10/".
+ */
+export function dateInUrl(url: string): string | null {
+  const full = /-(20\d{2})(\d{2})(\d{2})\d{6,}\.html?/.exec(url) ?? /\/(20\d{2})\/(\d{2})\/(\d{2})\//.exec(url)
+  if (full) return isoDay(full[1], full[2], full[3])
+  const short = /-(?:100|185|102)(\d{2})(\d{2})(\d{2})\d{6,}\.html?/.exec(url)
+  return short ? isoDay(`20${short[1]}`, short[2], short[3]) : null
+}
+
+/** The search tool's page age ("December 10, 2026", "3 days ago") as a day. */
+export function dateOfPageAge(pageAge: string | null | undefined, today: string): string | null {
+  if (!pageAge) return null
+  const ago = /^(\d+)\s+(minute|hour|day|week|month|year)s?\s+ago$/i.exec(pageAge.trim())
+  if (ago) return addDays(today, -Number(ago[1]) * { minute: 0, hour: 0, day: 1, week: 7, month: 30, year: 365 }[ago[2].toLowerCase() as 'day'])
+  const iso = /^\d{4}-\d{2}-\d{2}/.exec(pageAge)?.[0]
+  if (iso) return iso
+  const parsed = Date.parse(`${pageAge} UTC`)
+  return Number.isNaN(parsed) ? null : new Date(parsed).toISOString().slice(0, 10)
+}
+
+/** Fills in each source's day: the address first (cannot be misread), then what Claude noted, then the search tool. */
+export function withSourceDates(d: AiNewsDraft, pages: Record<string, { pageAge: string | null }>, today: string): AiNewsDraft {
+  const ageByKey = new Map(Object.entries(pages).map(([url, p]) => [urlKey(url), p.pageAge]))
+  return { ...d, sources: d.sources.map((src) => ({ ...src, publishedOn: dateInUrl(src.url) ?? src.publishedOn ?? dateOfPageAge(ageByKey.get(urlKey(src.url)), today) })) }
+}
+
+/**
+ * Owner rule 29/12/2026: only news of the topic's last `newsMaxAgeDays` days. The
+ * story needs a source dated inside the window and no newspaper page from
+ * before it; an older official page may only back up a rule still in force.
+ */
+export function freshnessChecks(d: AiNewsDraft, ctx: Pick<CheckContext, 'sources' | 'today' | 'newsMaxAgeDays'>): DraftCheck[] {
+  const out: DraftCheck[] = []
+  if (d.status !== 'ok' || d.sources.length === 0) return out
+  let fresh = false
+  for (const src of d.sources) {
+    const age = src.publishedOn ? daysBetween(src.publishedOn, ctx.today) : null
+    if (age === null || age < -1) {
+      out.push({ level: 'warn', code: 'undated_source', message: `Không rõ ngày đăng của nguồn: ${src.url}` })
+    } else if (age <= ctx.newsMaxAgeDays) {
+      fresh = true
+    } else if (sourceTierOf(src.url, ctx.sources) === 'official') {
+      out.push({ level: 'warn', code: 'old_background', message: `Trang chính thức đăng ${dmy(src.publishedOn!)}, chỉ dùng để đối chiếu: kiểm tra còn hiệu lực không.` })
+    } else {
+      out.push({ level: 'error', code: 'old_news', message: `Tin báo đăng ${dmy(src.publishedOn!)}, cũ hơn ${ctx.newsMaxAgeDays} ngày: ${src.url}` })
+    }
+  }
+  if (!fresh) out.push({ level: 'error', code: 'no_recent_source', message: `Không có nguồn nào ghi ngày đăng trong ${ctx.newsMaxAgeDays} ngày gần nhất.` })
+  return out
+}
+
 export function runDraftChecks(d: AiNewsDraft, ctx: CheckContext): DraftCheck[] {
   const out: DraftCheck[] = []
   if (d.status !== 'ok') return out
@@ -198,8 +261,8 @@ export function runDraftChecks(d: AiNewsDraft, ctx: CheckContext): DraftCheck[] 
     if (tier === 'official') official += 1
     if (!seen.has(urlKey(src.url))) out.push({ level: 'error', code: 'source_not_read', message: `AI ghi nguồn nhưng không thật sự mở trang này: ${src.url}` })
     if (recent.has(urlKey(src.url))) out.push({ level: 'warn', code: 'source_reused', message: `Trang nguồn này đã được dùng cho bài khác trong 30 ngày: ${src.url}` })
-    if (src.publishedOn && daysBetween(src.publishedOn, ctx.today) > 60) out.push({ level: 'warn', code: 'old_news', message: `Tin nguồn đã cũ (${src.publishedOn}): kiểm tra còn đúng không.` })
   }
+  out.push(...freshnessChecks(d, ctx))
   if (d.sources.length > 0 && official === 0) out.push({ level: 'warn', code: 'news_only', message: 'Chỉ có nguồn báo chí: nên đối chiếu ngày, giá, chính sách với nguồn chính thức.' })
   const texts = draftTexts(d)
   const banned = findBannedPhrases(texts, ctx.bannedPhrases)

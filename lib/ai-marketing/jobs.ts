@@ -13,7 +13,7 @@ import { AiImportError, classifyClaudeError } from '@/lib/ai-import/claude'
 import { vietnamMonthStart, vietnamToday } from '@/lib/ai-import/job-model'
 import { AI_ASSISTANT_CMS_KEY, type AiAssistantContent } from '@/lib/ai-marketing/assistant-content'
 import { aiMarketingBudgetUsd, runSpend, writeNewsDraft, type RunSpend } from '@/lib/ai-marketing/claude'
-import { isProductArea, isSourceTier, isTopicChannel, normalizeDomain, type ProductArea, type SourceTier, type TopicChannel } from '@/lib/ai-marketing/config'
+import { newsMaxAgeOf, isProductArea, isSourceTier, isTopicChannel, normalizeDomain, type ProductArea, type SourceTier, type TopicChannel } from '@/lib/ai-marketing/config'
 import { buildArticleBody, categoryFor, ctaPath, hasBlockingCheck, pickTopics, runDraftChecks, sourceTierOf, vietnamWeekStart, type AiNewsDraft, type DraftCheck } from '@/lib/ai-marketing/draft'
 import { buildHashtags, defaultCampaign, buildShareUrl, CHANNEL_SPECS, type ShareChannel } from '@/lib/share-kit/share-kit'
 import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
@@ -33,7 +33,7 @@ import { chooseCoverPhoto, coverPath, coverPhotoOfPath, placeLabels, type CoverC
 type Db = SupabaseClient
 const admin = () => getAdminSupabaseClient() as unknown as Db
 
-export type AiTopicRow = { id: string; title: string; brief: string; productArea: ProductArea; linkPath: string | null; postsPerWeek: number; channels: TopicChannel[]; isActive: boolean; sortOrder: number }
+export type AiTopicRow = { id: string; title: string; brief: string; productArea: ProductArea; linkPath: string | null; postsPerWeek: number; newsMaxAgeDays: number; channels: TopicChannel[]; isActive: boolean; sortOrder: number }
 
 function toTopic(r: Record<string, unknown>): AiTopicRow | null {
   if (!isProductArea(r.product_area)) return null
@@ -44,6 +44,7 @@ function toTopic(r: Record<string, unknown>): AiTopicRow | null {
     productArea: r.product_area,
     linkPath: typeof r.link_path === 'string' && r.link_path ? r.link_path : null,
     postsPerWeek: Number(r.posts_per_week) || 0,
+    newsMaxAgeDays: newsMaxAgeOf(r.news_max_age_days),
     channels: Array.isArray(r.channels) ? r.channels.filter(isTopicChannel) : ['web'],
     isActive: r.is_active === true,
     sortOrder: Number(r.sort_order) || 0,
@@ -174,6 +175,7 @@ export async function processAiMarketingJob(jobId: string): Promise<AiFailure | 
       sources,
       domains: sources.map((s) => s.domain),
       recentUrls,
+      newsMaxAgeDays: topic.newsMaxAgeDays,
       styleNote: assistant.writing.styleNote,
       coverPlaces: brandCover.settings.useForAiDrafts ? placeLabels(brandCover.photos) : [],
     })
@@ -186,7 +188,7 @@ export async function processAiMarketingJob(jobId: string): Promise<AiFailure | 
         .eq('id', jobId)
       return null
     }
-    const checks: DraftCheck[] = runDraftChecks(draft, { sources, seenUrls: result.seenUrls, bannedPhrases: assistant.writing.bannedPhrases, recentUrls, today })
+    const checks: DraftCheck[] = runDraftChecks(draft, { sources, seenUrls: result.seenUrls, bannedPhrases: assistant.writing.bannedPhrases, recentUrls, today, newsMaxAgeDays: topic.newsMaxAgeDays })
 
     // Tin tức DRAFT ---------------------------------------------------------
     const { category: wantedSlug, serviceTopic } = categoryFor(topic.productArea, draft.scope, draft.haiPhongSection)

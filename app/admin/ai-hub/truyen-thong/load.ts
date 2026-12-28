@@ -2,7 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
-import { isProductArea, isSourceTier, isTopicChannel, type ProductArea, type SourceTier, type TopicChannel } from '@/lib/ai-marketing/config'
+import { newsMaxAgeOf, isProductArea, isSourceTier, isTopicChannel, type ProductArea, type SourceTier, type TopicChannel } from '@/lib/ai-marketing/config'
 
 export type AiSource = { id: string; domain: string; name: string; tier: SourceTier; note: string; isActive: boolean }
 export type AiTopic = {
@@ -12,6 +12,7 @@ export type AiTopic = {
   productArea: ProductArea
   linkPath: string
   postsPerWeek: number
+  newsMaxAgeDays: number
   channels: TopicChannel[]
   isActive: boolean
   sortOrder: number
@@ -30,7 +31,7 @@ export async function loadSourcesAndTopics(): Promise<{ ready: boolean; sources:
   const websiteId = cmsWebsiteId()
   const [s, t] = await Promise.all([
     db.from('ai_marketing_sources').select('id, domain, name, tier, note, is_active').eq('website_id', websiteId).order('tier').order('domain'),
-    db.from('ai_marketing_topics').select('id, title, brief, product_area, link_path, posts_per_week, channels, is_active, sort_order').eq('website_id', websiteId).order('sort_order').order('created_at'),
+    db.from('ai_marketing_topics').select('*').eq('website_id', websiteId).order('sort_order').order('created_at'),
   ])
   for (const r of [s, t]) {
     if (r.error) {
@@ -51,6 +52,7 @@ export async function loadSourcesAndTopics(): Promise<{ ready: boolean; sources:
             productArea: r.product_area,
             linkPath: typeof r.link_path === 'string' ? r.link_path : '',
             postsPerWeek: Number(r.posts_per_week) || 0,
+            newsMaxAgeDays: newsMaxAgeOf(r.news_max_age_days),
             channels: Array.isArray(r.channels) ? r.channels.filter(isTopicChannel) : [],
             isActive: r.is_active === true,
             sortOrder: Number(r.sort_order) || 0,

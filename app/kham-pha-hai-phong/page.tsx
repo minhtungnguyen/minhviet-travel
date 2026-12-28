@@ -10,6 +10,8 @@ import { getCmsPageContent } from '@/lib/cms/page-content'
 import { getHomepageContent } from '@/lib/cms/client'
 import { SITE_URL } from '@/constants/seo'
 import { HaiPhongNews } from '@/components/hai-phong/hai-phong-news'
+import { HaiPhongVideos } from '@/components/hai-phong/hai-phong-videos'
+import { videoTopics } from '@/lib/hai-phong/hai-phong-videos'
 import { categoryPath } from '@/constants/content'
 import { getCategoryNews } from '@/lib/content/content-public'
 import { cn } from '@/lib/utils'
@@ -51,12 +53,12 @@ function Eyebrow({ children, light }: { children: React.ReactNode; light?: boole
   )
 }
 
-function Heading({ eyebrow, title, description, center }: { eyebrow: string; title: string; description?: string; center?: boolean }) {
+function Heading({ eyebrow, title, description, center, light }: { eyebrow: string; title: string; description?: string; center?: boolean; light?: boolean }) {
   return (
     <Reveal className={cn('flex flex-col gap-3', center && 'mx-auto max-w-3xl items-center text-center')}>
-      <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="text-balance font-display text-3xl font-extrabold leading-tight tracking-tight text-mv-deep-navy sm:text-4xl">{title}</h2>
-      {description && <p className="max-w-2xl text-pretty text-base leading-relaxed text-mv-slate">{description}</p>}
+      <Eyebrow light={light}>{eyebrow}</Eyebrow>
+      <h2 className={cn('text-balance font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl', light ? 'text-white' : 'text-mv-deep-navy')}>{title}</h2>
+      {description && <p className={cn('max-w-2xl text-pretty text-base leading-relaxed', light ? 'text-white/80' : 'text-mv-slate')}>{description}</p>}
     </Reveal>
   )
 }
@@ -72,6 +74,8 @@ function Photo({ src, alt, className, sizes, priority }: { src: string; alt: str
 export default async function HaiPhongPage() {
   const [c, { finalCta }] = await Promise.all([getCmsPageContent('hai-phong'), getHomepageContent()])
   const news = c.news.enabled ? await getCategoryNews(c.news.categorySlug, c.news.limit) : null
+
+  const topics = videoTopics(c.videos)
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -274,6 +278,16 @@ export default async function HaiPhongPage() {
           </div>
         </div>
       </section>
+
+      {/* Videos: hidden until one YouTube link is pasted in Admin */}
+      {topics.length > 0 && (
+        <section id="video" className="section-py-lg scroll-mt-28 bg-mv-deep-navy">
+          <div className="container-mv">
+            <Heading eyebrow={c.videos.eyebrow} title={c.videos.title} description={c.videos.description || undefined} center light />
+            <HaiPhongVideos topics={topics} allLabel={c.videos.allLabel} />
+          </div>
+        </section>
+      )}
 
       {/* News of the Hải Phòng categories: hidden until one article is published */}
       {news && (

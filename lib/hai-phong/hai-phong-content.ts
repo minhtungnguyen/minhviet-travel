@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { parseYouTubeUrl } from '@/modules/content/domain/external-media'
 
 /**
  * Everything on /kham-pha-hai-phong (brief item 07) and the homepage entry
@@ -99,7 +100,40 @@ export const haiPhongContentSchema = z.object({
       .min(1)
       .max(6),
   }),
-  /** Tin tức block after the itineraries (owner 28/12/2026). Articles come from the category, never from here. */
+  /** Video block after the itineraries (owner 28/12/2026). A slot shows once its YouTube link is pasted; no link at all = no section. */
+  videos: z.object({
+    /** Tắt thì khối ẩn hẳn. */
+    enabled: z.boolean(),
+    eyebrow: text(60),
+    title: text(160),
+    description: z.string().trim().max(400),
+    allLabel: text(40),
+    topics: z
+      .array(
+        z.object({
+          title: text(60),
+          description: z.string().trim().max(300),
+          clips: z
+            .array(
+              z.object({
+                youtubeUrl: z
+                  .string()
+                  .trim()
+                  .max(300)
+                  .refine((v) => v === '' || parseYouTubeUrl(v) !== null, 'Hãy dán link của một video YouTube (vd. https://youtu.be/…)'),
+                clipTitle: z.string().trim().max(160),
+                description: z.string().trim().max(400),
+                credit: z.string().trim().max(160),
+                cover: image.optional(),
+              }),
+            )
+            .max(8),
+        }),
+      )
+      .min(1)
+      .max(4),
+  }),
+  /** Tin tức block after the videos (owner 28/12/2026). Articles come from the category, never from here. */
   news: z.object({
     /** Tắt thì khối ẩn hẳn. */
     enabled: z.boolean(),
@@ -138,6 +172,7 @@ export const haiPhongContentSchema = z.object({
 export type HaiPhongContent = z.infer<typeof haiPhongContentSchema>
 
 const IMG = '/images/hai-phong'
+const emptyClip = { youtubeUrl: '', clipTitle: '', description: '', credit: '' }
 
 export const haiPhongContentSeed: HaiPhongContent = {
   seo: {
@@ -330,6 +365,18 @@ export const haiPhongContentSeed: HaiPhongContent = {
         highlights: ['Một đêm trên du thuyền vịnh Lan Hạ', 'Hai di sản thế giới trong cùng hành trình'],
         cta: { label: 'Nhận tư vấn hành trình 3N2Đ', href: '#tu-van' },
       },
+    ],
+  },
+  videos: {
+    enabled: true,
+    eyebrow: 'Hải Phòng qua ống kính',
+    title: 'Ngắm Hải Phòng trước khi đặt chân tới',
+    description: 'Cảnh đẹp từ phố tới biển, những món ăn đường phố và nhịp sống của người Hải Phòng.',
+    allLabel: 'Tất cả',
+    topics: [
+      { title: 'Cảnh đẹp', description: 'Vịnh Lan Hạ, Cát Bà, Đồ Sơn và phố cảng lúc lên đèn.', clips: [emptyClip, emptyClip, emptyClip] },
+      { title: 'Foodtour', description: 'Bánh đa cua, nem cua bể, bánh mì cay và những quán quen của người Hải Phòng.', clips: [emptyClip, emptyClip, emptyClip] },
+      { title: 'Đời sống & con người', description: 'Chợ sớm, bến sông, làng chài và những người giữ nhịp phố cảng.', clips: [emptyClip, emptyClip, emptyClip] },
     ],
   },
   news: {

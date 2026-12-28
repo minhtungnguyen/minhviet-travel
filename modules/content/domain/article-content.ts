@@ -51,6 +51,12 @@ export function blockPlainText(block: ArticleBlock): string {
       return block.items.map((item) => `${item.question} ${item.answer}`).join(' ')
     case 'cta':
       return [block.title, block.description].filter(Boolean).join(' ')
+    case 'video':
+      return block.title ?? ''
+    case 'audio':
+      return [block.title, block.station].filter(Boolean).join(' ')
+    case 'press':
+      return [block.outlet, block.title, block.excerpt].filter(Boolean).join(' ')
   }
 }
 

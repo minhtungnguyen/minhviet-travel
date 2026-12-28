@@ -480,7 +480,7 @@ export function NewsArticleForm({
                     type="button"
                     className="text-red-600 hover:underline"
                     onClick={() => {
-                      if (!window.confirm('Xoá bài này? Bài vào thùng rác và không còn trên website.')) return
+                      if (!window.confirm('Xoá bài này? Bài mất khỏi web ngay, khôi phục được trong Thùng rác.')) return
                       run(() => deleteNewsAction(article.id), () => router.replace('/admin/tin-tuc'))
                     }}
                   >

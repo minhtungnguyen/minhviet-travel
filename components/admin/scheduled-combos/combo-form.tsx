@@ -245,7 +245,7 @@ export function ComboForm({ combo, suppliers, canEdit, canPublish, children }: {
         <div className="border-t border-border pt-4">
           {confirmDelete ? (
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span>Xóa combo này khỏi web và danh sách?</span>
+              <span>Chuyển combo này vào Thùng rác? Combo mất khỏi web ngay, khôi phục được trong Thùng rác.</span>
               <button type="button" onClick={remove} disabled={pending} className="h-9 rounded-lg bg-red-700 px-3 font-semibold text-white">Xóa</button>
               <button type="button" onClick={() => setConfirmDelete(false)} className={SECONDARY}>Giữ lại</button>
             </div>

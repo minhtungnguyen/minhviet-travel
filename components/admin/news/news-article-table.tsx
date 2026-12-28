@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import { optimizedSrc } from '@/lib/media/optimized-image'
 import { ImageIcon, Plus, Search, Star } from 'lucide-react'
+import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
+import { TrashLink } from '@/components/admin/trash/trash-link'
+import { deleteNewsAction } from '@/app/admin/tin-tuc/actions'
 import { NEWS_STATUS_STYLE } from '@/components/admin/news/news-status'
 import type { NewsArticleRow, NewsCategory } from '@/app/admin/tin-tuc/load'
 import type { ContentLifecycleStatus } from '@/modules/content/domain/types'
@@ -29,7 +32,7 @@ export function NewsArticleTable({
   status?: ContentLifecycleStatus
   categoryId?: string
   q?: string
-  can: { create: boolean; publish: boolean }
+  can: { create: boolean; publish: boolean; delete: boolean }
   /** null = migration 0047 not applied: no topic filter/column. */
   serviceTopics?: ServiceTopic[] | null
   topicId?: string
@@ -111,6 +114,7 @@ export function NewsArticleTable({
             </div>
             <button className="h-9 rounded-lg border border-border px-3 text-sm hover:bg-secondary">Lọc</button>
           </form>
+          {can.delete && <TrashLink kind="tin-tuc" />}
           {can.create && (
             <Link href="/admin/tin-tuc/new" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
               <Plus className="size-4" /> Viết bài mới
@@ -130,6 +134,11 @@ export function NewsArticleTable({
                   <th className="px-4 py-2.5">Trạng thái</th>
                   <th className="hidden px-4 py-2.5 sm:table-cell">Ngày đăng</th>
                   <th className="hidden px-4 py-2.5 lg:table-cell">Sửa lần cuối</th>
+                  {can.delete && (
+                    <th className="px-2 py-2.5">
+                      <span className="sr-only">Xóa</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -177,6 +186,11 @@ export function NewsArticleTable({
                       </td>
                       <td className="hidden whitespace-nowrap px-4 py-3 text-muted-foreground sm:table-cell">{r.publishedAt ? dateFmt.format(new Date(r.publishedAt)) : ''}</td>
                       <td className="hidden whitespace-nowrap px-4 py-3 text-muted-foreground lg:table-cell">{dateFmt.format(new Date(r.updatedAt))}</td>
+                      {can.delete && (
+                        <td className="px-2 py-3 text-right">
+                          <TrashRowButton kind="tin-tuc" id={r.id} name={r.title} noun="bài viết" live={r.status === 'PUBLISHED' && !upcoming} action={deleteNewsAction} />
+                        </td>
+                      )}
                     </tr>
                   )
                 })}

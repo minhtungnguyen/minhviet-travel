@@ -4,6 +4,9 @@ import { ExternalLink, Plus } from 'lucide-react'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { DealLandingForm } from '@/components/admin/deals/deal-landing-form'
 import { CreateDealCategoryButton } from '@/components/admin/deals/create-deal-category-button'
+import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
+import { TrashLink } from '@/components/admin/trash/trash-link'
+import { deleteDealAction } from '@/app/admin/uu-dai/actions'
 import { listAdminDeals, loadDealAdmin } from '@/app/admin/uu-dai/load'
 import { DEALS_BASE_PATH, DEFAULT_DEAL_LANDING, dealGroup, partnerSegment } from '@/lib/deals/deal-config'
 import { partnerKind } from '@/lib/deals/partner-kind'
@@ -77,8 +80,9 @@ export default async function AdminDealsPage() {
       {header}
 
       <section className="rounded-xl border border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border p-4">
-          <h2 className="font-display text-base font-semibold">Danh sách ưu đãi ({deals.length})</h2>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
+          <h2 className="mr-auto font-display text-base font-semibold">Danh sách ưu đãi ({deals.length})</h2>
+          {ctx.can.delete && <TrashLink kind="uu-dai" />}
           {ctx.can.create && (
             <Link href="/admin/uu-dai/new" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
               <Plus className="size-4" /> Thêm ưu đãi
@@ -97,6 +101,11 @@ export default async function AdminDealsPage() {
                   <th className="px-4 py-2.5">Hạn chót</th>
                   <th className="px-4 py-2.5">Tình trạng</th>
                   <th className="px-4 py-2.5">Bài viết</th>
+                  {ctx.can.delete && (
+                    <th className="px-2 py-2.5">
+                      <span className="sr-only">Xóa</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -143,6 +152,11 @@ export default async function AdminDealsPage() {
                       <td className="px-4 py-3">
                         <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', STATUS[d.status].cls)}>{STATUS[d.status].label}</span>
                       </td>
+                      {ctx.can.delete && (
+                        <td className="px-2 py-3 text-right">
+                          <TrashRowButton kind="uu-dai" id={d.id} name={d.title} noun="ưu đãi" live={d.status === 'PUBLISHED'} action={deleteDealAction} />
+                        </td>
+                      )}
                     </tr>
                   )
                 })}

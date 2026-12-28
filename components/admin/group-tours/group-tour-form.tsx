@@ -944,7 +944,7 @@ export function GroupTourForm({
           </MVButton>
           {tour && (
             <MVButton type="button" variant="ghost" onClick={remove} disabled={pending}>
-              {confirmDelete ? 'Bấm lần nữa để xóa hẳn' : 'Xóa tour'}
+              {confirmDelete ? 'Bấm lần nữa để chuyển vào Thùng rác' : 'Xóa tour'}
             </MVButton>
           )}
         </div>

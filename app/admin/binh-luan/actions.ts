@@ -116,10 +116,10 @@ export async function deleteCommentAction(id: string): Promise<CommentModeration
     const actor = await guard()
     if (!actor) return NO_PERMISSION
     const client = await commentClient()
-    const { error } = await client.from('page_comments').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+    const { error } = await client.from('page_comments').update({ deleted_at: new Date().toISOString(), moderated_by: actor.userId, moderated_at: new Date().toISOString() }).eq('id', id)
     if (error) throw new Error(error.message)
     await refresh(id, 'comment.delete', actor)
-    return { ok: true, message: 'Đã xóa.' }
+    return { ok: true, message: 'Đã chuyển vào Thùng rác.' }
   } catch (error) {
     return fail(error)
   }

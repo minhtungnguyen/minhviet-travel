@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_USAGE_SOURCES, bodyMediaIds, matchMediaUsages, textReferencesPath, type MediaUsageSources } from './media-usage'
+import { EMPTY_USAGE_SOURCES, bodyMediaIds, loadMediaUsageSources, matchMediaUsages, textReferencesPath, type MediaUsageSources } from './media-usage'
 
 const A = { id: '11111111-1111-4111-8111-111111111111', storagePath: 'uploads/2026/ha long bay.jpg' }
 const B = { id: '22222222-2222-4222-8222-222222222222', storagePath: 'uploads/2026/b.webp' }
@@ -104,5 +104,64 @@ describe('matchMediaUsages', () => {
     )
     expect(result.get(B.id)?.[0]).toMatchObject({ kind: 'group_tour', detail: 'Ảnh bìa tour ghép', href: '/admin/tour-ghep/gt-1' })
     expect(result.get(A.id)?.[0].detail).toBe('Ảnh thứ 2 của tour ghép')
+  })
+
+  it('keeps the photos of an item in the shared trash, and says so', () => {
+    const deleted_at = '2026-12-28T00:00:00Z'
+    const result = matchMediaUsages(
+      [A, B],
+      sources({
+        articles: [article({ featured_media_id: A.id, deleted_at })],
+        groupTours: [{ id: 'gt-1', name: 'Hồng Kông 4N3Đ', gallery: [], passport_sample: { src: `${BASE}${B.storagePath}` }, deleted_at }],
+      }),
+    )
+    expect(result.get(A.id)).toEqual([{ kind: 'article', label: 'Cẩm nang vé máy bay', detail: 'Ảnh bìa · Đang trong Thùng rác', href: '/admin/thung-rac' }])
+    expect(result.get(B.id)?.[0]).toMatchObject({ kind: 'group_tour', href: '/admin/thung-rac' })
+  })
+})
+
+describe('loadMediaUsageSources', () => {
+  type Rows = Record<string, unknown[]>
+  /** Answers every query with the rows of its table, 1000 at a time like Supabase. */
+  const fakeDb = (tables: Rows, failing?: string) => ({
+    from: (table: string) => {
+      const q: Record<string, unknown> = {}
+      for (const step of ['select', 'ilike', 'or', 'in', 'not', 'order']) q[step] = () => q
+      q.range = async (from: number, to: number) =>
+        table === failing ? { data: null, error: { message: 'boom' } } : { data: (tables[table] ?? []).slice(from, Math.min(to + 1, from + 1000)), error: null }
+      return q
+    },
+  })
+  const usages = async (tables: Rows) => matchMediaUsages([A, B], await loadMediaUsageSources(fakeDb(tables), [A, B], 'uu-dai'))
+  const url = `${BASE}${B.storagePath}`
+  const block = (status: string, is_current: boolean) => ({ config: { hero: url }, cms_sections: { cms_page_versions: { status, is_current, title: 'Về chúng tôi', cms_pages: { deleted_at: null } } } })
+
+  it.each([
+    ['showroom', { showroom_items: [{ id: 's1', name: 'Tàu A', kind: 'CRUISE', gallery: [{ src: url }], deleted_at: null }] }, '/admin/showroom/s1'],
+    ['combo', { combos: [{ id: 'c1', name: 'Phú Quốc', gallery: [{ src: url }], deleted_at: null }] }, '/admin/combo/c1'],
+    ['partner', { partners: [{ id: 'p1', name: 'Hãng A', logo_url: url, deleted_at: null }] }, '/admin/doi-tac/p1'],
+    ['partner', { partners: [{ id: 'p1', name: 'Hãng A', logo_url: url, deleted_at: '2026-12-28T00:00:00Z' }] }, '/admin/thung-rac'],
+    ['page_content', { cms_blocks: [block('PUBLISHED', true)] }, '/admin/noi-dung'],
+    ['page_content', { cms_blocks: [block('DRAFT', false)] }, '/admin/noi-dung'],
+    ['visa', { visa_catalog_entries: [{ name: 'Nhật Bản', image_src: url }] }, '/admin/cms/visa'],
+    ['setting', { setting_values: [{ value: url }] }, '/admin/settings'],
+  ])('finds a photo used by %s', async (kind, tables, href) => {
+    const result = await usages(tables)
+    expect(result.get(B.id)).toHaveLength(1)
+    expect(result.get(B.id)?.[0]).toMatchObject({ kind, href })
+    expect(result.get(A.id)).toEqual([])
+  })
+
+  it('ignores old versions of a page, which nobody can edit', async () => {
+    expect((await usages({ cms_blocks: [block('PUBLISHED', false)] })).get(B.id)).toEqual([])
+  })
+
+  it('reads past the 1000 rows Supabase returns at once', async () => {
+    const partners = Array.from({ length: 1500 }, (_, i) => ({ id: `p${i}`, name: `Đối tác ${i}`, logo_url: i === 1400 ? url : null, deleted_at: null }))
+    expect((await usages({ partners })).get(B.id)?.[0]).toMatchObject({ label: 'Đối tác 1400' })
+  })
+
+  it('stops when one source cannot be read', async () => {
+    await expect(loadMediaUsageSources(fakeDb({}, 'combos'), [A], 'uu-dai')).rejects.toThrow(/combo/)
   })
 })

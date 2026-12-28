@@ -159,7 +159,7 @@ export function BannerForm({ initial, defaultPlacement, canManage }: { initial: 
 
   const remove = () =>
     start(async () => {
-      if (!initial || !window.confirm('Xóa banner này khỏi web? Số liệu lượt xem/nhấp vẫn được giữ trong hệ thống.')) return
+      if (!initial || !window.confirm('Chuyển banner này vào Thùng rác? Banner mất khỏi web ngay, khôi phục được trong Thùng rác. Số liệu lượt xem/nhấp vẫn được giữ trong hệ thống.')) return
       const result = await deleteBannerAction(initial.id)
       if (!result.ok) return setMessage({ ok: false, text: result.message })
       router.replace('/admin/banner')

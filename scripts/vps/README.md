@@ -17,3 +17,5 @@ Từ 09/12/2026 web chạy trên VPS BKNS (Ubuntu 24.04) thay cho Vercel.
   thêm lịch: sửa file đó, đừng sửa crontab. GitHub Actions chỉ gọi dự phòng.
   Lỗi nếu có: `journalctl -t nhac-viec-sap-han -t tro-ly-truyen-thong -t tinh-nhan-san-pham -n 20`.
 - Dịch vụ: systemd `minhviet-web` (next start, 127.0.0.1:3000), Nginx + Let's Encrypt (certbot tự gia hạn).
+- Cấu hình Nginx đi kèm code: `scripts/vps/nginx/minhviet-proxy-buffers.conf`, `deploy.sh` chép vào `/etc/nginx/conf.d/`.
+  Đăng nhập báo "Có lỗi xảy ra" dù đúng mật khẩu: `sudo grep "too big header" /var/log/nginx/error.log | tail`.

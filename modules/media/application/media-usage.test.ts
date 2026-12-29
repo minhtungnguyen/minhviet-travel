@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { coverPath } from '@/lib/brand-cover/cover'
+import { publicMediaUrl } from '@/lib/media/public-media-url'
 import { EMPTY_USAGE_SOURCES, bodyMediaIds, loadMediaUsageSources, matchMediaUsages, textReferencesPath, type MediaUsageSources } from './media-usage'
 
 const A = { id: '11111111-1111-4111-8111-111111111111', storagePath: 'uploads/2026/ha long bay.jpg' }
@@ -110,6 +112,13 @@ describe('matchMediaUsages', () => {
     const id = '1b6f3a2e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
     expect(textReferencesPath(`/anh-bia/${id}/0123456789.jpg`, `tin-bai/${id}/0123456789.webp`)).toBe(true)
     expect(textReferencesPath(`/anh-bia/${id}/ban-tin.jpg`, `tin-bai/${id}/0123456789.webp`)).toBe(false)
+  })
+
+  it('a photo drawn on a brand cover is in use, also after it left the Kho ảnh bìa', () => {
+    const cover = coverPath('1b6f3a2e-1c2d-4e5f-8a9b-0c1d2e3f4a5b', { src: publicMediaUrl(A.storagePath), alt: '', place: '' })
+    const result = matchMediaUsages([A, B], sources({ articles: [article({ cover_image_path: cover })] }))
+    expect(result.get(A.id)).toMatchObject([{ kind: 'article' }])
+    expect(result.get(B.id)).toEqual([])
   })
 
   it('keeps the photos of an item in the shared trash, and says so', () => {

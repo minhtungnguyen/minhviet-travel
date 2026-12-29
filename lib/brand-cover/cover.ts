@@ -11,11 +11,20 @@ import { GENERAL_PLACE, type BrandCoverPhoto } from '@/lib/brand-cover/cover-con
  * <photo> = "ban-tin" (brand template, no photo) or the 10-letter key of a
  * photo: one of the Kho ảnh bìa (hash of its address, stable when the list is
  * reordered), or one sent for this article (hash of the file, sentPhotoPath).
+ *
+ * The stored address stays as above. Pages show it through
+ * `brandCoverImages`, which adds two optional parts to the file name:
+ * - "-the": the 16:10 drawing for cards and article pages. The wide
+ *   1200×630 one is for Facebook/Zalo; inside a card its edges were cut.
+ * - "-<8 hex>": a version made from the title, category and date. Our image
+ *   optimizer keeps a file 31 days, so a changed title needs a new address.
  */
 
 export const BAN_TIN = 'ban-tin'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const FILE = /^(ban-tin|[0-9a-f]{10})\.jpg$/
+const FILE = /^(ban-tin|[0-9a-f]{10})(-the)?(?:-[0-9a-f]{8})?\.jpg$/
+/** Raise it when the drawing itself changes, so stored copies are dropped. */
+const DESIGN_VERSION = 2
 
 export function photoKey(src: string): string {
   return createHash('sha1').update(src.trim()).digest('hex').slice(0, 10)
@@ -33,16 +42,27 @@ export function coverPath(articleId: string, photo: BrandCoverPhoto | null): str
 export const sentPhotoPath = (articleId: string, key: string) => `tin-bai/${articleId}/${key}.webp`
 export const sentCoverPath = (articleId: string, key: string) => `/anh-bia/${articleId}/${key}.jpg`
 
-export function parseCoverFile(articleId: string, file: string): { articleId: string; photo: string } | null {
+export function parseCoverFile(articleId: string, file: string): { articleId: string; photo: string; card: boolean } | null {
   if (!UUID.test(articleId)) return null
   const m = FILE.exec(file)
-  return m ? { articleId: articleId.toLowerCase(), photo: m[1] } : null
+  return m ? { articleId: articleId.toLowerCase(), photo: m[1], card: Boolean(m[2]) } : null
 }
 
 /** The photo key of a brand cover path, "ban-tin", or null for any other image. */
 export function coverPhotoOfPath(path: string | null | undefined): string | null {
   const m = /^\/anh-bia\/[0-9a-f-]{36}\/(ban-tin|[0-9a-f]{10})\.jpg$/i.exec(path ?? '')
   return m ? m[1] : null
+}
+
+/**
+ * Addresses to show a stored cover with: `src` for cards and article pages,
+ * `share` for link previews. Null when the path is not a brand cover.
+ */
+export function brandCoverImages(path: string | null | undefined, drawn: { title: string; category: string; date: string }): { src: string; share: string } | null {
+  if (!path || !coverPhotoOfPath(path)) return null
+  const version = createHash('sha1').update(JSON.stringify([DESIGN_VERSION, drawn.title, drawn.category, drawn.date])).digest('hex').slice(0, 8)
+  const base = path.replace(/\.jpg$/i, '')
+  return { src: `${base}-the-${version}.jpg`, share: `${base}-${version}.jpg` }
 }
 
 export const normalizePlace = (place: string) => foldVietnamese(place).replace(/[^a-z0-9]+/g, ' ').trim()

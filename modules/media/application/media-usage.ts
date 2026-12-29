@@ -24,7 +24,8 @@
  * need one more `textRefs` entry) and in MEDIA_USAGE_COLUMNS: a test reads
  * the migrations and fails when a photo column is missing there.
  */
-
+import { coverPhotoOfPath, photoKey } from '@/lib/brand-cover/cover'
+import { publicMediaUrl } from '@/lib/media/public-media-url'
 import { isMissingProgramsTable } from '@/lib/custom-tour/programs-store'
 import { SAMPLE_PROGRAMS_ADMIN_PATH } from '@/lib/custom-tour/sample-programs-content'
 
@@ -146,6 +147,12 @@ export function textReferencesPath(text: string | null | undefined, storagePath:
   return pathNeedles(storagePath).some((needle) => text.includes(needle))
 }
 
+/** A brand cover names its photo by the key of the photo's address (lib/brand-cover), and keeps it after the photo leaves the Kho ảnh bìa. */
+const drawnOnCover = (cover: string | null, storagePath: string) => {
+  const key = coverPhotoOfPath(cover)
+  return key !== null && key === photoKey(publicMediaUrl(storagePath))
+}
+
 const textRefersTo = (asset: UsageAsset, text: string) => text.includes(asset.id) || textReferencesPath(text, asset.storagePath)
 const refersTo = (asset: UsageAsset, value: unknown) => textRefersTo(asset, JSON.stringify(value ?? null))
 
@@ -183,7 +190,7 @@ export function matchMediaUsages(assets: UsageAsset[], sources: MediaUsageSource
     const bodyText = article.body == null ? '' : JSON.stringify(article.body)
     for (const asset of assets) {
       const places: string[] = []
-      if (article.featured_media_id === asset.id || textReferencesPath(article.cover_image_path, asset.storagePath)) places.push('Ảnh bìa')
+      if (article.featured_media_id === asset.id || textReferencesPath(article.cover_image_path, asset.storagePath) || drawnOnCover(article.cover_image_path, asset.storagePath)) places.push('Ảnh bìa')
       if (bodyIds.has(asset.id) || textReferencesPath(bodyText, asset.storagePath)) places.push('Ảnh trong bài')
       if (article.deal && textReferencesPath(JSON.stringify(article.deal), asset.storagePath)) places.push('Logo đối tác')
       if (places.length) add(asset.id, { kind, label: article.title, ...inTrash(article.deleted_at, article.deleted_at ? places.join(' + ') : `${places.join(' + ')} · ${status}`, href) })

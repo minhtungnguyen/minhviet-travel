@@ -130,7 +130,9 @@ function pathNeedles(storagePath: string): string[] {
   const raw = storagePath.trim()
   if (!raw) return []
   const encoded = raw.split('/').map(encodeURIComponent).join('/')
-  return [...new Set([`media-public/${raw}`, `media-public/${encoded}`])]
+  // A photo sent for one article is shown through its drawn cover (lib/brand-cover/cover.ts, sentPhotoPath).
+  const sent = /^tin-bai\/([0-9a-f-]{36}\/[0-9a-f]{10})\.webp$/.exec(raw)
+  return [...new Set([`media-public/${raw}`, `media-public/${encoded}`, ...(sent ? [`/anh-bia/${sent[1]}`] : [])])]
 }
 
 /** True when a URL / text points at this asset's public file. */

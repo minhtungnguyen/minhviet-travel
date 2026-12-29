@@ -7,6 +7,18 @@ const h = vi.hoisted(() => ({
   allowed: true,
   job: {} as Record<string, unknown>,
   article: {} as Record<string, unknown>,
+  shareRows: [] as { id: string }[],
+  posts: { sent: 2, left: 0 } as { sent: number; left: number } | null,
+}))
+
+vi.mock('@/lib/share-kit/daily-telegram', () => ({
+  handleDailyPress: async () => false,
+  sendArticlePosts: async (chat: number, job: string) => {
+    h.calls.push(`send-posts:${chat}:${job}`)
+    if (!h.posts) throw new Error('down')
+    return h.posts
+  },
+  remindArticlePosts: async (_job: string, day: string) => void h.calls.push(`remind:${day}`),
 }))
 
 vi.mock('server-only', () => ({}))
@@ -34,7 +46,7 @@ vi.mock('@/shared/supabase/admin-client', () => ({
       q.maybeSingle = async () => ({ data: table === 'ai_marketing_jobs' ? h.job : null })
       q.then = (ok: (v: unknown) => unknown) => {
         if (patch) h.calls.push(`${table}:${JSON.stringify(patch)}`)
-        return Promise.resolve({ data: [], error: null }).then(ok)
+        return Promise.resolve({ data: table === 'share_kit_posts' ? h.shareRows : [], error: null }).then(ok)
       }
       return q
     },
@@ -64,6 +76,8 @@ beforeEach(() => {
   h.calls = []
   h.sent = []
   h.allowed = true
+  h.shareRows = [{ id: 's1' }, { id: 's2' }]
+  h.posts = { sent: 2, left: 0 }
   h.job = { id: ID, website_id: 'w', status: 'ready', article_id: 'a', checks: [], result: { slug: 'tin' }, finished_at: new Date().toISOString(), topic: { title: 'Visa' } }
   h.article = { id: 'a', slug: 'tin', title: 'Tin', excerpt: null, body: [], coverImagePath: null, featuredMediaId: null, status: 'DRAFT' }
 })
@@ -83,6 +97,38 @@ describe('Telegram approval actions', () => {
     const at = h.calls.find((c) => c.startsWith('publish:'))!.slice(8)
     expect(at).toMatch(/T01:00:00\.000Z$/)
     expect(Date.parse(at)).toBeGreaterThan(Date.now())
+  })
+
+  it('"Đăng ngay" sends the social posts into the same chat, with no trip to Admin', async () => {
+    await press('publish')
+    expect(h.calls.at(-1)).toBe(`send-posts:7:${ID}`)
+    expect(texts()).not.toContain('/admin/chia-se')
+  })
+
+  it('points to Admin only for what Telegram could not take', async () => {
+    h.posts = { sent: 1, left: 1 }
+    await press('publish')
+    expect(texts()).toContain('Còn 1 bài mạng xã hội')
+    h.posts = null
+    h.sent = []
+    await press('publish')
+    expect(texts()).toContain('✅ Đã đăng')
+    expect(texts()).toContain('Chưa gửi được bài mạng xã hội')
+  })
+
+  it('"Hẹn 08:00" keeps the posts for the 08:00 message of that day', async () => {
+    await press('schedule')
+    const at = h.calls.find((c) => c.startsWith('publish:'))!.slice(8)
+    expect(h.calls).toContain(`remind:${at.slice(0, 10)}`)
+    expect(h.calls.some((c) => c.startsWith('send-posts'))).toBe(false)
+  })
+
+  it('an article without social posts says nothing about them', async () => {
+    h.shareRows = []
+    await press('publish')
+    await press('schedule')
+    expect(h.calls.some((c) => /^(send-posts|remind)/.test(c))).toBe(false)
+    expect(texts()).not.toContain('mạng xã hội')
   })
 
   it.each([

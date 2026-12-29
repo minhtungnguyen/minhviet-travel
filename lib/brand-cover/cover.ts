@@ -9,8 +9,8 @@ import { GENERAL_PLACE, type BrandCoverPhoto } from '@/lib/brand-cover/cover-con
  * title, so editing the title updates the cover too.
  *
  * <photo> = "ban-tin" (brand template, no photo) or the 10-letter key of a
- * photo in the Kho ảnh bìa (hash of its address, stable when the list is
- * reordered).
+ * photo: one of the Kho ảnh bìa (hash of its address, stable when the list is
+ * reordered), or one sent for this article (hash of the file, sentPhotoPath).
  */
 
 export const BAN_TIN = 'ban-tin'
@@ -24,6 +24,14 @@ export function photoKey(src: string): string {
 export function coverPath(articleId: string, photo: BrandCoverPhoto | null): string {
   return `/anh-bia/${articleId}/${photo ? photoKey(photo.src) : BAN_TIN}.jpg`
 }
+
+/**
+ * Where a photo sent for one article (Telegram) is kept in the Library, and
+ * its cover address. The article's id is part of the path, so the photo can
+ * never be drawn on another article.
+ */
+export const sentPhotoPath = (articleId: string, key: string) => `tin-bai/${articleId}/${key}.webp`
+export const sentCoverPath = (articleId: string, key: string) => `/anh-bia/${articleId}/${key}.jpg`
 
 export function parseCoverFile(articleId: string, file: string): { articleId: string; photo: string } | null {
   if (!UUID.test(articleId)) return null

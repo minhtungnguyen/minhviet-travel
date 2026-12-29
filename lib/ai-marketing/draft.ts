@@ -358,17 +358,60 @@ export function buildArticleBody(d: AiNewsDraft, opt: BodyOptions): ArticleBlock
 export type PlannedTopic = { id: string; postsPerWeek: number; sortOrder: number; isActive: boolean }
 
 /**
- * Picks `count` topics for today: the ones furthest behind their weekly
- * target (done this week vs posts_per_week), one draft per topic per day.
+ * Picks `count` topics: the ones furthest behind their weekly target. A search
+ * that found no news is not a draft, so it never uses up the target; it only
+ * sends the topic behind the ones that were tried less.
  * Never goes past a topic's weekly target.
  */
-export function pickTopics<T extends PlannedTopic>(topics: T[], doneThisWeek: Record<string, number>, count: number): T[] {
+export function pickTopics<T extends PlannedTopic>(topics: T[], writtenThisWeek: Record<string, number>, count: number, triedThisWeek: Record<string, number> = writtenThisWeek): T[] {
   return topics
-    .filter((t) => t.isActive && t.postsPerWeek > 0 && (doneThisWeek[t.id] ?? 0) < t.postsPerWeek)
-    .map((t) => ({ t, left: t.postsPerWeek - (doneThisWeek[t.id] ?? 0), share: (doneThisWeek[t.id] ?? 0) / t.postsPerWeek }))
+    .filter((t) => t.isActive && t.postsPerWeek > 0 && (writtenThisWeek[t.id] ?? 0) < t.postsPerWeek)
+    .map((t) => ({ t, left: t.postsPerWeek - (writtenThisWeek[t.id] ?? 0), share: (triedThisWeek[t.id] ?? 0) / t.postsPerWeek }))
     .sort((a, b) => a.share - b.share || b.left - a.left || a.t.sortOrder - b.t.sortOrder)
     .slice(0, Math.max(0, count))
     .map((x) => x.t)
+}
+
+/** One run of this week. `day` = its date in Việt Nam (YYYY-MM-DD). */
+export type WeekRun = { topicId: string | null; automatic: boolean; day: string; status: string; hasArticle: boolean }
+
+/** Searches paid for on one morning, at most: twice the drafts wanted (3 drafts → 6 topics). */
+export const TRIES_PER_DRAFT = 2
+
+/**
+ * Today's topics. When a topic has no news, the next one takes its place
+ * (owner 29/12/2026), like an editor who sends the reporter to another beat
+ * instead of leaving a hole in the page.
+ *
+ * `replacing` = how many topics of the running batch found nothing. It keeps a
+ * technical failure from being "replaced": the 07:20 call retries those.
+ */
+export function planTopics<T extends PlannedTopic>(input: { topics: T[]; runs: WeekRun[]; today: string; draftsPerDay: number; replacing?: number }): { topics: T[]; skipped: string | null } {
+  const { topics, today, draftsPerDay, replacing } = input
+  const written: Record<string, number> = {}
+  const tried: Record<string, number> = {}
+  const triedToday = new Set<string>()
+  let draftsToday = 0
+  let searchesToday = 0
+  for (const r of input.runs) {
+    const failed = r.status === 'failed'
+    // Still being written counts as a draft, so two calls never plan the same one.
+    const isDraft = r.hasArticle || r.status === 'queued' || r.status === 'processing'
+    if (r.day === today) {
+      if (r.topicId && (!failed || replacing !== undefined)) triedToday.add(r.topicId)
+      if (r.automatic && !failed) searchesToday++
+      if (r.automatic && !failed && isDraft) draftsToday++
+    }
+    if (!r.topicId || failed) continue
+    tried[r.topicId] = (tried[r.topicId] ?? 0) + 1
+    if (isDraft) written[r.topicId] = (written[r.topicId] ?? 0) + 1
+  }
+  const missing = draftsPerDay - draftsToday
+  if (missing <= 0) return { topics: [], skipped: 'Hôm nay đã soạn đủ số bài.' }
+  const searchesLeft = draftsPerDay * TRIES_PER_DRAFT - searchesToday
+  if (searchesLeft <= 0) return { topics: [], skipped: `Hôm nay đã tìm ${searchesToday} chủ đề mà không đủ tin mới.` }
+  const picked = pickTopics(topics.filter((t) => !triedToday.has(t.id)), written, Math.min(missing, searchesLeft, replacing ?? missing), tried)
+  return { topics: picked, skipped: picked.length ? null : 'Các chủ đề còn lại đã đủ số bài của tuần hoặc đã tìm hôm nay.' }
 }
 
 /** Monday 00:00 of this week in Việt Nam, as ISO. */

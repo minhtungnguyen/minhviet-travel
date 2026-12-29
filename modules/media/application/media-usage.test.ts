@@ -106,6 +106,12 @@ describe('matchMediaUsages', () => {
     expect(result.get(A.id)?.[0].detail).toBe('Ảnh thứ 2 của tour ghép')
   })
 
+  it('a photo sent for an article through Telegram is in use while its drawn cover is', () => {
+    const id = '1b6f3a2e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
+    expect(textReferencesPath(`/anh-bia/${id}/0123456789.jpg`, `tin-bai/${id}/0123456789.webp`)).toBe(true)
+    expect(textReferencesPath(`/anh-bia/${id}/ban-tin.jpg`, `tin-bai/${id}/0123456789.webp`)).toBe(false)
+  })
+
   it('keeps the photos of an item in the shared trash, and says so', () => {
     const deleted_at = '2026-12-28T00:00:00Z'
     const result = matchMediaUsages(

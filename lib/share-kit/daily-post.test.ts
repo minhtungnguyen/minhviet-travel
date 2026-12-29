@@ -103,7 +103,7 @@ describe('tin Telegram', () => {
   it('buttons fit 64 bytes and read back', () => {
     const v = shareVersion(p)
     for (const drop of [false, true])
-      for (const b of dailyKeyboard(p.id, v, 'https://x.vn', drop).inline_keyboard.flat()) if ('callback_data' in b) expect(Buffer.byteLength(b.callback_data!)).toBeLessThanOrEqual(64)
+      for (const b of dailyKeyboard(p.id, v, 'https://x.vn', { confirmDrop: drop, fanpage: true }).inline_keyboard.flat()) if ('callback_data' in b) expect(Buffer.byteLength(b.callback_data!)).toBeLessThanOrEqual(64)
     expect(parseDailyCallback(dailyCallback('later', p.id, v))).toEqual({ action: 'later', id: p.id, version: v.slice(0, 10) })
     expect(parseDailyCallback(`am:p:${p.id}:${v.slice(0, 10)}`)).toBeNull()
   })

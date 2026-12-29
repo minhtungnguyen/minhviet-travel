@@ -18,6 +18,8 @@ import { CHANNEL_SPECS, isShareChannel, isShareContentType, isShareFormContentTy
 import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
 import {
   addDays,
+  articlePostsIntro,
+  DAILY_CHANNELS,
   dailyIntro,
   dailyKeyboard,
   dailyMessage,
@@ -197,6 +199,42 @@ export async function runDailyPost(now = new Date()): Promise<DailyRunResult> {
     for (const p of claimed) await admin().from('share_kit_posts').update({ offered_at: p.offeredAt || null, remind_on: p.remindOn || null }).eq('id', p.id)
   }
   return { sent, result: pick.kind }
+}
+
+/**
+ * The posts of an article that was just published from Telegram, sent at once
+ * to the person who pressed. They count as today's story, so 08:00 does not
+ * send another one the same day. `left` = posts that still need Admin
+ * (TikTok scripts, a later planned day, or a message Telegram refused).
+ */
+export async function sendArticlePosts(chat: number, jobId: string, now = new Date()): Promise<{ sent: number; left: number }> {
+  const db = admin()
+  const { data, error } = await db.from('share_kit_posts').select(COLUMNS).eq('ai_job_id', jobId).eq('website_id', cmsWebsiteId()).in('status', OPEN_STATUSES)
+  if (error) throw new Error(error.message)
+  const open = ((data ?? []) as Record<string, unknown>[]).map(toPost).filter((p): p is DailyPost => p !== null)
+  const ready = DAILY_CHANNELS.flatMap((c) => open.filter((p) => p.channel === c && !(p.scheduledAt && vnDay(p.scheduledAt) > vnDay(now))))
+  if (!ready.length) return { sent: 0, left: open.length }
+  const content = await shareContent()
+  await sendHtml(chat, articlePostsIntro(ready), { disable_notification: true })
+  let sent = 0
+  for (const post of ready) {
+    try {
+      await sendPost(chat, post, content)
+      sent++
+      // Marked after sending: a post nobody saw stays available for 08:00.
+      const { error: failed } = await db.from('share_kit_posts').update({ offered_at: now.toISOString(), remind_on: null }).eq('id', post.id).in('status', OPEN_STATUSES)
+      if (failed) console.error('[bai-mang-xa-hoi] mark', failed.message)
+    } catch (e) {
+      console.error('[bai-mang-xa-hoi] send failed', e instanceof Error ? e.message : 'unknown')
+    }
+  }
+  return { sent, left: open.length - sent }
+}
+
+/** "Hẹn 08:00": the posts come with the 08:00 message of the day the article goes live. */
+export async function remindArticlePosts(jobId: string, day: string): Promise<void> {
+  const { error } = await admin().from('share_kit_posts').update({ remind_on: day }).eq('ai_job_id', jobId).neq('channel', 'tiktok').in('status', OPEN_STATUSES)
+  if (error) throw new Error(error.message)
 }
 
 // ---------------------------------------------------------------------------

@@ -6,6 +6,8 @@ import { aiExtractionPromptSchema, aiExtractionSchema, type AiExtraction } from 
 import { GROUP_TOUR_SYSTEM_PROMPT, groupTourUserMessage } from '@/lib/ai-import/group-tours/prompt'
 import { HOTEL_IMPORT_FORMAT, aiHotelExtractionSchema, type AiHotelExtraction } from '@/lib/ai-import/hotels/ai-schema'
 import { HOTEL_SYSTEM_PROMPT, hotelUserMessage } from '@/lib/ai-import/hotels/prompt'
+import { PROGRAM_IMPORT_FORMAT, aiProgramExtractionSchema, type AiProgramExtraction } from '@/lib/ai-import/custom-tours/ai-schema'
+import { PROGRAM_SYSTEM_PROMPT, programUserMessage } from '@/lib/ai-import/custom-tours/prompt'
 import type { PreparedSource } from '@/lib/ai-import/extract'
 import { extractJsonObject, isUsageLimit, sortBadRequest } from '@/lib/ai-import/json-reply'
 import { usageLimitMessage, type ClassifiedAiError } from '@/lib/ai-import/errors'
@@ -106,8 +108,9 @@ export async function checkClaudeConnection(): Promise<{ ok: true; model: string
  * The answer format, written into the (cached) system prompt. Not sent as
  * output_config.format: see lib/ai-import/json-reply.ts for why.
  */
-const ANSWER_FORMAT = `Khuôn JSON phải trả về (JSON Schema). Mọi khóa đều phải có mặt; không biết thì ghi null (hoặc [] với mảng). Chỉ trả về một đối tượng JSON, không bọc trong \`\`\`, không thêm chữ nào khác:
-${JSON.stringify(z.toJSONSchema(aiExtractionPromptSchema))}`
+const answerFormat = (schema: z.ZodType) => `Khuôn JSON phải trả về (JSON Schema). Mọi khóa đều phải có mặt; không biết thì ghi null (hoặc [] với mảng). Chỉ trả về một đối tượng JSON, không bọc trong \`\`\`, không thêm chữ nào khác:
+${JSON.stringify(z.toJSONSchema(schema))}`
+const ANSWER_FORMAT = answerFormat(aiExtractionPromptSchema)
 
 type RawResult = { answer: unknown; model: string; usage: Usage; fallbackUsed: boolean }
 
@@ -166,8 +169,7 @@ export async function extractGroupTours(input: {
   return { extraction, model: raw.model, usage: raw.usage, costUsd: costUsd(raw.model, raw.usage), fallbackUsed: raw.fallbackUsed }
 }
 
-const HOTEL_ANSWER_FORMAT = `Khuôn JSON phải trả về (JSON Schema). Mọi khóa đều phải có mặt; không biết thì ghi null (hoặc [] với mảng). Chỉ trả về một đối tượng JSON, không bọc trong \`\`\`, không thêm chữ nào khác:
-${JSON.stringify(z.toJSONSchema(aiHotelExtractionSchema))}`
+const HOTEL_ANSWER_FORMAT = answerFormat(aiHotelExtractionSchema)
 
 export type HotelExtractionResult = { extraction: AiHotelExtraction; model: string; usage: Usage; costUsd: number; fallbackUsed: boolean }
 
@@ -190,4 +192,20 @@ export async function extractHotels(input: {
   const parsed = aiHotelExtractionSchema.safeParse(raw.answer)
   if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', raw.usage)
   return { extraction: { ...parsed.data, format: HOTEL_IMPORT_FORMAT }, model: raw.model, usage: raw.usage, costUsd: costUsd(raw.model, raw.usage), fallbackUsed: raw.fallbackUsed }
+}
+
+const PROGRAM_ANSWER_FORMAT = answerFormat(aiProgramExtractionSchema)
+
+export type ProgramExtractionResult = { extraction: AiProgramExtraction; model: string; usage: Usage; costUsd: number; fallbackUsed: boolean }
+
+/** Tour thiết kế riêng: a programme made for one real group → sample programme drafts, names and prices left out. */
+export async function extractPrograms(input: { sources: PreparedSource[]; staffNote?: string }): Promise<ProgramExtractionResult> {
+  const content: Anthropic.Beta.BetaContentBlockParam[] = [
+    ...input.sources.flatMap((s) => s.blocks),
+    { type: 'text', text: programUserMessage({ staffNote: input.staffNote, fileNames: input.sources.map((s) => s.name) }) },
+  ]
+  const raw = await callClaude(`${PROGRAM_SYSTEM_PROMPT}\n\n${PROGRAM_ANSWER_FORMAT}`, content, 'Claude từ chối đọc file này. Hãy kiểm tra file có đúng là chương trình tour không.')
+  const parsed = aiProgramExtractionSchema.safeParse(raw.answer)
+  if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', raw.usage)
+  return { extraction: { ...parsed.data, format: PROGRAM_IMPORT_FORMAT }, model: raw.model, usage: raw.usage, costUsd: costUsd(raw.model, raw.usage), fallbackUsed: raw.fallbackUsed }
 }

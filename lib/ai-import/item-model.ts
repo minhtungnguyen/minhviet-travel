@@ -25,6 +25,8 @@ export type AiImportItem = {
   targetTourId: string | null
   /** Hotel jobs (migration 0055): the hotel written or filled. */
   targetShowroomItemId: string | null
+  /** Tour thiết kế riêng jobs (migration 0079): the programme created. */
+  targetProgramId: string | null
   publishRequested: boolean
   published: boolean
   acceptedIncomplete: boolean
@@ -38,11 +40,11 @@ export type AiImportItem = {
   updatedAt: string
 }
 
-/** Before migration 0055 the hotel column does not exist: lists fall back to this one. */
+/** Before migration 0079 / 0055 the programme / hotel column does not exist: lists fall back to these. */
 export const AI_ITEM_COLUMNS_R2 =
   'id, item_index, tour_name, status, write_mode, target_tour_id, publish_requested, published, accepted_incomplete, missing_items, verify_status, verification, note, error, reviewed_by, reviewed_at, updated_at'
-export const AI_ITEM_COLUMNS =
-  'id, item_index, tour_name, status, write_mode, target_tour_id, target_showroom_item_id, publish_requested, published, accepted_incomplete, missing_items, verify_status, verification, note, error, reviewed_by, reviewed_at, updated_at'
+export const AI_ITEM_COLUMNS_HOTELS = AI_ITEM_COLUMNS_R2.replace('target_tour_id', 'target_tour_id, target_showroom_item_id')
+export const AI_ITEM_COLUMNS = AI_ITEM_COLUMNS_R2.replace('target_tour_id', 'target_tour_id, target_showroom_item_id, target_program_id')
 
 const s = (v: unknown) => (typeof v === 'string' ? v : '')
 
@@ -57,6 +59,7 @@ export function rowToItem(r: Record<string, unknown>): AiImportItem | null {
     writeMode: (s(r.write_mode) || null) as WriteMode | 'fill_existing' | null,
     targetTourId: s(r.target_tour_id) || null,
     targetShowroomItemId: s(r.target_showroom_item_id) || null,
+    targetProgramId: s(r.target_program_id) || null,
     publishRequested: r.publish_requested === true,
     published: r.published === true,
     acceptedIncomplete: r.accepted_incomplete === true,
@@ -81,7 +84,7 @@ export const AI_EVENT_STEP_LABEL: Record<AiEventStep, string> = {
   checks: 'Máy kiểm tra',
   review: 'Lưu & tính lại',
   rerun: 'Cho AI đọc lại',
-  import: 'Nhập tour',
+  import: 'Nhập bản nháp',
   accept_incomplete: 'Chấp nhận thiếu',
   publish: 'Đăng lên web',
   reject: 'Từ chối',
@@ -125,6 +128,7 @@ export function describeEvent(e: AiImportEvent): string {
   if (typeof d.files === 'number') parts.push(`${d.files} file`)
   if (typeof d.tours === 'number') parts.push(`${d.tours} tour`)
   if (typeof d.hotels === 'number') parts.push(`${d.hotels} khách sạn`)
+  if (typeof d.programs === 'number') parts.push(`${d.programs} chương trình`)
   if (typeof d.red === 'number' || typeof d.yellow === 'number') parts.push(`${Number(d.red ?? 0)} cờ đỏ, ${Number(d.yellow ?? 0)} cờ vàng`)
   if (typeof d.mode === 'string') parts.push(String(d.mode))
   if (typeof d.missing === 'number' && d.missing > 0) parts.push(`thiếu ${d.missing} mục`)

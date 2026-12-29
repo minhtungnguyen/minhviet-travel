@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { loadProgramAdmin, programsClient } from '@/app/admin/tour-doan/load'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { sampleProgramsSeed } from '@/lib/custom-tour/sample-programs-seed'
-import { missingBuiltIns, movePositions, uniqueSlug } from '@/lib/custom-tour/program-ops'
-import { contentOf, isMissingProgramsTable, mapAdminProgram, PROGRAM_ADMIN_COLUMNS, PROGRAMS_TABLE } from '@/lib/custom-tour/programs-store'
+import { missingBuiltIns, movePositions } from '@/lib/custom-tour/program-ops'
+import { contentOf, createProgramDraft, LOAD_BUILT_INS_FIRST, isMissingProgramsTable, mapAdminProgram, PROGRAM_ADMIN_COLUMNS, PROGRAMS_TABLE } from '@/lib/custom-tour/programs-store'
 import { programSchema, SAMPLE_PROGRAMS_PATH } from '@/lib/custom-tour/sample-programs-content'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
@@ -78,19 +78,10 @@ export async function saveProgramAction(id: string | null, value: unknown, clien
     const client = await programsClient()
     const fields = { draft: contentOf(parsed.data), client_name: String(clientName ?? '').trim().slice(0, 200) || null }
     if (!id) {
-      const { data: taken, error: listError } = await client.from(PROGRAMS_TABLE).select('slug, position').eq('website_id', cmsWebsiteId()).is('deleted_at', null)
-      if (listError) throw listError
-      const rows = (taken ?? []) as { slug: string; position: number }[]
-      if (rows.length === 0) return { ok: false, message: 'Hãy bấm "Nạp chương trình có sẵn" ở trang danh sách trước, rồi mới thêm chương trình mới.' }
-      const slug = uniqueSlug(parsed.data.title, rows.map((r) => r.slug))
-      const { data, error } = await client
-        .from(PROGRAMS_TABLE)
-        .insert({ ...fields, website_id: cmsWebsiteId(), slug, position: Math.max(0, ...rows.map((r) => r.position)) + 1 })
-        .select('id')
-        .single()
-      if (error) throw error
-      await audit(actor, 'created', String(data.id), parsed.data.title)
-      return { ok: true, message: 'Đã lưu nháp. Khách chưa thấy cho tới khi bấm "Đăng".', id: String(data.id), slug, version: 1 }
+      const created = await createProgramDraft(client, cmsWebsiteId(), { content: fields.draft, clientName: fields.client_name ?? '' })
+      if (!created) return { ok: false, message: LOAD_BUILT_INS_FIRST }
+      await audit(actor, 'created', created.id, parsed.data.title)
+      return { ok: true, message: 'Đã lưu nháp. Khách chưa thấy cho tới khi bấm "Đăng".', ...created, version: 1 }
     }
     const { data, error } = await client.from(PROGRAMS_TABLE).update(fields).eq('id', id).eq('draft_version', version).is('deleted_at', null).select('draft_version')
     if (error) throw error

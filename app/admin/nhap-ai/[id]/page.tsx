@@ -51,7 +51,7 @@ export default async function AiImportJobPage({ params, searchParams }: { params
       : undefined
 
   let existing: GroupTour[] = []
-  if (hasPermission(actor, 'group_tour.read')) {
+  if (job.productType === 'group_tour' && hasPermission(actor, 'group_tour.read')) {
     const { service, websiteId } = await loadGroupTourAdmin()
     if (websiteId) existing = await service.listForAdmin(actor, websiteId).catch(() => [])
   }
@@ -90,7 +90,7 @@ export default async function AiImportJobPage({ params, searchParams }: { params
   // The job was read through the session client (RLS), so its step history may be shown.
   const pipeline = await loadAiImportPipelineView(actor, job)
 
-  const pickupAreas = job.productType === 'hotel' ? [] : ((await pickupCatalogueRef(cmsWebsiteId()))?.areas.map((a) => a.name) ?? [])
+  const pickupAreas = job.productType !== 'group_tour' ? [] : ((await pickupCatalogueRef(cmsWebsiteId()))?.areas.map((a) => a.name) ?? [])
 
   // Khách sạn & Resort (migration 0055).
   let hotel: Parameters<typeof AiImportReview>[0]['hotel']
@@ -136,6 +136,22 @@ export default async function AiImportJobPage({ params, searchParams }: { params
     }
   }
 
+  // Tour thiết kế riêng (migration 0079).
+  let program: Parameters<typeof AiImportReview>[0]['program']
+  if (job.productType === 'custom_tour' && job.programChecks) {
+    const probe = await client.from('ai_import_items').select('target_program_id').limit(1)
+    program = {
+      items: r2.items,
+      rights: {
+        editable: canApprove && job.status === 'ready',
+        ready: r2.ready && !probe.error,
+        blockedSelf: job.createdBy === actor.userId && !hasPermission(actor, 'ai_import.self_approve'),
+        canCreate: hasPermission(actor, 'cms.page.update'),
+        canRetry: canRetryNow,
+      },
+    }
+  }
+
   return (
     <AiImportReview
       pipeline={pipeline}
@@ -153,6 +169,7 @@ export default async function AiImportJobPage({ params, searchParams }: { params
       events={events}
       names={names}
       hotel={hotel}
+      program={program}
       pickupAreas={pickupAreas}
     />
   )

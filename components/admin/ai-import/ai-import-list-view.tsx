@@ -5,7 +5,7 @@ import { AiImportUploadForm } from '@/components/admin/ai-import/ai-import-uploa
 import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
 import { countFlags } from '@/lib/ai-import/group-tours/checks'
-import { AI_PRODUCT_LABEL, type AiImportJob } from '@/lib/ai-import/job-model'
+import { AI_PRODUCT_LABEL, type AiImportJob, type AiProductType } from '@/lib/ai-import/job-model'
 import { aiErrorHint, aiErrorLabel, type ClassifiedAiError } from '@/lib/ai-import/errors'
 
 type Props = {
@@ -18,10 +18,11 @@ type Props = {
   jobs: AiImportJob[]
   canRun: boolean
   canApprove: boolean
-  /** ?loai=hotel from the hotel list's "Nhập bằng AI" button. */
-  defaultType?: 'group_tour' | 'hotel'
+  /** ?loai=… from the "Nhập bằng AI" button of a product list. */
+  defaultType?: AiProductType
 }
 
+const PRODUCT_TONE: Record<AiProductType, string> = { group_tour: 'bg-sky-100 text-sky-800', custom_tour: 'bg-amber-100 text-amber-900', hotel: 'bg-teal-100 text-teal-800' }
 const time = (iso: string) => (iso ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '')
 
 export function AiImportListView({ ready, configured, model, budget, breaker, jobs, canRun, canApprove, defaultType = 'group_tour' }: Props) {
@@ -32,9 +33,9 @@ export function AiImportListView({ ready, configured, model, budget, breaker, jo
       {busy && <AutoRefresh seconds={5} />}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">Nhập tour ghép bằng AI</h1>
+          <h1 className="font-display text-2xl font-bold text-foreground">Nhập bằng AI</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Tải lên chương trình tour của nhà cung cấp (Word, PDF, poster, ảnh bảng giá). AI đọc thành bản nháp, máy tự kiểm giá, ngày và tên nhà cung cấp rồi gắn cờ. Người duyệt so với file gốc rồi mới nhập, và tour luôn vào dạng <b>nháp</b>: AI không bao giờ tự đăng lên web.
+            Tải file lên (Word, Excel, PowerPoint, PDF, ảnh). AI đọc thành bản nháp, máy tự soát giá, ngày và những tên cần ẩn. Người duyệt so với file gốc rồi mới nhập, và luôn nhập dạng <b>nháp</b>: AI không bao giờ tự đăng lên web.
           </p>
         </div>
         {ready && (
@@ -105,17 +106,19 @@ export function AiImportListView({ ready, configured, model, budget, breaker, jo
                 </thead>
                 <tbody className="divide-y divide-border">
                   {jobs.map((job) => {
-                    const flags = job.checks?.flags ?? job.hotelChecks?.flags
+                    const flags = job.checks?.flags ?? job.hotelChecks?.flags ?? job.programChecks?.flags
                     const c = flags ? countFlags(flags) : null
                     const names =
                       job.productType === 'hotel'
                         ? ((job.hotelReviewed ?? job.hotelExtraction)?.hotels.map((h) => h.name) ?? [])
-                        : ((job.reviewedExtraction ?? job.extraction)?.tours.map((t) => t.name) ?? [])
+                        : job.productType === 'custom_tour'
+                          ? (job.programChecks?.rawItems.map((p) => p.content.title) ?? [])
+                          : ((job.reviewedExtraction ?? job.extraction)?.tours.map((t) => t.name) ?? [])
                     return (
                       <tr key={job.id} className="align-top">
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{time(job.createdAt)}</td>
                         <td className="px-4 py-3">
-                          <span className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${job.productType === 'hotel' ? 'bg-teal-100 text-teal-800' : 'bg-sky-100 text-sky-800'}`}>
+                          <span className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${PRODUCT_TONE[job.productType]}`}>
                             {AI_PRODUCT_LABEL[job.productType]}
                           </span>
                           {job.options.websiteUrl && (

@@ -216,7 +216,7 @@ export function parseHotelSpec(raw: unknown): HotelSpec {
 // ---------------------------------------------------------------------------
 // Money check: any amount of money in public text = leak (design §8).
 
-const MONEY = [
+export const MONEY = [
   /\d[\d.,\s]*\s?(?:đ|₫|vnđ|vnd|usd|\$|€|eur)(?![a-zà-ỹ])/i,
   // "đồng" lower-case only: "132 Đồng Khởi" is a street, not money.
   /\d[\d.,\s]*\s?(?:đồng|ĐỒNG)(?![a-zà-ỹA-ZÀ-Ỹ])/,

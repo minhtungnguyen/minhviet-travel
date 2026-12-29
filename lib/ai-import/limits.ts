@@ -1,5 +1,7 @@
 /** Upload limits of AI Import, shared by the form and the server (client-safe). */
 export const AI_IMPORT_MAX_FILES = 5
+/** Tour thiết kế riêng: one programme per file, sent one after another. */
+export const AI_IMPORT_MAX_BATCH = 10
 export const AI_IMPORT_MAX_FILE_MB = 20
 export const AI_IMPORT_MAX_TOTAL_MB = 24
 

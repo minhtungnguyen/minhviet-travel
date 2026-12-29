@@ -50,7 +50,7 @@ export function buildAiImportAlertTelegram(
  * database is behind the code, or a merge into an older draft.
  */
 export function buildVerifyMismatchTelegram(
-  input: { jobId: string; tourId: string; tourName: string; published: boolean; mismatches: { field: string; expected: string; got: string }[]; kind?: 'tour' | 'hotel' },
+  input: { jobId: string; tourId: string; tourName: string; published: boolean; mismatches: { field: string; expected: string; got: string }[]; kind?: 'tour' | 'hotel' | 'program' },
   adminBaseUrl: string,
 ): string {
   const base = adminBaseUrl.replace(/\/$/, '')
@@ -60,10 +60,10 @@ export function buildVerifyMismatchTelegram(
   const more = input.mismatches.length > 5 ? `… và ${input.mismatches.length - 5} chỗ khác` : ''
   return [
     '🔎 <b>[NHẬP BẰNG AI - LỆCH SAU KHI NHẬP]</b>',
-    `${input.kind === 'hotel' ? 'Khách sạn' : 'Tour'}: ${escapeTelegramHtml(input.tourName.slice(0, 120))}${input.published ? ' (ĐÃ ĐĂNG)' : ' (nháp)'}`,
+    `${input.kind === 'hotel' ? 'Khách sạn' : input.kind === 'program' ? 'Chương trình mẫu' : 'Tour'}: ${escapeTelegramHtml(input.tourName.slice(0, 120))}${input.published ? ' (ĐÃ ĐĂNG)' : ' (nháp)'}`,
     ...lines,
     more,
-    input.kind === 'hotel' ? `🔗 Khách sạn: ${base}/admin/showroom/${input.tourId}` : `🔗 Tour: ${base}/admin/tour-ghep/${input.tourId}`,
+    input.kind === 'hotel' ? `🔗 Khách sạn: ${base}/admin/showroom/${input.tourId}` : input.kind === 'program' ? `🔗 Chương trình: ${base}/admin/tour-doan/${input.tourId}` : `🔗 Tour: ${base}/admin/tour-ghep/${input.tourId}`,
     `🔗 Bản nháp AI: ${base}/admin/nhap-ai/${input.jobId}`,
   ]
     .filter(Boolean)

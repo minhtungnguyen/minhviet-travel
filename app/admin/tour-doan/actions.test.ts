@@ -111,8 +111,16 @@ describe('Tour đoàn thiết kế riêng: từng chương trình một', () => 
     expect(row('p0')).toMatchObject({ is_visible: true, draft_version: 1, deleted_at: null })
   })
 
-  it('loads the built-in list once, into an empty table only', async () => {
+  it('a filled table only gets the missing built-ins, as drafts; the trash counts as present', async () => {
+    row('p1').deleted_at = 'x'
+    expect(await loadBuiltInProgramsAction()).toMatchObject({ ok: true })
+    expect(h.rows).toHaveLength(sampleProgramsSeed.length)
+    expect(h.rows.filter((r) => r.slug === b.slug)).toHaveLength(1)
+    expect(h.rows[2]).toMatchObject({ position: 3, is_visible: false, content: null })
     expect((await loadBuiltInProgramsAction()).ok).toBe(false)
+  })
+
+  it('loads the whole built-in list live into an empty table', async () => {
     h.rows = []
     expect((await saveProgramAction(null, a, '', 0)).ok).toBe(false)
     expect((await loadBuiltInProgramsAction()).ok).toBe(true)

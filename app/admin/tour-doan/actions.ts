@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { loadProgramAdmin, programsClient } from '@/app/admin/tour-doan/load'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { sampleProgramsSeed } from '@/lib/custom-tour/sample-programs-seed'
-import { movePositions, uniqueSlug } from '@/lib/custom-tour/program-ops'
+import { missingBuiltIns, movePositions, uniqueSlug } from '@/lib/custom-tour/program-ops'
 import { contentOf, isMissingProgramsTable, mapAdminProgram, PROGRAM_ADMIN_COLUMNS, PROGRAMS_TABLE } from '@/lib/custom-tour/programs-store'
 import { programSchema, SAMPLE_PROGRAMS_PATH } from '@/lib/custom-tour/sample-programs-content'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
@@ -33,6 +33,7 @@ function refreshWebsite() {
   expirePublicData('custom-tours')
   revalidatePath(SAMPLE_PROGRAMS_PATH, 'layout')
   revalidatePath('/tour-thiet-ke')
+  revalidatePath('/kham-pha-hai-phong')
   revalidatePath('/sitemap.xml')
 }
 
@@ -100,26 +101,35 @@ export async function saveProgramAction(id: string | null, value: unknown, clien
 }
 
 /**
- * First run after SQL 0078: moves the built-in list (what visitors see until
- * then) into the empty table, in one statement. Refuses once any row exists,
- * deleted ones included, so it can never undo work done in Admin.
+ * Copies the built-in programmes the table does not have yet. Empty table
+ * (first run after SQL 0078): all of them, live, because visitors already see
+ * them. Later: only the missing ones, as drafts at the end of the list. Rows in
+ * the trash count as present, so nothing deleted in Admin comes back.
  */
 export async function loadBuiltInProgramsAction(): Promise<ProgramActionResult> {
   return run('cms.page.publish', async (actor) => {
     const client = await programsClient()
-    const { data: existing, error: readError } = await client.from(PROGRAMS_TABLE).select('id').eq('website_id', cmsWebsiteId())
+    const { data, error: readError } = await client.from(PROGRAMS_TABLE).select('slug, position').eq('website_id', cmsWebsiteId())
     if (readError) throw readError
-    if (existing?.length) return { ok: false, message: 'Bảng đã có chương trình, không nạp lại. Tải lại trang giúp nhé.' }
+    const rows = (data ?? []) as { slug: string; position: number }[]
+    const first = rows.length === 0
+    const missing = missingBuiltIns(sampleProgramsSeed, rows.map((r) => r.slug))
+    if (missing.length === 0) return { ok: false, message: 'Bảng đã có đủ chương trình, không nạp lại. Tải lại trang giúp nhé.' }
+    const last = Math.max(0, ...rows.map((r) => r.position))
     const { error } = await client.from(PROGRAMS_TABLE).insert(
-      sampleProgramsSeed.map((p, i) => {
+      missing.map((p, i) => {
         const content = contentOf(p)
-        return { website_id: cmsWebsiteId(), slug: p.slug, position: i + 1, is_visible: p.show, is_featured: p.featured, content, draft: content }
+        const common = { website_id: cmsWebsiteId(), slug: p.slug, position: last + i + 1, draft: content }
+        return first ? { ...common, is_visible: p.show, is_featured: p.featured, content } : common
       }),
     )
     if (error) throw error
     refreshWebsite()
-    await audit(actor, 'built_in_loaded', cmsWebsiteId(), `${sampleProgramsSeed.length} chương trình`)
-    return { ok: true, message: `Đã nạp ${sampleProgramsSeed.length} chương trình. Khách không thấy gì khác.` }
+    await audit(actor, 'built_in_loaded', cmsWebsiteId(), `${missing.length} chương trình`)
+    return {
+      ok: true,
+      message: first ? `Đã nạp ${missing.length} chương trình. Khách không thấy gì khác.` : `Đã nạp ${missing.length} chương trình dạng nháp ở cuối danh sách. Xem lại rồi bấm "Đăng" từng chương trình.`,
+    }
   })
 }
 

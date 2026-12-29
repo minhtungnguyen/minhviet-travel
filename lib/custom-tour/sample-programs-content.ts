@@ -198,6 +198,12 @@ export const sampleProgramsSectionLabels: Record<keyof SampleProgramsContent, st
 /** Chương trình đang hiện trên web, theo thứ tự trong Admin. */
 export const visiblePrograms = (c: SampleProgramsContent) => c.programs.filter((p) => p.show)
 
+/** Chương trình đi trong Hải Phòng (vùng "Hải Phòng – Cát Bà"), chuyến ngắn trước: mục tour mẫu ở /kham-pha-hai-phong. */
+export const haiPhongPrograms = (c: SampleProgramsContent) =>
+  visiblePrograms(c)
+    .filter((p) => p.region === SAMPLE_PROGRAM_REGIONS[0])
+    .sort((a, b) => a.days - b.days)
+
 /** Tối đa `limit` chương trình được ghim, theo thứ tự trong Admin. */
 export const featuredPrograms = (c: SampleProgramsContent, limit = 6) => visiblePrograms(c).filter((p) => p.featured).slice(0, limit)
 

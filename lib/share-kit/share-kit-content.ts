@@ -36,6 +36,12 @@ export const shareKitContentSchema = z.object({
   }),
   /** Added to the post when it is copied, never saved in the caption (lib/share-kit/post-code.ts). */
   codeLines: z.object({ article: codeLine, group_tour: codeLine, deal: codeLine, hotel: codeLine, cruise: codeLine }),
+  /** Tin nhắc đăng bài 08:00 trong Telegram (lib/share-kit/daily-telegram.ts). */
+  daily: z.object({
+    enabled: z.boolean(),
+    /** Stories sent but not handled before new ones stop. */
+    maxOpen: z.number().int().min(1).max(10),
+  }),
 })
 export type ShareKitContent = z.infer<typeof shareKitContentSchema>
 
@@ -45,6 +51,7 @@ export const shareKitSectionLabels: Record<keyof ShareKitContent, string> = {
   templates: 'Mẫu caption theo kênh (biến: {tieu_de} {mo_ta} {thong_tin} {diem_noi_bat} {link} {hotline} {hashtag})',
   hashtags: 'Hashtag mặc định',
   codeLines: 'Câu mời khách nhắn mã bài (biến: {ma}); tự thêm khi sao chép bài, để trống là không thêm',
+  daily: 'Tin nhắc đăng bài 08:00 trong Telegram (bật/tắt; số chủ đề chưa xử lý tối đa trước khi tạm dừng gửi bài mới)',
 }
 
 export const shareKitContentSeed: ShareKitContent = {
@@ -67,6 +74,7 @@ export const shareKitContentSeed: ShareKitContent = {
     hotel: 'Nhắn mã {ma} để nhận báo giá.',
     cruise: 'Nhắn mã {ma} để nhận báo giá.',
   },
+  daily: { enabled: true, maxOpen: 3 },
 }
 
 /** Template of one channel: CMS value, else the seed (google_business was added later). */

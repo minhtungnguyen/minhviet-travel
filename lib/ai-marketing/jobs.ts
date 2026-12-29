@@ -14,7 +14,7 @@ import { vietnamMonthStart, vietnamToday } from '@/lib/ai-import/job-model'
 import { AI_ASSISTANT_CMS_KEY, type AiAssistantContent } from '@/lib/ai-marketing/assistant-content'
 import { aiMarketingBudgetUsd, runSpend, writeNewsDraft, type RunSpend } from '@/lib/ai-marketing/claude'
 import { newsMaxAgeOf, isProductArea, isSourceTier, isTopicChannel, normalizeDomain, type ProductArea, type SourceTier, type TopicChannel } from '@/lib/ai-marketing/config'
-import { buildArticleBody, categoryFor, ctaPath, hasBlockingCheck, pickTopics, runDraftChecks, sourceTierOf, vietnamWeekStart, type AiNewsDraft, type DraftCheck } from '@/lib/ai-marketing/draft'
+import { buildArticleBody, categoryFor, ctaPath, hasBlockingCheck, planTopics, runDraftChecks, sourceTierOf, vietnamWeekStart, type AiNewsDraft, type DraftCheck } from '@/lib/ai-marketing/draft'
 import { buildHashtags, defaultCampaign, buildShareUrl, CHANNEL_SPECS, type ShareChannel } from '@/lib/share-kit/share-kit'
 import { SHARE_KIT_CMS_KEY, type ShareKitContent } from '@/lib/share-kit/share-kit-content'
 import { BRAND_COVER_CMS_KEY, type BrandCoverContent } from '@/lib/brand-cover/cover-content'
@@ -136,9 +136,10 @@ async function fail(db: Db, jobId: string, error: unknown): Promise<string> {
 /**
  * queued → processing → ready (draft made) | done (no news) | failed.
  * Safe to call twice: only a queued job is picked up.
- * Returns the failure (topic + reason) so the morning run can report it, else null.
+ * Returns the failure (topic + reason) so the morning run can report it,
+ * 'no_news' so it can move on to another topic, else null.
  */
-export async function processAiMarketingJob(jobId: string): Promise<AiFailure | null> {
+export async function processAiMarketingJob(jobId: string): Promise<AiFailure | 'no_news' | null> {
   const db = admin()
   const { data: claimed, error: claimError } = await db
     .from('ai_marketing_jobs')
@@ -186,7 +187,7 @@ export async function processAiMarketingJob(jobId: string): Promise<AiFailure | 
         .from('ai_marketing_jobs')
         .update({ ...usageCols, status: 'done', result: { noNews: true, reason: draft.reason ?? '' }, checks: [], finished_at: new Date().toISOString() })
         .eq('id', jobId)
-      return null
+      return 'no_news'
     }
     const checks: DraftCheck[] = runDraftChecks(draft, { sources, seenUrls: result.seenUrls, bannedPhrases: assistant.writing.bannedPhrases, recentUrls, today, newsMaxAgeDays: topic.newsMaxAgeDays })
 
@@ -354,7 +355,8 @@ export async function failStaleAiMarketingJobs(db: Db = admin()) {
 
 export type DailyPlan = { skipped: string | null; jobIds: string[] }
 
-export async function planDailyRun(websiteId: string, now = new Date()): Promise<DailyPlan> {
+/** Safe to call again the same morning: it only tops up to draftsPerDay. `replacing`: see planTopics. */
+export async function planDailyRun(websiteId: string, { now = new Date(), replacing }: { now?: Date; replacing?: number } = {}): Promise<DailyPlan> {
   const db = admin()
   await failStaleAiMarketingJobs(db)
   const assistant = (await getCmsPageContent(AI_ASSISTANT_CMS_KEY)) as unknown as AiAssistantContent
@@ -365,20 +367,19 @@ export async function planDailyRun(websiteId: string, now = new Date()): Promise
   if (budget.exhausted) return { skipped: `Hết ngân sách tháng (${budget.spentUsd.toFixed(2)}/${budget.capUsd} USD).`, jobIds: [] }
   const [{ data: topicRows, error }, { data: weekJobs }] = await Promise.all([
     db.from('ai_marketing_topics').select('*').eq('website_id', websiteId),
-    db.from('ai_marketing_jobs').select('topic_id, created_by, created_at, status').eq('website_id', websiteId).gte('created_at', vietnamWeekStart(now)).limit(1000),
+    db.from('ai_marketing_jobs').select('topic_id, created_by, created_at, status, article_id').eq('website_id', websiteId).gte('created_at', vietnamWeekStart(now)).limit(1000),
   ])
   if (error) throw new Error(error.message)
   const topics = ((topicRows ?? []) as Record<string, unknown>[]).map(toTopic).filter((t): t is AiTopicRow => t !== null)
-  const jobs = ((weekJobs ?? []) as { topic_id: string | null; created_by: string | null; created_at: string; status: string }[]).filter((j) => j.status !== 'failed')
-  const done: Record<string, number> = {}
-  for (const j of jobs) if (j.topic_id) done[j.topic_id] = (done[j.topic_id] ?? 0) + 1
-  // Idempotent: a second call the same morning only tops up to draftsPerDay.
-  const todayKey = vietnamToday(now)
-  const autoToday = jobs.filter((j) => j.created_by === null && vietnamToday(new Date(j.created_at)) === todayKey).length
-  const count = assistant.run.draftsPerDay - autoToday
-  if (count <= 0) return { skipped: 'Hôm nay đã soạn đủ số bài.', jobIds: [] }
-  const picked = pickTopics(topics, done, count)
-  if (picked.length === 0) return { skipped: 'Các chủ đề đã đủ số bài của tuần.', jobIds: [] }
+  const runs = ((weekJobs ?? []) as { topic_id: string | null; created_by: string | null; created_at: string; status: string; article_id: string | null }[]).map((j) => ({
+    topicId: j.topic_id,
+    automatic: j.created_by === null,
+    day: vietnamToday(new Date(j.created_at)),
+    status: j.status,
+    hasArticle: j.article_id !== null,
+  }))
+  const { topics: picked, skipped } = planTopics({ topics, runs, today: vietnamToday(now), draftsPerDay: assistant.run.draftsPerDay, replacing })
+  if (skipped) return { skipped, jobIds: [] }
   const { data: inserted, error: insertError } = await db
     .from('ai_marketing_jobs')
     .insert(picked.map((t) => ({ website_id: websiteId, kind: 'news', topic_id: t.id, channels: t.channels.length ? t.channels : ['web'], status: 'queued', created_by: null })))
@@ -391,12 +392,33 @@ export async function planDailyRun(websiteId: string, now = new Date()): Promise
  * One after another: keeps the Claude rate and the VPS load low. Nobody is
  * watching the morning run, so its failures ring Nhóm Vận hành, one message
  * for the whole run ("Soạn ngay" shows its error on screen instead).
+ * A topic without news is replaced by the next topic of the week; the switch
+ * and the monthly budget are checked again before each replacement.
  */
-export async function processJobsInOrder(jobIds: string[]) {
+export async function runDailyJobs(websiteId: string, firstIds: string[]) {
   const failures: AiFailure[] = []
-  for (const id of jobIds) {
-    const failure = await processAiMarketingJob(id)
-    if (failure) failures.push(failure)
+  let total = 0
+  let jobIds = firstIds
+  while (jobIds.length) {
+    total += jobIds.length
+    let noNews = 0
+    for (const id of jobIds) {
+      const outcome = await processAiMarketingJob(id)
+      if (outcome === 'no_news') noNews++
+      else if (outcome) failures.push(outcome)
+    }
+    // Every replacement is a topic not tried today, and planTopics caps the searches: this ends.
+    jobIds = noNews ? await planReplacements(websiteId, noNews) : []
   }
-  await notifyAiFailures('ai-marketing', failures, jobIds.length)
+  await notifyAiFailures('ai-marketing', failures, total)
+}
+
+/** The drafts already written stay, whatever happens here. */
+async function planReplacements(websiteId: string, replacing: number): Promise<string[]> {
+  try {
+    return (await planDailyRun(websiteId, { replacing })).jobIds
+  } catch (error) {
+    console.error('[tro-ly-truyen-thong] could not plan replacements', error instanceof Error ? error.message : error)
+    return []
+  }
 }

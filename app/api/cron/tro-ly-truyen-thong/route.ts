@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { getLeadDatabaseEnv } from '@/shared/env'
 import { aiMarketingConfigured } from '@/lib/ai-marketing/claude'
 import { notifyAiRunCrashed } from '@/lib/ai-hub/ops-alert'
-import { planDailyRun, processJobsInOrder } from '@/lib/ai-marketing/jobs'
+import { planDailyRun, runDailyJobs } from '@/lib/ai-marketing/jobs'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic'
  * .github/workflows/tro-ly-truyen-thong.yml is the later second trigger).
  * Does nothing while "Chạy tự động" is off in Admin → Nội dung trang →
  * Trợ lý truyền thông AI. Queues today's drafts, answers at once, then
- * writes them one by one in the background. Never publishes anything.
+ * writes them one by one in the background; a topic without news is replaced
+ * by the next one. Never publishes anything.
  * Auth: `Authorization: Bearer $CRON_SECRET` (same secret as the other jobs).
  */
 function authorized(req: NextRequest): boolean {
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest) {
   if (!aiMarketingConfigured()) return NextResponse.json({ ok: true, queued: 0, skipped: 'Chưa có ANTHROPIC_API_KEY' })
   try {
     const plan = await planDailyRun(db.websiteId)
-    if (plan.jobIds.length) after(() => processJobsInOrder(plan.jobIds))
+    if (plan.jobIds.length) after(() => runDailyJobs(db.websiteId, plan.jobIds))
     return NextResponse.json({ ok: true, queued: plan.jobIds.length, skipped: plan.skipped })
   } catch (error) {
     console.error('[tro-ly-truyen-thong] daily run failed', error instanceof Error ? error.message : error)

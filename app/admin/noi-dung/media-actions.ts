@@ -4,6 +4,7 @@ import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { publicMediaUrl } from '@/lib/media/media-store'
 import { sanitizeMediaSearch } from '@/lib/media-library/pagination'
+import { ONE_ARTICLE_LICENSE } from '@/lib/ai-marketing/telegram/photo-card'
 
 export type MediaImageOption = { id: string; url: string; alt: string; name: string; width: number | null; height: number | null }
 
@@ -46,6 +47,8 @@ export async function listMediaImagesAction(search?: string, offset = 0, sizeByt
     .eq('visibility', 'PUBLIC')
     .like('mime_type', 'image/%')
     .is('deleted_at', null)
+    // Taken from the web for one article only (copyright): not offered for others.
+    .or(`license_status.is.null,license_status.neq.${ONE_ARTICLE_LICENSE}`)
   const term = sanitizeMediaSearch(search)
   if (term) query = query.or(`original_filename.ilike.%${term}%,alt_text.ilike.%${term}%`)
   if (sizeBytes !== undefined) query = query.eq('file_size_bytes', Math.max(0, Math.floor(sizeBytes)))

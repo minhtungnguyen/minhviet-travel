@@ -3,5 +3,6 @@
   { "key": "nhac-viec-sap-han", "name": "Nhắc khách sắp đến hạn", "detail": "Báo Telegram cho nhân viên", "every": 15, "path": "/api/cron/nhac-viec-khach?kieu=sap-han" },
   { "key": "tinh-nhan-san-pham", "name": "Tính nhãn sản phẩm", "detail": "Đặt nhiều, quan tâm, xem nhiều", "at": "01:30", "path": "/api/cron/tinh-nhan-san-pham" },
   { "key": "nhac-lich-ncc", "name": "Nhắc lịch nhà cung cấp", "detail": "Đọc bảng tổng hợp, báo ngày mới, giá đổi, sắp hết lịch", "at": "07:00", "path": "/api/cron/nhac-lich-ncc" },
+  { "key": "nhac-dang-bai", "name": "Nhắc đăng bài mạng xã hội", "detail": "Gửi một chủ đề nên đăng hôm nay vào Telegram người duyệt", "at": "08:00", "path": "/api/cron/nhac-dang-bai" },
   { "key": "tro-ly-truyen-thong", "name": "Trợ lý truyền thông", "detail": "AI tìm tin và viết bài nháp", "at": "06:00", "path": "/api/cron/tro-ly-truyen-thong", "ai": true }
 ]

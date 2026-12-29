@@ -100,6 +100,24 @@ export const haiPhongContentSchema = z.object({
       .min(1)
       .max(6),
   }),
+  /**
+   * Sample tours after the itineraries (owner 29/12/2026). Only the wording is
+   * here: the tours are the programmes of region "Hải Phòng – Cát Bà" in
+   * Admin → Tour đoàn thiết kế riêng, so a new one appears by itself.
+   */
+  programs: z.object({
+    /** Tắt thì khối ẩn hẳn. */
+    enabled: z.boolean(),
+    eyebrow: text(60),
+    title: text(160),
+    description: z.string().trim().max(400),
+    allLabel: text(40),
+    /** Số thẻ hiện lúc đầu, còn lại mở bằng nút xem thêm. */
+    initialCount: z.number().int().min(3).max(12),
+    /** {n} = số chương trình còn lại. */
+    moreLabel: text(60).refine((v) => v.includes('{n}'), 'Giữ {n} trong câu, web thay bằng số chương trình còn lại'),
+    libraryLabel: text(80),
+  }),
   /** Video block after the itineraries (owner 28/12/2026). A slot shows once its YouTube link is pasted; no link at all = no section. */
   videos: z.object({
     /** Tắt thì khối ẩn hẳn. */
@@ -366,6 +384,17 @@ export const haiPhongContentSeed: HaiPhongContent = {
         cta: { label: 'Nhận tư vấn hành trình 3N2Đ', href: '#tu-van' },
       },
     ],
+  },
+  programs: {
+    enabled: true,
+    eyebrow: 'Tour mẫu tại Hải Phòng',
+    title: 'Chọn một tour mẫu, Minh Việt chỉnh theo đoàn của bạn',
+    description:
+      'Lịch trình chi tiết từ Đông sang Tây Hải Phòng, cho khách vừa đến thành phố và cho đoàn ngay tại Hải Phòng. Bấm vào từng tour để xem giờ giấc, dịch vụ và gửi yêu cầu báo giá.',
+    allLabel: 'Tất cả',
+    initialCount: 6,
+    moreLabel: 'Xem thêm {n} tour mẫu',
+    libraryLabel: 'Xem cả tour mẫu ngoài Hải Phòng',
   },
   videos: {
     enabled: true,

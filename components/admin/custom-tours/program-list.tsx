@@ -5,7 +5,7 @@ import { optimizedSrc } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, Copy, ExternalLink, Eye, EyeOff, ImageIcon, Pencil, Pin, Plus, Search } from 'lucide-react'
 import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
-import { moveProgramAction, pinProgramAction, removeProgramAction, setProgramVisibleAction, type ProgramActionResult } from '@/app/admin/tour-doan/actions'
+import { loadBuiltInProgramsAction, moveProgramAction, pinProgramAction, removeProgramAction, setProgramVisibleAction, type ProgramActionResult } from '@/app/admin/tour-doan/actions'
 import type { LiveState } from '@/lib/custom-tour/program-ops'
 import { SAMPLE_PROGRAM_AUDIENCES, SAMPLE_PROGRAM_REGIONS, SAMPLE_PROGRAMS_PATH, sampleProgramPath, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
 import { cn } from '@/lib/utils'
@@ -31,8 +31,10 @@ const SELECT = 'h-10 min-w-0 flex-1 rounded-lg border border-border bg-backgroun
 const ICON_BUTTON = 'grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30'
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()
 
-export function ProgramList({ rows, pinnedMode, canUpdate, canPublish }: {
+export function ProgramList({ rows, missingBuiltIns, pinnedMode, canUpdate, canPublish }: {
   rows: ProgramRow[]
+  /** Built-in programmes added after the table was filled. */
+  missingBuiltIns: number
   /** "Mẫu hành trình" picks pinned programmes; in random mode the pin has no effect, so it is not shown. */
   pinnedMode: boolean
   canUpdate: boolean
@@ -83,6 +85,15 @@ export function ProgramList({ rows, pinnedMode, canUpdate, canPublish }: {
           )}
         </div>
       </div>
+
+      {missingBuiltIns > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-mv-ice-blue px-4 py-3 text-sm text-foreground">
+          <span>Có {missingBuiltIns} chương trình soạn sẵn chưa nằm trong danh sách. Nạp vào dạng nháp, xem lại rồi đăng.</span>
+          <button type="button" disabled={busy} onClick={() => run(loadBuiltInProgramsAction)} className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep disabled:opacity-60">
+            Nạp {missingBuiltIns} chương trình
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <label className="relative min-w-full flex-1 sm:min-w-56">

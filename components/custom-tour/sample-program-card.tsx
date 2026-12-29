@@ -7,9 +7,12 @@ import { priceLine, sampleProgramPath, type ProgramCard, type SampleProgramsCont
 export function SampleProgramCard({
   program,
   listing,
+  showRegion = true,
 }: {
   program: ProgramCard
   listing: Pick<SampleProgramsContent['listing'], 'cardCta' | 'priceNote' | 'priceFromLabel' | 'priceUnit'>
+  /** Off where every card is of the same region. */
+  showRegion?: boolean
 }) {
   const href = sampleProgramPath(program.slug)
   return (
@@ -21,9 +24,11 @@ export function SampleProgramCard({
           className="aspect-[4/3]"
           imageClassName="transition-transform duration-700 ease-out group-hover:scale-105"
         />
-        <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-mv-deep-navy shadow-sm backdrop-blur">
-          {program.region}
-        </span>
+        {showRegion && (
+          <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-mv-deep-navy shadow-sm backdrop-blur">
+            {program.region}
+          </span>
+        )}
         <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-mv-deep-navy/85 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">
           <Clock className="size-3.5" /> {program.duration}
         </span>

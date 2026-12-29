@@ -10,6 +10,9 @@ import { getCmsPageContent } from '@/lib/cms/page-content'
 import { getHomepageContent } from '@/lib/cms/client'
 import { SITE_URL } from '@/constants/seo'
 import { HaiPhongNews } from '@/components/hai-phong/hai-phong-news'
+import { HaiPhongPrograms } from '@/components/hai-phong/hai-phong-programs'
+import { getSamplePrograms } from '@/lib/custom-tour/programs-public'
+import { haiPhongPrograms, SAMPLE_PROGRAMS_PATH, toProgramCard } from '@/lib/custom-tour/sample-programs-content'
 import { HaiPhongVideos } from '@/components/hai-phong/hai-phong-videos'
 import { videoTopics } from '@/lib/hai-phong/hai-phong-videos'
 import { categoryPath } from '@/constants/content'
@@ -72,7 +75,8 @@ function Photo({ src, alt, className, sizes, priority }: { src: string; alt: str
 }
 
 export default async function HaiPhongPage() {
-  const [c, { finalCta }] = await Promise.all([getCmsPageContent('hai-phong'), getHomepageContent()])
+  const [c, { finalCta }, library] = await Promise.all([getCmsPageContent('hai-phong'), getHomepageContent(), getSamplePrograms()])
+  const programs = c.programs.enabled ? haiPhongPrograms(library).map(toProgramCard) : []
   const news = c.news.enabled ? await getCategoryNews(c.news.categorySlug, c.news.limit) : null
 
   const topics = videoTopics(c.videos)
@@ -278,6 +282,23 @@ export default async function HaiPhongPage() {
           </div>
         </div>
       </section>
+
+      {/* Sample tours: the Hải Phòng programmes of Admin → Tour đoàn thiết kế riêng */}
+      {programs.length > 0 && (
+        <section id="tour-mau" className="section-py-lg scroll-mt-28 bg-mv-cream">
+          <div className="container-mv">
+            <Heading eyebrow={c.programs.eyebrow} title={c.programs.title} description={c.programs.description || undefined} center />
+            <HaiPhongPrograms
+              programs={programs}
+              listing={library.listing}
+              allLabel={c.programs.allLabel}
+              initialCount={c.programs.initialCount}
+              moreLabel={c.programs.moreLabel}
+              library={{ label: c.programs.libraryLabel, href: SAMPLE_PROGRAMS_PATH }}
+            />
+          </div>
+        </section>
+      )}
 
       {/* Videos: hidden until one YouTube link is pasted in Admin */}
       {topics.length > 0 && (

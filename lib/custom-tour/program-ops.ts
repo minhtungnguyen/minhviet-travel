@@ -69,3 +69,9 @@ export function movePositions(rows: { id: string; position: number }[], id: stri
   const before = new Map(rows.map((r) => [r.id, r.position]))
   return order.map((rowId, i) => ({ id: rowId, position: i + 1 })).filter((r) => before.get(r.id) !== r.position)
 }
+
+/** Built-in programmes whose address is not in the table yet (`slugs` includes the trash). */
+export function missingBuiltIns(builtIn: SampleProgram[], slugs: Iterable<string>): SampleProgram[] {
+  const taken = new Set(slugs)
+  return builtIn.filter((p) => !taken.has(p.slug))
+}

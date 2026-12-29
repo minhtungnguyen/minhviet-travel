@@ -309,6 +309,7 @@ export function ImageField({
   onChange,
   optional,
   readOnly,
+  contain,
   extraKeys = [],
 }: {
   label: string
@@ -316,6 +317,8 @@ export function ImageField({
   onChange: (value: ImageValue | null) => void
   optional?: boolean
   readOnly?: boolean
+  /** Preview shows the whole picture (cut-outs), not a cropped frame. */
+  contain?: boolean
   /** Other text keys stored next to src/alt (e.g. a photo `label`). */
   extraKeys?: string[]
 }) {
@@ -339,7 +342,7 @@ export function ImageField({
         <div className={cn('relative grid aspect-[4/3] w-full shrink-0 place-items-center overflow-hidden rounded-lg bg-secondary sm:w-48', !current.src && 'border border-dashed border-border')}>
           {current.src ? (
             // eslint-disable-next-line @next/next/no-img-element -- preview of any path or Library URL
-            <img src={optimizedSrc(current.src, 640)} alt={current.alt} className="size-full object-cover" />
+            <img src={optimizedSrc(current.src, 640)} alt={current.alt} className={cn(contain ? 'absolute inset-0 size-full object-contain p-2' : 'size-full object-cover')} />
           ) : (
             <ImageIcon className="size-8 text-muted-foreground" />
           )}

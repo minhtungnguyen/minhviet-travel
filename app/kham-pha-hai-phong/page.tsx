@@ -2,17 +2,18 @@ import type { Metadata } from 'next'
 import { shareImage } from '@/lib/media/optimized-image'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, ChevronRight, Clock, Landmark, MapPin, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, ChevronRight, Landmark, MapPin } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
 import { ConsultationTabs } from '@/components/homepage/consultation-tabs'
 import { getCmsPageContent } from '@/lib/cms/page-content'
 import { getHomepageContent } from '@/lib/cms/client'
 import { SITE_URL } from '@/constants/seo'
+import { HaiPhongDecor } from '@/components/hai-phong/hai-phong-decor'
 import { HaiPhongNews } from '@/components/hai-phong/hai-phong-news'
 import { HaiPhongPrograms } from '@/components/hai-phong/hai-phong-programs'
 import { getSamplePrograms } from '@/lib/custom-tour/programs-public'
-import { haiPhongPrograms, SAMPLE_PROGRAMS_PATH, toProgramCard } from '@/lib/custom-tour/sample-programs-content'
+import { haiPhongPrograms, SAMPLE_PROGRAMS_PATH, sampleProgramPath, toProgramCard } from '@/lib/custom-tour/sample-programs-content'
 import { HaiPhongVideos } from '@/components/hai-phong/hai-phong-videos'
 import { videoTopics } from '@/lib/hai-phong/hai-phong-videos'
 import { categoryPath } from '@/constants/content'
@@ -79,21 +80,22 @@ export default async function HaiPhongPage() {
   const programs = c.programs.enabled ? haiPhongPrograms(library).map(toProgramCard) : []
   const news = c.news.enabled ? await getCategoryNews(c.news.categorySlug, c.news.limit) : null
 
+  const decor: Partial<typeof c.decor> = c.decor.enabled ? c.decor : {}
   const topics = videoTopics(c.videos)
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: c.itineraries.title,
-    itemListElement: c.itineraries.items.map((trip, index) => ({
+    name: c.programs.title,
+    itemListElement: programs.map((trip, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       item: {
         '@type': 'TouristTrip',
-        name: `${trip.name} (${trip.duration})`,
-        description: trip.subtitle,
-        url: `${SITE_URL}${PATH}#${trip.id}`,
-        image: `${SITE_URL}${trip.image.src}`,
+        name: `${trip.title} (${trip.duration})`,
+        description: trip.route,
+        url: `${SITE_URL}${sampleProgramPath(trip.slug)}`,
+        ...(trip.image.src && { image: new URL(shareImage(trip.image.src), SITE_URL).href }),
         provider: { '@type': 'TravelAgency', name: 'Minh Việt Travel', url: SITE_URL },
       },
     })),
@@ -104,39 +106,44 @@ export default async function HaiPhongPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
 
       {/* Hero */}
-      <section className="relative isolate overflow-hidden bg-mv-deep-navy">
-        <Image src={c.hero.image.src} alt={c.hero.image.alt} fill priority sizes="100vw" className="-z-10 object-cover" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-mv-deep-navy/90 via-mv-deep-navy/55 to-mv-deep-navy/40" />
-        <div className="container-mv flex min-h-[600px] flex-col justify-end pb-14 pt-36 sm:min-h-[680px] lg:pb-20 lg:pt-52">
-          <nav aria-label="Breadcrumb" className="mb-5">
-            <ol className="flex items-center gap-1.5 text-xs text-white/75">
-              <li>
-                <Link href="/" className="hover:text-white">
-                  Trang chủ
-                </Link>
-              </li>
-              <ChevronRight className="size-3.5" aria-hidden />
-              <li className="text-white" aria-current="page">
-                Khám phá Hải Phòng
-              </li>
-            </ol>
-          </nav>
-          <Eyebrow light>{c.hero.eyebrow}</Eyebrow>
-          <h1 className="mt-3 max-w-3xl text-balance font-display text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-6xl">
-            {c.hero.title}
-          </h1>
-          <p className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-white/85 sm:text-lg">{c.hero.description}</p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link href={c.hero.primaryCta.href} className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-mv-deep-navy shadow-soft hover:bg-mv-ice-blue">
-              {c.hero.primaryCta.label}
-              <ArrowRight className="size-4" />
-            </Link>
-            <Link href={c.hero.secondaryCta.href} className="inline-flex items-center gap-2 rounded-full border border-white/60 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
-              {c.hero.secondaryCta.label}
-            </Link>
+      <div className="relative">
+        <section className="relative isolate overflow-hidden bg-mv-deep-navy">
+          <Image src={c.hero.image.src} alt={c.hero.image.alt} fill priority sizes="100vw" className="-z-10 object-cover" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-mv-deep-navy/90 via-mv-deep-navy/55 to-mv-deep-navy/40" />
+          {/* With the cut-out in the corner, phones and tablets keep its height free below the buttons */}
+          <div className={cn('container-mv flex min-h-[600px] flex-col justify-end pt-36 sm:min-h-[680px] lg:pb-20 lg:pt-52', decor.hero?.show && decor.hero.image ? 'pb-32 md:pb-36' : 'pb-14')}>
+            <nav aria-label="Breadcrumb" className="mb-5">
+              <ol className="flex items-center gap-1.5 text-xs text-white/75">
+                <li>
+                  <Link href="/" className="hover:text-white">
+                    Trang chủ
+                  </Link>
+                </li>
+                <ChevronRight className="size-3.5" aria-hidden />
+                <li className="text-white" aria-current="page">
+                  Khám phá Hải Phòng
+                </li>
+              </ol>
+            </nav>
+            <Eyebrow light>{c.hero.eyebrow}</Eyebrow>
+            <h1 className="mt-3 max-w-3xl text-balance font-display text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-6xl">
+              {c.hero.title}
+            </h1>
+            <p className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-white/85 sm:text-lg">{c.hero.description}</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href={c.hero.primaryCta.href} className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-mv-deep-navy shadow-soft hover:bg-mv-ice-blue">
+                {c.hero.primaryCta.label}
+                <ArrowRight className="size-4" />
+              </Link>
+              <Link href={c.hero.secondaryCta.href} className="inline-flex items-center gap-2 rounded-full border border-white/60 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
+                {c.hero.secondaryCta.label}
+              </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+        {/* Outside the header section, which clips its photo, so the cut-out can reach the next block */}
+        <HaiPhongDecor slot={decor.hero} spot="hero" />
+      </div>
 
       {/* Intro + world heritage */}
       <section className="section-py-lg bg-white">
@@ -174,8 +181,9 @@ export default async function HaiPhongPage() {
       </section>
 
       {/* Three routes */}
-      <section id="loi-kham-pha" className="section-py-lg scroll-mt-28 bg-mv-mist-blue">
-        <div className="container-mv">
+      <section id="loi-kham-pha" className="section-py-lg relative scroll-mt-28 overflow-x-clip bg-mv-mist-blue">
+        <HaiPhongDecor slot={decor.routes} spot="routes" />
+        <div className="container-mv relative">
           <Heading eyebrow={c.routes.eyebrow} title={c.routes.title} description={c.routes.description} center />
           <div className="mt-12 flex flex-col gap-16">
             {c.routes.items.map((route, index) => (
@@ -219,74 +227,13 @@ export default async function HaiPhongPage() {
         </div>
       </section>
 
-      {/* Itineraries */}
-      <section id="hanh-trinh" className="section-py-lg scroll-mt-28 bg-white">
-        <div className="container-mv">
-          <Heading eyebrow={c.itineraries.eyebrow} title={c.itineraries.title} description={c.itineraries.description} center />
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
-            {c.itineraries.items.map((trip) => (
-              <article key={trip.id} id={trip.id} className="flex scroll-mt-32 flex-col overflow-hidden rounded-2xl bg-white shadow-soft-lg ring-1 ring-mv-border-soft">
-                <div className="relative aspect-[16/10]">
-                  <Image src={trip.image.src} alt={trip.image.alt} fill sizes="(min-width: 1024px) 31vw, 100vw" className="object-cover" />
-                  <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-mv-deep-navy shadow-soft">
-                    <Clock className="size-3.5 text-mv-journey-blue" />
-                    {trip.duration}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col gap-4 p-6">
-                  <div>
-                    <h3 className="font-display text-xl font-bold leading-snug text-mv-deep-navy">{trip.name}</h3>
-                    <p className="mt-1 text-sm text-mv-slate">{trip.subtitle}</p>
-                  </div>
-                  <p className="flex gap-2 text-sm text-mv-deep-navy">
-                    <Users className="mt-0.5 size-4 shrink-0 text-mv-journey-blue" />
-                    <span>{trip.audience}</span>
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    {trip.days.map((day, index) => (
-                      <details key={day.label} open={index === 0} className="group rounded-xl bg-mv-mist-blue px-4 py-3 open:pb-4">
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-mv-deep-navy [&::-webkit-details-marker]:hidden">
-                          <span>
-                            <span className="text-mv-journey-blue">{day.label}</span> · {day.title}
-                          </span>
-                          <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" />
-                        </summary>
-                        <ul className="mt-3 flex flex-col gap-2 border-l-2 border-mv-journey-blue/30 pl-4 text-sm leading-relaxed text-mv-slate">
-                          {day.stops.map((stop) => (
-                            <li key={stop}>{stop}</li>
-                          ))}
-                        </ul>
-                      </details>
-                    ))}
-                  </div>
-                  {trip.highlights.length > 0 && (
-                    <ul className="flex flex-col gap-1.5 text-sm text-mv-deep-navy">
-                      {trip.highlights.map((highlight) => (
-                        <li key={highlight} className="flex gap-2">
-                          <Sparkles className="mt-0.5 size-4 shrink-0 text-mv-gold-deep" />
-                          {highlight}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="mt-auto flex flex-col gap-2 border-t border-mv-border-soft pt-4">
-                    <p className="text-xs text-mv-slate">{c.itineraries.priceNote}</p>
-                    <Link href={trip.cta.href} className="inline-flex items-center justify-center gap-2 rounded-full bg-mv-journey-blue px-5 py-3 text-sm font-semibold text-white hover:bg-mv-deep-navy">
-                      {trip.cta.label}
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Sample tours: the Hải Phòng programmes of Admin → Tour đoàn thiết kế riêng */}
+      {/* Every Hải Phòng tour: the programmes of region "Hải Phòng – Cát Bà" in Admin → Tour đoàn thiết kế riêng */}
       {programs.length > 0 && (
-        <section id="tour-mau" className="section-py-lg scroll-mt-28 bg-mv-cream">
-          <div className="container-mv">
+        <section id="hanh-trinh" className="section-py-lg relative scroll-mt-28 overflow-x-clip bg-mv-cream">
+          {/* Old address of the sample-tour block, already shared */}
+          <span id="tour-mau" className="absolute top-0 scroll-mt-28" aria-hidden />
+          <HaiPhongDecor slot={decor.journeys} spot="journeys" />
+          <div className="container-mv relative">
             <Heading eyebrow={c.programs.eyebrow} title={c.programs.title} description={c.programs.description || undefined} center />
             <HaiPhongPrograms
               programs={programs}
@@ -312,8 +259,9 @@ export default async function HaiPhongPage() {
 
       {/* News of the Hải Phòng categories: hidden until one article is published */}
       {news && (
-        <section id="tin-tuc" className="section-py-lg scroll-mt-28 bg-mv-mist-blue">
-          <div className="container-mv">
+        <section id="tin-tuc" className="section-py-lg relative scroll-mt-28 overflow-x-clip bg-mv-mist-blue">
+          <HaiPhongDecor slot={decor.news} spot="news" />
+          <div className="container-mv relative">
             <Heading eyebrow={c.news.eyebrow} title={c.news.title} description={c.news.description || undefined} center />
             <HaiPhongNews parent={news.parent} items={news.children} allLabel={c.news.allLabel} moreLabel={c.news.moreLabel} />
           </div>
@@ -321,8 +269,9 @@ export default async function HaiPhongPage() {
       )}
 
       {/* Organisations & foreign experts (brief item 08) */}
-      <section id="doanh-nghiep" className="section-py-lg scroll-mt-28 bg-mv-cream">
-        <div className="container-mv grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
+      <section id="doanh-nghiep" className="section-py-lg relative scroll-mt-28 overflow-x-clip bg-mv-cream">
+        <HaiPhongDecor slot={decor.business} spot="business" />
+        <div className="container-mv relative grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
           <div className="flex flex-col gap-6">
             <Heading eyebrow={c.business.eyebrow} title={c.business.title} description={c.business.description} />
             <div className="grid gap-3">

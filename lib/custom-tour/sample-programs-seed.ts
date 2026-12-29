@@ -6,7 +6,8 @@ import { DEFAULT_PROGRAM_TABS, type SampleProgram, type SampleProgramsContent } 
  * sample-programs-content.ts: bỏ giá, định mức suất ăn, giá vé lẻ, tên khách
  * hàng, ngày đi, số hiệu chuyến bay, tên khách sạn/nhà hàng/homestay đối tác.
  * 29/12/2026: thêm 4 chương trình Hải Phòng (22–25) từ bộ 11 file owner gửi;
- * các file còn lại trùng chương trình đã có.
+ * các file còn lại trùng chương trình đã có. Cùng ngày: ba hành trình của trang
+ * Khám phá Hải Phòng (1N, 2N1Đ, 3N2Đ) chuyển vào đây (26–28), owner muốn gộp một mục.
  *
  * Ảnh: chỉ dùng ảnh đoàn thật đã có trên web khi đúng điểm đến; còn lại để
  * trống chờ owner gửi ảnh (danh sách: /mnt/project-files/chuong-trinh-mau-tour-doan/).
@@ -2035,6 +2036,191 @@ export const sampleProgramsSeed: SampleProgram[] = [
       'Giờ phát bóng và thứ tự hai sân theo xác nhận của từng sân golf và giờ bay của đoàn.',
       'Golfer tuân thủ quy định trang phục và quy tắc trên sân.',
       'Tên khách sạn được chốt trong báo giá, theo ngày đi và tình trạng phòng.',
+    ],
+  },
+  // 26 ─ Dòng chảy di sản 1N (từ khối "Hành trình gợi ý" cũ ở /kham-pha-hai-phong, gộp 29/12/2026)
+  {
+    slug: 'dong-chay-di-san-van-hien-hai-phong-1-ngay',
+    show: true,
+    featured: false,
+    title: 'Dòng chảy Di sản & Văn hiến',
+    subtitle: 'Côn Sơn – Kiếp Bạc, Văn miếu Mao Điền và trung tâm Hải Phòng',
+    route: 'Hải Phòng – Côn Sơn – Kiếp Bạc – Văn miếu Mao Điền – Nội đô Hải Phòng',
+    duration: '1 ngày',
+    days: 1,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Cơ quan – Hội nhóm', 'Học sinh – Sinh viên', 'Gia đình'],
+    themes: ['Di sản', 'Văn hiến', 'Phố cảng'],
+    departFrom: 'Nội đô Hải Phòng hoặc Hà Nội',
+    transport: 'Xe du lịch theo số khách của đoàn',
+    stay: 'Đi trong ngày',
+    groupSize: 'Trường học, đoàn thể, hội cựu chiến binh, người cao tuổi',
+    summary:
+      'Buổi sáng dâng hương, nghe thuyết minh ở Côn Sơn – Kiếp Bạc; trưa ghé Văn miếu Mao Điền viết thư pháp, xin chữ; chiều vào nội đô thăm đền Nghè, Bảo tàng Hải Phòng, Nhà hát Lớn và mua đặc sản mang về.',
+    image: { src: `${HP}/ga-hai-phong.webp`, alt: 'Ga Hải Phòng với kiến trúc Pháp giữa nội đô' },
+    gallery: [
+      { src: `${HP}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn giữa rừng cây nhìn từ trên cao' },
+      { src: `${CTM}/hai-duong-van-mieu-mao-dien-cong.webp`, alt: 'Cổng Văn miếu Mao Điền' },
+    ],
+    highlights: [
+      { title: 'Côn Sơn – Kiếp Bạc', text: 'Chùa Côn Sơn, Giếng Ngọc, đền thờ Nguyễn Trãi và đền Kiếp Bạc.' },
+      { title: 'Thư pháp ở Mao Điền', text: 'Trải nghiệm viết thư pháp, xin chữ tại Văn miếu Mao Điền.' },
+      { title: 'Chiều nội đô', text: 'Đền Nghè, Bảo tàng Hải Phòng, Nhà hát Lớn và phố đi bộ trung tâm.' },
+      { title: 'Hợp với đoàn tìm hiểu lịch sử', text: 'Có thể thêm hoạt động tìm hiểu lịch sử cho học sinh, đoàn thể.' },
+    ],
+    itinerary: [
+      {
+        title: 'Di sản xứ Đông và nội đô Hải Phòng',
+        meals: 'Ăn trưa',
+        steps: [
+          { time: 'Buổi sáng', text: 'Xe đón đoàn tại nội đô Hải Phòng hoặc Hà Nội. Dâng hương, nghe thuyết minh tại Côn Sơn – Kiếp Bạc: chùa Côn Sơn, Giếng Ngọc, đền thờ Nguyễn Trãi, đền Kiếp Bạc.' },
+          { time: 'Buổi trưa', text: 'Văn miếu Mao Điền, ăn trưa đặc sản, trải nghiệm viết thư pháp, xin chữ.' },
+          { time: 'Buổi chiều', text: 'Đền Nghè, Bảo tàng Hải Phòng, Nhà hát Lớn, phố đi bộ trung tâm; mua đặc sản (bánh đa cua, nem cua bể, trà hoa cúc).' },
+          { time: 'Khoảng 17h00', text: 'Xe đưa đoàn về điểm đón. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: ['Xe du lịch đưa đón theo chương trình.', '01 bữa trưa đặc sản.', 'Vé tham quan các điểm trong chương trình theo quy định tại thời điểm đi.', GUIDE_INSURANCE],
+    excludes: [VAT, 'Lễ vật dâng hương cá nhân, đặc sản mua về.', 'Đồ uống gọi thêm và chi phí cá nhân.'],
+    notes: ['Trang phục lịch sự, kín đáo khi dâng hương.', ORDER_NOTE],
+  },
+
+  // 27 ─ Di sản – Đô thị – Biển đêm 2N1Đ
+  {
+    slug: 'di-san-do-thi-bien-dem-do-son-2n1d',
+    show: true,
+    featured: false,
+    title: 'Di sản – Đô thị – Biển đêm',
+    subtitle: 'Di sản xứ Đông, Nhà hát Lớn, phố đêm và biển Đồ Sơn',
+    route: 'Côn Sơn – Kiếp Bạc – An Phụ – Kính Chủ – Nội đô Hải Phòng – Đồ Sơn – Hòn Dáu',
+    duration: '2 ngày 1 đêm',
+    days: 2,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình'],
+    themes: ['Di sản', 'Phố đêm', 'Biển'],
+    departFrom: 'Điểm hẹn của đoàn',
+    transport: 'Xe du lịch theo số khách của đoàn',
+    stay: '01 đêm khách sạn 4–5 sao trung tâm Hải Phòng',
+    groupSize: 'Đoàn hội nghị kết hợp nghỉ dưỡng, nhóm gia đình đi cuối tuần',
+    summary:
+      'Ngày đầu đi cụm di sản phía Tây thành phố rồi về nội đô ở khách sạn trung tâm: đoàn doanh nghiệp họp hoặc kết nối giao thương, nhóm gia đình đi food tour, buổi tối dành trọn cho phố và sông Cấm. Ngày hai ra bán đảo Đồ Sơn, đảo Hòn Dáu và ăn trưa hải sản.',
+    image: { src: `${HP}/song-tam-bac-hoang-hon.webp`, alt: 'Sông Tam Bạc lúc hoàng hôn giữa phố cũ Hải Phòng' },
+    gallery: [
+      { src: `${HP}/hai-dang-hon-dau.webp`, alt: 'Hải đăng Hòn Dáu, Đồ Sơn' },
+      { src: `${HP}/thap-tuong-long-do-son.webp`, alt: 'Tháp Tường Long trên đồi ở Đồ Sơn' },
+      { src: `${HP}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn giữa rừng cây nhìn từ trên cao' },
+    ],
+    highlights: [
+      { title: 'Ghép hội nghị hoặc gala', text: 'Đoàn doanh nghiệp có thể tổ chức hội nghị, kết nối giao thương hoặc gala ngay tại nội đô.' },
+      { title: 'Một buổi tối cho phố', text: 'Hải sản, Nhà hát Lớn, phố đi bộ và sông Cấm về đêm.' },
+      { title: 'Biển Đồ Sơn', text: 'Bến Nghiêng, đảo Hòn Dáu, dinh Bảo Đại, khu du lịch Đồi Rồng.' },
+      { title: 'Quà OCOP', text: 'Ghé điểm giới thiệu sản phẩm OCOP Hải Phòng trước khi về.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Di sản xứ Đông và phố đêm Hải Phòng',
+        meals: 'Ăn tối',
+        steps: [
+          { time: 'Buổi sáng', text: 'Côn Sơn – Kiếp Bạc và quần thể An Phụ – Kính Chủ – Nhẫm Dương.' },
+          {
+            time: 'Buổi chiều',
+            text: 'Nhận phòng khách sạn 4–5 sao trung tâm Hải Phòng, sau đó đoàn chọn một trong hai hoạt động.',
+            choices: [
+              { title: 'Hội nghị, kết nối giao thương', text: 'Dành cho đoàn doanh nghiệp, tổ chức ngay tại nội đô.' },
+              { title: 'Food tour Hải Phòng', text: 'Bánh mì cay, dừa dầm, bún cá cay.' },
+            ],
+          },
+          { time: 'Buổi tối', text: 'Ăn hải sản, xem biểu diễn ở Nhà hát Lớn hoặc dạo phố đi bộ, ngắm sông Cấm về đêm. Nghỉ đêm tại Hải Phòng.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Biển Đồ Sơn',
+        meals: 'Ăn sáng, trưa',
+        steps: [
+          { time: 'Buổi sáng', text: 'Bán đảo Đồ Sơn: Bến Nghiêng, đảo Hòn Dáu, dinh Bảo Đại, khu du lịch Đồi Rồng.' },
+          { time: 'Buổi trưa', text: 'Ăn trưa hải sản Đồ Sơn.' },
+          { time: 'Buổi chiều', text: 'Ghé điểm giới thiệu sản phẩm OCOP Hải Phòng mua quà, xe đưa đoàn về. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: ['Xe du lịch đưa đón theo chương trình.', '01 đêm khách sạn 4–5 sao trung tâm Hải Phòng.', 'Các bữa ăn và vé tham quan theo lịch trình.', GUIDE_INSURANCE],
+    excludes: [VAT, 'Phòng họp, gala, vé xem biểu diễn theo yêu cầu riêng của đoàn.', PERSONAL],
+    notes: ['Lịch biểu diễn ở Nhà hát Lớn phụ thuộc chương trình của nhà hát, Minh Việt Travel báo trước khi chốt.', 'Tàu ra đảo Hòn Dáu phụ thuộc thời tiết.', ORDER_NOTE],
+  },
+
+  // 28 ─ Kỳ quan Di sản Xanh & Nghỉ dưỡng 3N2Đ
+  {
+    slug: 'ky-quan-di-san-xanh-lan-ha-3n2d',
+    show: true,
+    featured: false,
+    title: 'Kỳ quan Di sản Xanh & Nghỉ dưỡng',
+    subtitle: 'Hai di sản thế giới, một đêm trên du thuyền Vịnh Lan Hạ',
+    route: 'Côn Sơn – Kiếp Bạc – Nội đô Hải Phòng – Vịnh Lan Hạ – Làng cổ Việt Hải – Đền Nghè',
+    duration: '3 ngày 2 đêm',
+    days: 3,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình'],
+    themes: ['Di sản thế giới', 'Du thuyền', 'Nghỉ dưỡng 5 sao'],
+    departFrom: 'Sân bay Cát Bi hoặc Hà Nội',
+    transport: 'Xe du lịch, cáp treo vượt biển, xe điện trên đảo, du thuyền ngủ đêm',
+    stay: '01 đêm khách sạn 5 sao trung tâm Hải Phòng, 01 đêm du thuyền 5 sao trên Vịnh Lan Hạ',
+    groupSize: 'Khách bay tới Cát Bi, đoàn khách quốc tế',
+    summary:
+      'Một chuyến đi chạm cả hai di sản thế giới: Côn Sơn – Kiếp Bạc phía Tây và Vịnh Lan Hạ – quần đảo Cát Bà phía Đông. Đêm đầu ở khách sạn 5 sao giữa nội đô, đêm sau trên du thuyền giữa vịnh, ngày cuối thăm làng cổ Việt Hải rồi ra thẳng sân bay Cát Bi.',
+    image: { src: `${HP}/vinh-lan-ha.webp`, alt: 'Vịnh Lan Hạ và làng chài nhìn từ trên cao' },
+    gallery: [
+      { src: `${HP}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn giữa rừng cây nhìn từ trên cao' },
+      { src: `${CTM}/viet-hai-dap-xe-duong-lang.webp`, alt: 'Đạp xe trên đường làng Việt Hải dưới chân núi đá' },
+    ],
+    highlights: [
+      { title: 'Hai di sản thế giới', text: 'Di sản văn hóa Côn Sơn – Kiếp Bạc và di sản thiên nhiên Vịnh Hạ Long – Quần đảo Cát Bà.' },
+      { title: 'Một đêm trên vịnh', text: 'Kayak, hang Sáng – Tối và tiệc trà hoàng hôn trên du thuyền 5 sao.' },
+      { title: 'Cáp treo vượt biển', text: 'Sang đảo Cát Bà bằng cáp treo, đi lại trên đảo bằng xe điện.' },
+      { title: 'Đón, tiễn sân bay Cát Bi', text: 'Hợp với khách bay thẳng tới Hải Phòng và đoàn khách quốc tế.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Chạm ngõ di sản văn hóa',
+        meals: 'Ăn tối',
+        steps: [
+          { time: 'Ban ngày', text: 'Đón đoàn tại sân bay Cát Bi hoặc Hà Nội, tham quan Côn Sơn – Kiếp Bạc.' },
+          { time: 'Buổi tối', text: 'Nhận phòng khách sạn 5 sao trung tâm Hải Phòng, ăn tối đặc sản, xem biểu diễn ở Nhà hát Lớn.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Du thuyền Vịnh Lan Hạ',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: 'Buổi sáng', text: 'Ra Cát Hải, đi cáp treo vượt biển sang đảo Cát Bà, di chuyển trên đảo bằng xe điện.' },
+          { time: 'Buổi chiều', text: 'Lên du thuyền 5 sao: chèo kayak, khám phá hang Sáng – Tối, tiệc trà hoàng hôn.' },
+          { time: 'Buổi tối', text: 'Ăn tối và nghỉ đêm trên Vịnh Lan Hạ.' },
+        ],
+      },
+      {
+        title: 'Ngày 3: Làng cổ Việt Hải và quà Hải Phòng',
+        meals: 'Ăn sáng, trưa',
+        steps: [
+          { time: 'Buổi sáng', text: 'Tập thái cực quyền trên boong tàu, đạp xe hoặc đi xe điện thăm làng cổ Việt Hải.' },
+          { time: 'Buổi trưa', text: 'Ăn trưa hải sản ở bến Gót.' },
+          { time: 'Buổi chiều', text: 'Về nội đô thăm đền Nghè, mua quà OCOP, xe đưa đoàn ra sân bay Cát Bi. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: [
+      'Xe du lịch đưa đón theo chương trình, vé cáp treo và xe điện trên đảo.',
+      '01 đêm khách sạn 5 sao và 01 đêm du thuyền 5 sao.',
+      'Các bữa ăn, vé tham quan và kayak theo lịch trình.',
+      GUIDE_INSURANCE,
+    ],
+    excludes: [VAT, 'Vé máy bay.', 'Vé xem biểu diễn theo yêu cầu riêng của đoàn.', PERSONAL],
+    notes: [
+      CAT_BA_SEA_NOTE,
+      'Lịch biểu diễn ở Nhà hát Lớn phụ thuộc chương trình của nhà hát, Minh Việt Travel báo trước khi chốt.',
+      'Tên khách sạn và du thuyền được chốt trong báo giá, theo ngày đi và tình trạng phòng.',
+      GREEN_NOTE,
     ],
   },
 ]

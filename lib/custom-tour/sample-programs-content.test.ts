@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { featuredPrograms, haiPhongPrograms, priceLine, programFit, programSchema, sampleProgramsContentSchema, showcasePrograms, tabGroups, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
+import { featuredPrograms, HAI_PHONG_LEAD_SLUGS, haiPhongPrograms, priceLine, programFit, programSchema, sampleProgramsContentSchema, showcasePrograms, tabGroups, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
 import { sampleProgramsContentSeed as seed } from '@/lib/custom-tour/sample-programs-seed'
 import { CMS_PAGES } from '@/lib/cms/page-registry'
 
@@ -13,18 +13,19 @@ describe('Chương trình mẫu tour đoàn (CMS key chuong-trinh-mau)', () => {
     expect(CMS_PAGES['chuong-trinh-mau'].path).toBe('/tour-thiet-ke/chuong-trinh-mau')
   })
 
-  it('has the 25 programs from the owner files, unique slugs, at most 6 pinned', () => {
-    expect(seed.programs).toHaveLength(25)
-    expect(new Set(seed.programs.map((p) => p.slug)).size).toBe(25)
+  it('has the 28 programs from the owner files, unique slugs, at most 6 pinned', () => {
+    expect(seed.programs).toHaveLength(28)
+    expect(new Set(seed.programs.map((p) => p.slug)).size).toBe(28)
     expect(featuredPrograms(seed).length).toBeLessThanOrEqual(6)
     expect(visiblePrograms(seed).length).toBeGreaterThan(0)
   })
 
-  it('the Hải Phòng page gets every local programme, shortest first', () => {
+  it('the Hải Phòng page gets every local programme: the three lead journeys, then lengths in turn', () => {
     const local = haiPhongPrograms(seed)
-    expect(local.map((p) => p.days)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3])
+    expect(local.slice(0, 3).map((p) => p.slug)).toEqual(HAI_PHONG_LEAD_SLUGS)
+    expect(local.map((p) => p.days)).toEqual([1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 1, 2, 2])
     const hidden = { ...seed, programs: seed.programs.map((p) => ({ ...p, show: p.slug !== local[0].slug })) }
-    expect(haiPhongPrograms(hidden)).toHaveLength(10)
+    expect(haiPhongPrograms(hidden)).toHaveLength(13)
   })
 
   it('random showcase gives the configured count, stable within a slot, rotates across slots', () => {
@@ -65,16 +66,16 @@ describe('Chương trình mẫu tour đoàn (CMS key chuong-trinh-mau)', () => {
     expect(programFit(['Học sinh – Sinh viên'])).toBe('other')
     const tabs = seed.listing.tabs
     const [only, also] = tabGroups('company', seed.programs, tabs)
-    expect([only.title, only.items.length, also.title, also.items.length]).toEqual([tabs.companyOnly, 7, tabs.alsoCompany, 17])
+    expect([only.title, only.items.length, also.title, also.items.length]).toEqual([tabs.companyOnly, 7, tabs.alsoCompany, 20])
     expect(tabGroups('family', seed.programs, tabs).map((g) => g.title)).toEqual([tabs.alsoFamily])
-    expect(tabGroups('all', seed.programs, tabs)[0].items).toHaveLength(25)
+    expect(tabGroups('all', seed.programs, tabs)[0].items).toHaveLength(28)
   })
 
   it('a time slot holds no choice or 2 to 4 of them, and price text follows the price box', () => {
     const [p] = seed.programs
     const withChoices = (n: number) => ({ ...p, itinerary: [{ title: 'Ngày 1', meals: '', steps: [{ time: '', text: 'Buổi chiều', choices: Array.from({ length: n }, (_, i) => ({ title: `Cách ${i + 1}`, text: '' })) }] }] })
     expect([0, 1, 2, 4, 5].map((n) => programSchema.safeParse(withChoices(n)).success)).toEqual([true, false, true, true, false])
-    expect(seed.programs.flatMap((x) => x.itinerary.flatMap((d) => d.steps)).filter((s) => s.choices?.length).length).toBe(2)
+    expect(seed.programs.flatMap((x) => x.itinerary.flatMap((d) => d.steps)).filter((s) => s.choices?.length).length).toBe(3)
     expect(priceLine(p, seed.listing)).toBe('Báo giá theo đoàn')
     expect(priceLine({ referencePrice: 2350000 }, seed.listing)).toBe('Tham khảo từ 2.350.000 đ/khách')
   })

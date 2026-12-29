@@ -198,11 +198,27 @@ export const sampleProgramsSectionLabels: Record<keyof SampleProgramsContent, st
 /** Chương trình đang hiện trên web, theo thứ tự trong Admin. */
 export const visiblePrograms = (c: SampleProgramsContent) => c.programs.filter((p) => p.show)
 
-/** Chương trình đi trong Hải Phòng (vùng "Hải Phòng – Cát Bà"), chuyến ngắn trước: mục tour mẫu ở /kham-pha-hai-phong. */
-export const haiPhongPrograms = (c: SampleProgramsContent) =>
-  visiblePrograms(c)
-    .filter((p) => p.region === SAMPLE_PROGRAM_REGIONS[0])
-    .sort((a, b) => a.days - b.days)
+/** Ba hành trình chính của chuyên đề, đứng đầu mục "Hành trình gợi ý" ở /kham-pha-hai-phong. */
+export const HAI_PHONG_LEAD_SLUGS = ['dong-chay-di-san-van-hien-hai-phong-1-ngay', 'di-san-do-thi-bien-dem-do-son-2n1d', 'ky-quan-di-san-xanh-lan-ha-3n2d']
+
+/**
+ * Chương trình đi trong Hải Phòng (vùng "Hải Phòng – Cát Bà"). Ba hành trình
+ * chính đứng trước, rồi xen kẽ theo số ngày, để mấy thẻ hiện đầu tiên có đủ
+ * chuyến ngắn và chuyến dài.
+ */
+export const haiPhongPrograms = (c: SampleProgramsContent) => {
+  const isLead = (p: SampleProgram) => HAI_PHONG_LEAD_SLUGS.includes(p.slug)
+  const local = visiblePrograms(c).filter((p) => p.region === SAMPLE_PROGRAM_REGIONS[0])
+  const seen = new Map<number, number>()
+  return [...local.filter(isLead), ...local.filter((p) => !isLead(p))]
+    .map((p) => {
+      const round = seen.get(p.days) ?? 0
+      seen.set(p.days, round + 1)
+      return { p, round }
+    })
+    .sort((a, b) => a.round - b.round || a.p.days - b.p.days)
+    .map(({ p }) => p)
+}
 
 /** Tối đa `limit` chương trình được ghim, theo thứ tự trong Admin. */
 export const featuredPrograms = (c: SampleProgramsContent, limit = 6) => visiblePrograms(c).filter((p) => p.featured).slice(0, limit)

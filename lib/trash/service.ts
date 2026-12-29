@@ -5,7 +5,7 @@ import { resolveWebsiteOrganizationId } from '@/shared/organization/resolve-webs
 import type { SupabaseClientLike } from '@/shared/supabase/types'
 import type { AuditLogger } from '@/modules/audit/domain/types'
 import { DEAL_CATEGORY_SLUG } from '@/lib/deals/deal-config'
-import { isMissingProgramsTable } from '@/lib/custom-tour/programs-store'
+import { isMissingProgramsTable } from '@/lib/programs/program-table'
 import { slugText } from '@/lib/admin-list/core'
 import { TRASH_KINDS, toTrashRow, trashKind, type TrashKind, type TrashKindInfo, type TrashRow } from '@/lib/trash/kinds'
 
@@ -49,8 +49,8 @@ export class TrashService {
           .not('deleted_at', 'is', null)
           .order('deleted_at', { ascending: false })
           .limit(TRASH_LIMIT)
-        // Before SQL 0078 there is no such table, so nothing of it in the trash.
-        if (error && info.kind === 'tour-doan' && isMissingProgramsTable(error)) return { rows: [], capped: false }
+        // Before SQL 0078 / 0080 there is no such table, so nothing of it in the trash.
+        if (error && (info.kind === 'tour-doan' || info.kind === 'tour-hoc-sinh') && isMissingProgramsTable(error)) return { rows: [], capped: false }
         if (error) throw new Error(error.message)
         const raw = (data ?? []) as unknown as Record<string, unknown>[]
         const rows = raw.map((r) => toTrashRow(info.kind === 'tin-tuc' && deals.includes(String(r.primary_category_id)) ? trashKind('uu-dai')! : info, r))

@@ -14,7 +14,7 @@ import { SCHEDULED_COMBO_CMS_PAGE } from '@/lib/scheduled-combos/cms-content'
 import { AUDIENCE_CMS_PAGES } from '@/lib/audience-tours/cms-pages'
 import { siteMenuSchema, siteMenuSeed } from '@/lib/site-menu/site-menu'
 import { aboutPageContentSchema, aboutPageContentSeed } from '@/lib/about/about-page-content'
-import { studentToursContentSchema, studentToursSectionLabels, STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
+import { studentToursContentSchema, studentToursSectionLabels, STUDENT_PROGRAMS_ADMIN_PATH, STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
 import { studentToursContentSeed } from '@/lib/student-tours/student-tours-seed'
 import { toursHubContentSchema, toursHubContentSeed, toursHubSectionLabels } from '@/lib/tours-hub/tours-hub-content'
 import { customTourContentSchema, customTourContentSeed, customTourSectionLabels } from '@/lib/custom-tour/custom-tour-content'
@@ -591,6 +591,7 @@ export const CMS_PAGES = {
     schema: studentToursContentSchema,
     seed: studentToursContentSeed,
     sectionLabels: studentToursSectionLabels,
+    managedKeys: { programs: { label: 'Tour học sinh, sinh viên', href: STUDENT_PROGRAMS_ADMIN_PATH } },
   }),
 } satisfies Record<string, CmsPageDefinition>
 

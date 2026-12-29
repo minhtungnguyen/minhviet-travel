@@ -9,7 +9,7 @@ import { StudentConsultationForm } from '@/components/student-tours/student-cons
 import { FounderPledge } from '@/components/student-tours/founder-pledge'
 import { DecoDefs, DecoSet } from '@/components/student-tours/deco-icons'
 import { ProgramCard, ProgramChip, LEVEL_STYLES, TONE_HEX } from '@/components/student-tours/program-card'
-import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getStudentTours } from '@/lib/student-tours/programs-public'
 import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
 import { menuParentOf } from '@/lib/site-menu/menu-breadcrumb'
 import { programsByLevel, publishedProgramCount, STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
@@ -35,7 +35,7 @@ function Eyebrow({ children, className }: { children: React.ReactNode; className
 }
 
 export async function StudentToursPage() {
-  const [c, menu] = await Promise.all([getCmsPageContent('tour-hoc-sinh-sinh-vien'), getSiteMenu()])
+  const [c, menu] = await Promise.all([getStudentTours(), getSiteMenu()])
   const parent = menuParentOf(menu, STUDENT_TOURS_PATH)
   const levels = programsByLevel(c)
   const levelList = c.levels.items.filter((l) => l.enabled)

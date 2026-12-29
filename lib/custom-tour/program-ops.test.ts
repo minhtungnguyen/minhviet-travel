@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { blankProgram, copyOfProgram, liveState, movePositions, uniqueSlug } from '@/lib/custom-tour/program-ops'
+import { blankProgram, copyOfProgram } from '@/lib/custom-tour/program-ops'
+import { liveState, movePositions, uniqueSlug } from '@/lib/programs/ops'
 import { programSchema, sampleProgramsContentSchema } from '@/lib/custom-tour/sample-programs-content'
 import { sampleProgramsContentSeed as seed } from '@/lib/custom-tour/sample-programs-seed'
 
@@ -12,6 +13,12 @@ describe('Admin → Tour đoàn thiết kế riêng', () => {
     expect(movePositions(rows, 'x', 1)).toEqual([{ id: 'y', position: 1 }, { id: 'x', position: 2 }])
     expect(movePositions(rows, 'x', -1)).toEqual([])
     expect(movePositions(rows, 'khong-co', 1)).toEqual([])
+  })
+
+  it('moves past rows of another group, never into them', () => {
+    const rows = [{ id: 'a1', position: 1, group: 'a' }, { id: 'b1', position: 2, group: 'b' }, { id: 'a2', position: 3, group: 'a' }]
+    expect(movePositions(rows, 'a2', -1)).toEqual([{ id: 'a2', position: 1 }, { id: 'a1', position: 3 }])
+    expect(movePositions(rows, 'b1', 1)).toEqual([])
   })
 
   it('a copy starts unpublished with its own address, and "new" is never an address', () => {

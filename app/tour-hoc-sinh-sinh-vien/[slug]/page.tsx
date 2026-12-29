@@ -1,19 +1,19 @@
 import type { Metadata } from 'next'
 import { shareImage } from '@/lib/media/optimized-image'
 import { StudentProgramPage } from '@/components/student-tours/student-program-page'
-import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getStudentTours } from '@/lib/student-tours/programs-public'
 import { studentProgramPath } from '@/lib/student-tours/student-tours-content'
 import { findStudentProgram } from '@/lib/student-tours/find-program'
 import { SITE_URL } from '@/constants/seo'
 
-/** Trang riêng một chương trình mẫu học sinh. Thêm/sửa/tắt trong Admin → Nội dung trang → "Tour học sinh, sinh viên". */
+/** Trang riêng một chương trình mẫu học sinh. Thêm/sửa/tắt trong Admin → Tour học sinh, sinh viên. */
 export const revalidate = 300
 
 type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
-  const found = findStudentProgram(await getCmsPageContent('tour-hoc-sinh-sinh-vien'), slug)
+  const found = findStudentProgram(await getStudentTours(), slug)
   if (!found) return { title: 'Không tìm thấy chương trình', robots: { index: false } }
   const { program: p, level } = found
   const title = `${p.title}: tour trải nghiệm ${level.name}`

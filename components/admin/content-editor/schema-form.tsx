@@ -5,6 +5,7 @@ import type { z } from 'zod'
 import { cn } from '@/lib/utils'
 import { ImageField, type ImageValue } from '@/components/admin/content-editor/media-picker'
 import { PIPELINE_GUIDE_PATH_LABELS } from '@/lib/pipelines/guide-content'
+import { COVER_KIND_NAMES, STUDENT_TONE_NAMES } from '@/lib/student-tours/student-tours-content'
 import { MENTION_KIND_TEXT } from '@/lib/about/media-mentions'
 
 /**
@@ -358,6 +359,7 @@ function labelFor(path: string[]): string {
   const key = path[path.length - 1] ?? ''
   if (path[0] === 'mediaMentions' && path.length > 2 && MENTION_FIELD_LABELS[key]) return MENTION_FIELD_LABELS[key]
   if (path[0] === 'decor' && path.length > 2 && DECOR_FIELD_LABELS[key]) return DECOR_FIELD_LABELS[key]
+  if (path.length === 3 && PROGRAM_FIELD_LABELS[path[0]]?.[key]) return PROGRAM_FIELD_LABELS[path[0]][key]
   const match = [...PATH_LABELS, ...PIPELINE_GUIDE_PATH_LABELS].find(([suffix]) => joined === suffix || joined.endsWith(`.${suffix}`))
   return match ? match[1] : humanize(path[path.length - 1] ?? '')
 }
@@ -371,6 +373,12 @@ function humanize(key: string): string {
 const LONG_KEYS = /description|text|body|answer|subhead|note|intro|summary|content|excerpt|howToApply/i
 
 /** Fields inside a list have an index in their path, so these match on the key alone. */
+/** Lists inside one Tour học sinh programme (components/admin/student-tours/student-program-fields.tsx). */
+const PROGRAM_FIELD_LABELS: Record<string, Record<string, string>> = {
+  schedule: { time: 'Giờ (chương trình nhiều ngày: ghi "N1 · 06:30", "N2 · 08:00")', title: 'Hoạt động', description: 'Mô tả (để trống được)' },
+  tags: { label: 'Chữ trên nhãn', tone: 'Màu theo mạch nội dung' },
+}
+
 const MENTION_FIELD_LABELS: Record<string, string> = {
   kind: 'Loại',
   outlet: 'Tên báo, đài, hiệp hội hoặc danh bạ',
@@ -392,6 +400,9 @@ const DECOR_FIELD_LABELS: Record<string, string> = {
 
 /** Vietnamese names of dropdown options, by list and field. Options not listed show their stored value. */
 const OPTION_LABELS: Record<string, Record<string, string>> = {
+  'tone.tone': STUDENT_TONE_NAMES,
+  'tags.tone': STUDENT_TONE_NAMES,
+  'coverKind.coverKind': COVER_KIND_NAMES,
   'mediaMentions.kind': Object.fromEntries(Object.entries(MENTION_KIND_TEXT).map(([kind, t]) => [kind, t.label])),
   'decor.size': { small: 'Nhỏ', medium: 'Vừa', large: 'Lớn' },
   'mediaMentions.imagePosition': { top: 'Phần trên', center: 'Phần giữa', bottom: 'Phần dưới' },

@@ -8,7 +8,7 @@ import { Reveal } from '@/components/mv/reveal'
 import { StudentConsultationForm } from '@/components/student-tours/student-consultation-form'
 import { DecoDefs, DecoSet } from '@/components/student-tours/deco-icons'
 import { LEVEL_STYLES, ProgramChip, TONE_HEX } from '@/components/student-tours/program-card'
-import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getStudentTours } from '@/lib/student-tours/programs-public'
 import { STUDENT_TOURS_PATH } from '@/lib/student-tours/student-tours-content'
 import { findStudentProgram } from '@/lib/student-tours/find-program'
 import { STUDENT_LEAD_TAGS } from '@/lib/student-tours/student-tours-meta'
@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 /** Khối ngày dùng một màu thương hiệu (xanh navy, số ngày vàng); mỗi ngày tách khối riêng. */
 const DAY_COLORS = ['#0B1F5C']
 export async function StudentProgramPage({ slug }: { slug: string }) {
-  const c = await getCmsPageContent('tour-hoc-sinh-sinh-vien')
+  const c = await getStudentTours()
   const found = findStudentProgram(c, slug)
   if (!found) notFound()
   const { program: p, level } = found

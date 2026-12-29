@@ -17,7 +17,7 @@ import { revalidateTag } from 'next/cache'
 
 export const PUBLIC_DATA_SECONDS = 1800
 
-export type PublicDataTag = 'group-tours' | 'showroom' | 'product-tags' | 'content' | 'faq' | 'visa' | 'custom-tours'
+export type PublicDataTag = 'group-tours' | 'showroom' | 'product-tags' | 'content' | 'faq' | 'visa' | 'custom-tours' | 'student-tours'
 const cacheTag = (tag: PublicDataTag) => `public-data:${tag}`
 
 /**

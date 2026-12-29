@@ -27,10 +27,11 @@
 import { coverPhotoOfPath, photoKey } from '@/lib/brand-cover/cover'
 import { LIBRARY_PATH } from '@/lib/media/library-url'
 import { publicMediaUrl } from '@/lib/media/media-store'
-import { isMissingProgramsTable } from '@/lib/custom-tour/programs-store'
+import { isMissingProgramsTable } from '@/lib/programs/program-table'
 import { SAMPLE_PROGRAMS_ADMIN_PATH } from '@/lib/custom-tour/sample-programs-content'
+import { STUDENT_PROGRAMS_ADMIN_PATH } from '@/lib/student-tours/student-tours-content'
 
-export type MediaUsageKind = 'article' | 'deal' | 'seo' | 'author' | 'banner' | 'share_kit' | 'showroom_area' | 'group_tour' | 'custom_tour' | 'showroom' | 'combo' | 'partner' | 'page_content' | 'visa' | 'setting' | 'other'
+export type MediaUsageKind = 'article' | 'deal' | 'seo' | 'author' | 'banner' | 'share_kit' | 'showroom_area' | 'group_tour' | 'custom_tour' | 'student_tour' | 'showroom' | 'combo' | 'partner' | 'page_content' | 'visa' | 'setting' | 'other'
 
 /** Every column that can hold a Library photo, as `table.column`. */
 export const MEDIA_USAGE_COLUMNS = [
@@ -58,6 +59,8 @@ export const MEDIA_USAGE_COLUMNS = [
   'user_profiles.avatar_media_id',
   'custom_tour_programs.draft',
   'custom_tour_programs.content',
+  'student_tour_programs.draft',
+  'student_tour_programs.content',
 ] as const
 
 export type MediaUsage = {
@@ -326,7 +329,7 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
     rows<T>(() => narrow(db.from(table).select(columns)) as Query<T>, what)
   type Named = { id: string; name: string; deleted_at: string | null }
 
-  const [articles, dealCategories, seo, authors, banners, shareKit, showroomAreas, groupTours, brands, destinations, profiles, showroomItems, combos, partners, blocks, visas, settings, attractionProducts, attractionVenues, customPrograms] =
+  const [articles, dealCategories, seo, authors, banners, shareKit, showroomAreas, groupTours, brands, destinations, profiles, showroomItems, combos, partners, blocks, visas, settings, attractionProducts, attractionVenues, customPrograms, studentPrograms] =
     await Promise.all([
       read<UsageArticleRow>('content_articles', 'id, title, status, primary_category_id, featured_media_id, cover_image_path, body, deal, deleted_at', 'bài viết'),
       read<{ id: string; landing: unknown }>('content_categories', 'id, landing', 'chuyên mục', (q) => q.ilike('slug', dealCategorySlug)),
@@ -357,6 +360,11 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
         'chương trình mẫu',
         isMissingProgramsTable,
       ),
+      rows<{ slug: string; draft: { title?: string } | null; content: unknown; deleted_at: string | null }>(
+        () => db.from('student_tour_programs').select('slug, draft, content, deleted_at'),
+        'chương trình học sinh',
+        isMissingProgramsTable,
+      ),
     ])
 
   const textRefs: UsageTextRef[] = [
@@ -368,6 +376,7 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
     ...partners.map((r) => ({ kind: 'partner' as const, label: r.name, value: r.logo_url, ...inTrash(r.deleted_at, 'Logo đối tác', `/admin/doi-tac/${r.id}`) })),
     ...blocks.filter(liveOrDraft).map((r) => ({ kind: 'page_content' as const, label: r.cms_sections?.cms_page_versions?.title || 'Nội dung trang', detail: 'Ảnh trong Nội dung trang', href: '/admin/noi-dung', value: r.config })),
     ...customPrograms.map((r) => ({ kind: 'custom_tour' as const, label: r.draft?.title || r.slug, value: [r.draft, r.content], ...inTrash(r.deleted_at, 'Ảnh chương trình mẫu', `${SAMPLE_PROGRAMS_ADMIN_PATH}/${r.slug}`) })),
+    ...studentPrograms.map((r) => ({ kind: 'student_tour' as const, label: r.draft?.title || r.slug, value: [r.draft, r.content], ...inTrash(r.deleted_at, 'Ảnh hoặc tờ giới thiệu tour học sinh', `${STUDENT_PROGRAMS_ADMIN_PATH}/${r.slug}`) })),
     ...visas.map((r) => ({ kind: 'visa' as const, label: r.name, detail: 'Ảnh danh mục visa', href: '/admin/cms/visa', value: r.image_src })),
     ...settings.map((r) => ({ kind: 'setting' as const, label: 'Cài đặt website', detail: 'Ảnh hoặc file trong Settings', href: '/admin/settings', value: r.value })),
     ...[...attractionProducts, ...attractionVenues].map((r) => ({ kind: 'other' as const, label: r.slug, detail: 'Ảnh vé vui chơi', href: null, value: r })),

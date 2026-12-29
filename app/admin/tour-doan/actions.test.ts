@@ -45,7 +45,7 @@ vi.mock('@/shared/supabase/server-client', () => ({
 }))
 
 import { loadBuiltInProgramsAction, moveProgramAction, publishProgramAction, removeProgramAction, saveProgramAction, setProgramVisibleAction } from '@/app/admin/tour-doan/actions'
-import { loadProgramAdmin } from '@/app/admin/tour-doan/load'
+import { customTourAdmin } from '@/app/admin/tour-doan/admin'
 
 const [a, b] = sampleProgramsSeed
 const EDIT = ['cms.page.read', 'cms.page.update']
@@ -132,7 +132,7 @@ describe('Tour đoàn thiết kế riêng: từng chương trình một', () => 
 
   it('says which SQL is missing', async () => {
     h.error = { code: 'PGRST205', message: 'x' }
-    expect(await loadProgramAdmin()).toEqual({ ready: false, programs: [] })
+    expect(await customTourAdmin.load()).toEqual({ ready: false, programs: [] })
     expect((await saveProgramAction('p0', a, '', 1)).message).toContain('0078')
   })
 })

@@ -9,9 +9,10 @@ import { z } from 'zod'
  * lớn lên, bám khung Hoạt động trải nghiệm / Hoạt động trải nghiệm, hướng
  * nghiệp của Chương trình GDPT 2018.
  *
- * Mọi chữ và ảnh: Admin → Nội dung trang → "Tour học sinh, sinh viên",
- * cms_pages slug `tour-hoc-sinh-sinh-vien`. Mỗi chương trình mẫu có trang
- * riêng /tour-hoc-sinh-sinh-vien/<slug>. Không có migration.
+ * Chữ và ảnh của trang: Admin → Nội dung trang → "Tour học sinh, sinh viên",
+ * cms_pages slug `tour-hoc-sinh-sinh-vien`. Từng chương trình mẫu: Admin →
+ * Tour học sinh, sinh viên, bảng student_tour_programs (migration 0080); mỗi
+ * chương trình có trang riêng /tour-hoc-sinh-sinh-vien/<slug>.
  *
  * Quy tắc nội dung (brief chuyên đề + owner):
  *  - Không hiện giá (owner 21/12): "Báo giá theo đoàn".
@@ -102,6 +103,9 @@ export const DEFAULT_STUDENT_CONSULT_FORM: StudentConsultForm = {
 export const STUDENT_TONES = ['heritage', 'nature', 'skills', 'stem', 'career'] as const
 export type StudentTone = (typeof STUDENT_TONES)[number]
 const tone = z.enum(STUDENT_TONES)
+/** Tên mạch trong Admin; tên trên web nằm ở mục "Bản đồ hành trình lớn lên". */
+export const STUDENT_TONE_NAMES: Record<StudentTone, string> = { heritage: 'Di sản, lịch sử', nature: 'Thiên nhiên, nông nghiệp', skills: 'Kỹ năng, đồng đội', stem: 'STEM, công nghệ, AI', career: 'Hướng nghiệp' }
+export const COVER_KIND_NAMES = { real: 'Ảnh đoàn thật', illustration: 'Ảnh minh họa', none: 'Chưa có ảnh (thẻ nền màu)' } as const
 
 /** Bộ màu và biểu tượng trang trí của từng chặng. */
 export const LEVEL_THEMES = ['sun', 'leaf', 'sky', 'violet'] as const
@@ -144,6 +148,17 @@ export const studentProgramSchema = z.object({
   published: z.boolean(),
 })
 export type StudentProgram = z.infer<typeof studentProgramSchema>
+
+const COVER_NEEDED = 'Chọn ảnh bìa hoặc đặt loại ảnh "chưa có ảnh"'
+const needsCover = (p: Pick<StudentProgram, 'cover' | 'coverKind'>) => p.coverKind !== 'none' && !p.cover.src
+const checkCover = (p: Pick<StudentProgram, 'cover' | 'coverKind'>, ctx: z.RefinementCtx) => {
+  if (needsCover(p)) ctx.addIssue({ code: 'custom', path: ['cover', 'src'], message: COVER_NEEDED })
+}
+/** Một chương trình như biểu mẫu trong Admin gửi lên. */
+export const studentProgramFormSchema = studentProgramSchema.superRefine(checkCover)
+/** Phần lưu trong bảng student_tour_programs: đường dẫn, ghim và bật/tắt có cột riêng. */
+export const studentProgramContentSchema = studentProgramSchema.omit({ slug: true, featured: true, published: true }).superRefine(checkCover)
+export type StudentProgramContent = z.infer<typeof studentProgramContentSchema>
 
 export const studentToursContentSchema = z
   .object({
@@ -212,8 +227,7 @@ export const studentToursContentSchema = z
         .superRefine((items, ctx) => {
           const seen = new Set<string>()
           items.forEach((p, i) => {
-            if (p.coverKind !== 'none' && !p.cover.src)
-              ctx.addIssue({ code: 'custom', path: [i, 'cover', 'src'], message: 'Chọn ảnh bìa hoặc đặt loại ảnh "chưa có ảnh"' })
+            if (needsCover(p)) ctx.addIssue({ code: 'custom', path: [i, 'cover', 'src'], message: COVER_NEEDED })
             if (seen.has(p.slug)) ctx.addIssue({ code: 'custom', path: [i, 'slug'], message: 'Trùng đường dẫn' })
             seen.add(p.slug)
           })
@@ -323,6 +337,7 @@ export const studentToursSectionLabels: Record<keyof StudentToursContent, string
 }
 
 export const STUDENT_TOURS_PATH = '/tour-hoc-sinh-sinh-vien'
+export const STUDENT_PROGRAMS_ADMIN_PATH = '/admin/tour-hoc-sinh'
 export const studentProgramPath = (slugValue: string) => `${STUDENT_TOURS_PATH}/${slugValue}`
 
 /** Chương trình đang hiện, theo chặng (giữ thứ tự trong CMS). */

@@ -1,17 +1,15 @@
 import Link from 'next/link'
 import { ArrowUpRight, Clock, Users } from 'lucide-react'
 import { SampleProgramCover } from '@/components/custom-tour/sample-program-cover'
-import { sampleProgramPath, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
+import { priceLine, sampleProgramPath, type ProgramCard, type SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
 
-/** Card for one sample program: photo (or region frame), duration, who it suits, no price. */
+/** Card for one sample program: photo (or region frame), duration, who it was made for, reference price when staff filled one. */
 export function SampleProgramCard({
   program,
-  priceNote,
-  ctaLabel,
+  listing,
 }: {
-  program: SampleProgram
-  priceNote: string
-  ctaLabel: string
+  program: ProgramCard
+  listing: Pick<SampleProgramsContent['listing'], 'cardCta' | 'priceNote' | 'priceFromLabel' | 'priceUnit'>
 }) {
   const href = sampleProgramPath(program.slug)
   return (
@@ -48,13 +46,16 @@ export function SampleProgramCard({
         <p className="mt-1 line-clamp-2 text-sm text-mv-slate">{program.route}</p>
         <p className="mt-3 flex items-start gap-1.5 text-xs text-foreground/75">
           <Users className="mt-0.5 size-3.5 shrink-0 text-mv-journey-blue" />
-          {program.audiences.join(' · ')}
+          <span className="min-w-0">
+            {program.audiences.join(' · ')}
+            {program.groupSize && <span className="line-clamp-1 text-mv-slate">{program.groupSize}</span>}
+          </span>
         </p>
         <div className="mt-auto pt-4">
           <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-          <span className="text-sm font-bold text-mv-offer-red">{priceNote}</span>
+          <span className="text-sm font-bold text-mv-offer-red">{priceLine(program, listing)}</span>
           <span className="inline-flex items-center gap-1 text-sm font-semibold text-mv-journey-blue group-hover:underline">
-            {ctaLabel} <ArrowUpRight className="size-4" />
+            {listing.cardCta} <ArrowUpRight className="size-4" />
           </span>
           </div>
         </div>

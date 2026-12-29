@@ -7,13 +7,13 @@ import { SiteChrome } from '@/components/site/site-chrome'
 import { MVButton } from '@/components/mv/mv-button'
 import { SampleProgramsBrowser } from '@/components/custom-tour/sample-programs-browser'
 import { SampleProgramForm } from '@/components/custom-tour/sample-program-form'
-import { getCmsPageContent } from '@/lib/cms/page-content'
-import { SAMPLE_PROGRAMS_PATH, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
+import { getSamplePrograms } from '@/lib/custom-tour/programs-public'
+import { SAMPLE_PROGRAMS_PATH, toProgramCard, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
 import { SITE_URL } from '@/constants/seo'
 
-/** Content: Admin → Nội dung trang → "Chương trình mẫu tour đoàn" (key `chuong-trinh-mau`). */
+/** Programmes: Admin → Tour đoàn thiết kế riêng. Page copy: Admin → Nội dung trang → "Chương trình mẫu tour đoàn". */
 export async function generateMetadata(): Promise<Metadata> {
-  const { seo } = await getCmsPageContent('chuong-trinh-mau')
+  const { seo } = await getSamplePrograms()
   return {
     title: seo.title,
     description: seo.description,
@@ -30,8 +30,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SampleProgramsPage() {
-  const c = await getCmsPageContent('chuong-trinh-mau')
-  const programs = visiblePrograms(c)
+  const c = await getSamplePrograms()
+  const programs = visiblePrograms(c).map(toProgramCard)
   return (
     <SiteChrome>
       <section className="relative overflow-hidden bg-deep">

@@ -113,12 +113,13 @@ describe('kinds', () => {
     for (const k of TRASH_KINDS) {
       expect(k.restored.status ?? 'none').not.toMatch(/PUBLISHED|APPROVED|SCHEDULED/)
       expect(k.restored.is_active ?? false).toBe(false)
-      expect('status' in k.restored || 'is_active' in k.restored).toBe(true)
+      expect('status' in k.restored || 'is_active' in k.restored || 'is_visible' in k.restored).toBe(true)
+      expect(k.restored.is_visible ?? false).toBe(false)
     }
   })
 
   it('never reads a customer phone or email', () => {
-    for (const k of TRASH_KINDS) expect(k.columns).not.toMatch(/email|phone/)
+    for (const k of TRASH_KINDS) expect(k.columns).not.toMatch(/email|phone|client_name/)
   })
 
   it('shows a comment by its author and first words', () => {

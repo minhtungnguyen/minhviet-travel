@@ -2,19 +2,13 @@ import { stableStringify } from '@/lib/cms/page-draft'
 import type { SampleProgram } from '@/lib/custom-tour/sample-programs-content'
 import { slugify } from '@/lib/group-tours/slugify'
 
-/**
- * List operations behind Admin → Tour đoàn thiết kế riêng. Pure: each takes
- * the stored list and returns a new one, so one save touches one programme
- * and never rolls back what a colleague changed in another.
- */
+/** Pure helpers behind Admin → Tour đoàn thiết kế riêng. */
 
 /** Addresses used by the Admin screen itself. */
 const RESERVED_SLUGS = new Set(['new'])
 
-export const programFingerprint = (p: SampleProgram) => stableStringify(p)
-
-export function uniqueSlug(title: string, programs: Pick<SampleProgram, 'slug'>[]): string {
-  const taken = new Set([...programs.map((p) => p.slug), ...RESERVED_SLUGS])
+export function uniqueSlug(title: string, slugs: Iterable<string>): string {
+  const taken = new Set([...slugs, ...RESERVED_SLUGS])
   const base = slugify(title) || 'chuong-trinh'
   if (!taken.has(base)) return base
   let n = 2
@@ -51,53 +45,27 @@ export function blankProgram(): SampleProgram {
   }
 }
 
-/** A copy starts hidden and unpinned: it goes live only when someone turns it on. */
+/** A copy starts as an unpublished draft: it goes live only when someone publishes it. */
 export function copyOfProgram(source: SampleProgram): SampleProgram {
   return { ...structuredClone(source), slug: '', title: `${source.title} (bản sao)`.slice(0, 120), show: false, featured: false }
 }
 
-export type ProgramOpResult = { ok: true; programs: SampleProgram[] } | { ok: false; message: string }
-
-const MISSING = 'Chương trình này không còn trong danh sách. Tải lại trang giúp nhé.'
-
-/** `openedAs`: fingerprint of the programme when the form was opened; a mismatch means someone else saved it since. */
-export function replaceProgram(programs: SampleProgram[], slug: string, next: SampleProgram, openedAs: string): ProgramOpResult {
-  const current = programs.find((p) => p.slug === slug)
-  if (!current) return { ok: false, message: MISSING }
-  if (programFingerprint(current) !== openedAs) {
-    return { ok: false, message: 'Người khác vừa sửa chương trình này. Tải lại trang để lấy bản mới rồi sửa tiếp.' }
-  }
-  return { ok: true, programs: programs.map((p) => (p.slug === slug ? { ...next, slug } : p)) }
-}
-
-export function toggleProgram(programs: SampleProgram[], slug: string, field: 'show' | 'featured', value: boolean): ProgramOpResult {
-  if (!programs.some((p) => p.slug === slug)) return { ok: false, message: MISSING }
-  return { ok: true, programs: programs.map((p) => (p.slug === slug ? { ...p, [field]: value } : p)) }
-}
-
-export function moveProgram(programs: SampleProgram[], slug: string, step: -1 | 1): ProgramOpResult {
-  const from = programs.findIndex((p) => p.slug === slug)
-  if (from < 0) return { ok: false, message: MISSING }
-  const to = from + step
-  if (to < 0 || to >= programs.length) return { ok: true, programs }
-  const next = [...programs]
-  ;[next[from], next[to]] = [next[to], next[from]]
-  return { ok: true, programs: next }
-}
-
-export function removeProgram(programs: SampleProgram[], slug: string): ProgramOpResult {
-  if (!programs.some((p) => p.slug === slug)) return { ok: false, message: MISSING }
-  if (programs.length === 1) return { ok: false, message: 'Cần giữ ít nhất một chương trình. Có thể ẩn thay vì xóa.' }
-  return { ok: true, programs: programs.filter((p) => p.slug !== slug) }
-}
-
-export type LiveState = 'live' | 'hidden' | 'pending'
+export type LiveState = 'live' | 'changed' | 'hidden' | 'draft'
 
 /** What visitors see now, next to what is stored in Admin. */
-export function liveState(program: SampleProgram, live: SampleProgram | undefined): LiveState {
-  if (!live || programFingerprint(live) !== programFingerprint(program)) return 'pending'
-  return program.show ? 'live' : 'hidden'
+export function liveState(p: { onWeb: boolean; draft: SampleProgram; live: SampleProgram | null }): LiveState {
+  if (!p.live) return 'draft'
+  if (!p.onWeb) return 'hidden'
+  return stableStringify(p.live) === stableStringify(p.draft) ? 'live' : 'changed'
 }
 
-/** True when Admin holds changes (edit, order, delete) that visitors do not see yet. */
-export const hasPendingChanges = (stored: SampleProgram[], live: SampleProgram[]) => stableStringify(stored) !== stableStringify(live)
+/** New positions after moving one row up or down; only the rows that change. */
+export function movePositions(rows: { id: string; position: number }[], id: string, step: -1 | 1): { id: string; position: number }[] {
+  const from = rows.findIndex((r) => r.id === id)
+  const to = from + step
+  if (from < 0 || to < 0 || to >= rows.length) return []
+  const order = rows.map((r) => r.id)
+  ;[order[from], order[to]] = [order[to], order[from]]
+  const before = new Map(rows.map((r) => [r.id, r.position]))
+  return order.map((rowId, i) => ({ id: rowId, position: i + 1 })).filter((r) => before.get(r.id) !== r.position)
+}

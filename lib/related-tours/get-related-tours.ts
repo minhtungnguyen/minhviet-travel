@@ -2,6 +2,7 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { PROCESS_START, publicDataCacheTag } from '@/shared/cache/public-data'
 import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getSamplePrograms } from '@/lib/custom-tour/programs-public'
 import type { PublicArticleDetail } from '@/lib/content/content-public'
 import type { SampleProgram, SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
 import { visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
@@ -29,7 +30,7 @@ export async function getArticleTours(article: PublicArticleDetail): Promise<Art
   try {
     const content = (await getCmsPageContent(RELATED_TOURS_CMS_KEY)) as RelatedToursContent
     if (!content.block.enabled) return null
-    const [tours, samples] = await Promise.all([loadTourCards(), getCmsPageContent('chuong-trinh-mau') as Promise<SampleProgramsContent>])
+    const [tours, samples] = await Promise.all([loadTourCards(), getSamplePrograms()])
     const found = relatedTours({
       article: { title: article.title, excerpt: article.excerpt, categorySlug: article.category?.slug, parentCategorySlug: article.category?.parent?.slug, body: articlePlainText(article.body) },
       tours: tours.map((item) => ({ item, places: groupTourPlaces(item) })),

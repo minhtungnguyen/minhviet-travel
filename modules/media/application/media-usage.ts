@@ -19,7 +19,9 @@
  * the rows. Add any new table that stores Library photos to both.
  */
 
-export type MediaUsageKind = 'article' | 'deal' | 'seo' | 'author' | 'banner' | 'share_kit' | 'showroom_area' | 'group_tour' | 'other'
+import { isMissingProgramsTable } from '@/lib/custom-tour/programs-store'
+
+export type MediaUsageKind = 'article' | 'deal' | 'seo' | 'author' | 'banner' | 'share_kit' | 'showroom_area' | 'group_tour' | 'custom_tour' | 'other'
 
 export type MediaUsage = {
   kind: MediaUsageKind
@@ -58,6 +60,8 @@ export type MediaUsageSources = {
   showroomAreas: { id: string; name: string; kind: string; cover_image: string | null }[]
   /** Tour ghép photo galleries ([{ src, alt }]), drafts included. */
   groupTours?: { id: string; name: string; gallery: unknown }[]
+  /** Chương trình mẫu Tour thiết kế riêng, bản nháp và bản trên web. */
+  customPrograms?: { id: string; slug: string; draft: unknown; content: unknown }[]
   /** Rows of the remaining id columns (brand logo, destination, staff avatar). */
   otherIdRefs: { mediaId: string; label: string }[]
 }
@@ -71,6 +75,7 @@ export const EMPTY_USAGE_SOURCES: MediaUsageSources = {
   shareKit: [],
   showroomAreas: [],
   groupTours: [],
+  customPrograms: [],
   otherIdRefs: [],
 }
 
@@ -195,6 +200,14 @@ export function matchMediaUsages(assets: UsageAsset[], sources: MediaUsageSource
     }
   }
 
+  for (const program of sources.customPrograms ?? []) {
+    const text = JSON.stringify([program.draft, program.content])
+    const title = (program.draft as { title?: unknown } | null)?.title
+    for (const asset of assets) {
+      if (!textReferencesPath(text, asset.storagePath)) continue
+      add(asset.id, { kind: 'custom_tour', label: typeof title === 'string' ? title : program.slug, detail: 'Ảnh chương trình mẫu', href: `/admin/tour-doan/${program.slug}` })
+    }
+  }
   for (const tour of sources.groupTours ?? []) {
     const images = Array.isArray(tour.gallery) ? (tour.gallery as { src?: unknown }[]) : []
     for (const asset of assets) {
@@ -231,7 +244,7 @@ async function rows<T>(promise: PromiseLike<Result<T>>, what: string): Promise<T
 export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCategorySlug: string): Promise<MediaUsageSources> {
   if (!assets.length) return EMPTY_USAGE_SOURCES
   const ids = assets.map((a) => a.id)
-  const [articles, dealCategories, seo, authors, banners, shareKit, showroomAreas, groupTours, brands, destinations, profiles] = await Promise.all([
+  const [articles, dealCategories, seo, authors, banners, shareKit, showroomAreas, groupTours, customPrograms, brands, destinations, profiles] = await Promise.all([
     rows<UsageArticleRow>(
       db.from('content_articles').select('id, title, status, primary_category_id, featured_media_id, cover_image_path, body, deal').is('deleted_at', null),
       'bài viết',
@@ -252,6 +265,11 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
     ),
     rows<MediaUsageSources['showroomAreas'][number]>(db.from('showroom_areas').select('id, name, kind, cover_image').not('cover_image', 'is', null), 'showroom'),
     rows<NonNullable<MediaUsageSources['groupTours']>[number]>(db.from('group_tours').select('id, name, gallery').is('deleted_at', null), 'tour ghép'),
+    // Before SQL 0078 the table does not exist: nothing there can use a photo.
+    rows<NonNullable<MediaUsageSources['customPrograms']>[number]>(
+      db.from('custom_tour_programs').select('id, slug, draft, content').is('deleted_at', null).then((r: Result<never>) => (isMissingProgramsTable(r.error) ? { data: [], error: null } : r)),
+      'chương trình mẫu',
+    ),
     rows<{ logo_media_id: string; name: string }>(db.from('brands').select('logo_media_id, name').in('logo_media_id', ids), 'thương hiệu'),
     rows<{ media_asset_id: string }>(db.from('destinations').select('media_asset_id').in('media_asset_id', ids), 'điểm đến'),
     rows<{ avatar_media_id: string }>(db.from('user_profiles').select('avatar_media_id').in('avatar_media_id', ids), 'tài khoản'),
@@ -266,6 +284,7 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
     shareKit,
     showroomAreas,
     groupTours,
+    customPrograms,
     otherIdRefs: [
       ...brands.map((b) => ({ mediaId: b.logo_media_id, label: `Logo thương hiệu ${b.name}` })),
       ...destinations.map((d) => ({ mediaId: d.media_asset_id, label: 'Ảnh điểm đến (dữ liệu gốc)' })),

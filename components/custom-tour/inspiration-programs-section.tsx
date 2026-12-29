@@ -10,8 +10,8 @@ import { SAMPLE_PROGRAMS_PATH, type SampleProgram, type SampleProgramsContent } 
 
 
 /**
- * "Mẫu hành trình" on /tour-thiet-ke. When programs are pinned in Admin →
- * Nội dung trang → Chương trình mẫu tour đoàn, their cards are shown (with a
+ * "Mẫu hành trình" on /tour-thiet-ke. When Admin → Tour đoàn thiết kế
+ * riêng has programmes to show, their cards are shown (with a
  * link to all of them); the hand-typed `items` are only the fallback.
  */
 export function InspirationProgramsSection({
@@ -39,7 +39,7 @@ export function InspirationProgramsSection({
             <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {library.featured.map((p, i) => (
                 <Reveal key={p.slug} delay={(i % 3) * 60}>
-                  <SampleProgramCard program={p} priceNote={library.listing.priceNote} ctaLabel={library.listing.cardCta} />
+                  <SampleProgramCard program={p} listing={library.listing} />
                 </Reveal>
               ))}
             </div>

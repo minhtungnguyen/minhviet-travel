@@ -5,14 +5,16 @@ import { z } from 'zod'
  * sự tổ chức (owner gửi 17 file ngày 21/12/2026), đưa lên web làm "kho
  * chương trình mẫu" của nhóm Tour đoàn thiết kế riêng.
  *
- * Từng chương trình: Admin → Dịch vụ → "Tour đoàn thiết kế riêng". Chữ chung của
- * trang: Nội dung trang → "Chương trình mẫu tour đoàn" (cms_pages slug `chuong-trinh-mau`). Owner chọn lưu trong Nội dung trang,
- * không tạo bảng mới (21/12): không có migration. Khung dữ liệu mỗi chương
- * trình được giữ gọn để sau này chuyển sang bảng riêng (Nhập AI) mà không
- * đổi giao diện.
+ * Từng chương trình: Admin → Dịch vụ → "Tour đoàn thiết kế riêng", mỗi chương
+ * trình một dòng trong bảng `custom_tour_programs` (migration 0078, owner chọn
+ * tách bảng riêng 29/12/2026); đọc qua lib/custom-tour/programs-public.ts. Chữ
+ * chung của trang: Nội dung trang → "Chương trình mẫu tour đoàn" (cms_pages slug
+ * `chuong-trinh-mau`). `programs` trong khối đó và file seed chỉ còn là bản dự
+ * phòng khi chưa đọc được bảng.
  *
  * Quy tắc, không được bỏ:
- * - KHÔNG giá (tour đoàn = báo giá theo đoàn), không giá vé lẻ, không định mức suất ăn.
+ * - Giá chỉ nằm ở ô `referencePrice` do người của Minh Việt điền tay (để trống =
+ *   "Báo giá theo đoàn"); trong chữ không giá, không giá vé lẻ, không định mức suất ăn.
  * - KHÔNG tên khách hàng, ngày đi cụ thể, số hiệu chuyến bay, tên khách sạn/
  *   nhà hàng/homestay đối tác. Điểm tham quan công cộng thì được nêu tên.
  * - Không dùng chữ "cao cấp", "hàng đầu".
@@ -28,6 +30,17 @@ const slug = z.string().regex(/^[a-z0-9-]+$/, 'Chỉ dùng chữ thường khôn
 
 export const SAMPLE_PROGRAM_REGIONS = ['Hải Phòng – Cát Bà', 'Miền Bắc', 'Miền Trung', 'Tây Nguyên', 'Miền Nam', 'Liên tuyến'] as const
 export const SAMPLE_PROGRAM_AUDIENCES = ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình', 'Học sinh – Sinh viên'] as const
+
+/** Một việc trong ngày. Có `choices` = tới giờ đó đoàn chọn một trong các lựa chọn (cả ngày, nửa ngày hoặc một khung giờ). */
+const stepSchema = z.object({
+  time: optionalText(40),
+  text: text(600),
+  choices: z
+    .array(z.object({ title: text(120), text: optionalText(600) }))
+    .max(4)
+    .refine((c) => c.length !== 1, 'Cần ít nhất hai lựa chọn, hoặc xóa hết để thành một dòng thường.')
+    .optional(),
+})
 
 export const programSchema = z.object({
   /** Địa chỉ trang: /tour-thiet-ke/chuong-trinh-mau/<slug>. */
@@ -64,7 +77,7 @@ export const programSchema = z.object({
         title: text(160),
         /** Vd "Ăn trưa, tối". Để trống nếu không có bữa. */
         meals: optionalText(60),
-        steps: z.array(z.object({ time: optionalText(40), text: text(600) })).min(1).max(20),
+        steps: z.array(stepSchema).min(1).max(20),
       }),
     )
     .min(1)
@@ -74,9 +87,28 @@ export const programSchema = z.object({
   includes: z.array(text(300)).max(15),
   excludes: z.array(text(300)).max(12),
   notes: z.array(text(400)).max(10),
+  /** Giá tham khảo (đồng/khách), chỉ người điền tay. Trống = web ghi "Báo giá theo đoàn". */
+  referencePrice: z.number().int('Nhập số nguyên').min(100_000, 'Giá tính bằng đồng, từ 100.000').max(1_000_000_000, 'Giá quá lớn').nullable().optional(),
+  /** Vd "đoàn 40 khách, áp dụng năm 2027". Chỉ hiện khi có giá. */
+  referencePriceNote: optionalText(120).optional(),
 })
 
+/** Phần lưu trong cột content / draft; địa chỉ, ẩn/hiện và ghim là cột riêng của bảng. */
+export const programContentSchema = programSchema.omit({ slug: true, show: true, featured: true })
+export type ProgramContent = z.infer<typeof programContentSchema>
+
 export type SampleProgram = z.infer<typeof programSchema>
+
+export const DEFAULT_PROGRAM_TABS = {
+  all: 'Tất cả',
+  family: 'Nhóm gia đình',
+  company: 'Doanh nghiệp',
+  both: 'Phù hợp cả gia đình và doanh nghiệp',
+  familyOnly: 'Thiết kế riêng cho nhóm gia đình',
+  alsoFamily: 'Cũng phù hợp với nhóm gia đình',
+  companyOnly: 'Thiết kế riêng cho doanh nghiệp',
+  alsoCompany: 'Cũng phù hợp với doanh nghiệp',
+}
 
 export const sampleProgramsContentSchema = z.object({
   seo: z.object({ title: text(120), description: text(300), ogImage: text(500) }),
@@ -91,17 +123,35 @@ export const sampleProgramsContentSchema = z.object({
   listing: z.object({
     regionLabel: text(30),
     daysLabel: text(30),
-    audienceLabel: text(30),
+    /** Tab đầu danh sách: phù hợp với ai. */
+    tabs: z
+      .object({
+        all: text(40),
+        family: text(40),
+        company: text(40),
+        both: text(60),
+        familyOnly: text(80),
+        alsoFamily: text(80),
+        companyOnly: text(80),
+        alsoCompany: text(80),
+      })
+      .default(DEFAULT_PROGRAM_TABS),
     allLabel: text(20),
     emptyText: text(200),
     cardCta: text(40),
     /** Hiện trên thẻ và trang chi tiết thay cho giá. */
     priceNote: text(80),
+    /** Đứng trước giá tham khảo, khi chương trình có điền giá. */
+    priceFromLabel: text(40).default('Tham khảo từ'),
+    priceUnit: text(20).default('đ/khách'),
   }),
   detail: z.object({
     highlightsTitle: text(60),
     itineraryTitle: text(60),
     optionsTitle: text(60),
+    /** Nhãn cạnh khung giờ có nhiều lựa chọn; {n} = số lựa chọn. */
+    choiceBadge: text(60).default('Đoàn chọn 1 trong {n}'),
+    choiceLabel: text(30).default('Lựa chọn'),
     includesTitle: text(60),
     excludesTitle: text(60),
     notesTitle: text(60),
@@ -183,3 +233,45 @@ export const DAY_BUCKETS = [
   { key: '2-3', label: '2–3 ngày', test: (d: number) => d >= 2 && d <= 3 },
   { key: '4+', label: 'Từ 4 ngày', test: (d: number) => d >= 4 },
 ] as const
+
+// ---------------------------------------------------------------------------
+// Phù hợp với ai (tab đầu danh sách)
+
+export type ProgramFit = 'both' | 'family' | 'company' | 'other'
+
+/** "Cơ quan – Hội nhóm" đi cùng doanh nghiệp; chương trình chỉ cho học sinh = 'other' (chỉ ở tab Tất cả). */
+export function programFit(audiences: readonly string[]): ProgramFit {
+  const family = audiences.includes('Gia đình')
+  const company = audiences.includes('Doanh nghiệp') || audiences.includes('Cơ quan – Hội nhóm')
+  return family && company ? 'both' : family ? 'family' : company ? 'company' : 'other'
+}
+
+export const PROGRAM_TABS = ['all', 'family', 'company', 'both'] as const
+export type ProgramTab = (typeof PROGRAM_TABS)[number]
+
+export function inTab(tab: ProgramTab, fit: ProgramFit): boolean {
+  if (tab === 'all') return true
+  return fit === tab || (tab !== 'both' && fit === 'both')
+}
+
+type FitCarrier = Pick<SampleProgram, 'audiences'>
+/** Trong tab gia đình / doanh nghiệp: chương trình "chỉ dành cho" đứng trước, rồi tới loại hợp cả hai. */
+export function tabGroups<T extends FitCarrier>(tab: ProgramTab, programs: T[], tabs: SampleProgramsContent['listing']['tabs']): { title: string; items: T[] }[] {
+  const items = programs.filter((p) => inTab(tab, programFit(p.audiences)))
+  if (tab === 'all' || tab === 'both') return items.length ? [{ title: '', items }] : []
+  return [
+    { title: tab === 'family' ? tabs.familyOnly : tabs.companyOnly, items: items.filter((p) => programFit(p.audiences) === tab) },
+    { title: tab === 'family' ? tabs.alsoFamily : tabs.alsoCompany, items: items.filter((p) => programFit(p.audiences) === 'both') },
+  ].filter((g) => g.items.length > 0)
+}
+
+/** Dòng giá: "Tham khảo từ 2.350.000 đ/khách", hoặc câu báo giá khi chưa điền. */
+export function priceLine(program: Pick<SampleProgram, 'referencePrice'>, listing: Pick<SampleProgramsContent['listing'], 'priceNote' | 'priceFromLabel' | 'priceUnit'>): string {
+  return program.referencePrice ? `${listing.priceFromLabel} ${program.referencePrice.toLocaleString('vi-VN')} ${listing.priceUnit}` : listing.priceNote
+}
+
+export type ProgramCard = Pick<SampleProgram, 'slug' | 'title' | 'route' | 'duration' | 'days' | 'region' | 'audiences' | 'themes' | 'groupSize' | 'image' | 'referencePrice'>
+/** Chỉ những ô thẻ cần, để trang danh sách không gửi cả lịch trình xuống trình duyệt. */
+export const toProgramCard = ({ slug, title, route, duration, days, region, audiences, themes, groupSize, image, referencePrice }: SampleProgram): ProgramCard => ({
+  slug, title, route, duration, days, region, audiences, themes, groupSize, image, referencePrice,
+})

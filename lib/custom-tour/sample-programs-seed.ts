@@ -1,4 +1,4 @@
-import type { SampleProgram, SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
+import { DEFAULT_PROGRAM_TABS, type SampleProgram, type SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
 
 /**
  * 22 chương trình Minh Việt Travel đã tổ chức (17 file owner gửi 21/12/2026,
@@ -1545,7 +1545,14 @@ export const sampleProgramsSeed: SampleProgram[] = [
         steps: [
           { time: '08h30', text: 'Xe và hướng dẫn viên đón đoàn ra cảng, ca nô ra biển.' },
           { time: '09h15 – 12h30', text: 'Bãi Tranh: tắm biển, nghỉ ngơi; trò chơi biển như dù bay, mô tô nước, lặn biển tự chọn.' },
-          { time: '13h30 – 15h00', text: 'Hòn Tằm, chọn một trong hai: tắm bùn khoáng và hồ khoáng nóng (hợp người lớn tuổi, trẻ em) hoặc tắm biển, hồ bơi sát biển.' },
+          {
+            time: '13h30 – 15h00',
+            text: 'Hòn Tằm.',
+            choices: [
+              { title: 'Tắm bùn khoáng, hồ khoáng nóng', text: 'Hợp người lớn tuổi và trẻ em.' },
+              { title: 'Tắm biển, hồ bơi sát biển', text: '' },
+            ],
+          },
           { time: '15h30', text: 'Ca nô về cảng, về khách sạn nghỉ ngơi.' },
           { time: '18h30', text: 'Ăn tối tại nhà hàng.' },
           { time: '20h00', text: 'Tham quan, check-in Nhà hát Đó.' },
@@ -1571,22 +1578,21 @@ export const sampleProgramsSeed: SampleProgram[] = [
         meals: 'Ăn sáng, trưa',
         steps: [
           { time: '08h30', text: 'Tháp Bà Ponagar, di tích Chăm Pa từ thế kỷ VII – XIII.' },
-          { time: '09h45', text: 'Chùa Long Sơn hoặc Viện Hải dương học (đoàn chọn một, xem phương án bên dưới).' },
+          {
+            time: '09h45',
+            text: 'Điểm tham quan cuối buổi sáng.',
+            choices: [
+              { title: 'Chùa Long Sơn', text: 'Biểu tượng tâm linh giữa lòng phố biển, tượng Phật trắng lớn, hơn 100 năm lịch sử.' },
+              { title: 'Viện Hải dương học Nha Trang', text: 'Hơn 20.000 mẫu vật của khoảng 4.000 loài sinh vật biển, hợp đoàn có trẻ em.' },
+            ],
+          },
           { time: '11h00', text: 'Ăn trưa, về khách sạn nghỉ ngơi.' },
           { time: '13h30', text: 'Mua đặc sản tại chợ Đầm hoặc cơ sở yến sào địa phương.' },
           { time: '14h30', text: 'Ra sân bay Cam Ranh, bay về Hải Phòng. Kết thúc hành trình.' },
         ],
       },
     ],
-    options: [
-      {
-        title: 'Sáng ngày 4: chọn một trong hai điểm',
-        items: [
-          'Chùa Long Sơn: biểu tượng tâm linh giữa lòng phố biển, tượng Phật trắng lớn, hơn 100 năm lịch sử.',
-          'Viện Hải dương học Nha Trang: hơn 20.000 mẫu vật của khoảng 4.000 loài sinh vật biển, hợp đoàn có trẻ em.',
-        ],
-      },
-    ],
+    options: [],
     includes: ['Xe du lịch suốt tuyến, ca nô ra đảo.', '03 đêm khách sạn trung tâm, các bữa ăn theo lịch trình.', 'Vé các điểm tham quan và tắm khoáng trong chương trình.', GUIDE_INSURANCE],
     excludes: ['Vé máy bay (Minh Việt Travel hỗ trợ đặt vé đoàn).', 'Trò chơi biển tự chọn.', VAT, PERSONAL],
     notes: ['Lịch trình nhẹ, có khu vực nghỉ riêng cho người lớn tuổi và trẻ em ở các điểm đảo.', ORDER_NOTE],
@@ -1783,16 +1789,20 @@ export const sampleProgramsContentSeed: SampleProgramsContent = {
   listing: {
     regionLabel: 'Điểm đến',
     daysLabel: 'Số ngày',
-    audienceLabel: 'Đoàn của bạn',
+    tabs: DEFAULT_PROGRAM_TABS,
     allLabel: 'Tất cả',
     emptyText: 'Chưa có chương trình phù hợp bộ lọc. Hãy gửi yêu cầu, Minh Việt thiết kế riêng cho đoàn.',
     cardCta: 'Xem lịch trình',
     priceNote: 'Báo giá theo đoàn',
+    priceFromLabel: 'Tham khảo từ',
+    priceUnit: 'đ/khách',
   },
   detail: {
     highlightsTitle: 'Điểm nhấn hành trình',
     itineraryTitle: 'Lịch trình chi tiết',
     optionsTitle: 'Phương án lựa chọn',
+    choiceBadge: 'Đoàn chọn 1 trong {n}',
+    choiceLabel: 'Lựa chọn',
     includesTitle: 'Dịch vụ thường bao gồm',
     excludesTitle: 'Thường không bao gồm',
     notesTitle: 'Lưu ý vận hành',

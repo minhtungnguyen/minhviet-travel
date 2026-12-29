@@ -14,6 +14,7 @@ import { CustomTourFinalCta } from '@/components/custom-tour/custom-tour-final-c
 import { CustomTourConsultationForm } from '@/components/custom-tour/custom-tour-consultation-form'
 import { PromoSlot } from '@/components/promo/promo-slot'
 import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getSamplePrograms } from '@/lib/custom-tour/programs-public'
 import { getSiteMenu } from '@/lib/site-menu/get-site-menu'
 import { menuParentOf } from '@/lib/site-menu/menu-breadcrumb'
 import { SITE_URL } from '@/constants/seo'
@@ -48,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const revalidate = 600
 
 export default async function CustomTourLandingPage() {
-  const [c, menu, samples] = await Promise.all([getCmsPageContent('tour-thiet-ke'), getSiteMenu(), getCmsPageContent('chuong-trinh-mau')])
+  const [c, menu, samples] = await Promise.all([getCmsPageContent('tour-thiet-ke'), getSiteMenu(), getSamplePrograms()])
   const library = { featured: showcasePrograms(samples), total: visiblePrograms(samples).length, listing: samples.listing }
   return (
     <SiteChrome>

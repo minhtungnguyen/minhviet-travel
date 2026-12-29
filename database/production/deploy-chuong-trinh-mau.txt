@@ -1,0 +1,29 @@
+CHƯƠNG TRÌNH MẪU TOUR THIẾT KẾ RIÊNG: BẢNG RIÊNG
+================================================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Merge trước
+cũng không hỏng web: khách vẫn thấy 21 chương trình từ danh sách dự phòng
+trong code, chỉ màn hình Admin báo chưa chạy SQL 0078.
+
+Dán lần lượt 4 file vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/nhap-ai-tour-thiet-ke-rieng/sql/1-TAO-BANG.sql
+  /mnt/project-files/nhap-ai-tour-thiet-ke-rieng/sql/2-CHUYEN-CHUONG-TRINH-1.sql
+  /mnt/project-files/nhap-ai-tour-thiet-ke-rieng/sql/3-CHUYEN-CHUONG-TRINH-2.sql
+  /mnt/project-files/nhap-ai-tour-thiet-ke-rieng/sql/4-CHUYEN-CHUONG-TRINH-3.sql
+Chạy đủ cả 4 file rồi mới merge. Chạy lại an toàn, không ghi đè phần đã sửa.
+
+Nội dung:
+  1. database/migrations/0078_custom_tour_programs.sql
+  2. database/policies/0054_custom_tour_programs_policies.sql
+  3. database/seeds/0076_custom_tour_programs.sql (chia 3 phần, mỗi phần 7)
+  4. dòng schema_migrations 20261229050001 và 20261229050002
+Không quyền mới (dùng cms.page.read / update / publish), không env mới.
+
+File cuối tự in kết quả, mong đợi: 21, 21, 21.
+
+Sau khi deploy: mở /tour-thiet-ke/chuong-trinh-mau xem các tab; Admin > Tour
+đoàn thiết kế riêng: sửa một chương trình, Lưu nháp (web chưa đổi), Đăng (web
+đổi ngay).
+
+Quay lui: đưa code về bản trước, rồi chạy QUAY-LUI.sql cùng thư mục. Mất phần
+đã sửa trong bảng; web về danh sách 21 chương trình trong code.

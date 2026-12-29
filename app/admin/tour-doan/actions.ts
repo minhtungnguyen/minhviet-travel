@@ -178,7 +178,7 @@ export async function moveProgramAction(id: string, step: -1 | 1): Promise<Progr
   })
 }
 
-/** Soft delete. A programme on the website also needs the publish right (database guard). */
+/** Moves to the shared trash and off the website. One that is live also needs the publish right (database guard). */
 export async function removeProgramAction(id: string): Promise<ProgramActionResult> {
-  return run('cms.page.update', (actor) => patch(actor, id, { deleted_at: new Date().toISOString() }, 'deleted', 'Đã xóa chương trình.'))
+  return run('cms.page.update', (actor) => patch(actor, id, { deleted_at: new Date().toISOString(), is_visible: false }, 'deleted', 'Đã chuyển vào Thùng rác.'))
 }

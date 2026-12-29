@@ -56,6 +56,10 @@ insert into results select 'live content unchanged by that edit, version up', co
 select pg_temp.t('writer cannot hide a live programme', 'authenticated', 'writer', 'update custom_tour_programs set is_visible = false where position = 1', false);
 select pg_temp.t('writer cannot delete a live programme', 'authenticated', 'writer', 'update custom_tour_programs set deleted_at = now() where position = 1', false);
 select pg_temp.t('nobody hard-deletes', 'authenticated', 'admin', 'delete from custom_tour_programs where position = 1', false);
+select pg_temp.t('publisher moves a live programme to the trash', 'authenticated', 'admin', 'update custom_tour_programs set deleted_at = now(), is_visible = false where position = 2', true);
+select pg_temp.t('anon no longer sees it', 'anon', null, 'select id from custom_tour_programs where position = 2', false);
+select pg_temp.t('writer restores it, still off the website', 'authenticated', 'writer', 'update custom_tour_programs set deleted_at = null, is_visible = false where position = 2 and deleted_at is not null', true);
+select pg_temp.t('trash list reads the title from the draft', 'authenticated', 'writer', $q$select 1 from custom_tour_programs where position = 2 and draft->>'title' is not null$q$, true);
 select pg_temp.t('stale version writes nothing', 'authenticated', 'writer', $q$update custom_tour_programs set draft = '{}' where position = 1 and draft_version = 1$q$, false);
 select pg_temp.t('publisher publishes', 'authenticated', 'admin', $q$update custom_tour_programs set content = draft, is_visible = true where slug = 'nhap-thu'$q$, true);
 insert into results select 'publish time and person recorded', published_at is not null and published_by = (select uid from who where who = 'admin'), '' from custom_tour_programs where slug = 'nhap-thu';

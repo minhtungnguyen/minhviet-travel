@@ -3,6 +3,8 @@ import { optimizedSrc } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import { ExternalLink, ImageOff, Star, StickyNote } from 'lucide-react'
 import { formatDate, formatMillions, GROUP_TOUR_PATHS, recurrenceLabel } from '@/lib/group-tours/derive'
+import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
+import { deleteGroupTourAction } from '@/app/admin/tour-ghep/actions'
 import type { TourGap, TourListItem } from '@/lib/group-tours/admin-list'
 import { GALLERY_MIN } from '@/lib/group-tours/gallery-rules'
 import { cn } from '@/lib/utils'
@@ -101,6 +103,7 @@ export function TourListTable({
   backQuery,
   supplierNames,
   empty,
+  canDelete,
 }: {
   rows: TourListItem[]
   /** The address of this list, carried to the edit page so "Danh sách tour ghép" returns here. */
@@ -108,6 +111,8 @@ export function TourListTable({
   /** Supplier id → name; null when this person may not see suppliers. */
   supplierNames: Map<string, string> | null
   empty: string
+  /** Whether this person may delete a tour that is (or is not) live. */
+  canDelete: (live: boolean) => boolean
 }) {
   if (rows.length === 0) return <p className="rounded-xl border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground">{empty}</p>
   const domestic = rows[0].market === 'DOMESTIC'
@@ -115,6 +120,11 @@ export function TourListTable({
   const price = (t: TourListItem) => (t.priceFrom ? formatMillions(t.priceFrom) : 'Liên hệ')
   const supplier = (t: TourListItem) => (t.supplierId ? (supplierNames?.get(t.supplierId) ?? 'Đã gắn') : null)
   const status = (t: TourListItem) => <span className={cn('whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium', STATUS[t.status].className)}>{STATUS[t.status].label}</span>
+
+  const remove = (t: TourListItem) => {
+    const live = t.status === 'PUBLISHED'
+    return canDelete(live) && <TrashRowButton kind="tour-ghep" id={t.id} name={t.name} noun="tour" live={live} action={deleteGroupTourAction} />
+  }
 
   return (
     <>
@@ -131,8 +141,8 @@ export function TourListTable({
               <th className="whitespace-nowrap px-3 py-2.5 font-medium">Giá từ</th>
               <th className="whitespace-nowrap px-3 py-2.5 font-medium">Còn thiếu</th>
               <th className="whitespace-nowrap px-3 py-2.5 font-medium">Trạng thái</th>
-              <th className="px-3 py-2.5">
-                <span className="sr-only">Xem trên web</span>
+              <th className="py-2.5 pr-1">
+                <span className="sr-only">Xem trên web, xóa</span>
               </th>
             </tr>
           </thead>
@@ -167,12 +177,13 @@ export function TourListTable({
                   <Gaps t={t} editHref={editHref(t)} />
                 </td>
                 <td className="px-3 py-2">{status(t)}</td>
-                <td className="px-3 py-2 text-right">
+                <td className="whitespace-nowrap py-2 pr-1 text-right">
                   {t.status === 'PUBLISHED' && (
-                    <a href={`${GROUP_TOUR_PATHS[t.market]}/${t.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex text-muted-foreground hover:text-primary" aria-label={`Xem ${t.name} trên web`}>
+                    <a href={`${GROUP_TOUR_PATHS[t.market]}/${t.slug}`} target="_blank" rel="noopener noreferrer" className="mr-1 inline-flex align-middle text-muted-foreground hover:text-primary" aria-label={`Xem ${t.name} trên web`}>
                       <ExternalLink className="size-4" />
                     </a>
                   )}
+                  {remove(t)}
                 </td>
               </tr>
             ))}
@@ -198,6 +209,7 @@ export function TourListTable({
               <div className="flex flex-wrap items-center gap-1.5">
                 {t.status !== 'PUBLISHED' && status(t)}
                 <Gaps t={t} editHref={editHref(t)} />
+                <span className="-my-1 ml-auto">{remove(t)}</span>
               </div>
             </div>
           </li>

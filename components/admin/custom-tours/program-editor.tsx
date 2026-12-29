@@ -213,7 +213,7 @@ export function ProgramEditor({ id, version: initialVersion, initial, initialCli
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {confirmDelete ? (
             <>
-              <span className="text-foreground">Xóa hẳn chương trình này? Nếu chỉ muốn tạm cất, hãy bấm &quot;Ẩn khỏi web&quot;.</span>
+              <span className="text-foreground">Chuyển chương trình này vào Thùng rác? Nếu chỉ muốn tạm cất, hãy bấm &quot;Ẩn khỏi web&quot;.</span>
               <MVButton type="button" size="sm" variant="danger" loading={busy} onClick={remove}>Xóa</MVButton>
               <MVButton type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Không xóa</MVButton>
             </>

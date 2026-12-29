@@ -19,7 +19,7 @@ export default async function AdminCustomTourEdit({ params, searchParams }: { pa
   const { ready, programs } = await loadProgramAdmin()
   if (!ready) return <ProgramsTableMissing />
   const isNew = slug === 'new'
-  const current = programs.find((p) => p.draft.slug === (isNew ? tu : slug))
+  const current = programs.find((p) => p.draft.slug === (isNew ? tu : slug) || (!isNew && p.id === slug))
   if ((!isNew || tu) && !current) notFound()
 
   return (

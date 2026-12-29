@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from 'react'
 import { optimizedSrc } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, Copy, ExternalLink, Eye, EyeOff, ImageIcon, Pencil, Pin, Plus, Search } from 'lucide-react'
-import { moveProgramAction, pinProgramAction, setProgramVisibleAction, type ProgramActionResult } from '@/app/admin/tour-doan/actions'
+import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
+import { moveProgramAction, pinProgramAction, removeProgramAction, setProgramVisibleAction, type ProgramActionResult } from '@/app/admin/tour-doan/actions'
 import type { LiveState } from '@/lib/custom-tour/program-ops'
 import { SAMPLE_PROGRAM_AUDIENCES, SAMPLE_PROGRAM_REGIONS, SAMPLE_PROGRAMS_PATH, sampleProgramPath, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
 import { cn } from '@/lib/utils'
@@ -154,6 +155,7 @@ export function ProgramList({ rows, pinnedMode, canUpdate, canPublish }: {
                     <ExternalLink className="size-4" />
                   </a>
                 )}
+                {canUpdate && (canPublish || !r.onWeb) && <TrashRowButton kind="tour-doan" id={r.id} name={r.title} noun="chương trình" live={r.onWeb} action={removeProgramAction} />}
                 <Link href={`/admin/tour-doan/${r.slug}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-secondary">
                   <Pencil className="size-3.5" /> {canUpdate ? 'Sửa' : 'Xem'}
                 </Link>

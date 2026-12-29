@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { BadgeCheck, ExternalLink, Mail, Phone } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
+import { TrashLink } from '@/components/admin/trash/trash-link'
 import { CommentModeration } from '@/components/admin/comments/comment-moderation'
 import { KIND_LABEL, pageVariant, STATUS_LABEL, type CommentStatus } from '@/lib/comments/comments'
 import { isMissingTable, listAdminComments, type AdminComment } from '@/app/admin/binh-luan/load'
@@ -60,6 +61,11 @@ export default async function AdminComments({ searchParams }: { searchParams: Pr
             {STATUS_LABEL[t]} <span className="opacity-75">({counts[t]})</span>
           </Link>
         ))}
+        {canModerate && (
+          <span className="ml-auto">
+            <TrashLink kind="binh-luan" />
+          </span>
+        )}
       </nav>
 
       {!setupMissing && items.length === 0 && <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Không có bài nào ở mục này.</p>}

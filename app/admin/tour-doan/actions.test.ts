@@ -98,6 +98,7 @@ describe('Tour đoàn thiết kế riêng: từng chương trình một', () => 
     expect([row('p0').position, row('p1').position]).toEqual([2, 1])
     await removeProgramAction('p1')
     expect(row('p1').deleted_at).toBeTruthy()
+    expect(row('p1').is_visible).toBe(false)
   })
 
   it('checks rights first', async () => {

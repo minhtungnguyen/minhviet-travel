@@ -181,6 +181,7 @@ export const sampleProgramsContentSchema = z.object({
 
 export type SampleProgramsContent = z.infer<typeof sampleProgramsContentSchema>
 
+export const SAMPLE_PROGRAMS_ADMIN_PATH = '/admin/tour-doan'
 export const SAMPLE_PROGRAMS_PATH = '/tour-thiet-ke/chuong-trinh-mau'
 export const sampleProgramPath = (slug: string) => `${SAMPLE_PROGRAMS_PATH}/${slug}`
 

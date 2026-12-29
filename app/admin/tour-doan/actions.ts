@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { loadProgramAdmin, programsClient } from '@/app/admin/tour-doan/load'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
+import { sampleProgramsSeed } from '@/lib/custom-tour/sample-programs-seed'
 import { movePositions, uniqueSlug } from '@/lib/custom-tour/program-ops'
 import { contentOf, isMissingProgramsTable, mapAdminProgram, PROGRAM_ADMIN_COLUMNS, PROGRAMS_TABLE } from '@/lib/custom-tour/programs-store'
 import { programSchema, SAMPLE_PROGRAMS_PATH } from '@/lib/custom-tour/sample-programs-content'
@@ -79,6 +80,7 @@ export async function saveProgramAction(id: string | null, value: unknown, clien
       const { data: taken, error: listError } = await client.from(PROGRAMS_TABLE).select('slug, position').eq('website_id', cmsWebsiteId()).is('deleted_at', null)
       if (listError) throw listError
       const rows = (taken ?? []) as { slug: string; position: number }[]
+      if (rows.length === 0) return { ok: false, message: 'Hãy bấm "Nạp chương trình có sẵn" ở trang danh sách trước, rồi mới thêm chương trình mới.' }
       const slug = uniqueSlug(parsed.data.title, rows.map((r) => r.slug))
       const { data, error } = await client
         .from(PROGRAMS_TABLE)
@@ -94,6 +96,30 @@ export async function saveProgramAction(id: string | null, value: unknown, clien
     if (!data?.length) return { ok: false, message: STALE }
     await audit(actor, 'draft_saved', id, parsed.data.title)
     return { ok: true, message: 'Đã lưu nháp. Khách vẫn thấy bản cũ cho tới khi bấm "Đăng".', id, version: Number(data[0].draft_version) }
+  })
+}
+
+/**
+ * First run after SQL 0078: moves the built-in list (what visitors see until
+ * then) into the empty table, in one statement. Refuses once any row exists,
+ * deleted ones included, so it can never undo work done in Admin.
+ */
+export async function loadBuiltInProgramsAction(): Promise<ProgramActionResult> {
+  return run('cms.page.publish', async (actor) => {
+    const client = await programsClient()
+    const { data: existing, error: readError } = await client.from(PROGRAMS_TABLE).select('id').eq('website_id', cmsWebsiteId())
+    if (readError) throw readError
+    if (existing?.length) return { ok: false, message: 'Bảng đã có chương trình, không nạp lại. Tải lại trang giúp nhé.' }
+    const { error } = await client.from(PROGRAMS_TABLE).insert(
+      sampleProgramsSeed.map((p, i) => {
+        const content = contentOf(p)
+        return { website_id: cmsWebsiteId(), slug: p.slug, position: i + 1, is_visible: p.show, is_featured: p.featured, content, draft: content }
+      }),
+    )
+    if (error) throw error
+    refreshWebsite()
+    await audit(actor, 'built_in_loaded', cmsWebsiteId(), `${sampleProgramsSeed.length} chương trình`)
+    return { ok: true, message: `Đã nạp ${sampleProgramsSeed.length} chương trình. Khách không thấy gì khác.` }
   })
 }
 

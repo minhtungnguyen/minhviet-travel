@@ -14,7 +14,7 @@ async function publishedPrograms(): Promise<SampleProgram[] | null> {
   try {
     const db = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: publicDataFetch('custom-tours') } })
     const rows = await readProgramRows(db, cmsWebsiteId(), PROGRAM_PUBLIC_COLUMNS, true)
-    // Table created but the programmes not moved in yet (seed 0076): never show an empty page.
+    // Table created but the built-in programmes not loaded yet (button in Admin, or seed 0076): never show an empty page.
     if (rows.length === 0) return null
     return rows.map(mapPublicProgram).filter((p): p is SampleProgram => p !== null)
   } catch (error) {

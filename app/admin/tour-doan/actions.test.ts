@@ -17,11 +17,11 @@ vi.mock('@/shared/supabase/server-client', () => ({
     from: () => {
       const filters: ((r: Row) => boolean)[] = []
       let change: Row | null = null
-      let added: Row | null = null
+      let added: Row | Row[] | null = null
       const done = () => {
         if (h.error) return { data: null, error: h.error }
         if (added) {
-          h.rows.push({ id: `n${h.rows.length}`, draft_version: 1, is_visible: false, is_featured: false, content: null, deleted_at: null, ...added })
+          for (const v of [added].flat()) h.rows.push({ id: `n${h.rows.length}`, draft_version: 1, is_visible: false, is_featured: false, content: null, deleted_at: null, ...v })
           return { data: [h.rows.at(-1)!], error: null }
         }
         const hit = h.rows.filter((r) => filters.every((f) => f(r)))
@@ -34,7 +34,7 @@ vi.mock('@/shared/supabase/server-client', () => ({
         eq: (c: string, v: unknown) => (filters.push((r) => c === 'website_id' || r[c] === v), q),
         is: (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), q),
         update: (v: Row) => ((change = v), q),
-        insert: (v: Row) => ((added = v), q),
+        insert: (v: Row | Row[]) => ((added = v), q),
         maybeSingle: one,
         single: async () => { const r = done(); return { ...r, data: r.data?.[0] ?? null } },
         then: (ok: (v: unknown) => unknown) => Promise.resolve(done()).then(ok),
@@ -44,7 +44,7 @@ vi.mock('@/shared/supabase/server-client', () => ({
   }),
 }))
 
-import { moveProgramAction, publishProgramAction, removeProgramAction, saveProgramAction, setProgramVisibleAction } from '@/app/admin/tour-doan/actions'
+import { loadBuiltInProgramsAction, moveProgramAction, publishProgramAction, removeProgramAction, saveProgramAction, setProgramVisibleAction } from '@/app/admin/tour-doan/actions'
 import { loadProgramAdmin } from '@/app/admin/tour-doan/load'
 
 const [a, b] = sampleProgramsSeed
@@ -108,6 +108,17 @@ describe('Tour đoàn thiết kế riêng: từng chương trình một', () => 
     expect((await saveProgramAction('p0', a, '', 1)).ok).toBe(false)
     expect((await removeProgramAction('p0')).ok).toBe(false)
     expect(row('p0')).toMatchObject({ is_visible: true, draft_version: 1, deleted_at: null })
+  })
+
+  it('loads the built-in list once, into an empty table only', async () => {
+    expect((await loadBuiltInProgramsAction()).ok).toBe(false)
+    h.rows = []
+    expect((await saveProgramAction(null, a, '', 0)).ok).toBe(false)
+    expect((await loadBuiltInProgramsAction()).ok).toBe(true)
+    expect(h.rows).toHaveLength(sampleProgramsSeed.length)
+    expect(h.rows[0]).toMatchObject({ slug: a.slug, position: 1, is_visible: a.show, content: contentOf(a), draft: contentOf(a) })
+    for (const r of h.rows) r.deleted_at = 'x'
+    expect((await loadBuiltInProgramsAction()).ok).toBe(false)
   })
 
   it('says which SQL is missing', async () => {

@@ -5,25 +5,23 @@ Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau.
 cũng không hỏng web: khách vẫn thấy 21 chương trình từ danh sách dự phòng
 trong code, chỉ màn hình Admin báo chưa chạy SQL 0078.
 
-Dán lần lượt 4 file vào Supabase > SQL Editor (production) > Run:
+Dán vào Supabase > SQL Editor (production) > Run:
   /mnt/project-files/nhap-ai-tour-thiet-ke-rieng/sql/1-TAO-BANG.sql
-  /mnt/project-files/nhap-ai-tour-thiet-ke-rieng/sql/2-CHUYEN-CHUONG-TRINH-1.sql
-  /mnt/project-files/nhap-ai-tour-thiet-ke-rieng/sql/3-CHUYEN-CHUONG-TRINH-2.sql
-  /mnt/project-files/nhap-ai-tour-thiet-ke-rieng/sql/4-CHUYEN-CHUONG-TRINH-3.sql
-Chạy đủ cả 4 file rồi mới merge. Chạy lại an toàn, không ghi đè phần đã sửa.
+Chạy lại an toàn. In "Xong file 1/4".
 
-Nội dung:
+Sau khi merge và deploy: Admin > Tour đoàn thiết kế riêng > bấm "Nạp 21 chương
+trình có sẵn" (cần quyền đăng). Nút chỉ chạy khi bảng còn trống. Cách khác cho
+môi trường mới: database/seeds/0076 (file 2, 3, 4 cùng thư mục là seed này chia
+nhỏ, không bắt buộc).
+
+Nội dung file 1:
   1. database/migrations/0078_custom_tour_programs.sql
   2. database/policies/0054_custom_tour_programs_policies.sql
-  3. database/seeds/0076_custom_tour_programs.sql (chia 3 phần, mỗi phần 7)
-  4. dòng schema_migrations 20261229050001 và 20261229050002
+  3. dòng schema_migrations 20261229050001 và 20261229050002
 Không quyền mới (dùng cms.page.read / update / publish), không env mới.
 
-File cuối tự in kết quả, mong đợi: 21, 21, 21.
-
-Sau khi deploy: mở /tour-thiet-ke/chuong-trinh-mau xem các tab; Admin > Tour
-đoàn thiết kế riêng: sửa một chương trình, Lưu nháp (web chưa đổi), Đăng (web
-đổi ngay).
+Kiểm tra: /tour-thiet-ke/chuong-trinh-mau vẫn đủ 21 chương trình; Admin sửa một
+chương trình, Lưu nháp (web chưa đổi), Đăng (web đổi ngay).
 
 Quay lui: đưa code về bản trước, rồi chạy QUAY-LUI.sql cùng thư mục. Mất phần
 đã sửa trong bảng; web về danh sách 21 chương trình trong code.

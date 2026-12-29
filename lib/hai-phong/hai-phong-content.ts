@@ -194,7 +194,8 @@ export const haiPhongContentSchema = z.object({
 export type HaiPhongContent = z.infer<typeof haiPhongContentSchema>
 
 const IMG = '/images/hai-phong'
-const emptyDecor: HaiPhongDecorSlot = { show: true, size: 'medium', tilt: 0, float: false }
+/** Five 3D models rendered for this page (owner 29/12/2026); each can be swapped in Admin. */
+const decorImage = (file: string, alt: string): HaiPhongDecorSlot => ({ show: true, image: { src: `${IMG}/3d/${file}.webp`, alt }, size: 'medium', tilt: 0, float: false })
 const emptyClip = { youtubeUrl: '', clipTitle: '', description: '', credit: '' }
 
 export const haiPhongContentSeed: HaiPhongContent = {
@@ -220,7 +221,14 @@ export const haiPhongContentSeed: HaiPhongContent = {
     primaryCta: { label: 'Xem các hành trình', href: '#hanh-trinh' },
     secondaryCta: { label: 'Nhận tư vấn', href: '#tu-van' },
   },
-  decor: { enabled: true, hero: emptyDecor, routes: emptyDecor, journeys: { ...emptyDecor, tilt: -12, float: true }, news: emptyDecor, business: emptyDecor },
+  decor: {
+    enabled: true,
+    hero: decorImage('nha-hat-lon', 'Mô hình 3D Nhà hát Lớn Hải Phòng'),
+    routes: decorImage('cong-den-kiep-bac', 'Mô hình 3D cổng đền Kiếp Bạc'),
+    journeys: { ...decorImage('hoa-phuong', 'Cành hoa phượng đỏ 3D'), tilt: -12, float: true },
+    news: decorImage('banh-da-cua', 'Bát bánh đa cua Hải Phòng 3D'),
+    business: decorImage('vooc-cat-ba', 'Voọc Cát Bà 3D ngồi trên núi đá'),
+  },
   intro: {
     eyebrow: 'Dòng chảy di sản',
     title: 'Đi một mạch từ đền chùa xứ Đông ra tới biển',

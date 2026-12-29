@@ -270,7 +270,6 @@ export default async function HaiPhongPage() {
 
       {/* Organisations & foreign experts (brief item 08) */}
       <section id="doanh-nghiep" className="section-py-lg relative scroll-mt-28 overflow-x-clip bg-mv-cream">
-        <HaiPhongDecor slot={decor.business} spot="business" />
         <div className="container-mv relative grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
           <div className="flex flex-col gap-6">
             <Heading eyebrow={c.business.eyebrow} title={c.business.title} description={c.business.description} />
@@ -283,22 +282,25 @@ export default async function HaiPhongPage() {
               ))}
             </div>
           </div>
-          <Reveal className="flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-soft-lg ring-1 ring-mv-border-soft sm:p-8">
-            <p className="font-display text-xl font-bold text-mv-deep-navy">{c.business.servicesTitle}</p>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {c.business.services.map((service) => (
-                <li key={service.title} className="rounded-xl bg-mv-mist-blue p-4">
-                  <p className="font-semibold text-mv-deep-navy">{service.title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-mv-slate">{service.description}</p>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-mv-slate">{c.business.note}</p>
-            <Link href={c.business.cta.href} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-mv-journey-blue px-5 py-3 text-sm font-semibold text-white hover:bg-mv-deep-navy sm:w-fit">
-              {c.business.cta.label}
-              <ArrowRight className="size-4" />
-            </Link>
-          </Reveal>
+          <div className="relative">
+            <HaiPhongDecor slot={decor.business} spot="business" />
+            <Reveal className="relative flex h-full flex-col gap-4 rounded-3xl bg-white p-6 shadow-soft-lg ring-1 ring-mv-border-soft sm:p-8">
+              <p className="font-display text-xl font-bold text-mv-deep-navy">{c.business.servicesTitle}</p>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {c.business.services.map((service) => (
+                  <li key={service.title} className="rounded-xl bg-mv-mist-blue p-4">
+                    <p className="font-semibold text-mv-deep-navy">{service.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-mv-slate">{service.description}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-mv-slate">{c.business.note}</p>
+              <Link href={c.business.cta.href} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-mv-journey-blue px-5 py-3 text-sm font-semibold text-white hover:bg-mv-deep-navy sm:w-fit">
+                {c.business.cta.label}
+                <ArrowRight className="size-4" />
+              </Link>
+            </Reveal>
+          </div>
         </div>
       </section>
 

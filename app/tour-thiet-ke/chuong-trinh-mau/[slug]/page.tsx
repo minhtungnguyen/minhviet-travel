@@ -9,7 +9,7 @@ import { MVButton } from '@/components/mv/mv-button'
 import { SampleProgramCover } from '@/components/custom-tour/sample-program-cover'
 import { SampleProgramCard } from '@/components/custom-tour/sample-program-card'
 import { SampleProgramForm, SAMPLE_PROGRAM_FORM_ID } from '@/components/custom-tour/sample-program-form'
-import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getSamplePrograms } from '@/lib/custom-tour/programs-public'
 import { SAMPLE_PROGRAMS_PATH, sampleProgramPath, visiblePrograms, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
 import { SITE_URL } from '@/constants/seo'
 import { jsonLdText } from '@/lib/seo/json-ld-text'
@@ -19,12 +19,12 @@ export const revalidate = 300
 export const dynamicParams = true
 
 export async function generateStaticParams() {
-  const c = await getCmsPageContent('chuong-trinh-mau')
+  const c = await getSamplePrograms()
   return visiblePrograms(c).map((p) => ({ slug: p.slug }))
 }
 
 async function findProgram(slug: string) {
-  const c = await getCmsPageContent('chuong-trinh-mau')
+  const c = await getSamplePrograms()
   const program = visiblePrograms(c).find((p) => p.slug === slug)
   return program ? { c, program } : null
 }
@@ -229,10 +229,30 @@ export default async function SampleProgramPage({ params }: { params: Promise<{ 
                       {day.steps.map((s, j) => (
                         <li key={j} className="relative flex gap-4">
                           <span className="relative z-10 mt-1.5 size-2.5 shrink-0 rounded-full bg-mv-journey-blue ring-4 ring-white" />
-                          <p className="text-sm leading-relaxed text-foreground/85">
-                            {s.time && <span className="mr-1.5 font-semibold text-mv-deep-navy">{s.time}:</span>}
-                            {s.text}
-                          </p>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm leading-relaxed text-foreground/85">
+                              {s.time && <span className="mr-1.5 font-semibold text-mv-deep-navy">{s.time}:</span>}
+                              {s.text}
+                              {s.choices && s.choices.length > 0 && (
+                                <span className="ml-2 inline-block rounded-full bg-mv-gold/25 px-2.5 py-0.5 text-xs font-bold text-mv-deep-navy">
+                                  {d.choiceBadge.replace('{n}', String(s.choices.length))}
+                                </span>
+                              )}
+                            </p>
+                            {s.choices && s.choices.length > 0 && (
+                              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                                {s.choices.map((choice, k) => (
+                                  <li key={k} className="rounded-2xl bg-mv-ice-blue p-4 ring-1 ring-mv-journey-blue/15">
+                                    <p className="text-xs font-bold text-mv-journey-blue">
+                                      {d.choiceLabel} {k + 1}
+                                    </p>
+                                    <p className="mt-1 text-sm font-bold text-mv-deep-navy">{choice.title}</p>
+                                    {choice.text && <p className="mt-1 text-sm leading-relaxed text-foreground/80">{choice.text}</p>}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
                         </li>
                       ))}
                     </ol>
@@ -262,7 +282,14 @@ export default async function SampleProgramPage({ params }: { params: Promise<{ 
 
           <aside className="lg:sticky lg:top-28 lg:self-start">
             <div className="rounded-3xl bg-mv-deep-navy p-6 text-white shadow-soft-lg">
-              <p className="text-xs font-bold tracking-wide text-mv-sky-cyan uppercase">{c.listing.priceNote}</p>
+              <p className="text-xs font-bold tracking-wide text-mv-sky-cyan uppercase">{program.referencePrice ? c.listing.priceFromLabel : c.listing.priceNote}</p>
+              {program.referencePrice ? (
+                <p className="mt-1">
+                  <span className="font-display text-2xl font-extrabold text-mv-gold">{program.referencePrice.toLocaleString('vi-VN')}</span>{' '}
+                  <span className="text-sm text-white/80">{c.listing.priceUnit}</span>
+                  {program.referencePriceNote && <span className="mt-0.5 block text-xs text-white/70">{program.referencePriceNote}</span>}
+                </p>
+              ) : null}
               <h2 className="mt-2 font-display text-xl font-bold">{d.asideTitle}</h2>
               <p className="mt-2 text-sm leading-relaxed text-white/80">{d.asideText}</p>
               <MVButton href={`#${SAMPLE_PROGRAM_FORM_ID}`} variant="gold" className="mt-5 w-full">
@@ -280,7 +307,7 @@ export default async function SampleProgramPage({ params }: { params: Promise<{ 
             <h2 className="font-display text-2xl font-bold text-mv-deep-navy">{d.relatedTitle}</h2>
             <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {related(visiblePrograms(c), program).map((p) => (
-                <SampleProgramCard key={p.slug} program={p} priceNote={c.listing.priceNote} ctaLabel={c.listing.cardCta} />
+                <SampleProgramCard key={p.slug} program={p} listing={c.listing} />
               ))}
             </div>
           </div>

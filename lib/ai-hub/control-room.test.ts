@@ -147,7 +147,7 @@ describe('VPS crontab', () => {
     const lines = buildCrontab(`${owner}\n${combo}\n`, SCHEDULES, '/c', 420).trim().split('\n')
     expect(lines.slice(0, 2)).toEqual([owner, combo])
     expect(lines.filter((l) => l.includes('combo'))).toHaveLength(1)
-    expect(lines).toHaveLength(6)
+    expect(lines).toHaveLength(7)
     expect(lines.at(-1)).toBe("0 6 * * * bash /c/scripts/vps/goi-lich.sh '/api/cron/tro-ly-truyen-thong' 2>&1 | logger -t tro-ly-truyen-thong # mv:tro-ly-truyen-thong")
   })
 

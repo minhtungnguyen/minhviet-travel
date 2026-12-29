@@ -4,7 +4,7 @@ import { assertAiOn } from '@/lib/ai-hub/switches'
 import Anthropic from '@anthropic-ai/sdk'
 import { AiImportError, aiImportConfigured, classifyClaudeError, costUsd, type Usage } from '@/lib/ai-import/claude'
 import { extractJsonObject } from '@/lib/ai-import/json-reply'
-import { readDraftAnswer, type AiNewsDraft } from '@/lib/ai-marketing/draft'
+import { freshnessChecks, readDraftAnswer, withSourceDates, type AiNewsDraft } from '@/lib/ai-marketing/draft'
 import { NEWS_SYSTEM_PROMPT, newsUserMessage, type NewsPromptInput } from '@/lib/ai-marketing/prompt'
 
 /**
@@ -95,7 +95,8 @@ export async function writeNewsDraft(input: NewsPromptInput & { domains: string[
   }
   let problems = ''
   let repaired = false
-  for (let turn = 0; turn <= MAX_CONTINUATIONS + 1; turn++) {
+  let refreshed = false
+  for (let turn = 0; turn <= MAX_CONTINUATIONS + 2; turn++) {
     let message: Anthropic.Beta.Messages.BetaMessage
     try {
       const stream = client.beta.messages.stream({
@@ -133,7 +134,17 @@ export async function writeNewsDraft(input: NewsPromptInput & { domains: string[
     const answer = readDraftAnswer(extractJsonObject(text) ?? extractJsonObject(lastJsonText(text)))
     if ('draft' in answer) {
       const seenPages = collectSeenPages(allBlocks)
-      return { draft: answer.draft, ...spend(), fetchCount, seenUrls: Object.keys(seenPages), seenPages, fallbackUsed }
+      let draft = withSourceDates(answer.draft, seenPages, input.today)
+      const stale = freshnessChecks(draft, input).filter((c) => c.level === 'error')
+      if (stale.length && !refreshed) {
+        // One chance to drop the old pages or find a recent one before giving the topic up for today.
+        refreshed = true
+        messages.push({ role: 'assistant', content: message.content as unknown as Anthropic.Beta.Messages.BetaContentBlockParam[] })
+        messages.push({ role: 'user', content: `Nguồn tin chưa đạt: ${stale.map((c) => c.message).join(' ')} Bỏ các nguồn quá cũ cùng mọi thông tin chỉ có ở đó; nguồn chưa rõ ngày thì mở trang để lấy ngày đăng. Nếu phần còn lại vẫn đủ một bài có ích với tin chính trong ${input.newsMaxAgeDays} ngày gần nhất (được tìm thêm tối đa 2 lần), trả lại đối tượng JSON đầy đủ; nếu không đủ, trả về status "no_news". Không sửa ngày đăng cho khớp.` })
+        continue
+      }
+      if (stale.length) draft = { ...draft, status: 'no_news', reason: `Không soạn vì thiếu tin mới. ${stale.map((c) => c.message).join(' ')}`.slice(0, 500) }
+      return { draft, ...spend(), fetchCount, seenUrls: Object.keys(seenPages), seenPages, fallbackUsed }
     }
     problems = answer.problems
     if (repaired || message.content.length === 0) break

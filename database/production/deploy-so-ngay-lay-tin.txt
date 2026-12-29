@@ -1,0 +1,18 @@
+SỐ NGÀY LẤY TIN THEO TỪNG CHỦ ĐỀ (TRỢ LÝ TRUYỀN THÔNG AI)
+========================================================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Merge trước
+cũng không hỏng: mọi chủ đề tạm dùng 10 ngày, chỉ chưa lưu được chủ đề.
+
+Dán một lần vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/ai-truyen-thong-gate-a/so-ngay-lay-tin/CHAY-SQL-SO-NGAY-LAY-TIN.sql
+Chạy lại lần 2 an toàn, không ghi đè số ngày đã sửa tay.
+
+Nội dung:
+  1. database/migrations/0074_ai_marketing_topic_news_age.sql
+  2. dòng schema_migrations 20261229010001
+
+Mong đợi: 11 chủ đề; hãng bay và Hải Phòng 3 ngày, còn lại 10 ngày.
+
+Quay lui: đưa code về bản trước, rồi chạy
+  alter table ai_marketing_topics drop column if exists news_max_age_days;

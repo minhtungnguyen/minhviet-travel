@@ -36,6 +36,7 @@ export const LEAD_FIELD_LABELS: Record<string, string> = {
   consentMarketing: 'Đồng ý nhận tin',
   messagedOn: 'Ngày khách nhắn',
   askBack: 'Nên hỏi lại khách',
+  sharePost: 'Đến từ bài',
 }
 
 const INTENT_LABELS: Record<string, string> = { corporate: 'Doanh nghiệp & đoàn thể', individual: 'Khách lẻ & gia đình' }

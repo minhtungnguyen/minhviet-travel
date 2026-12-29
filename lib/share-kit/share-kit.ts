@@ -170,6 +170,9 @@ export function defaultCampaign(source: Pick<ShareSource, 'type' | 'ref'>): stri
 
 export const isValidCampaign = (v: string) => /^[a-z0-9][a-z0-9_-]{0,79}$/.test(v)
 
+/** utm_source of a channel. "gbp" is what lib/attribution/attribution.ts files under Google Maps. */
+export const utmSourceOf = (channel: ShareChannel) => (channel === 'google_business' ? 'gbp' : channel)
+
 /**
  * Website link with UTM tags. utm_source matches the channel names the site
  * already recognises (lib/attribution/attribution.ts), so a lead from this
@@ -177,10 +180,10 @@ export const isValidCampaign = (v: string) => /^[a-z0-9][a-z0-9_-]{0,79}$/.test(
  */
 export function buildShareUrl(siteUrl: string, path: string, channel: ShareChannel, campaign: string): string {
   const url = new URL(path.startsWith('/') ? path : `/${path}`, siteUrl)
-  // "gbp" is what lib/attribution/attribution.ts files under Google Maps.
-  url.searchParams.set('utm_source', channel === 'google_business' ? 'gbp' : channel)
+  url.searchParams.set('utm_source', utmSourceOf(channel))
   url.searchParams.set('utm_medium', 'social')
   url.searchParams.set('utm_campaign', campaign)
+  // Becomes the post's own code when it is copied (lib/share-kit/post-code.ts).
   url.searchParams.set('utm_content', 'share-kit')
   return url.toString()
 }

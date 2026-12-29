@@ -28,6 +28,8 @@ export type ShareKitPost = {
   sharedAt: string
   /** Giờ hẹn đăng tay (migration 0056); '' when not set or not applied. */
   scheduledAt: string
+  /** Mã bài (migration 0075); '' before it is applied. */
+  postCode: string
 }
 
 export const SHARE_KIT_COLUMNS =
@@ -65,6 +67,7 @@ export function rowToPost(r: Record<string, unknown>): ShareKitPost | null {
     sharedBy: s(r.shared_by),
     sharedAt: s(r.shared_at),
     scheduledAt: s(r.scheduled_at),
+    postCode: s(r.post_code),
   }
 }
 
@@ -74,7 +77,9 @@ export async function listShareKitPosts(): Promise<{ ready: boolean; scheduleRea
   const query = (cols: string) => client.from('share_kit_posts').select(cols).eq('website_id', cmsWebsiteId()).order('updated_at', { ascending: false }).limit(500)
   // scheduled_at comes with migration 0056: without it the page works as before, minus "Giờ hẹn đăng".
   let scheduleReady = true
-  let { data, error } = await query(`${SHARE_KIT_COLUMNS}, scheduled_at`)
+  let { data, error } = await query(`${SHARE_KIT_COLUMNS}, scheduled_at, post_code`)
+  // post_code comes with migration 0075: without it posts simply show no code.
+  if (error && /post_code/.test(error.message)) ({ data, error } = await query(`${SHARE_KIT_COLUMNS}, scheduled_at`))
   if (error && (error.code === '42703' || error.code === 'PGRST204' || /scheduled_at/.test(error.message))) {
     scheduleReady = false
     ;({ data, error } = await query(SHARE_KIT_COLUMNS))

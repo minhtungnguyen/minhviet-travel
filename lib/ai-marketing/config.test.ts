@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeDomain, parseSourceInput, parseTopicInput, urlMatchesDomain, weeklyPlan } from '@/lib/ai-marketing/config'
+import { newsMaxAgeOf, normalizeDomain, parseSourceInput, parseTopicInput, urlMatchesDomain, weeklyPlan } from '@/lib/ai-marketing/config'
 
 describe('Trợ lý truyền thông: sources and topics', () => {
   it('turns what people paste into a bare domain', () => {
@@ -26,11 +26,13 @@ describe('Trợ lý truyền thông: sources and topics', () => {
   })
 
   it('validates a topic and keeps the owner channel order', () => {
-    const r = parseTopicInput({ title: 'Visa Hàn', brief: '', productArea: 'visa', linkPath: '/visa', postsPerWeek: '2', channels: ['zalo', 'web', 'myspace'] })
-    expect(r).toEqual({ ok: true, value: { title: 'Visa Hàn', brief: '', productArea: 'visa', linkPath: '/visa', postsPerWeek: 2, channels: ['web', 'zalo'] } })
-    expect(parseTopicInput({ title: 'X', brief: '', productArea: 'visa', linkPath: 'visa', postsPerWeek: 1, channels: ['web'] }).ok).toBe(false)
-    expect(parseTopicInput({ title: 'X', brief: '', productArea: 'visa', linkPath: '', postsPerWeek: 21, channels: ['web'] }).ok).toBe(false)
-    expect(parseTopicInput({ title: 'X', brief: '', productArea: 'visa', linkPath: '', postsPerWeek: 1, channels: [] }).ok).toBe(false)
+    const r = parseTopicInput({ title: 'Visa Hàn', brief: '', productArea: 'visa', linkPath: '/visa', postsPerWeek: '2', newsMaxAgeDays: '3', channels: ['zalo', 'web', 'myspace'] })
+    expect(r).toEqual({ ok: true, value: { title: 'Visa Hàn', brief: '', productArea: 'visa', linkPath: '/visa', postsPerWeek: 2, newsMaxAgeDays: 3, channels: ['web', 'zalo'] } })
+    expect(parseTopicInput({ title: 'X', brief: '', productArea: 'visa', linkPath: 'visa', postsPerWeek: 1, newsMaxAgeDays: 10, channels: ['web'] }).ok).toBe(false)
+    expect(parseTopicInput({ title: 'X', brief: '', productArea: 'visa', linkPath: '', postsPerWeek: 21, newsMaxAgeDays: 10, channels: ['web'] }).ok).toBe(false)
+    expect(parseTopicInput({ title: 'X', brief: '', productArea: 'visa', linkPath: '', postsPerWeek: 1, newsMaxAgeDays: 10, channels: [] }).ok).toBe(false)
+    for (const days of [0, 31, '', 2.5]) expect(parseTopicInput({ title: 'X', brief: '', productArea: 'visa', linkPath: '', postsPerWeek: 1, newsMaxAgeDays: days, channels: ['web'] }).ok).toBe(false)
+    expect([newsMaxAgeOf(3), newsMaxAgeOf(undefined), newsMaxAgeOf(99)]).toEqual([3, 10, 10])
   })
 
   it('compares the weekly plan with 3 drafts a day', () => {

@@ -14,13 +14,14 @@ export function legalNameOnly(name: string): string {
 }
 
 /** Official profiles from Admin (empty ones left out, duplicates removed). */
-export function siteSameAs(site: SiteInfo): string[] {
+export function siteSameAs(site: SiteInfo, extraProfiles: string[] = []): string[] {
   const zaloOa = site.channels.find((c) => c.id === 'zalo-oa')?.href ?? ''
-  const urls = [site.facebookUrl, zaloOa, site.tiktokUrl, site.googleBusinessUrl, site.youtubeUrl, site.linkedinUrl]
+  const urls = [site.facebookUrl, zaloOa, site.tiktokUrl, site.googleBusinessUrl, site.youtubeUrl, site.linkedinUrl, ...extraProfiles]
   return [...new Set(urls.filter((url) => url !== ''))]
 }
 
-export function buildTravelAgencySchema(site: SiteInfo) {
+/** `extraProfiles`: business directory pages from /about → "Xuất hiện trên" (lib/about/media-mentions.ts). */
+export function buildTravelAgencySchema(site: SiteInfo, extraProfiles: string[] = []) {
   const mapUrl = site.channels.find((c) => c.id === 'van-phong')?.href
   return {
     '@type': 'TravelAgency',
@@ -50,7 +51,7 @@ export function buildTravelAgencySchema(site: SiteInfo) {
       areaServed: 'VN',
       availableLanguage: ['vi', 'en'],
     },
-    sameAs: siteSameAs(site),
+    sameAs: siteSameAs(site, extraProfiles),
   }
 }
 

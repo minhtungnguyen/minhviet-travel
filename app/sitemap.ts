@@ -4,6 +4,7 @@ import type { MetadataRoute } from 'next'
 import { getShowroom } from '@/lib/showroom/showroom-repository'
 import { getGroupTours } from '@/lib/group-tours/repository'
 import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getSamplePrograms } from '@/lib/custom-tour/programs-public'
 import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { SAMPLE_PROGRAMS_PATH, sampleProgramPath, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
 import { getShowroomCatalog, groupByDestination } from '@/lib/showroom/catalog-repository'
@@ -139,8 +140,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     )
   }
 
-  // Chương trình mẫu tour đoàn (CMS key chuong-trinh-mau): list + every program shown on the web.
-  const samples = await getCmsPageContent('chuong-trinh-mau')
+  // Chương trình mẫu tour đoàn (bảng custom_tour_programs): list + every program shown on the web.
+  const samples = await getSamplePrograms()
   tourRoutes.push(
     { url: `${SITE_URL}${SAMPLE_PROGRAMS_PATH}`, changeFrequency: 'weekly' as const, priority: 0.7 },
     ...visiblePrograms(samples).map((p) => ({ url: `${SITE_URL}${sampleProgramPath(p.slug)}`, changeFrequency: 'monthly' as const, priority: 0.6 })),

@@ -48,6 +48,15 @@ export const PRODUCT_AREA_LABEL: Record<ProductArea, string> = {
 export const DAILY_DRAFT_TARGET = 3
 export const MAX_POSTS_PER_WEEK = 20
 
+/** Owner 29/12/2026: each topic has its own news window (tin nóng 3 ngày, còn lại 10). Short of news → add sources, never older news. */
+export const DEFAULT_NEWS_MAX_AGE_DAYS = 10
+export const MAX_NEWS_MAX_AGE_DAYS = 30
+/** Column value → days; the default covers a database without migration 0074. */
+export const newsMaxAgeOf = (v: unknown): number => {
+  const n = Number(v)
+  return Number.isInteger(n) && n >= 1 && n <= MAX_NEWS_MAX_AGE_DAYS ? n : DEFAULT_NEWS_MAX_AGE_DAYS
+}
+
 /**
  * "https://www.Japan.travel/vi/news" → "japan.travel". Accepts what people
  * paste (scheme, www., path, port) and returns the bare host the DB check
@@ -91,10 +100,11 @@ export type TopicInput = {
   productArea: ProductArea
   linkPath: string | null
   postsPerWeek: number
+  newsMaxAgeDays: number
   channels: TopicChannel[]
 }
 
-export function parseTopicInput(raw: { title: unknown; brief: unknown; productArea: unknown; linkPath: unknown; postsPerWeek: unknown; channels: unknown[] }): { ok: true; value: TopicInput } | { ok: false; message: string } {
+export function parseTopicInput(raw: { title: unknown; brief: unknown; productArea: unknown; linkPath: unknown; postsPerWeek: unknown; newsMaxAgeDays: unknown; channels: unknown[] }): { ok: true; value: TopicInput } | { ok: false; message: string } {
   const title = String(raw.title ?? '').trim()
   if (!title || title.length > 160) return { ok: false, message: 'Nhập tên chủ đề (tối đa 160 ký tự).' }
   const brief = String(raw.brief ?? '').trim()
@@ -104,9 +114,11 @@ export function parseTopicInput(raw: { title: unknown; brief: unknown; productAr
   if (path && !/^\/[^\s]{0,299}$/.test(path)) return { ok: false, message: 'Trang liên kết phải bắt đầu bằng / (ví dụ /visa).' }
   const perWeek = Number(raw.postsPerWeek)
   if (!Number.isInteger(perWeek) || perWeek < 0 || perWeek > MAX_POSTS_PER_WEEK) return { ok: false, message: `Số bài mỗi tuần từ 0 đến ${MAX_POSTS_PER_WEEK}.` }
+  const maxAge = Number(raw.newsMaxAgeDays)
+  if (!Number.isInteger(maxAge) || maxAge < 1 || maxAge > MAX_NEWS_MAX_AGE_DAYS) return { ok: false, message: `Số ngày lấy tin từ 1 đến ${MAX_NEWS_MAX_AGE_DAYS}.` }
   const channels = TOPIC_CHANNELS.filter((c) => raw.channels.includes(c))
   if (channels.length === 0) return { ok: false, message: 'Chọn ít nhất một kênh.' }
-  return { ok: true, value: { title, brief, productArea: raw.productArea, linkPath: path || null, postsPerWeek: perWeek, channels } }
+  return { ok: true, value: { title, brief, productArea: raw.productArea, linkPath: path || null, postsPerWeek: perWeek, newsMaxAgeDays: maxAge, channels } }
 }
 
 /** Weekly plan vs the owner's daily target, for the summary line on the topics page. */

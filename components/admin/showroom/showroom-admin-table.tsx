@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { optimizedSrc } from '@/lib/media/optimized-image'
 import { ExternalLink, ImageOff, MessageSquareWarning } from 'lucide-react'
+import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
+import { deleteShowroomItemAction } from '@/app/admin/showroom/actions'
 import { PROPERTY_TYPE_LABELS } from '@/lib/showroom/hotel-spec'
 import { cruiseGroupOf } from '@/lib/showroom/cruise-groups'
 import {
@@ -79,6 +81,7 @@ export function ShowroomAdminTable({
   supplierCodes,
   basePath,
   noun,
+  canDelete,
 }: {
   filters: ShowroomAdminFilters
   rows: ShowroomAdminRow[]
@@ -88,6 +91,8 @@ export function ShowroomAdminTable({
   supplierCodes: Map<string, string> | null
   basePath: string
   noun: string
+  /** Whether this person may delete an item that is (or is not) live. */
+  canDelete: (live: boolean) => boolean
 }) {
   const hotel = filters.kind === 'HOTEL'
   const areaById = new Map(areas.map((area) => [area.id, area]))
@@ -107,10 +112,15 @@ export function ShowroomAdminTable({
     ) : null
   const viewLink = (row: ShowroomAdminRow) =>
     row.status === 'PUBLISHED' ? (
-      <a href={`${basePath}/${row.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex text-muted-foreground hover:text-primary" aria-label={`Xem ${row.name} trên web`}>
+      <a href={`${basePath}/${row.slug}`} target="_blank" rel="noopener noreferrer" className="mr-1 inline-flex align-middle text-muted-foreground hover:text-primary" aria-label={`Xem ${row.name} trên web`}>
         <ExternalLink className="size-4" />
       </a>
     ) : null
+
+  const remove = (row: ShowroomAdminRow) => {
+    const live = row.status === 'PUBLISHED'
+    return canDelete(live) && <TrashRowButton kind="showroom" id={row.id} name={row.name} noun={noun} live={live} action={deleteShowroomItemAction} />
+  }
 
   if (rows.length === 0) {
     return (
@@ -165,7 +175,10 @@ export function ShowroomAdminTable({
                 <td className="px-3 py-2"><Photos count={row.photoCount} /></td>
                 <td className="px-3 py-2"><StatusBadge status={row.status} /></td>
                 <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">{formatDate(row.updatedAt)}</td>
-                <td className="px-3 py-2 text-right">{viewLink(row)}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right">
+                  {viewLink(row)}
+                  {remove(row)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -192,6 +205,7 @@ export function ShowroomAdminTable({
                 <span className={row.photoCount < MIN_PHOTOS ? 'font-semibold text-amber-700' : 'font-semibold text-foreground'}>{row.photoCount} ảnh</span>
               </p>
             </div>
+            <div className="self-end">{remove(row)}</div>
           </li>
         ))}
       </ul>

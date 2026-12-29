@@ -14,6 +14,8 @@ import {
 import { runTopicNowAction } from '@/app/admin/ai-hub/truyen-thong/run-actions'
 import type { AiSource, AiTopic } from '@/app/admin/ai-hub/truyen-thong/load'
 import {
+  DEFAULT_NEWS_MAX_AGE_DAYS,
+  MAX_NEWS_MAX_AGE_DAYS,
   MAX_POSTS_PER_WEEK,
   PRODUCT_AREA_LABEL,
   PRODUCT_AREAS,
@@ -121,6 +123,7 @@ function TopicForm({ topic, onDone }: { topic?: AiTopic; onDone?: () => void }) 
   const [productArea, setProductArea] = useState<string>(topic?.productArea ?? 'group_tour')
   const [linkPath, setLinkPath] = useState(topic?.linkPath ?? '')
   const [postsPerWeek, setPostsPerWeek] = useState(String(topic?.postsPerWeek ?? 1))
+  const [newsMaxAgeDays, setNewsMaxAgeDays] = useState(String(topic?.newsMaxAgeDays ?? DEFAULT_NEWS_MAX_AGE_DAYS))
   const [channels, setChannels] = useState<string[]>(topic?.channels ?? ['web', 'facebook'])
   const { result, pending, run } = useAction()
   return (
@@ -129,7 +132,7 @@ function TopicForm({ topic, onDone }: { topic?: AiTopic; onDone?: () => void }) 
       onSubmit={(e) => {
         e.preventDefault()
         run(
-          () => saveTopicAction(topic?.id ?? null, { title, brief, productArea, linkPath, postsPerWeek, channels }),
+          () => saveTopicAction(topic?.id ?? null, { title, brief, productArea, linkPath, postsPerWeek, newsMaxAgeDays, channels }),
           (r) => {
             if (r.ok && !topic) {
               setTitle('')
@@ -162,11 +165,16 @@ function TopicForm({ topic, onDone }: { topic?: AiTopic; onDone?: () => void }) 
         Trang Minh Việt để dẫn link (không bắt buộc)
         <input value={linkPath} onChange={(e) => setLinkPath(e.target.value)} placeholder="/visa" className={input} />
       </label>
-      <label className="grid gap-1 text-xs font-medium text-foreground">
+      <label className="grid content-start gap-1 text-xs font-medium text-foreground">
         Số bài nháp mỗi tuần
         <input type="number" min={0} max={MAX_POSTS_PER_WEEK} value={postsPerWeek} onChange={(e) => setPostsPerWeek(e.target.value)} className={input} />
       </label>
-      <fieldset className="grid gap-1 text-xs font-medium text-foreground">
+      <label className="grid content-start gap-1 text-xs font-medium text-foreground">
+        Chỉ lấy tin trong bao nhiêu ngày gần nhất
+        <input type="number" min={1} max={MAX_NEWS_MAX_AGE_DAYS} value={newsMaxAgeDays} onChange={(e) => setNewsMaxAgeDays(e.target.value)} className={input} />
+        <span className="font-normal text-muted-foreground">Tin nóng: 3 ngày. Chủ đề khác: 10 ngày. Không có tin trong khoảng này thì AI không soạn bài.</span>
+      </label>
+      <fieldset className="grid content-start gap-1 text-xs font-medium text-foreground sm:col-span-2">
         <legend className="mb-1">Kênh</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {TOPIC_CHANNELS.map((c) => (
@@ -197,6 +205,7 @@ function TopicRow({ topic, canManage, canRun }: { topic: AiTopic; canManage: boo
         <span className="font-semibold text-foreground">{topic.title}</span>
         <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-900">{PRODUCT_AREA_LABEL[topic.productArea]}</span>
         <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">{topic.postsPerWeek} bài/tuần</span>
+        <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', topic.newsMaxAgeDays <= 3 ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-900')}>Tin {topic.newsMaxAgeDays} ngày</span>
         {!topic.isActive && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Tạm dừng</span>}
         {(canManage || canRun) && (
           <span className="ml-auto inline-flex items-center gap-3 text-xs">
@@ -272,7 +281,7 @@ export function AiMarketingSettingsView({ ready, sources, topics, canManage, can
         </div>
         <ul className="divide-y divide-border rounded-xl border border-border bg-card">
           {topics.map((t) => (
-            <TopicRow key={`${t.id}-${t.title}-${t.postsPerWeek}-${t.isActive}`} topic={t} canManage={canManage} canRun={canRun} />
+            <TopicRow key={`${t.id}-${t.title}-${t.postsPerWeek}-${t.newsMaxAgeDays}-${t.isActive}`} topic={t} canManage={canManage} canRun={canRun} />
           ))}
           {topics.length === 0 && <li className="px-4 py-6 text-sm text-muted-foreground">Chưa có chủ đề nào.</li>}
         </ul>

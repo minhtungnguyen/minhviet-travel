@@ -85,6 +85,7 @@ end $$;
 -- Seed data
 insert into results select '0.1 seed: sources', count(*) >= 20, count(*)::text from ai_marketing_sources;
 insert into results select '0.2 seed: topics', count(*) = 11, count(*)::text from ai_marketing_topics;
+insert into results select '0.3 topics: news window defaults to 10 days', bool_and(news_max_age_days = 10), min(news_max_age_days)::text from ai_marketing_topics;
 
 -- Sources / topics
 select from pg_temp.check_sql('1.1 anon cannot read sources', 'anon', null, $q$select 1 from ai_marketing_sources$q$, false);

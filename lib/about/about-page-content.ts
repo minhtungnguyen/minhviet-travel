@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mediaMentionsSchema, mediaMentionsSeed } from '@/lib/about/media-mentions'
 
 /**
  * Everything written on /about (Giới thiệu), as one validated document,
@@ -53,6 +54,8 @@ export const aboutPageContentSchema = z.object({
       .array(z.object({ name: text(80), role: text(120), image: image.optional() }))
       .max(40),
   }),
+  /** Xuất hiện trên (#xuat-hien-tren): newspapers, stations, directories. */
+  mediaMentions: mediaMentionsSchema,
 })
 
 export type AboutPageContent = z.infer<typeof aboutPageContentSchema>
@@ -102,6 +105,7 @@ export const aboutPageContentSeed: AboutPageContent = {
     title: 'Những người đi cùng đoàn của bạn',
     members: [],
   },
+  mediaMentions: mediaMentionsSeed,
 }
 
 /** The Đội ngũ block (and its footer link) shows only when switched on and it has people. */

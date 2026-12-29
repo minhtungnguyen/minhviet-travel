@@ -6,6 +6,7 @@ import { BRAND_COVER_CMS_KEY, type BrandCoverContent } from '@/lib/brand-cover/c
 import { BAN_TIN, coverDate, findPhotoByKey, parseCoverFile } from '@/lib/brand-cover/cover'
 import { renderBrandCover } from '@/lib/brand-cover/render'
 import { findRemovedPhoto } from '@/lib/brand-cover/removed-photo'
+import { findSentPhoto } from '@/lib/brand-cover/sent-photo'
 
 /**
  * GET /anh-bia/<article id>/<ban-tin | photo key>[-the][-<version>].jpg — the brand cover of
@@ -44,8 +45,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ articleId: str
   const categoryName = (cat as { name: string } | null)?.name ?? 'Tin tức'
 
   const [content, site] = await Promise.all([getCmsPageContent(BRAND_COVER_CMS_KEY) as unknown as Promise<BrandCoverContent>, getSiteInfo()])
-  const photo = parsed.photo === BAN_TIN ? null : (findPhotoByKey(content.photos, parsed.photo) ?? (await findRemovedPhoto(db, parsed.photo)))
-  const key = [parsed.articleId, parsed.photo, parsed.card ? 'the' : '', row.updated_at, categoryName, photo?.src ?? '', content.settings.newsLabel, content.settings.footerLeft, site.hotline.display].join('|')
+  const photo =
+    parsed.photo === BAN_TIN
+      ? null
+      : (findPhotoByKey(content.photos, parsed.photo) ?? (await findSentPhoto(db, parsed.articleId, parsed.photo)) ?? (await findRemovedPhoto(db, parsed.photo)))
+  const key = [parsed.articleId, parsed.photo, parsed.card ? 'the' : '', row.updated_at, categoryName, photo?.src ?? '', photo?.credit ?? '', content.settings.newsLabel, content.settings.footerLeft, site.hotline.display].join('|')
   let jpeg = cache.get(key)
   if (!jpeg) {
     jpeg = await renderBrandCover({

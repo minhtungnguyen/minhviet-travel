@@ -4,6 +4,9 @@ import { Plus } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { PartnerRowControls } from '@/components/admin/partners/partner-row-controls'
+import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
+import { TrashLink } from '@/components/admin/trash/trash-link'
+import { deletePartnerAction } from '@/app/admin/doi-tac/actions'
 import { PartnerLogo } from '@/components/partners/partner-logo'
 import { CATEGORY_LABEL, PARTNER_CATEGORIES, rowToPartner } from '@/lib/partners/partners'
 import { isMissingTable, listAdminPartners, type AdminPartner } from '@/app/admin/doi-tac/load'
@@ -37,9 +40,12 @@ export default async function AdminPartnerList() {
           {missingLogos > 0 && <p className="mt-2 text-sm font-medium text-amber-700">{missingLogos} đối tác chưa có logo.</p>}
         </div>
         {canManage && !setupMissing && (
-          <Link href="/admin/doi-tac/moi" className="inline-flex items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90">
-            <Plus className="size-4" /> Thêm đối tác
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <TrashLink kind="doi-tac" />
+            <Link href="/admin/doi-tac/moi" className="inline-flex items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90">
+              <Plus className="size-4" /> Thêm đối tác
+            </Link>
+          </div>
         )}
       </div>
 
@@ -77,7 +83,12 @@ export default async function AdminPartnerList() {
                       {p.websiteUrl ? ` · ${p.websiteUrl}` : ''}
                     </p>
                   </div>
-                  {canManage && <PartnerRowControls id={p.id} isActive={p.isActive} showOnHome={p.showOnHome} first={i === 0} last={i === rows.length - 1} />}
+                  {canManage && (
+                    <div className="flex items-center gap-2">
+                      <PartnerRowControls id={p.id} isActive={p.isActive} showOnHome={p.showOnHome} first={i === 0} last={i === rows.length - 1} />
+                      <TrashRowButton kind="doi-tac" id={p.id} name={p.name} noun="đối tác" live={p.isActive} action={deletePartnerAction} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

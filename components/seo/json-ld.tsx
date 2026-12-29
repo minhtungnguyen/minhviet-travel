@@ -1,6 +1,8 @@
 import { SITE_URL, ORGANIZATION_BRAND_NAME } from '@/constants/seo'
 import { getSiteInfo } from '@/lib/site-info/get-site-info'
 import { buildTravelAgencySchema, travelAgencyRef } from '@/lib/seo/organization-schema'
+import { getCmsPageContent } from '@/lib/cms/page-content'
+import { companyProfileUrls } from '@/lib/about/media-mentions'
 import { getHomepageTourCards } from '@/lib/group-tours/homepage-tours'
 import type { FlightAirport, FlightDetail, FlightHomeContent } from '@/types/flight'
 import type { InsuranceArticle, InsuranceLandingContent } from '@/types/insurance'
@@ -293,13 +295,13 @@ export function FlightDetailJsonLd({ detail, pageUrl }: { detail: FlightDetail; 
  * also emit it use the same `@id`, which Google merges.
  */
 export async function SiteJsonLd() {
-  const site = await getSiteInfo()
+  const [site, about] = await Promise.all([getSiteInfo(), getCmsPageContent('about')])
   // Every page: the business + the website (homepage link) that detail pages
   // point to with `publisher`/`isPartOf` (components/seo/page-entity-json-ld.tsx).
   const graph = {
     '@context': 'https://schema.org',
     '@graph': [
-      buildTravelAgencySchema(site),
+      buildTravelAgencySchema(site, companyProfileUrls(about.mediaMentions)),
       { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: ORGANIZATION_BRAND_NAME, inLanguage: 'vi-VN', publisher: travelAgencyRef() },
     ],
   }

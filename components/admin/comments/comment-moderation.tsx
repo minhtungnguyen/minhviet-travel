@@ -71,7 +71,7 @@ export function CommentModeration({ id, status, kind, verifiedNote, isTour }: Pr
           type="button"
           disabled={pending}
           onClick={() => {
-            if (window.confirm('Xóa hẳn bài này khỏi danh sách?')) run(() => deleteCommentAction(id))
+            if (window.confirm('Chuyển bài này vào Thùng rác? Vào Thùng rác bấm Khôi phục là lấy lại được.')) run(() => deleteCommentAction(id))
           }}
           className={cn(btn, 'bg-white text-mv-offer-red ring-mv-offer-red/30')}
         >

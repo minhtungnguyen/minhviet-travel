@@ -72,7 +72,7 @@ export function ArticleToursView({ content, samples, places, tours, programs, sh
           ))}
           {programs.map((p) => (
             <li key={p.slug}>
-              <SampleProgramCard program={p} priceNote={samples.listing.priceNote} ctaLabel={samples.listing.cardCta} />
+              <SampleProgramCard program={p} listing={samples.listing} />
             </li>
           ))}
           {showCustom && (

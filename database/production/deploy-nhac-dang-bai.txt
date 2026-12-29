@@ -1,0 +1,17 @@
+NHẮC ĐĂNG BÀI 08:00 TRONG TELEGRAM
+
+Cần trước: 0040 (Share Kit), 0074, 0075 đã có trên production. Bot Telegram và
+kết nối người duyệt đang dùng cho Trợ lý truyền thông. Không thêm biến môi trường.
+
+1. Chạy database/migrations/0077_share_kit_telegram_done.sql (chỉ thêm 2 cột và 1 hàm).
+   Kiểm tra:
+     select column_name from information_schema.columns
+     where table_name = 'share_kit_posts' and column_name in ('offered_at', 'remind_on');   -- 2 dòng
+     select has_function_privilege('authenticated', 'share_kit_mark_posted(uuid, uuid, text)', 'execute'),
+            has_function_privilege('service_role', 'share_kit_mark_posted(uuid, uuid, text)', 'execute');   -- f, t
+2. Merge. deploy.sh tự thêm dòng 08:00 vào crontab (lib/ai-hub/schedules.json).
+   Merge trước khi chạy SQL cũng không hỏng: lịch chạy trả về "no_sql" và không gửi gì.
+3. Tin đầu tiên đến lúc 08:00 giờ Việt Nam hôm sau.
+
+Tạm tắt: Admin → Nội dung trang → Chia sẻ mạng xã hội → Tin nhắc đăng bài → tắt.
+Rollback SQL: đầu file 0077.

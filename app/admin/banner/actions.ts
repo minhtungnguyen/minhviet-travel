@@ -118,7 +118,7 @@ export async function deleteBannerAction(id: string): Promise<BannerActionResult
     if (error) throw new Error(error.message)
     await audit('promo_banner.delete', id, actor.userId, actor.organizationId)
     refresh()
-    return { ok: true, message: 'Đã xóa banner.' }
+    return { ok: true, message: 'Đã chuyển banner vào Thùng rác.' }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : 'Có lỗi xảy ra.' }
   }

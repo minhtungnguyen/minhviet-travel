@@ -13,6 +13,11 @@ export const contactClickSchema = z
     firstChannel: z.enum(ATTRIBUTION_CHANNELS).optional(),
     lastChannel: z.enum(ATTRIBUTION_CHANNELS).optional(),
     sessionId: z.string().max(100).optional(),
+    /** Last touch, same meaning as on a lead (utm_*); content is the post code for Share Kit links. */
+    source: z.string().max(200).optional(),
+    medium: z.string().max(200).optional(),
+    campaign: z.string().max(200).optional(),
+    content: z.string().max(200).optional(),
   })
   .strict()
 export type ContactClick = z.infer<typeof contactClickSchema>

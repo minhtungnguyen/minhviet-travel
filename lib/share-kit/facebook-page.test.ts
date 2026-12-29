@@ -3,7 +3,7 @@ import sharp from 'sharp'
 
 vi.mock('server-only', () => ({}))
 import { facebookPageConfig, FacebookPageError, findSamePost, GRAPH, postToFacebookPage } from '@/lib/share-kit/facebook-page'
-import { GRAPH as SCRIPT_GRAPH, keyProblems, setEnv } from '@/scripts/vps/noi-fanpage.mjs'
+import { GRAPH as SCRIPT_GRAPH, keyProblems, pageIdOf, pasted, setEnv } from '@/scripts/vps/noi-fanpage.mjs'
 
 const config = { pageId: '1234567', token: 'TEST-TOKEN' }
 const input = { text: 'Nội dung\n\nNhắn mã HQ47', link: 'https://www.minhviettravel.com/tin-tuc/bai', imageSrc: '/bia.jpg', postCode: 'HQ47' }
@@ -101,6 +101,17 @@ describe('lệnh nối Fanpage trên VPS', () => {
   it('sets, replaces and removes its own lines only', () => {
     expect(setEnv('A=1\nFACEBOOK_PAGE_ID=1\nB=2', { FACEBOOK_PAGE_ID: '7' })).toBe('A=1\nB=2\nFACEBOOK_PAGE_ID=7\n')
     expect(setEnv('# x\nA=1\nFACEBOOK_PAGE_ID=1\n', { FACEBOOK_PAGE_ID: null })).toBe('# x\nA=1\n')
+  })
+  it('repairs a code pasted twice or with a line break', () => {
+    expect(pasted(' EAAOabcdefg\n')).toBe('EAAOabcdefg')
+    expect(pasted('EAAOabcdefgEAAOabcdefg')).toBe('EAAOabcdefg')
+    expect(pasted('22')).toBe('22')
+  })
+  it('reads a Page ID from the number or a link', () => {
+    expect(pageIdOf(' 100064812345678 ')).toBe('100064812345678')
+    expect(pageIdOf('https://www.facebook.com/profile.php?id=100064812345678&sk=about')).toBe('100064812345678')
+    expect(pageIdOf('https://www.facebook.com/minhviettravel')).toBe('')
+    expect(pageIdOf('3')).toBe('')
   })
   it('refuses a key that will expire or cannot post', () => {
     const scopes = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']

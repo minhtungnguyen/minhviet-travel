@@ -41,6 +41,22 @@ export function keyProblems(info) {
   return out
 }
 
+/**
+ * What was pasted, cleaned: nothing shows while pasting, so people paste twice.
+ * @param {string} answer
+ */
+export function pasted(answer) {
+  const text = answer.replace(/\s+/g, '')
+  const half = text.slice(0, text.length / 2)
+  return half.length >= 8 && half + half === text ? half : text
+}
+
+/**
+ * Page ID typed by a person: the number, or a link that contains it.
+ * @param {string} answer
+ */
+export const pageIdOf = (answer) => /(?:^|[/=])(\d{5,30})(?:[/?&#]|$)/.exec(answer.trim())?.[1] ?? ''
+
 async function graph(path, { token, form } = {}) {
   const res = await fetch(`${GRAPH}/${path}`, {
     ...(form ? { method: 'POST', body: new URLSearchParams(form) } : {}),
@@ -57,8 +73,9 @@ function ask(question, hidden = false) {
     const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true })
     rl.question(question, (answer) => {
       rl.close()
-      if (hidden) process.stdout.write('\n')
-      resolve(answer.trim())
+      const text = pasted(answer)
+      if (hidden) process.stdout.write(`\n  (đã nhận ${text.length} ký tự)\n`)
+      resolve(text)
     })
     if (hidden) rl._writeToOutput = () => {}
   })
@@ -97,11 +114,19 @@ async function connect() {
 
   const long = await graph('oauth/access_token', { form: { grant_type: 'fb_exchange_token', client_id: appId, client_secret: secret, fb_exchange_token: short } })
   const { data: pages = [] } = await graph('me/accounts?fields=id,name,access_token&limit=100', { token: long.access_token })
-  if (!pages.length) throw new Error('Mã này không thấy Page nào. Tạo lại mã trong Graph API Explorer và chọn Page khi Facebook hỏi.')
-  console.log('\nCác Page mã này dùng được:')
+  // Meta leaves out Pages held by a business account, though the key may use them.
+  if (pages.length) console.log('\nCác Page mã này dùng được:')
+  else console.log('\nFacebook không đưa danh sách Page (hay gặp khi Page thuộc tài khoản doanh nghiệp).')
   pages.forEach((p, i) => console.log(`  ${i + 1}. ${p.name} (${p.id})`))
-  const page = pages[Number(await ask('\nChọn số của Page muốn nối: ')) - 1]
-  if (!page?.access_token) throw new Error('Số vừa chọn không có trong danh sách.')
+  const choice = await ask(pages.length ? '\nGõ số thứ tự, hoặc dán ID của Page nếu không có trong danh sách: ' : 'Dán ID của Page: ')
+  let page = pages[Number(choice) - 1]
+  if (!page) {
+    const id = pageIdOf(choice)
+    if (!id) throw new Error('Không đúng số thứ tự, cũng không phải ID của Page.')
+    page = await graph(`${id}?fields=id,name,access_token`, { token: long.access_token })
+  }
+  if (!page.access_token) throw new Error('Facebook không cấp chìa khóa cho Page này. Tạo lại mã trong Graph API Explorer, chọn đúng Page và đúng doanh nghiệp.')
+  if (!pages.includes(page) && (await ask(`Nối với Page "${page.name}"? Gõ co để đồng ý: `)).toLowerCase() !== 'co') throw new Error('Đã dừng theo ý anh/chị.')
 
   const checked = await graph(`debug_token?input_token=${encodeURIComponent(page.access_token)}`, { token: `${appId}|${secret}` })
   const problems = keyProblems(checked.data ?? {})

@@ -13,6 +13,10 @@ Các tên nút của Facebook có thể đổi. Thấy khác thì dừng và h�
 
 - Dùng tài khoản Facebook đang quản trị Page, đã bật xác thực 2 lớp.
 - Chọn **một** Page để thử 7 ngày, nên là Page ít người theo dõi.
+- Page nằm trong tài khoản doanh nghiệp (Meta Business Suite) thì cần thêm quyền `business_management`
+  ở phần 1 và phần 2, và chọn cả doanh nghiệp khi Facebook hỏi.
+- Đã có sẵn ứng dụng loại Kinh doanh đang **Live** thì dùng lại, bỏ qua phần 1. Khi đó giữ nguyên các Page
+  đang được chọn, không bấm **Đặt lại** App Secret, và để **Yêu cầu khóa ứng dụng** ở trạng thái tắt.
 - Không gửi App Secret hay mã truy cập vào chat, email hoặc Telegram.
 
 ## Phần 1. Tạo ứng dụng trên Facebook (một lần)
@@ -37,7 +41,7 @@ Các tên nút của Facebook có thể đổi. Thấy khác thì dừng và h�
 
 1. Mở https://developers.facebook.com/tools/explorer
 2. Ô **Meta App**: chọn ứng dụng vừa tạo. Ô **User or Page**: chọn **Get User Access Token**.
-3. Tick đủ bốn quyền ở trên, bấm **Generate Access Token**. Khi Facebook hỏi, chỉ chọn Page thử.
+3. Tick đủ bốn quyền ở trên, bấm **Generate Access Token**. Khi Facebook hỏi, chọn Page thử.
 4. Giữ trang này mở. Mã chỉ sống khoảng một đến hai giờ, làm tiếp phần 3 ngay.
 
 ## Phần 3. Nối trên máy chủ
@@ -48,7 +52,9 @@ node ~/current/scripts/vps/noi-fanpage.mjs
 ```
 
 Máy hỏi lần lượt App ID, App Secret (cả hai ở **App settings → Basic**) và mã truy cập ở phần 2.
-Chữ không hiện khi dán. Chọn số của Page, thấy "Đã nối với Page …" thì chạy:
+Chữ không hiện khi dán: dán một lần rồi bấm Enter, máy báo đã nhận bao nhiêu ký tự.
+Chọn số của Page, hoặc dán ID của Page nếu danh sách không có (ID xem ở trang Page → Giới thiệu →
+Tính minh bạch của Trang). Thấy "Đã nối với Page …" thì chạy:
 
 ```bash
 sudo systemctl restart minhviet-web

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
-import { BedDouble, Copy, Map as MapIcon, RotateCcw, Sparkles, Upload, UsersRound } from 'lucide-react'
+import { BedDouble, Copy, GraduationCap, Map as MapIcon, RotateCcw, Sparkles, Upload, UsersRound } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { AI_IMPORT_MAX_BATCH, AI_IMPORT_MAX_FILES, uploadSizeProblem } from '@/lib/ai-import/limits'
 import { AI_JOB_STATUS_LABEL, AI_PRODUCT_LABEL, AI_PRODUCT_TYPES, type AiJobStatus, type AiProductType } from '@/lib/ai-import/job-model'
@@ -12,13 +12,13 @@ type DuplicateHit = { jobId: string; status: string; createdAt: string; fileName
 
 type Sent = { name: string; ok: boolean; text: string }
 
-const ICON: Record<AiProductType, typeof MapIcon> = { group_tour: MapIcon, custom_tour: UsersRound, hotel: BedDouble }
-const HEADING: Record<AiProductType, string> = { group_tour: 'Tải chương trình tour mới', custom_tour: 'Tải chương trình đã thiết kế riêng', hotel: 'Tải tài liệu khách sạn mới' }
+const ICON: Record<AiProductType, typeof MapIcon> = { group_tour: MapIcon, custom_tour: UsersRound, student_tour: GraduationCap, hotel: BedDouble }
+const HEADING: Record<AiProductType, string> = { group_tour: 'Tải chương trình tour mới', custom_tour: 'Tải chương trình đã thiết kế riêng', student_tour: 'Tải chương trình đã làm cho trường', hotel: 'Tải tài liệu khách sạn mới' }
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
 
 /**
  * One upload = one product (1–5 files: e.g. the Word itinerary + the price
- * poster). Tour thiết kế riêng: each file is a programme of its own (owner
+ * poster). Tour thiết kế riêng and Tour học sinh: each file is a programme of its own (owner
  * 29/12/2026), so up to 10 files go out one after another. Sent to /api/v1/ai-import/jobs; AI reads it in the background.
  * The same file already in an earlier job is refused (the server compares
  * sha256); only an approver may choose to have it read again.
@@ -29,7 +29,8 @@ export function AiImportUploadForm({ canApprove = false, defaultType = 'group_to
   const [productType, setProductType] = useState<AiProductType>(defaultType)
   const [websiteUrl, setWebsiteUrl] = useState('')
   const isHotel = productType === 'hotel'
-  const isProgram = productType === 'custom_tour'
+  const isStudent = productType === 'student_tour'
+  const isProgram = productType === 'custom_tour' || isStudent
   const [together, setTogether] = useState(false)
   const separate = isProgram && !together
   const maxFiles = separate ? AI_IMPORT_MAX_BATCH : AI_IMPORT_MAX_FILES
@@ -139,7 +140,7 @@ export function AiImportUploadForm({ canApprove = false, defaultType = 'group_to
         <span>
           {isProgram ? (
             <>
-              <b className="text-foreground">Chọn file</b>, {separate ? `tối đa ${AI_IMPORT_MAX_BATCH} file, mỗi file là một chương trình` : `tối đa ${AI_IMPORT_MAX_FILES} file của cùng một chương trình`}. Nhận Word, Excel, PowerPoint, PDF, ảnh. AI <b>không lấy giá</b> và ẩn tên khách, tên đối tác.
+              <b className="text-foreground">Chọn file</b>, {separate ? `tối đa ${AI_IMPORT_MAX_BATCH} file, mỗi file là một chương trình` : `tối đa ${AI_IMPORT_MAX_FILES} file của cùng một chương trình`}. Nhận Word, Excel, PowerPoint, PDF, ảnh. AI <b>không lấy giá</b> và ẩn {isStudent ? 'tên trường, tên lớp, tên giáo viên' : 'tên khách'}, tên đối tác.
             </>
           ) : isHotel ? (
             <>
@@ -205,13 +206,13 @@ export function AiImportUploadForm({ canApprove = false, defaultType = 'group_to
       )}
       <div className="grid gap-4 md:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span className="font-semibold text-foreground">{isProgram ? 'Tên khách, đối tác cần ẩn (không bắt buộc)' : 'Tên nhà cung cấp cần ẩn'}</span>
-          <input name="hiddenNames" placeholder={isProgram ? 'Ví dụ: tên công ty khách, tên viết tắt' : isHotel ? 'Ví dụ: tên đại lý cấp 1 gửi file' : 'Ví dụ: ABC Travel, Danang Group Tour'} className={FIELD} />
+          <span className="font-semibold text-foreground">{isStudent ? 'Tên trường, giáo viên, đối tác cần ẩn (không bắt buộc)' : isProgram ? 'Tên khách, đối tác cần ẩn (không bắt buộc)' : 'Tên nhà cung cấp cần ẩn'}</span>
+          <input name="hiddenNames" placeholder={isStudent ? 'Ví dụ: tên trường, tên viết tắt' : isProgram ? 'Ví dụ: tên công ty khách, tên viết tắt' : isHotel ? 'Ví dụ: tên đại lý cấp 1 gửi file' : 'Ví dụ: ABC Travel, Danang Group Tour'} className={FIELD} />
           <span className="block text-xs text-muted-foreground">Cách nhau bằng dấu phẩy. Máy sẽ chặn nếu tên này lọt vào nội dung hiển thị.</span>
         </label>
         <label className="space-y-1 text-sm">
           <span className="font-semibold text-foreground">Ghi chú cho AI (không bắt buộc)</span>
-          <input name="staffNote" placeholder={isProgram ? 'Ví dụ: đoàn này là 3 gia đình bạn học cũ' : isHotel ? 'Ví dụ: file 1 là hợp đồng TA 2027, file 2 là fact sheet' : 'Ví dụ: poster là giá, file Word là lịch trình'} className={FIELD} />
+          <input name="staffNote" placeholder={isStudent ? 'Ví dụ: đoàn khối 8, file có kèm tờ trình' : isProgram ? 'Ví dụ: đoàn này là 3 gia đình bạn học cũ' : isHotel ? 'Ví dụ: file 1 là hợp đồng TA 2027, file 2 là fact sheet' : 'Ví dụ: poster là giá, file Word là lịch trình'} className={FIELD} />
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3">

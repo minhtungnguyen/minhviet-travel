@@ -18,6 +18,7 @@ import type { TourGate } from '@/lib/ai-import/group-tours/decide'
 import { AI_EVENT_STEP_LABEL, describeEvent, type AiImportEvent, type AiImportItem } from '@/lib/ai-import/item-model'
 import { TourDecision, type DecisionRights } from '@/components/admin/ai-import/tour-decision'
 import { HotelImportReview, type HotelReviewItem, type HotelReviewRights } from '@/components/admin/ai-import/hotel-import-review'
+import type { LevelOption } from '@/components/admin/student-tours/student-program-fields'
 import { ProgramImportReview, type ProgramReviewRights } from '@/components/admin/ai-import/program-import-review'
 import { TourPickups } from '@/components/admin/ai-import/tour-pickups'
 import { ExtractionForm, updateTour } from '@/components/admin/ai-import/extraction-form'
@@ -80,7 +81,7 @@ type Props = {
     rights: HotelReviewRights
   }
   /** Tour thiết kế riêng jobs (migration 0079). */
-  program?: { items: AiImportItem[]; rights: ProgramReviewRights }
+  program?: { items: AiImportItem[]; rights: ProgramReviewRights; levels?: LevelOption[] }
 }
 
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
@@ -402,7 +403,7 @@ const vnTime = (iso: string) =>
 export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names, hotel, program, pickupAreas }: Props) {
   const isHotel = job.productType === 'hotel'
   const isTour = job.productType === 'group_tour'
-  const hasDraft = Boolean(job.extraction || job.hotelExtraction || job.programExtraction)
+  const hasDraft = Boolean(job.extraction || job.hotelExtraction || job.programExtraction || job.studentExtraction)
   const itemWord = isHotel ? 'khách sạn' : isTour ? 'tour' : 'chương trình'
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -577,7 +578,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           <SourcePanel job={job} query={query} setQuery={setQuery} />
         </div>
       )}
-      {program && job.programExtraction && (
+      {program && (job.programExtraction || job.studentExtraction) && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-6">
             {/* A new reading replaces the draft: the form starts again from it. */}

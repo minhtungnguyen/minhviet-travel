@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AiProgramExtraction } from '@/lib/ai-import/custom-tours/ai-schema'
 import { checkPrograms, type ReviewedPrograms } from '@/lib/ai-import/custom-tours/checks'
+import type { AiStudentExtraction } from '@/lib/ai-import/student-tours/ai-schema'
+import { checkStudentPrograms, type ReviewedStudentPrograms } from '@/lib/ai-import/student-tours/checks'
 import { flagKey, type AiImportJob, type JobOptions } from '@/lib/ai-import/job-model'
 import type { SourceText } from '@/lib/ai-import/group-tours/checks'
 
@@ -23,6 +25,11 @@ vi.mock('@/lib/ai-import/items', () => ({ listItems: async () => ({ ready: true,
 vi.mock('@/lib/ai-import/jobs', () => ({
   getJob: async () => h.job,
   runProgramChecks: async (e: AiProgramExtraction, r: ReviewedPrograms | null, s: SourceText[], o: JobOptions) => ({ ...checkPrograms(e, r, s, [], { hiddenNames: o.hiddenNames }), checkedAt: '' }),
+  runStudentProgramChecks: async (e: AiStudentExtraction, r: ReviewedStudentPrograms | null, s: SourceText[], o: JobOptions) => ({ ...checkStudentPrograms(e, r, s, [], { hiddenNames: o.hiddenNames }), checkedAt: '' }),
+}))
+vi.mock('@/lib/student-tours/programs-store', () => ({
+  LOAD_STUDENT_PROGRAMS_FIRST: 'nạp trước',
+  studentPrograms: { table: 'student_tour_programs', createDraft: async (_: unknown, __: string, input: { content: { title: string } }) => (h.created.push(input), { id: 'hs1', slug: 's' }) },
 }))
 vi.mock('@/lib/custom-tour/programs-store', () => ({
   PROGRAMS_TABLE: 'custom_tour_programs',
@@ -32,7 +39,7 @@ vi.mock('@/lib/custom-tour/programs-store', () => ({
 vi.mock('@/shared/supabase/server-client', () => ({
   getServerSupabaseClient: async () => ({
     from: (table: string) => {
-      const answer = () => (h.sqlMissing && table === 'ai_import_items' ? { data: null, error: { code: '42703', message: 'x' } } : { data: table === 'custom_tour_programs' ? { draft: h.created.at(-1)?.content } : { id: 'i1' }, error: null })
+      const answer = () => (h.sqlMissing && table === 'ai_import_items' ? { data: null, error: { code: '42703', message: 'x' } } : { data: table.endsWith('_tour_programs') ? { draft: h.created.at(-1)?.content } : { id: 'i1' }, error: null })
       const q: Record<string, unknown> = {
         select: () => q, eq: () => q, neq: () => q, limit: () => q,
         insert: (value: Row) => (h.writes.push({ table, kind: 'insert', value }), q),
@@ -137,5 +144,43 @@ describe('Tour thiết kế riêng từ AI', () => {
     expect(result.message).not.toContain('sẵn sàng')
     expect((await rejectProgramAction(ID, 0, '')).ok).toBe(false)
     expect((await rejectProgramAction(ID, 0, 'File không phải chương trình tour')).ok).toBe(true)
+  })
+})
+
+describe('Tour học sinh từ AI', () => {
+  const studentSources: SourceText[] = [{ name: 'b.docx', kind: 'docx', text: 'TRƯỜNG THCS SAO MAI, khối 8, thời gian 01 ngày\nMục đích: Hiểu truyền thuyết An Dương Vương.\n- 08:30: Tham quan thành Cổ Loa.' }]
+  const student: AiStudentExtraction = {
+    fileNote: null,
+    programs: [{
+      title: 'Một ngày ở thành Cổ Loa', subtitle: null, level: 'thcs', grades: 'Lớp 8', gradesQuote: 'khối 8', days: 1, nights: 0, durationQuote: 'thời gian 01 ngày', route: 'Cổ Loa', tone: 'heritage',
+      tags: [{ label: 'Lịch sử', tone: 'heritage' }], summary: 'Học sinh Trường THCS Sao Mai thăm thành Cổ Loa.', goals: ['Hiểu truyền thuyết An Dương Vương.'], goalsQuote: 'Hiểu truyền thuyết An Dương Vương', highlights: [],
+      schedule: [{ day: 1, time: '08:30', title: 'Tham quan thành Cổ Loa', description: null }], services: [], schoolName: 'Trường THCS Sao Mai', schoolMentions: [], teacherNames: [], travelDates: null, partnerNames: [], priceTablesFound: false, uncertainties: [],
+    }],
+  }
+  beforeEach(() => {
+    const checks = checkStudentPrograms(student, null, studentSources, [], { hiddenNames: [] })
+    setJob({ productType: 'student_tour', programExtraction: null, programChecks: null, studentExtraction: student, studentChecks: { ...checks, checkedAt: '' }, sourceTexts: studentSources })
+  })
+
+  it('stops at the school name, then writes the corrected programme into its own table and column', async () => {
+    expect((await importProgramAction(ID, 0)).ok).toBe(false)
+    expect(h.created).toHaveLength(0)
+
+    const programs = structuredClone(job().studentChecks!.rawItems)
+    programs[0].content.summary = 'Học sinh thăm thành Cổ Loa.'
+    expect((await saveProgramReviewAction(ID, { programs, acknowledged: [], hiddenNames: '' })).message).toContain('sẵn sàng')
+    const saved = h.writes.at(-1)!.value
+    h.job = { ...job(), options: saved.options, studentChecks: saved.checks } as unknown
+    const result = await importProgramAction(ID, 0)
+    expect(result).toMatchObject({ ok: true, tourIds: ['hs1'] })
+    expect(result.message).not.toContain('giá')
+    const items = h.writes.filter((w) => w.table === 'ai_import_items')
+    expect(items[1].value).toMatchObject({ status: 'imported', target_student_program_id: 'hs1', verify_status: 'ok' })
+    expect(items[1].value).not.toHaveProperty('target_program_id')
+  })
+
+  it('names the SQL to run when it is missing', async () => {
+    h.sqlMissing = true
+    expect((await importProgramAction(ID, 0)).message).toContain('SQL 0081')
   })
 })

@@ -1,0 +1,13 @@
+NHẬP BẰNG AI CHO TOUR HỌC SINH (migration 0081)
+
+Thứ tự:
+1. Migration 0080 và policies 0055 (bảng student_tour_programs) đã chạy, chương trình có sẵn đã nạp trong Admin.
+2. Chạy database/migrations/0081_ai_import_student_tours.sql (chỉ thêm, chạy lại an toàn).
+3. Merge PR; web tự lên máy chủ. Nếu merge trước khi chạy SQL: các loại nhập khác vẫn chạy, riêng Tour học sinh báo "cần chạy SQL 0081".
+
+Kiểm tra:
+   select pg_get_constraintdef(oid) from pg_constraint where conname = 'ai_import_jobs_product_type_check'; -- có 'student_tour'
+   select 1 from information_schema.columns where table_name = 'ai_import_items' and column_name = 'target_student_program_id';
+
+Biến môi trường mới: không có. Quyền mới: không có.
+Quay lui: xem đầu file migration 0081.

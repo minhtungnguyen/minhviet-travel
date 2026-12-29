@@ -8,6 +8,8 @@ import { HOTEL_IMPORT_FORMAT, aiHotelExtractionSchema, type AiHotelExtraction } 
 import { HOTEL_SYSTEM_PROMPT, hotelUserMessage } from '@/lib/ai-import/hotels/prompt'
 import { PROGRAM_IMPORT_FORMAT, aiProgramExtractionSchema, type AiProgramExtraction } from '@/lib/ai-import/custom-tours/ai-schema'
 import { PROGRAM_SYSTEM_PROMPT, programUserMessage } from '@/lib/ai-import/custom-tours/prompt'
+import { STUDENT_IMPORT_FORMAT, aiStudentExtractionSchema, type AiStudentExtraction } from '@/lib/ai-import/student-tours/ai-schema'
+import { STUDENT_SYSTEM_PROMPT } from '@/lib/ai-import/student-tours/prompt'
 import type { PreparedSource } from '@/lib/ai-import/extract'
 import { extractJsonObject, isUsageLimit, sortBadRequest } from '@/lib/ai-import/json-reply'
 import { usageLimitMessage, type ClassifiedAiError } from '@/lib/ai-import/errors'
@@ -194,18 +196,31 @@ export async function extractHotels(input: {
   return { extraction: { ...parsed.data, format: HOTEL_IMPORT_FORMAT }, model: raw.model, usage: raw.usage, costUsd: costUsd(raw.model, raw.usage), fallbackUsed: raw.fallbackUsed }
 }
 
-const PROGRAM_ANSWER_FORMAT = answerFormat(aiProgramExtractionSchema)
+type ProgramResult<E> = { extraction: E; model: string; usage: Usage; costUsd: number; fallbackUsed: boolean }
 
-export type ProgramExtractionResult = { extraction: AiProgramExtraction; model: string; usage: Usage; costUsd: number; fallbackUsed: boolean }
-
-/** Tour thiết kế riêng: a programme made for one real group → sample programme drafts, names and prices left out. */
-export async function extractPrograms(input: { sources: PreparedSource[]; staffNote?: string }): Promise<ProgramExtractionResult> {
+/** A programme made for one real group → sample programme drafts, names and prices left out. */
+async function readPrograms<E extends object>(system: string, schema: z.ZodType<E>, input: { sources: PreparedSource[]; staffNote?: string }): Promise<ProgramResult<E>> {
   const content: Anthropic.Beta.BetaContentBlockParam[] = [
     ...input.sources.flatMap((s) => s.blocks),
     { type: 'text', text: programUserMessage({ staffNote: input.staffNote, fileNames: input.sources.map((s) => s.name) }) },
   ]
-  const raw = await callClaude(`${PROGRAM_SYSTEM_PROMPT}\n\n${PROGRAM_ANSWER_FORMAT}`, content, 'Claude từ chối đọc file này. Hãy kiểm tra file có đúng là chương trình tour không.')
-  const parsed = aiProgramExtractionSchema.safeParse(raw.answer)
+  const raw = await callClaude(system, content, 'Claude từ chối đọc file này. Hãy kiểm tra file có đúng là chương trình tour không.')
+  const parsed = schema.safeParse(raw.answer)
   if (!parsed.success) throw new AiImportError('provider', 'bad_output', 'Câu trả lời của Claude không đúng khuôn. Bấm "Chạy lại".', raw.usage)
-  return { extraction: { ...parsed.data, format: PROGRAM_IMPORT_FORMAT }, model: raw.model, usage: raw.usage, costUsd: costUsd(raw.model, raw.usage), fallbackUsed: raw.fallbackUsed }
+  return { extraction: parsed.data, model: raw.model, usage: raw.usage, costUsd: costUsd(raw.model, raw.usage), fallbackUsed: raw.fallbackUsed }
+}
+
+const PROGRAM_SYSTEM = `${PROGRAM_SYSTEM_PROMPT}\n\n${answerFormat(aiProgramExtractionSchema)}`
+const STUDENT_SYSTEM = `${STUDENT_SYSTEM_PROMPT}\n\n${answerFormat(aiStudentExtractionSchema)}`
+
+/** Tour thiết kế riêng. */
+export async function extractPrograms(input: { sources: PreparedSource[]; staffNote?: string }): Promise<ProgramResult<AiProgramExtraction>> {
+  const result = await readPrograms(PROGRAM_SYSTEM, aiProgramExtractionSchema, input)
+  return { ...result, extraction: { ...result.extraction, format: PROGRAM_IMPORT_FORMAT } }
+}
+
+/** Tour học sinh, sinh viên. */
+export async function extractStudentPrograms(input: { sources: PreparedSource[]; staffNote?: string }): Promise<ProgramResult<AiStudentExtraction>> {
+  const result = await readPrograms(STUDENT_SYSTEM, aiStudentExtractionSchema, input)
+  return { ...result, extraction: { ...result.extraction, format: STUDENT_IMPORT_FORMAT } }
 }

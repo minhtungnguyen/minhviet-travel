@@ -19,7 +19,8 @@ import { compareFields, hotelLikeOf } from '@/lib/ai-import/hotels/fields'
 import type { HotelReviewItem } from '@/components/admin/ai-import/hotel-import-review'
 import { loadHotelSupplierPicks, loadShowroomAdmin } from '@/app/admin/showroom/load'
 import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
-import { cmsWebsiteId } from '@/lib/cms/page-content'
+import { isProgramProduct, PROGRAM_KINDS, programChecksOf } from '@/lib/ai-import/program-kinds'
+import { cmsWebsiteId, getCmsPageContent } from '@/lib/cms/page-content'
 
 export const metadata: Metadata = { title: 'Duyệt bản nháp AI | Minh Việt Travel Admin' }
 export const dynamic = 'force-dynamic'
@@ -136,12 +137,13 @@ export default async function AiImportJobPage({ params, searchParams }: { params
     }
   }
 
-  // Tour thiết kế riêng (migration 0079).
+  // Tour thiết kế riêng (migration 0079), Tour học sinh (migration 0081).
   let program: Parameters<typeof AiImportReview>[0]['program']
-  if (job.productType === 'custom_tour' && job.programChecks) {
-    const probe = await client.from('ai_import_items').select('target_program_id').limit(1)
+  if (isProgramProduct(job.productType) && programChecksOf(job)) {
+    const probe = await client.from('ai_import_items').select(PROGRAM_KINDS[job.productType].targetColumn).limit(1)
     program = {
       items: r2.items,
+      levels: job.productType === 'student_tour' ? (await getCmsPageContent('tour-hoc-sinh-sinh-vien')).levels.items.filter((l) => l.enabled).map((l) => ({ id: l.id, label: l.name })) : undefined,
       rights: {
         editable: canApprove && job.status === 'ready',
         ready: r2.ready && !probe.error,

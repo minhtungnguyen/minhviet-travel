@@ -25,7 +25,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 600
 
 /**
- * POST multipart/form-data: productType (group_tour | custom_tour | hotel), files (1–5; a hotel may
+ * POST multipart/form-data: productType (group_tour | custom_tour | student_tour | hotel), files (1–5; a hotel may
  * send only websiteUrl), websiteUrl (hotels), marketHint, staffNote, hiddenNames,
  * markupMode (none | fixed | da_nang), markupAmount, confirmDuplicate ("1"
  * = an approver chose to read a file again that an earlier job already holds).
@@ -105,6 +105,7 @@ export const POST = withRoute(async (req: NextRequest, requestId) => {
     .single()
   if (error && productType === 'hotel' && /product_type/.test(error.message)) throw AppError.conflict('Nhập khách sạn bằng AI chưa bật: cần chạy SQL 0055 trên máy chủ. Báo người quản trị.')
   if (error && productType === 'custom_tour' && /product_type/.test(error.message)) throw AppError.conflict('Nhập chương trình Tour thiết kế riêng bằng AI chưa bật: cần chạy SQL 0079 trên máy chủ. Báo người quản trị.')
+  if (error && productType === 'student_tour' && /product_type/.test(error.message)) throw AppError.conflict('Nhập Tour học sinh bằng AI chưa bật: cần chạy SQL 0081 trên máy chủ. Báo người quản trị.')
   if (error || !created) throw new AppError('INTERNAL_ERROR', `Không tạo được việc nhập: ${error?.message ?? ''}`)
   const jobId = (created as { id: string }).id
 

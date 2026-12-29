@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MEDIA_PUBLIC_URL, isSafeStoragePath, libraryStoragePath } from '@/lib/media/library-url'
 import { isLibraryImage } from '@/lib/media/optimized-image'
 import { textReferencesPath } from '@/modules/media/application/media-usage'
 import { isLibraryImage as isImportImage } from '@/lib/ai-import/group-tours/checks'
 import { dealImageSchema } from '@/modules/content/schemas/deal.schema'
+
+vi.mock('server-only', () => ({}))
 
 const SUPABASE = 'https://abc.supabase.co/storage/v1/object/public/media-public/'
 

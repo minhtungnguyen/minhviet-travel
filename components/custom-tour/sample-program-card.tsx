@@ -1,17 +1,18 @@
 import Link from 'next/link'
 import { ArrowUpRight, Clock, Users } from 'lucide-react'
 import { SampleProgramCover } from '@/components/custom-tour/sample-program-cover'
-import { sampleProgramPath, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
+import { priceLine, sampleProgramPath, type ProgramCard, type SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
 
-/** Card for one sample program: photo (or region frame), duration, who it suits, no price. */
+/** Card for one sample program: photo (or region frame), duration, who it was made for, reference price when staff filled one. */
 export function SampleProgramCard({
   program,
-  priceNote,
-  ctaLabel,
+  listing,
+  showRegion = true,
 }: {
-  program: SampleProgram
-  priceNote: string
-  ctaLabel: string
+  program: ProgramCard
+  listing: Pick<SampleProgramsContent['listing'], 'cardCta' | 'priceNote' | 'priceFromLabel' | 'priceUnit'>
+  /** Off where every card is of the same region. */
+  showRegion?: boolean
 }) {
   const href = sampleProgramPath(program.slug)
   return (
@@ -23,9 +24,11 @@ export function SampleProgramCard({
           className="aspect-[4/3]"
           imageClassName="transition-transform duration-700 ease-out group-hover:scale-105"
         />
-        <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-mv-deep-navy shadow-sm backdrop-blur">
-          {program.region}
-        </span>
+        {showRegion && (
+          <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-mv-deep-navy shadow-sm backdrop-blur">
+            {program.region}
+          </span>
+        )}
         <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-mv-deep-navy/85 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">
           <Clock className="size-3.5" /> {program.duration}
         </span>
@@ -48,13 +51,16 @@ export function SampleProgramCard({
         <p className="mt-1 line-clamp-2 text-sm text-mv-slate">{program.route}</p>
         <p className="mt-3 flex items-start gap-1.5 text-xs text-foreground/75">
           <Users className="mt-0.5 size-3.5 shrink-0 text-mv-journey-blue" />
-          {program.audiences.join(' · ')}
+          <span className="min-w-0">
+            {program.audiences.join(' · ')}
+            {program.groupSize && <span className="line-clamp-1 text-mv-slate">{program.groupSize}</span>}
+          </span>
         </p>
         <div className="mt-auto pt-4">
           <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-          <span className="text-sm font-bold text-mv-offer-red">{priceNote}</span>
+          <span className="text-sm font-bold text-mv-offer-red">{priceLine(program, listing)}</span>
           <span className="inline-flex items-center gap-1 text-sm font-semibold text-mv-journey-blue group-hover:underline">
-            {ctaLabel} <ArrowUpRight className="size-4" />
+            {listing.cardCta} <ArrowUpRight className="size-4" />
           </span>
           </div>
         </div>

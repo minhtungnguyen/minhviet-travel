@@ -18,6 +18,7 @@ begin
     select * from (values
       ('ai_import_jobs', 'checks', 'jsonb'), ('ai_import_jobs', 'reviewed_extraction', 'jsonb'),
       ('cms_blocks', 'config', 'jsonb'), ('combos', 'gallery', 'jsonb'),
+      ('custom_tour_programs', 'draft', 'jsonb'), ('custom_tour_programs', 'content', 'jsonb'),
       ('group_tours', 'gallery', 'jsonb'), ('group_tours', 'passport_sample', 'jsonb'), ('group_tours', 'download_forms', 'jsonb'),
       ('promo_banners', 'image_desktop', 'text'), ('promo_banners', 'image_mobile', 'text'),
       ('share_kit_posts', 'image_url', 'text'), ('showroom_areas', 'cover_image', 'text'), ('showroom_items', 'gallery', 'jsonb'),

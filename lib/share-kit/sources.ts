@@ -77,7 +77,7 @@ export async function getShareSource(type: ShareFormContentType, ref: string): P
       title: a.title,
       summary: a.excerpt,
       path: a.href,
-      image: a.image?.src ? a.image : null,
+      image: a.image?.src ? { src: a.image.share ?? a.image.src, alt: a.image.alt } : null,
       facts: [],
       highlights: [],
       tagWords: a.category ? [a.category.name] : [],

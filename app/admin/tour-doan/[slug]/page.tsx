@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
+import { ProgramsTableMissing } from '@/components/admin/custom-tours/table-missing'
 import { ProgramEditor } from '@/components/admin/custom-tours/program-editor'
 import { loadProgramAdmin } from '@/app/admin/tour-doan/load'
 import { blankProgram, copyOfProgram, liveState } from '@/lib/custom-tour/program-ops'
@@ -15,19 +16,21 @@ export default async function AdminCustomTourEdit({ params, searchParams }: { pa
   const actor = await resolveActor()
   if (!hasPermission(actor, 'cms.page.read')) return <AdminUnauthorized />
 
-  const { stored, live } = await loadProgramAdmin()
+  const { ready, programs } = await loadProgramAdmin()
+  if (!ready) return <ProgramsTableMissing />
   const isNew = slug === 'new'
-  const current = stored.programs.find((p) => p.slug === (isNew ? tu : slug))
+  const current = programs.find((p) => p.draft.slug === (isNew ? tu : slug) || (!isNew && p.id === slug))
   if ((!isNew || tu) && !current) notFound()
 
-  const onWeb = live.programs.find((p) => p.slug === slug)
   return (
     <ProgramEditor
-      key={isNew ? `new:${tu ?? ''}` : slug}
-      slug={isNew ? null : slug}
-      initial={isNew ? (current ? copyOfProgram(current) : blankProgram()) : current!}
-      state={isNew ? 'pending' : liveState(current!, onWeb)}
-      onWeb={onWeb?.show === true}
+      key={isNew ? `new:${tu ?? ''}` : current!.id}
+      id={isNew ? null : current!.id}
+      version={isNew ? 0 : current!.version}
+      initial={isNew ? (current ? copyOfProgram(current.draft) : blankProgram()) : current!.draft}
+      initialClientName={isNew ? '' : current!.clientName}
+      state={isNew ? 'draft' : liveState(current!)}
+      onWeb={!isNew && current!.onWeb}
       canUpdate={hasPermission(actor, 'cms.page.update')}
       canPublish={hasPermission(actor, 'cms.page.publish')}
     />

@@ -1,10 +1,13 @@
-import type { SampleProgram, SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
+import { DEFAULT_PROGRAM_TABS, type SampleProgram, type SampleProgramsContent } from '@/lib/custom-tour/sample-programs-content'
 
 /**
  * 22 chương trình Minh Việt Travel đã tổ chức (17 file owner gửi 21/12/2026,
  * file "Di sản Xứ Đông" có 2 phương án; thêm 4 tuyến hay làm gửi bổ sung cùng ngày). Nội dung đã lọc theo quy tắc ở
  * sample-programs-content.ts: bỏ giá, định mức suất ăn, giá vé lẻ, tên khách
  * hàng, ngày đi, số hiệu chuyến bay, tên khách sạn/nhà hàng/homestay đối tác.
+ * 29/12/2026: thêm 4 chương trình Hải Phòng (22–25) từ bộ 11 file owner gửi;
+ * các file còn lại trùng chương trình đã có. Cùng ngày: ba hành trình của trang
+ * Khám phá Hải Phòng (1N, 2N1Đ, 3N2Đ) chuyển vào đây (26–28), owner muốn gộp một mục.
  *
  * Ảnh: chỉ dùng ảnh đoàn thật đã có trên web khi đúng điểm đến; còn lại để
  * trống chờ owner gửi ảnh (danh sách: /mnt/project-files/chuong-trinh-mau-tour-doan/).
@@ -13,6 +16,7 @@ import type { SampleProgram, SampleProgramsContent } from '@/lib/custom-tour/sam
 const TB = '/images/team-building'
 const HS = '/images/ho-so-nang-luc'
 const CTM = '/images/chuong-trinh-mau'
+const HP = '/images/hai-phong'
 
 const CAT_BA_SEA_NOTE =
   'Giờ cáp treo, tàu cao tốc, phà, tàu thăm vịnh và các hoạt động trên biển phụ thuộc thời tiết, thủy triều và quy định của Ban Quản lý Vịnh; Minh Việt Travel chủ động điều phối phương án thay thế để bảo đảm an toàn cho đoàn.'
@@ -827,7 +831,7 @@ export const sampleProgramsSeed: SampleProgram[] = [
     route: 'Hải Phòng – Văn miếu Mao Điền – Đền thờ Chu Văn An – Côn Sơn – Hải Phòng',
     duration: '1 ngày',
     days: 1,
-    region: 'Miền Bắc',
+    region: 'Hải Phòng – Cát Bà',
     audiences: ['Học sinh – Sinh viên'],
     themes: ['Học đường', 'Lịch sử', 'Hiếu học'],
     departFrom: 'Đón và trả tại trường',
@@ -839,7 +843,7 @@ export const sampleProgramsSeed: SampleProgram[] = [
     image: { src: `${CTM}/hai-duong-van-mieu-mao-dien-cong.webp`, alt: 'Cổng Văn miếu Mao Điền, Hải Dương' },
     gallery: [
       { src: `${CTM}/hai-duong-den-chu-van-an.webp`, alt: 'Đền thờ Chu Văn An nhìn từ trên cao, Hải Dương' },
-      { src: `${CTM}/hai-duong-con-son-quan-the-chua.webp`, alt: 'Quần thể chùa trên sườn núi nhìn từ trên cao' },
+      { src: `${HP}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn giữa rừng cây nhìn từ trên cao' },
     ],
     highlights: [
       { title: 'Đón trả tại trường', text: 'Không trung chuyển, không đổi phương tiện, lịch linh hoạt theo kế hoạch nhà trường.' },
@@ -1545,7 +1549,14 @@ export const sampleProgramsSeed: SampleProgram[] = [
         steps: [
           { time: '08h30', text: 'Xe và hướng dẫn viên đón đoàn ra cảng, ca nô ra biển.' },
           { time: '09h15 – 12h30', text: 'Bãi Tranh: tắm biển, nghỉ ngơi; trò chơi biển như dù bay, mô tô nước, lặn biển tự chọn.' },
-          { time: '13h30 – 15h00', text: 'Hòn Tằm, chọn một trong hai: tắm bùn khoáng và hồ khoáng nóng (hợp người lớn tuổi, trẻ em) hoặc tắm biển, hồ bơi sát biển.' },
+          {
+            time: '13h30 – 15h00',
+            text: 'Hòn Tằm.',
+            choices: [
+              { title: 'Tắm bùn khoáng, hồ khoáng nóng', text: 'Hợp người lớn tuổi và trẻ em.' },
+              { title: 'Tắm biển, hồ bơi sát biển', text: '' },
+            ],
+          },
           { time: '15h30', text: 'Ca nô về cảng, về khách sạn nghỉ ngơi.' },
           { time: '18h30', text: 'Ăn tối tại nhà hàng.' },
           { time: '20h00', text: 'Tham quan, check-in Nhà hát Đó.' },
@@ -1571,22 +1582,21 @@ export const sampleProgramsSeed: SampleProgram[] = [
         meals: 'Ăn sáng, trưa',
         steps: [
           { time: '08h30', text: 'Tháp Bà Ponagar, di tích Chăm Pa từ thế kỷ VII – XIII.' },
-          { time: '09h45', text: 'Chùa Long Sơn hoặc Viện Hải dương học (đoàn chọn một, xem phương án bên dưới).' },
+          {
+            time: '09h45',
+            text: 'Điểm tham quan cuối buổi sáng.',
+            choices: [
+              { title: 'Chùa Long Sơn', text: 'Biểu tượng tâm linh giữa lòng phố biển, tượng Phật trắng lớn, hơn 100 năm lịch sử.' },
+              { title: 'Viện Hải dương học Nha Trang', text: 'Hơn 20.000 mẫu vật của khoảng 4.000 loài sinh vật biển, hợp đoàn có trẻ em.' },
+            ],
+          },
           { time: '11h00', text: 'Ăn trưa, về khách sạn nghỉ ngơi.' },
           { time: '13h30', text: 'Mua đặc sản tại chợ Đầm hoặc cơ sở yến sào địa phương.' },
           { time: '14h30', text: 'Ra sân bay Cam Ranh, bay về Hải Phòng. Kết thúc hành trình.' },
         ],
       },
     ],
-    options: [
-      {
-        title: 'Sáng ngày 4: chọn một trong hai điểm',
-        items: [
-          'Chùa Long Sơn: biểu tượng tâm linh giữa lòng phố biển, tượng Phật trắng lớn, hơn 100 năm lịch sử.',
-          'Viện Hải dương học Nha Trang: hơn 20.000 mẫu vật của khoảng 4.000 loài sinh vật biển, hợp đoàn có trẻ em.',
-        ],
-      },
-    ],
+    options: [],
     includes: ['Xe du lịch suốt tuyến, ca nô ra đảo.', '03 đêm khách sạn trung tâm, các bữa ăn theo lịch trình.', 'Vé các điểm tham quan và tắm khoáng trong chương trình.', GUIDE_INSURANCE],
     excludes: ['Vé máy bay (Minh Việt Travel hỗ trợ đặt vé đoàn).', 'Trò chơi biển tự chọn.', VAT, PERSONAL],
     notes: ['Lịch trình nhẹ, có khu vực nghỉ riêng cho người lớn tuổi và trẻ em ở các điểm đảo.', ORDER_NOTE],
@@ -1762,20 +1772,471 @@ export const sampleProgramsSeed: SampleProgram[] = [
     excludes: ['Bữa sáng ngày 1 trên đường đi.', 'Thuyền sông Nho Quế (tự chọn).', VAT, PERSONAL],
     notes: ['Đường đèo dài, đoàn nên mang thuốc say xe và áo ấm, nhất là mùa đông.', ORDER_NOTE],
   },
+
+  // 22 ─ Côn Sơn – Kiếp Bạc – Bãi Rễ – Đồi Cỏ Hồng 1N (owner gửi 29/12/2026)
+  {
+    slug: 'con-son-kiep-bac-bai-re-doi-co-hong-1-ngay',
+    show: true,
+    featured: false,
+    title: 'Côn Sơn – Kiếp Bạc – Bãi Rễ – Đồi Cỏ Hồng',
+    subtitle: 'Một ngày từ Đông sang Tây Hải Phòng: về miền di sản Chí Linh',
+    route: 'Trung tâm Hải Phòng – Đền Kiếp Bạc – Chùa Côn Sơn – Bãi Rễ – Đồi Cỏ Hồng – Trung tâm Hải Phòng',
+    duration: '1 ngày',
+    days: 1,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình'],
+    themes: ['Di sản', 'Tâm linh', 'Thiên nhiên'],
+    departFrom: 'Khách sạn hoặc điểm hẹn tại trung tâm TP. Hải Phòng',
+    transport: 'Xe du lịch 16–45 chỗ, chọn cỡ xe hợp đường vào Bãi Rễ – Đồi Cỏ Hồng',
+    stay: 'Đi trong ngày (06h30 – 18h00)',
+    groupSize: 'Xe 16 – 45 chỗ',
+    summary:
+      'Buổi sáng dâng hương Đền Kiếp Bạc thờ Hưng Đạo Đại Vương, thăm Chùa Côn Sơn gắn với Thiền phái Trúc Lâm và danh nhân Nguyễn Trãi; trưa ăn đặc sản Chí Linh; chiều dạo Bãi Rễ, chụp ảnh ở Đồi Cỏ Hồng rồi về lại trung tâm. Đoàn ở lại Hải Phòng có thể nối thêm buổi tối dạo phố và food tour.',
+    image: { src: `${HP}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn giữa rừng cây nhìn từ trên cao' },
+    gallery: [],
+    highlights: [
+      { title: 'Đông – Tây trong một ngày', text: 'Đón ở trung tâm Hải Phòng, sang Chí Linh khoảng 1 giờ 30 phút đến 2 giờ, về trong ngày.' },
+      { title: 'Côn Sơn – Kiếp Bạc', text: 'Dâng hương Hưng Đạo Đại Vương, thăm Giếng Ngọc và đền thờ Nguyễn Trãi.' },
+      { title: 'Bãi Rễ & Đồi Cỏ Hồng', text: 'Đồi núi, rừng cây xanh mát; cỏ hồng đẹp nhất vào cuối thu, đầu đông.' },
+      { title: 'Đặc sản Chí Linh', text: 'Gà đồi, cá sông, rau rừng theo mùa ở nhà hàng địa phương.' },
+    ],
+    itinerary: [
+      {
+        title: 'Hải Phòng – Côn Sơn – Kiếp Bạc – Đồi Cỏ Hồng – Hải Phòng',
+        meals: 'Ăn trưa',
+        steps: [
+          { time: '06h30 – 08h30', text: 'Xe và hướng dẫn viên Minh Việt Travel đón đoàn tại trung tâm Hải Phòng, khởi hành đi Chí Linh.' },
+          { time: '08h30 – 09h45', text: 'Đền Kiếp Bạc: dâng hương Hưng Đạo Đại Vương Trần Quốc Tuấn, nghe thuyết minh về những chiến công của nhà Trần.' },
+          { time: '09h45 – 11h15', text: 'Chùa Côn Sơn: Giếng Ngọc, đền thờ Nguyễn Trãi, dấu ấn Tam tổ Trúc Lâm.' },
+          { time: '11h15 – 13h00', text: 'Ăn trưa đặc sản Chí Linh, nghỉ ngơi.' },
+          { time: '13h00 – 14h30', text: 'Bãi Rễ: dạo chơi, chụp ảnh giữa đồi núi và rừng cây.' },
+          { time: '14h30 – 16h00', text: 'Đồi Cỏ Hồng: chụp ảnh theo mùa cỏ; ngoài mùa, đoàn tham quan cảnh quan đồi thông Chí Linh.' },
+          { time: '16h00 – 18h00', text: 'Về điểm đón ban đầu tại trung tâm Hải Phòng. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [
+      {
+        title: 'Nối thêm buổi tối tại Hải Phòng',
+        items: ['Ăn tối đặc sản đất Cảng.', 'Dạo khu Nhà hát Lớn, vườn hoa trung tâm, phố đi bộ.', 'Food tour đêm: bánh đa cua, nem cua bể, bánh mì cay.'],
+      },
+    ],
+    includes: [
+      'Xe du lịch 16–45 chỗ đón, trả tại trung tâm Hải Phòng.',
+      '01 bữa trưa đặc sản Chí Linh.',
+      'Vé tham quan các điểm trong chương trình theo quy định tại thời điểm đi.',
+      GUIDE_INSURANCE,
+    ],
+    excludes: [VAT, 'Lễ vật dâng hương cá nhân.', 'Bữa tối, khách sạn tại Hải Phòng (trừ khi đặt gói nối thêm).', 'Đồ uống gọi thêm và chi phí cá nhân.'],
+    notes: [
+      'Cỏ hồng đẹp nhất khoảng tháng 10 đến tháng 12; các tháng khác chương trình vẫn đi đủ cụm di tích, Bãi Rễ và đồi thông.',
+      'Trang phục lịch sự, kín đáo khi dâng hương tại Đền Kiếp Bạc và Chùa Côn Sơn.',
+      ORDER_NOTE,
+    ],
+  },
+
+  // 23 ─ Rừng ngập mặn – K15 – Đồ Sơn 1N
+  {
+    slug: 'rung-ngap-man-ben-k15-do-son-1-ngay',
+    show: true,
+    featured: false,
+    title: 'Rừng ngập mặn – Bến K15 – Đồ Sơn',
+    subtitle: 'Sinh thái cửa biển, Bến Tàu Không Số và biển Đồ Sơn trong một ngày',
+    route: 'Trung tâm Hải Phòng – Rừng ngập mặn – Bến K15 – Đồ Sơn – Trung tâm Hải Phòng',
+    duration: '1 ngày',
+    days: 1,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình'],
+    themes: ['Sinh thái', 'Lịch sử', 'Biển'],
+    departFrom: 'Các khách sạn trung tâm TP. Hải Phòng',
+    transport: 'Xe du lịch 16–45 chỗ, xuồng/thuyền tham quan rừng ngập mặn',
+    stay: 'Đi trong ngày (08h00 – 17h00)',
+    groupSize: 'Xe 16 – 45 chỗ',
+    summary:
+      'Hợp cho khách đang ở Hải Phòng và có một ngày trống: sáng đi xuồng dưới tán rừng ngập mặn, dâng hương tại Bến K15, nơi khởi đầu Đường Hồ Chí Minh trên biển; trưa ăn hải sản; chiều dạo biển Đồ Sơn. Không phải dậy sớm, về khách sạn trước giờ ăn tối.',
+    image: { src: `${HP}/hai-dang-hon-dau.webp`, alt: 'Hải đăng Hòn Dáu giữa rừng cây, vùng biển Đồ Sơn' },
+    gallery: [{ src: `${HP}/thap-tuong-long-do-son.webp`, alt: 'Tháp Tường Long trên đồi ở Đồ Sơn lúc hoàng hôn' }],
+    highlights: [
+      { title: 'Đón ngay tại khách sạn', text: 'Khởi hành 8 giờ sáng, giờ đón chỉnh theo lịch lưu trú của đoàn.' },
+      { title: 'Rừng ngập mặn cửa biển', text: 'Đi xuồng/thuyền dưới tán rừng, nghe giới thiệu hệ sinh thái ven biển.' },
+      { title: 'Bến K15 – Tàu Không Số', text: 'Dâng hương, nghe câu chuyện những chuyến tàu mở Đường Hồ Chí Minh trên biển.' },
+      { title: 'Biển Đồ Sơn', text: 'Bữa trưa hải sản, dạo cảnh núi đồi ven biển, hoạt động giao lưu theo đoàn.' },
+    ],
+    itinerary: [
+      {
+        title: 'Hải Phòng – Rừng ngập mặn – Bến K15 – Đồ Sơn – Hải Phòng',
+        meals: 'Ăn trưa',
+        steps: [
+          { time: '08h00 – 08h30', text: 'Xe và hướng dẫn viên đón đoàn tại các khách sạn trung tâm Hải Phòng.' },
+          { time: '08h30 – 10h30', text: 'Khu sinh thái rừng ngập mặn: nghe giới thiệu, đi xuồng/thuyền, dạo bộ, chụp ảnh.' },
+          { time: '10h30 – 11h30', text: 'Bến K15 (Đồ Sơn): dâng hương tưởng niệm, nghe thuyết minh lịch sử Bến Tàu Không Số.' },
+          { time: '11h30 – 13h30', text: 'Ăn trưa hải sản, đặc sản vùng biển tại nhà hàng địa phương, nghỉ ngơi.' },
+          { time: '13h30 – 15h30', text: 'Dạo cảnh biển Đồ Sơn, chụp ảnh hoặc tham gia hoạt động giao lưu theo thiết kế riêng của đoàn.' },
+          { time: '15h30 – 17h00', text: 'Về các khách sạn trung tâm Hải Phòng. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: [
+      'Xe du lịch 16–45 chỗ đón, trả tại khách sạn trung tâm Hải Phòng.',
+      '01 bữa trưa tại nhà hàng địa phương.',
+      'Vé tham quan và xuồng/thuyền tại khu rừng ngập mặn; các điểm Bến K15, Đồ Sơn.',
+      GUIDE_INSURANCE,
+    ],
+    excludes: [VAT, 'Lưu trú khách sạn.', 'Tổ chức sự kiện, trà chiều hoặc giao lưu ngoài chương trình chuẩn.', 'Đồ uống gọi thêm và chi phí cá nhân.'],
+    notes: [
+      'Đi xuồng/thuyền trong rừng ngập mặn phụ thuộc thủy triều và thời tiết; Minh Việt Travel chỉnh khung giờ hoặc phương án thay thế để bảo đảm an toàn.',
+      'Trang phục lịch sự khi dâng hương tại Bến K15.',
+      'Khuyến khích du lịch xanh: hạn chế đồ nhựa dùng một lần, giữ sạch rừng ngập mặn và bãi biển.',
+    ],
+  },
+
+  // 24 ─ Ngủ đêm du thuyền Lan Hạ 2N1Đ
+  {
+    slug: 'cat-ba-ngu-dem-du-thuyen-vinh-lan-ha-2n1d',
+    show: true,
+    featured: false,
+    title: 'Cát Bà – Ngủ đêm du thuyền Vịnh Lan Hạ',
+    subtitle: 'Lên rừng, xuống biển và một đêm giữa lòng vịnh',
+    route: 'Hải Phòng – Vịnh Lan Hạ – Làng cổ Việt Hải – Cáp treo Phù Long – Hải Phòng',
+    duration: '2 ngày 1 đêm',
+    days: 2,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình'],
+    themes: ['Du thuyền', 'Kayak', 'Biển đảo'],
+    departFrom: 'Hải Phòng (đón tại điểm hẹn của đoàn)',
+    transport: 'Xe du lịch 16–45 chỗ, tàu cao tốc, du thuyền ngủ đêm, cáp treo vượt biển',
+    stay: '01 đêm cabin du thuyền trên Vịnh Lan Hạ, hạng 3–5 sao hoặc thuê nguyên tàu',
+    groupSize: 'Xe 16 – 45 chỗ hoặc thuê nguyên tàu',
+    summary:
+      'Đêm nghỉ ngay trên du thuyền giữa Vịnh Lan Hạ, khác với các tour ngủ khách sạn Cát Bà hay homestay làng Việt Hải. Ngày đầu chèo kayak, tắm biển Ba Trái Đào, ngắm hoàng hôn và ăn tối hải sản trên tàu; ngày hai đạp xe vào làng cổ Việt Hải rồi về đất liền bằng cáp treo vượt biển.',
+    image: { src: '/images/anh-bia/cat-ba-lan-ha-kayak.webp', alt: 'Khách chèo kayak và tắm biển bên bãi cát nhỏ giữa vách đá Vịnh Lan Hạ' },
+    gallery: [
+      { src: `${HP}/vinh-lan-ha.webp`, alt: 'Vịnh Lan Hạ với các đảo đá vôi nhìn từ trên cao' },
+      { src: `${CTM}/lan-ha-doan-tren-du-thuyen.webp`, alt: 'Đoàn khách Minh Việt Travel trên boong du thuyền giữa Vịnh Lan Hạ' },
+      { src: `${CTM}/lan-ha-kayak-gia-dinh.webp`, alt: 'Gia đình chèo kayak trên Vịnh Lan Hạ' },
+      { src: `${CTM}/viet-hai-dap-xe-duong-lang.webp`, alt: 'Đạp xe trên đường làng Việt Hải dưới chân núi đá' },
+    ],
+    highlights: [
+      { title: 'Một đêm giữa vịnh', text: 'Hoàng hôn trên boong, tiệc BBQ hải sản, câu mực đêm và ngắm sao.' },
+      { title: 'Kayak & Ba Trái Đào', text: 'Chèo kayak qua hang luồn, tắm biển ở vùng nước lặng.' },
+      { title: 'Làng cổ Việt Hải', text: 'Đạp xe hoặc đi xe điện xuyên Vườn quốc gia, thư giãn massage cá suối.' },
+      { title: 'Hai cách vượt biển', text: 'Chiều đi tàu cao tốc, chiều về cáp treo ngắm rừng ngập mặn từ trên cao.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Hải Phòng – Cát Bà – Du thuyền Vịnh Lan Hạ',
+        meals: 'Ăn trưa, tối',
+        steps: [
+          { time: '09h30', text: 'Xe và hướng dẫn viên đón đoàn tại điểm hẹn, đi bến tàu cao tốc.' },
+          { time: '10h50', text: 'Tàu cao tốc sang bến Cái Viềng (khoảng 20 phút), xe đón đoàn về bến Bèo.' },
+          { time: '12h00', text: 'Lên du thuyền, dùng nước chào mừng, nghe hướng dẫn an toàn và nhận cabin.' },
+          { time: '13h00', text: 'Ăn trưa trên tàu khi du thuyền bắt đầu hải trình Vịnh Lan Hạ.' },
+          { time: '14h30 – 17h30', text: 'Chèo kayak Hang Chuột, tắm biển khu vực Ba Trái Đào. Đoàn doanh nghiệp có thể đặt thêm Team Building bãi biển hoặc trên boong.' },
+          { time: '18h00', text: 'Trà chiều ngắm hoàng hôn trên boong.' },
+          { time: '19h30', text: 'Ăn tối hoặc tiệc BBQ hải sản trên du thuyền.' },
+          { time: 'Buổi tối', text: 'Karaoke, câu mực đêm, ngắm sao trên boong. Nghỉ đêm trên du thuyền.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Bình minh trên vịnh – Làng cổ Việt Hải – Cáp treo – Hải Phòng',
+        meals: 'Ăn sáng, trưa',
+        steps: [
+          { time: '06h15 – 07h30', text: 'Đón bình minh, tập nhẹ trên boong, ăn sáng.' },
+          { time: '08h00 – 10h00', text: 'Cập bến Việt Hải, đạp xe hoặc đi xe điện vào làng cổ, xem nhà cổ, massage cá suối.' },
+          { time: '10h15 – 11h30', text: 'Về du thuyền trả cabin, ăn trưa sớm khi tàu quay lại bến Bèo.' },
+          { time: '12h00 – 13h30', text: 'Xe đón đoàn tại bến Bèo, đi ga cáp treo Phù Long.' },
+          { time: '13h30 – 15h30', text: 'Cáp treo Phù Long – Cát Hải ngắm toàn cảnh biển đảo, xe đưa đoàn về điểm hẹn. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: [
+      'Xe du lịch 16–45 chỗ, vé tàu cao tốc và cáp treo theo gói chọn.',
+      '01 đêm cabin du thuyền và các bữa ăn theo lịch trình.',
+      'Vé thắng cảnh vịnh, kayak, xe đạp/xe điện thăm làng Việt Hải.',
+      GUIDE_INSURANCE,
+    ],
+    excludes: [VAT, 'Team Building bãi biển hoặc Gala Dinner riêng theo yêu cầu đoàn.', PERSONAL],
+    notes: [CAT_BA_SEA_NOTE, 'Mức áp dụng cho trẻ em theo độ tuổi và quy định của từng du thuyền.', GREEN_NOTE],
+  },
+
+  // 25 ─ Golf Đông – Tây Hải Phòng 3N2Đ
+  {
+    slug: 'golf-hai-phong-do-son-chi-linh-3n2d',
+    show: true,
+    featured: false,
+    title: 'Golf Hải Phòng: Đồ Sơn – Chí Linh',
+    subtitle: 'Hai vòng golf Đông – Tây, nghỉ cố định một khách sạn 5 sao và spa phục hồi',
+    route: 'Hải Phòng – Dragon Golf Links (Đồ Sơn) – Chi Linh Golf (Chí Linh) – Sân bay',
+    duration: '3 ngày 2 đêm',
+    days: 3,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Doanh nghiệp', 'Cơ quan – Hội nhóm'],
+    themes: ['Golf', 'Nghỉ dưỡng 5 sao', 'Spa'],
+    departFrom: 'Sân bay Cát Bi, sân bay Nội Bài hoặc điểm hẹn riêng',
+    transport: 'Limousine hoặc xe riêng có khoang chứa bộ gậy',
+    stay: '02 đêm cùng một khách sạn/resort 5 sao tại Hải Phòng hoặc Đồ Sơn',
+    groupSize: 'Nhóm golfer, khách doanh nghiệp, chuyên gia nước ngoài',
+    summary:
+      'Dành cho nhóm golfer và doanh nghiệp tiếp khách: một vòng 18 hố sân links ven biển Dragon Golf Links ở Đồ Sơn, một vòng ở Chi Linh Golf giữa thung lũng và hồ tự nhiên. Ở cố định một khách sạn 5 sao suốt hai đêm, có buổi spa sau vòng golf và xe riêng ra thẳng sân bay ngày cuối.',
+    image: { src: `${HP}/cau-hoang-van-thu-toan-canh.webp`, alt: 'Cầu Hoàng Văn Thụ và nội đô Hải Phòng, nơi đoàn nghỉ hai đêm' },
+    gallery: [],
+    highlights: [
+      { title: 'Hai sân, hai kiểu địa hình', text: 'Sân links ven biển ở Đồ Sơn và sân thung lũng, đồi, hồ ở Chí Linh.' },
+      { title: 'Không chuyển hành lý', text: 'Hai đêm cùng một khách sạn 5 sao, chỉ mang bộ gậy ra sân.' },
+      { title: 'Spa sau vòng golf', text: 'Một buổi massage hoặc trị liệu 60 – 90 phút, đặt lịch trước.' },
+      { title: 'Người đi cùng không chơi golf', text: 'Có lịch spa, nghỉ dưỡng hoặc tham quan nhẹ thay thế.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Đón đoàn – Nhận phòng – Ăn tối tại Hải Phòng',
+        meals: 'Ăn trưa, tối',
+        steps: [
+          { time: 'Buổi sáng', text: 'Xe riêng và điều phối viên Minh Việt Travel đón đoàn tại sân bay hoặc điểm hẹn, về trung tâm Hải Phòng.' },
+          { time: '12h00 – 13h30', text: 'Ăn trưa đặc sản địa phương theo thực đơn riêng của đoàn.' },
+          { time: '14h00 – 15h00', text: 'Nhận phòng khách sạn/resort 5 sao, ổn định hành lý cho cả hai đêm.' },
+          { time: '15h00 – 18h00', text: 'Tự do dùng hồ bơi, phòng tập, xông hơi hoặc khởi động nhẹ cho vòng golf hôm sau.' },
+          { time: '18h30 – 20h30', text: 'Ăn tối phòng riêng tại khách sạn hoặc nhà hàng hải sản. Nghỉ đêm tại Hải Phòng.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Dragon Golf Links (Đồ Sơn) – Spa phục hồi',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: '06h00 – 07h30', text: 'Ăn sáng, xe đưa đoàn xuống Đồ Sơn (khoảng 30 – 35 phút), làm thủ tục tại clubhouse.' },
+          { time: '07h30 – 12h00', text: 'Vòng golf 18 hố tại Dragon Golf Links, sân links ven biển trong khu Đồi Rồng.' },
+          { time: '12h00 – 13h45', text: 'Tắm tráng, thay đồ, ăn trưa tại khu Đồi Rồng.' },
+          { time: '13h45 – 14h30', text: 'Về khách sạn nghỉ ngơi.' },
+          { time: '15h30 – 17h00', text: 'Massage hoặc trị liệu spa phục hồi 60 – 90 phút.' },
+          { time: '18h30 – 20h30', text: 'Ăn tối, giao lưu sau vòng golf. Nghỉ đêm tại Hải Phòng.' },
+        ],
+      },
+      {
+        title: 'Ngày 3: Chi Linh Golf – Tiễn sân bay',
+        meals: 'Ăn sáng, trưa',
+        steps: [
+          { time: '06h00 – 07h45', text: 'Ăn sáng, trả phòng, xe đưa đoàn sang Chí Linh phía Tây Hải Phòng.' },
+          { time: '08h00 – 12h30', text: 'Vòng golf 18 hố tại Chi Linh Golf giữa đồi núi và hồ tự nhiên.' },
+          { time: '12h30 – 14h15', text: 'Tắm tráng, nghỉ tại clubhouse, ăn trưa đặc sản Chí Linh.' },
+          { time: 'Chiều', text: 'Xe tiễn đoàn ra sân bay Nội Bài, Cát Bi hoặc điểm hẹn theo giờ bay. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: [
+      'Limousine hoặc xe riêng có khoang chứa bộ gậy, đưa đón sân bay, khách sạn và hai sân golf.',
+      '02 đêm khách sạn/resort 5 sao, 02 bữa sáng và 05 bữa chính.',
+      '02 vòng golf 18 hố gồm phí sân, caddie và xe điện dùng chung (2 golfer/xe).',
+      '01 buổi massage hoặc spa phục hồi.',
+      'Điều phối viên theo đoàn, bảo hiểm du lịch, nước uống và khăn lạnh trên xe.',
+    ],
+    excludes: [VAT, 'Thuê gậy, giày golf; tiền tip caddie và lái xe.', 'Phụ thu chơi golf cuối tuần, ngày lễ.', 'Đồ uống gọi thêm và chi phí cá nhân.'],
+    notes: [
+      'Giờ phát bóng và thứ tự hai sân theo xác nhận của từng sân golf và giờ bay của đoàn.',
+      'Golfer tuân thủ quy định trang phục và quy tắc trên sân.',
+      'Tên khách sạn được chốt trong báo giá, theo ngày đi và tình trạng phòng.',
+    ],
+  },
+  // 26 ─ Dòng chảy di sản 1N (từ khối "Hành trình gợi ý" cũ ở /kham-pha-hai-phong, gộp 29/12/2026)
+  {
+    slug: 'dong-chay-di-san-van-hien-hai-phong-1-ngay',
+    show: true,
+    featured: false,
+    title: 'Dòng chảy Di sản & Văn hiến',
+    subtitle: 'Côn Sơn – Kiếp Bạc, Văn miếu Mao Điền và trung tâm Hải Phòng',
+    route: 'Hải Phòng – Côn Sơn – Kiếp Bạc – Văn miếu Mao Điền – Nội đô Hải Phòng',
+    duration: '1 ngày',
+    days: 1,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Cơ quan – Hội nhóm', 'Học sinh – Sinh viên', 'Gia đình'],
+    themes: ['Di sản', 'Văn hiến', 'Phố cảng'],
+    departFrom: 'Nội đô Hải Phòng hoặc Hà Nội',
+    transport: 'Xe du lịch theo số khách của đoàn',
+    stay: 'Đi trong ngày',
+    groupSize: 'Trường học, đoàn thể, hội cựu chiến binh, người cao tuổi',
+    summary:
+      'Buổi sáng dâng hương, nghe thuyết minh ở Côn Sơn – Kiếp Bạc; trưa ghé Văn miếu Mao Điền viết thư pháp, xin chữ; chiều vào nội đô thăm đền Nghè, Bảo tàng Hải Phòng, Nhà hát Lớn và mua đặc sản mang về.',
+    image: { src: `${HP}/ga-hai-phong.webp`, alt: 'Ga Hải Phòng với kiến trúc Pháp giữa nội đô' },
+    gallery: [
+      { src: `${HP}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn giữa rừng cây nhìn từ trên cao' },
+      { src: `${CTM}/hai-duong-van-mieu-mao-dien-cong.webp`, alt: 'Cổng Văn miếu Mao Điền' },
+    ],
+    highlights: [
+      { title: 'Côn Sơn – Kiếp Bạc', text: 'Chùa Côn Sơn, Giếng Ngọc, đền thờ Nguyễn Trãi và đền Kiếp Bạc.' },
+      { title: 'Thư pháp ở Mao Điền', text: 'Trải nghiệm viết thư pháp, xin chữ tại Văn miếu Mao Điền.' },
+      { title: 'Chiều nội đô', text: 'Đền Nghè, Bảo tàng Hải Phòng, Nhà hát Lớn và phố đi bộ trung tâm.' },
+      { title: 'Hợp với đoàn tìm hiểu lịch sử', text: 'Có thể thêm hoạt động tìm hiểu lịch sử cho học sinh, đoàn thể.' },
+    ],
+    itinerary: [
+      {
+        title: 'Di sản xứ Đông và nội đô Hải Phòng',
+        meals: 'Ăn trưa',
+        steps: [
+          { time: 'Buổi sáng', text: 'Xe đón đoàn tại nội đô Hải Phòng hoặc Hà Nội. Dâng hương, nghe thuyết minh tại Côn Sơn – Kiếp Bạc: chùa Côn Sơn, Giếng Ngọc, đền thờ Nguyễn Trãi, đền Kiếp Bạc.' },
+          { time: 'Buổi trưa', text: 'Văn miếu Mao Điền, ăn trưa đặc sản, trải nghiệm viết thư pháp, xin chữ.' },
+          { time: 'Buổi chiều', text: 'Đền Nghè, Bảo tàng Hải Phòng, Nhà hát Lớn, phố đi bộ trung tâm; mua đặc sản (bánh đa cua, nem cua bể, trà hoa cúc).' },
+          { time: 'Khoảng 17h00', text: 'Xe đưa đoàn về điểm đón. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: ['Xe du lịch đưa đón theo chương trình.', '01 bữa trưa đặc sản.', 'Vé tham quan các điểm trong chương trình theo quy định tại thời điểm đi.', GUIDE_INSURANCE],
+    excludes: [VAT, 'Lễ vật dâng hương cá nhân, đặc sản mua về.', 'Đồ uống gọi thêm và chi phí cá nhân.'],
+    notes: ['Trang phục lịch sự, kín đáo khi dâng hương.', ORDER_NOTE],
+  },
+
+  // 27 ─ Di sản – Đô thị – Biển đêm 2N1Đ
+  {
+    slug: 'di-san-do-thi-bien-dem-do-son-2n1d',
+    show: true,
+    featured: false,
+    title: 'Di sản – Đô thị – Biển đêm',
+    subtitle: 'Di sản xứ Đông, Nhà hát Lớn, phố đêm và biển Đồ Sơn',
+    route: 'Côn Sơn – Kiếp Bạc – An Phụ – Kính Chủ – Nội đô Hải Phòng – Đồ Sơn – Hòn Dáu',
+    duration: '2 ngày 1 đêm',
+    days: 2,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình'],
+    themes: ['Di sản', 'Phố đêm', 'Biển'],
+    departFrom: 'Điểm hẹn của đoàn',
+    transport: 'Xe du lịch theo số khách của đoàn',
+    stay: '01 đêm khách sạn 4–5 sao trung tâm Hải Phòng',
+    groupSize: 'Đoàn hội nghị kết hợp nghỉ dưỡng, nhóm gia đình đi cuối tuần',
+    summary:
+      'Ngày đầu đi cụm di sản phía Tây thành phố rồi về nội đô ở khách sạn trung tâm: đoàn doanh nghiệp họp hoặc kết nối giao thương, nhóm gia đình đi food tour, buổi tối dành trọn cho phố và sông Cấm. Ngày hai ra bán đảo Đồ Sơn, đảo Hòn Dáu và ăn trưa hải sản.',
+    image: { src: `${HP}/song-tam-bac-hoang-hon.webp`, alt: 'Sông Tam Bạc lúc hoàng hôn giữa phố cũ Hải Phòng' },
+    gallery: [
+      { src: `${HP}/hai-dang-hon-dau.webp`, alt: 'Hải đăng Hòn Dáu, Đồ Sơn' },
+      { src: `${HP}/thap-tuong-long-do-son.webp`, alt: 'Tháp Tường Long trên đồi ở Đồ Sơn' },
+      { src: `${HP}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn giữa rừng cây nhìn từ trên cao' },
+    ],
+    highlights: [
+      { title: 'Ghép hội nghị hoặc gala', text: 'Đoàn doanh nghiệp có thể tổ chức hội nghị, kết nối giao thương hoặc gala ngay tại nội đô.' },
+      { title: 'Một buổi tối cho phố', text: 'Hải sản, Nhà hát Lớn, phố đi bộ và sông Cấm về đêm.' },
+      { title: 'Biển Đồ Sơn', text: 'Bến Nghiêng, đảo Hòn Dáu, dinh Bảo Đại, khu du lịch Đồi Rồng.' },
+      { title: 'Quà OCOP', text: 'Ghé điểm giới thiệu sản phẩm OCOP Hải Phòng trước khi về.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Di sản xứ Đông và phố đêm Hải Phòng',
+        meals: 'Ăn tối',
+        steps: [
+          { time: 'Buổi sáng', text: 'Côn Sơn – Kiếp Bạc và quần thể An Phụ – Kính Chủ – Nhẫm Dương.' },
+          {
+            time: 'Buổi chiều',
+            text: 'Nhận phòng khách sạn 4–5 sao trung tâm Hải Phòng, sau đó đoàn chọn một trong hai hoạt động.',
+            choices: [
+              { title: 'Hội nghị, kết nối giao thương', text: 'Dành cho đoàn doanh nghiệp, tổ chức ngay tại nội đô.' },
+              { title: 'Food tour Hải Phòng', text: 'Bánh mì cay, dừa dầm, bún cá cay.' },
+            ],
+          },
+          { time: 'Buổi tối', text: 'Ăn hải sản, xem biểu diễn ở Nhà hát Lớn hoặc dạo phố đi bộ, ngắm sông Cấm về đêm. Nghỉ đêm tại Hải Phòng.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Biển Đồ Sơn',
+        meals: 'Ăn sáng, trưa',
+        steps: [
+          { time: 'Buổi sáng', text: 'Bán đảo Đồ Sơn: Bến Nghiêng, đảo Hòn Dáu, dinh Bảo Đại, khu du lịch Đồi Rồng.' },
+          { time: 'Buổi trưa', text: 'Ăn trưa hải sản Đồ Sơn.' },
+          { time: 'Buổi chiều', text: 'Ghé điểm giới thiệu sản phẩm OCOP Hải Phòng mua quà, xe đưa đoàn về. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: ['Xe du lịch đưa đón theo chương trình.', '01 đêm khách sạn 4–5 sao trung tâm Hải Phòng.', 'Các bữa ăn và vé tham quan theo lịch trình.', GUIDE_INSURANCE],
+    excludes: [VAT, 'Phòng họp, gala, vé xem biểu diễn theo yêu cầu riêng của đoàn.', PERSONAL],
+    notes: ['Lịch biểu diễn ở Nhà hát Lớn phụ thuộc chương trình của nhà hát, Minh Việt Travel báo trước khi chốt.', 'Tàu ra đảo Hòn Dáu phụ thuộc thời tiết.', ORDER_NOTE],
+  },
+
+  // 28 ─ Kỳ quan Di sản Xanh & Nghỉ dưỡng 3N2Đ
+  {
+    slug: 'ky-quan-di-san-xanh-lan-ha-3n2d',
+    show: true,
+    featured: false,
+    title: 'Kỳ quan Di sản Xanh & Nghỉ dưỡng',
+    subtitle: 'Hai di sản thế giới, một đêm trên du thuyền Vịnh Lan Hạ',
+    route: 'Côn Sơn – Kiếp Bạc – Nội đô Hải Phòng – Vịnh Lan Hạ – Làng cổ Việt Hải – Đền Nghè',
+    duration: '3 ngày 2 đêm',
+    days: 3,
+    region: 'Hải Phòng – Cát Bà',
+    audiences: ['Doanh nghiệp', 'Cơ quan – Hội nhóm', 'Gia đình'],
+    themes: ['Di sản thế giới', 'Du thuyền', 'Nghỉ dưỡng 5 sao'],
+    departFrom: 'Sân bay Cát Bi hoặc Hà Nội',
+    transport: 'Xe du lịch, cáp treo vượt biển, xe điện trên đảo, du thuyền ngủ đêm',
+    stay: '01 đêm khách sạn 5 sao trung tâm Hải Phòng, 01 đêm du thuyền 5 sao trên Vịnh Lan Hạ',
+    groupSize: 'Khách bay tới Cát Bi, đoàn khách quốc tế',
+    summary:
+      'Một chuyến đi chạm cả hai di sản thế giới: Côn Sơn – Kiếp Bạc phía Tây và Vịnh Lan Hạ – quần đảo Cát Bà phía Đông. Đêm đầu ở khách sạn 5 sao giữa nội đô, đêm sau trên du thuyền giữa vịnh, ngày cuối thăm làng cổ Việt Hải rồi ra thẳng sân bay Cát Bi.',
+    image: { src: `${HP}/vinh-lan-ha.webp`, alt: 'Vịnh Lan Hạ và làng chài nhìn từ trên cao' },
+    gallery: [
+      { src: `${HP}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn giữa rừng cây nhìn từ trên cao' },
+      { src: `${CTM}/viet-hai-dap-xe-duong-lang.webp`, alt: 'Đạp xe trên đường làng Việt Hải dưới chân núi đá' },
+    ],
+    highlights: [
+      { title: 'Hai di sản thế giới', text: 'Di sản văn hóa Côn Sơn – Kiếp Bạc và di sản thiên nhiên Vịnh Hạ Long – Quần đảo Cát Bà.' },
+      { title: 'Một đêm trên vịnh', text: 'Kayak, hang Sáng – Tối và tiệc trà hoàng hôn trên du thuyền 5 sao.' },
+      { title: 'Cáp treo vượt biển', text: 'Sang đảo Cát Bà bằng cáp treo, đi lại trên đảo bằng xe điện.' },
+      { title: 'Đón, tiễn sân bay Cát Bi', text: 'Hợp với khách bay thẳng tới Hải Phòng và đoàn khách quốc tế.' },
+    ],
+    itinerary: [
+      {
+        title: 'Ngày 1: Chạm ngõ di sản văn hóa',
+        meals: 'Ăn tối',
+        steps: [
+          { time: 'Ban ngày', text: 'Đón đoàn tại sân bay Cát Bi hoặc Hà Nội, tham quan Côn Sơn – Kiếp Bạc.' },
+          { time: 'Buổi tối', text: 'Nhận phòng khách sạn 5 sao trung tâm Hải Phòng, ăn tối đặc sản, xem biểu diễn ở Nhà hát Lớn.' },
+        ],
+      },
+      {
+        title: 'Ngày 2: Du thuyền Vịnh Lan Hạ',
+        meals: 'Ăn sáng, trưa, tối',
+        steps: [
+          { time: 'Buổi sáng', text: 'Ra Cát Hải, đi cáp treo vượt biển sang đảo Cát Bà, di chuyển trên đảo bằng xe điện.' },
+          { time: 'Buổi chiều', text: 'Lên du thuyền 5 sao: chèo kayak, khám phá hang Sáng – Tối, tiệc trà hoàng hôn.' },
+          { time: 'Buổi tối', text: 'Ăn tối và nghỉ đêm trên Vịnh Lan Hạ.' },
+        ],
+      },
+      {
+        title: 'Ngày 3: Làng cổ Việt Hải và quà Hải Phòng',
+        meals: 'Ăn sáng, trưa',
+        steps: [
+          { time: 'Buổi sáng', text: 'Tập thái cực quyền trên boong tàu, đạp xe hoặc đi xe điện thăm làng cổ Việt Hải.' },
+          { time: 'Buổi trưa', text: 'Ăn trưa hải sản ở bến Gót.' },
+          { time: 'Buổi chiều', text: 'Về nội đô thăm đền Nghè, mua quà OCOP, xe đưa đoàn ra sân bay Cát Bi. Kết thúc chương trình.' },
+        ],
+      },
+    ],
+    options: [],
+    includes: [
+      'Xe du lịch đưa đón theo chương trình, vé cáp treo và xe điện trên đảo.',
+      '01 đêm khách sạn 5 sao và 01 đêm du thuyền 5 sao.',
+      'Các bữa ăn, vé tham quan và kayak theo lịch trình.',
+      GUIDE_INSURANCE,
+    ],
+    excludes: [VAT, 'Vé máy bay.', 'Vé xem biểu diễn theo yêu cầu riêng của đoàn.', PERSONAL],
+    notes: [
+      CAT_BA_SEA_NOTE,
+      'Lịch biểu diễn ở Nhà hát Lớn phụ thuộc chương trình của nhà hát, Minh Việt Travel báo trước khi chốt.',
+      'Tên khách sạn và du thuyền được chốt trong báo giá, theo ngày đi và tình trạng phòng.',
+      GREEN_NOTE,
+    ],
+  },
 ]
 
 export const sampleProgramsContentSeed: SampleProgramsContent = {
   seo: {
-    title: 'Chương trình mẫu tour đoàn đã tổ chức | Minh Việt Travel',
+    title: 'Chương trình mẫu tour đoàn | Minh Việt Travel',
     description:
-      'Các chương trình tour đoàn Minh Việt Travel đã tổ chức: Cát Bà, Vịnh Lan Hạ, Ninh Bình, Mộc Châu, Đà Nẵng, Nha Trang, Tây Nguyên… Lịch trình chi tiết, báo giá theo đoàn.',
+      'Chương trình mẫu tour đoàn của Minh Việt Travel: Cát Bà, Vịnh Lan Hạ, Ninh Bình, Mộc Châu, Đà Nẵng, Nha Trang, Tây Nguyên… Lịch trình chi tiết, báo giá theo đoàn.',
     ogImage: `${TB}/anh-doan-bai-bien-cat-ba.webp`,
   },
   hero: {
     eyebrow: 'Chương trình mẫu tour đoàn',
-    title: 'Những hành trình Minh Việt đã cùng các đoàn đi qua',
+    title: 'Chương trình mẫu cho đoàn, chọn một để bắt đầu',
     description:
-      'Mỗi chương trình dưới đây là lịch trình thật đã tổ chức cho doanh nghiệp, cơ quan, nhà trường và gia đình. Chọn một chương trình làm điểm bắt đầu, Minh Việt điều chỉnh ngày đi, số ngày, khách sạn và hoạt động theo đúng đoàn của bạn.',
+      'Mỗi chương trình dưới đây là lịch trình Minh Việt đã tổ chức hoặc thiết kế sẵn cho doanh nghiệp, cơ quan, nhà trường và gia đình. Chọn một chương trình làm điểm bắt đầu, Minh Việt điều chỉnh ngày đi, số ngày, khách sạn và hoạt động theo đúng đoàn của bạn.',
     image: { src: `${TB}/anh-doan-bai-bien-cat-ba.webp`, alt: 'Đoàn khách Minh Việt Travel trên bãi biển Cát Bà' },
     primaryCta: { label: 'Gửi yêu cầu thiết kế', href: '#chuong-trinh-mau-form' },
     secondaryCta: { label: 'Xem quy trình thiết kế', href: '/tour-thiet-ke#quy-trinh' },
@@ -1783,16 +2244,20 @@ export const sampleProgramsContentSeed: SampleProgramsContent = {
   listing: {
     regionLabel: 'Điểm đến',
     daysLabel: 'Số ngày',
-    audienceLabel: 'Đoàn của bạn',
+    tabs: DEFAULT_PROGRAM_TABS,
     allLabel: 'Tất cả',
     emptyText: 'Chưa có chương trình phù hợp bộ lọc. Hãy gửi yêu cầu, Minh Việt thiết kế riêng cho đoàn.',
     cardCta: 'Xem lịch trình',
     priceNote: 'Báo giá theo đoàn',
+    priceFromLabel: 'Tham khảo từ',
+    priceUnit: 'đ/khách',
   },
   detail: {
     highlightsTitle: 'Điểm nhấn hành trình',
     itineraryTitle: 'Lịch trình chi tiết',
     optionsTitle: 'Phương án lựa chọn',
+    choiceBadge: 'Đoàn chọn 1 trong {n}',
+    choiceLabel: 'Lựa chọn',
     includesTitle: 'Dịch vụ thường bao gồm',
     excludesTitle: 'Thường không bao gồm',
     notesTitle: 'Lưu ý vận hành',
@@ -1801,7 +2266,7 @@ export const sampleProgramsContentSeed: SampleProgramsContent = {
       'Gửi số khách, thời gian dự kiến và ngân sách. Chuyên viên sẽ chỉnh lịch trình, khách sạn, hoạt động cho đúng đoàn và gửi báo giá theo từng hạng mục.',
     asideCta: 'Nhận báo giá cho đoàn',
     disclaimer:
-      'Đây là chương trình mẫu đã tổ chức. Ngày đi, số ngày, hạng khách sạn, thực đơn và hoạt động đều điều chỉnh được theo yêu cầu và ngân sách của đoàn.',
+      'Đây là chương trình mẫu. Ngày đi, số ngày, hạng khách sạn, thực đơn và hoạt động đều điều chỉnh được theo yêu cầu và ngân sách của đoàn.',
     relatedTitle: 'Chương trình mẫu khác',
   },
   form: {

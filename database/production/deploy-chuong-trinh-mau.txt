@@ -1,0 +1,27 @@
+CHƯƠNG TRÌNH MẪU TOUR THIẾT KẾ RIÊNG: BẢNG RIÊNG
+================================================
+
+Chỉ chạy khi chủ dự án đồng ý. Chạy SQL TRƯỚC, merge code sau. Merge trước
+cũng không hỏng web: khách vẫn thấy 21 chương trình từ danh sách dự phòng
+trong code, chỉ màn hình Admin báo chưa chạy SQL 0078.
+
+Dán vào Supabase > SQL Editor (production) > Run:
+  /mnt/project-files/nhap-ai-tour-thiet-ke-rieng/sql/1-TAO-BANG.sql
+Chạy lại an toàn. In "Xong file 1/4".
+
+Sau khi merge và deploy: Admin > Tour đoàn thiết kế riêng > bấm "Nạp 21 chương
+trình có sẵn" (cần quyền đăng). Nút chỉ chạy khi bảng còn trống. Cách khác cho
+môi trường mới: database/seeds/0076 (file 2, 3, 4 cùng thư mục là seed này chia
+nhỏ, không bắt buộc).
+
+Nội dung file 1:
+  1. database/migrations/0078_custom_tour_programs.sql
+  2. database/policies/0054_custom_tour_programs_policies.sql
+  3. dòng schema_migrations 20261229050001 và 20261229050002
+Không quyền mới (dùng cms.page.read / update / publish), không env mới.
+
+Kiểm tra: /tour-thiet-ke/chuong-trinh-mau vẫn đủ 21 chương trình; Admin sửa một
+chương trình, Lưu nháp (web chưa đổi), Đăng (web đổi ngay).
+
+Quay lui: đưa code về bản trước, rồi chạy QUAY-LUI.sql cùng thư mục. Mất phần
+đã sửa trong bảng; web về danh sách 21 chương trình trong code.

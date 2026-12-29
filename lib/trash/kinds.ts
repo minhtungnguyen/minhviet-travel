@@ -7,7 +7,7 @@
  * switched off, so nothing returns to the website before someone looks at it.
  * Add a new kind here and it gets the screen, the filter and the restore button.
  */
-export type TrashKind = 'tin-tuc' | 'uu-dai' | 'tour-ghep' | 'showroom' | 'combo' | 'banner' | 'doi-tac' | 'binh-luan'
+export type TrashKind = 'tin-tuc' | 'uu-dai' | 'tour-ghep' | 'tour-doan' | 'showroom' | 'combo' | 'banner' | 'doi-tac' | 'binh-luan'
 
 export const TRASH_PATH = '/admin/thung-rac'
 /** The Media Library keeps its own trash tab: photos need their pictures and the "in use" check. */
@@ -69,6 +69,21 @@ export const TRASH_KINDS: TrashKindInfo[] = [
     unique: { column: 'slug', label: 'Đường dẫn' },
     deletedBy: 'updated_by',
     audit: { action: 'group_tour.restored', entityType: 'group_tour' },
+  },
+  {
+    kind: 'tour-doan',
+    label: 'Tour đoàn thiết kế riêng',
+    noun: 'chương trình',
+    table: 'custom_tour_programs',
+    columns: 'title:draft->>title, slug, updated_by',
+    // Deleting also switches the programme off, so taking it back never needs the publish right.
+    permission: 'cms.page.update',
+    restored: { is_visible: false },
+    restoredAs: 'Chưa hiện trên web',
+    editHref: (id) => `/admin/tour-doan/${id}`,
+    unique: { column: 'slug', label: 'Đường dẫn' },
+    deletedBy: 'updated_by',
+    audit: { action: 'custom_tour_program.restored', entityType: 'custom_tour_program' },
   },
   {
     kind: 'showroom',
@@ -161,6 +176,7 @@ export function toTrashRow(info: TrashKindInfo, r: Raw): TrashRow {
     'tin-tuc': `/tin-tuc/${text(r.slug)}`,
     'uu-dai': `/uu-dai/${text(r.slug)}`,
     'tour-ghep': [text(r.internal_code) || text(r.code), r.market === 'DOMESTIC' ? 'Trong nước' : 'Quốc tế'].filter(Boolean).join(' · '),
+    'tour-doan': `/tour-thiet-ke/chuong-trinh-mau/${text(r.slug)}`,
     showroom: r.kind === 'HOTEL' ? 'Khách sạn' : 'Du thuyền',
     combo: text(r.departure_city) && `Từ ${text(r.departure_city)}`,
     banner: text(r.link_url),

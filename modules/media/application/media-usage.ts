@@ -24,10 +24,13 @@
  * need one more `textRefs` entry) and in MEDIA_USAGE_COLUMNS: a test reads
  * the migrations and fails when a photo column is missing there.
  */
-
+import { coverPhotoOfPath, photoKey } from '@/lib/brand-cover/cover'
 import { LIBRARY_PATH } from '@/lib/media/library-url'
+import { publicMediaUrl } from '@/lib/media/media-store'
+import { isMissingProgramsTable } from '@/lib/custom-tour/programs-store'
+import { SAMPLE_PROGRAMS_ADMIN_PATH } from '@/lib/custom-tour/sample-programs-content'
 
-export type MediaUsageKind = 'article' | 'deal' | 'seo' | 'author' | 'banner' | 'share_kit' | 'showroom_area' | 'group_tour' | 'showroom' | 'combo' | 'partner' | 'page_content' | 'visa' | 'setting' | 'other'
+export type MediaUsageKind = 'article' | 'deal' | 'seo' | 'author' | 'banner' | 'share_kit' | 'showroom_area' | 'group_tour' | 'custom_tour' | 'showroom' | 'combo' | 'partner' | 'page_content' | 'visa' | 'setting' | 'other'
 
 /** Every column that can hold a Library photo, as `table.column`. */
 export const MEDIA_USAGE_COLUMNS = [
@@ -53,6 +56,8 @@ export const MEDIA_USAGE_COLUMNS = [
   'brands.logo_media_id',
   'destinations.media_asset_id',
   'user_profiles.avatar_media_id',
+  'custom_tour_programs.draft',
+  'custom_tour_programs.content',
 ] as const
 
 export type MediaUsage = {
@@ -145,6 +150,12 @@ export function textReferencesPath(text: string | null | undefined, storagePath:
   return pathNeedles(storagePath).some((needle) => text.includes(needle))
 }
 
+/** A brand cover names its photo by the key of the photo's address (lib/brand-cover), and keeps it after the photo leaves the Kho ảnh bìa. */
+const drawnOnCover = (cover: string | null, storagePath: string) => {
+  const key = coverPhotoOfPath(cover)
+  return key !== null && key === photoKey(publicMediaUrl(storagePath))
+}
+
 const textRefersTo = (asset: UsageAsset, text: string) => text.includes(asset.id) || textReferencesPath(text, asset.storagePath)
 const refersTo = (asset: UsageAsset, value: unknown) => textRefersTo(asset, JSON.stringify(value ?? null))
 
@@ -182,7 +193,7 @@ export function matchMediaUsages(assets: UsageAsset[], sources: MediaUsageSource
     const bodyText = article.body == null ? '' : JSON.stringify(article.body)
     for (const asset of assets) {
       const places: string[] = []
-      if (article.featured_media_id === asset.id || textReferencesPath(article.cover_image_path, asset.storagePath)) places.push('Ảnh bìa')
+      if (article.featured_media_id === asset.id || textReferencesPath(article.cover_image_path, asset.storagePath) || drawnOnCover(article.cover_image_path, asset.storagePath)) places.push('Ảnh bìa')
       if (bodyIds.has(asset.id) || textReferencesPath(bodyText, asset.storagePath)) places.push('Ảnh trong bài')
       if (article.deal && textReferencesPath(JSON.stringify(article.deal), asset.storagePath)) places.push('Logo đối tác')
       if (places.length) add(asset.id, { kind, label: article.title, ...inTrash(article.deleted_at, article.deleted_at ? places.join(' + ') : `${places.join(' + ')} · ${status}`, href) })
@@ -278,11 +289,12 @@ type Query<T> = { order: (column: string) => { range: (from: number, to: number)
 /** Supabase answers at most 1000 rows without saying it cut the rest. */
 const PAGE = 1000
 
-async function rows<T>(query: () => Query<T>, what: string): Promise<T[]> {
+async function rows<T>(query: () => Query<T>, what: string, missing?: (error: { message: string }) => boolean): Promise<T[]> {
   const all: T[] = []
   for (;;) {
     const { data, error } = await query().order('id').range(all.length, all.length + PAGE - 1)
     // Fail closed: an unreadable source must never look like "not used".
+    if (error && missing?.(error)) return []
     if (error) throw new Error(`Không kiểm tra được nơi dùng ảnh (${what}): ${error.message}`)
     all.push(...(data ?? []))
     if ((data ?? []).length < PAGE) return all
@@ -314,7 +326,7 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
     rows<T>(() => narrow(db.from(table).select(columns)) as Query<T>, what)
   type Named = { id: string; name: string; deleted_at: string | null }
 
-  const [articles, dealCategories, seo, authors, banners, shareKit, showroomAreas, groupTours, brands, destinations, profiles, showroomItems, combos, partners, blocks, visas, settings, attractionProducts, attractionVenues] =
+  const [articles, dealCategories, seo, authors, banners, shareKit, showroomAreas, groupTours, brands, destinations, profiles, showroomItems, combos, partners, blocks, visas, settings, attractionProducts, attractionVenues, customPrograms] =
     await Promise.all([
       read<UsageArticleRow>('content_articles', 'id, title, status, primary_category_id, featured_media_id, cover_image_path, body, deal, deleted_at', 'bài viết'),
       read<{ id: string; landing: unknown }>('content_categories', 'id, landing', 'chuyên mục', (q) => q.ilike('slug', dealCategorySlug)),
@@ -339,6 +351,12 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
       read<{ value: unknown }>('setting_values', 'value', 'cài đặt'),
       read<{ slug: string; image_url: string | null; gallery_images: unknown }>('attraction_products', 'slug, image_url, gallery_images', 'vé vui chơi'),
       read<{ slug: string; image_url: string | null }>('attraction_venues', 'slug, image_url', 'khu vui chơi'),
+      // Before SQL 0078 this table does not exist: nothing there can use a photo.
+      rows<{ slug: string; draft: { title?: string } | null; content: unknown; deleted_at: string | null }>(
+        () => db.from('custom_tour_programs').select('slug, draft, content, deleted_at'),
+        'chương trình mẫu',
+        isMissingProgramsTable,
+      ),
     ])
 
   const textRefs: UsageTextRef[] = [
@@ -349,6 +367,7 @@ export async function loadMediaUsageSources(db: Db, assets: UsageAsset[], dealCa
     ...combos.map((r) => ({ kind: 'combo' as const, label: r.name, value: r.gallery, ...inTrash(r.deleted_at, 'Ảnh combo', `/admin/combo/${r.id}`) })),
     ...partners.map((r) => ({ kind: 'partner' as const, label: r.name, value: r.logo_url, ...inTrash(r.deleted_at, 'Logo đối tác', `/admin/doi-tac/${r.id}`) })),
     ...blocks.filter(liveOrDraft).map((r) => ({ kind: 'page_content' as const, label: r.cms_sections?.cms_page_versions?.title || 'Nội dung trang', detail: 'Ảnh trong Nội dung trang', href: '/admin/noi-dung', value: r.config })),
+    ...customPrograms.map((r) => ({ kind: 'custom_tour' as const, label: r.draft?.title || r.slug, value: [r.draft, r.content], ...inTrash(r.deleted_at, 'Ảnh chương trình mẫu', `${SAMPLE_PROGRAMS_ADMIN_PATH}/${r.slug}`) })),
     ...visas.map((r) => ({ kind: 'visa' as const, label: r.name, detail: 'Ảnh danh mục visa', href: '/admin/cms/visa', value: r.image_src })),
     ...settings.map((r) => ({ kind: 'setting' as const, label: 'Cài đặt website', detail: 'Ảnh hoặc file trong Settings', href: '/admin/settings', value: r.value })),
     ...[...attractionProducts, ...attractionVenues].map((r) => ({ kind: 'other' as const, label: r.slug, detail: 'Ảnh vé vui chơi', href: null, value: r })),

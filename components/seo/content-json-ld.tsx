@@ -90,7 +90,7 @@ export function ContentArticleJsonLd({ article, pageUrl, crumbs }: { article: Pu
         mainEntityOfPage: pageUrl,
         headline: article.title.slice(0, 110),
         description: article.seo.description || article.excerpt,
-        image: [absolute(article.seo.ogImage ?? article.image.src)],
+        image: [absolute(article.seo.ogImage ?? article.image.share ?? article.image.src)],
         datePublished: article.publishedAt,
         dateModified: article.modifiedAt ?? article.publishedAt,
         inLanguage: 'vi-VN',

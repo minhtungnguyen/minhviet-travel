@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { brandCoverContentSchema, brandCoverContentSeed, type BrandCoverPhoto } from '@/lib/brand-cover/cover-content'
-import { chooseCoverPhoto, coverDate, coverPath, coverPhotoOfPath, findPhotoByKey, normalizePlace, parseCoverFile, photoKey, placeLabels, titleFontSize } from '@/lib/brand-cover/cover'
+import { brandCoverImages, chooseCoverPhoto, coverDate, coverPath, coverPhotoOfPath, findPhotoByKey, normalizePlace, parseCoverFile, photoKey, placeLabels, titleFontSize } from '@/lib/brand-cover/cover'
 
 const ID = '0b6f3a2e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'
 const lanHa = (n: number): BrandCoverPhoto => ({ src: `/images/anh-bia/lan-ha-${n}.webp`, alt: '', place: 'Cát Bà – Lan Hạ' })
@@ -8,6 +8,12 @@ const ninhBinh: BrandCoverPhoto = { src: '/images/anh-bia/ninh-binh.webp', alt: 
 const chung: BrandCoverPhoto = { src: '/images/anh-bia/ho-chieu.webp', alt: '', place: 'Chung' }
 
 describe('brand cover', () => {
+  it('keeps the key of a Library photo after it moves to /kho-anh/', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co')
+    expect(photoKey('/kho-anh/uploads/a%20b.webp')).toBe(photoKey('https://x.supabase.co/storage/v1/object/public/media-public/uploads/a%20b.webp'))
+    vi.unstubAllEnvs()
+  })
+
   it('seed is valid', () => {
     expect(() => brandCoverContentSchema.parse(brandCoverContentSeed)).not.toThrow()
   })
@@ -20,10 +26,27 @@ describe('brand cover', () => {
     expect(p).toMatch(/^\/(?!\/)[A-Za-z0-9._/-]+$/)
     expect(coverPhotoOfPath(p)).toBe(photoKey(ninhBinh.src))
     expect(coverPhotoOfPath('/images/x.jpg')).toBeNull()
-    expect(parseCoverFile(ID, 'ban-tin.jpg')).toEqual({ articleId: ID, photo: 'ban-tin' })
+    expect(parseCoverFile(ID, 'ban-tin.jpg')).toEqual({ articleId: ID, photo: 'ban-tin', card: false })
     expect(parseCoverFile('nope', 'ban-tin.jpg')).toBeNull()
     expect(parseCoverFile(ID, '../x.jpg')).toBeNull()
     expect(findPhotoByKey([ninhBinh, chung], photoKey(chung.src))).toBe(chung)
+  })
+
+  it('shows a cover through its card and share addresses, renewed when the title or category changes', () => {
+    const stored = coverPath(ID, ninhBinh)
+    const drawn = { title: 'Ninh Bình mùa lúa chín', category: 'Du lịch Việt Nam', date: '28/12/2026' }
+    const shown = brandCoverImages(stored, drawn)!
+    const file = (src: string) => parseCoverFile(ID, src.split('/').pop()!)
+    expect(file(shown.src)).toEqual({ articleId: ID, photo: photoKey(ninhBinh.src), card: true })
+    expect(file(shown.share)).toEqual({ articleId: ID, photo: photoKey(ninhBinh.src), card: false })
+    expect(brandCoverImages(stored, drawn)).toEqual(shown)
+    for (const change of [{ title: 'Khác' }, { category: 'Hải Phòng' }, { date: '01/01/2027' }]) {
+      const next = brandCoverImages(stored, { ...drawn, ...change })!
+      expect(next.src).not.toBe(shown.src)
+      expect(next.share).not.toBe(shown.share)
+    }
+    expect(brandCoverImages('/images/x.jpg', drawn)).toBeNull()
+    expect(brandCoverImages(null, drawn)).toBeNull()
   })
 
   it('uses a photo only for the exact place (owner rule)', () => {

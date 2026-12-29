@@ -81,7 +81,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const article = await getPublicArticle(slug)
   if (!article) return { title: 'Không tìm thấy bài viết | Minh Việt Travel', robots: { index: false, follow: true } }
   const path = articlePath(article.slug)
-  const image = article.seo.ogImage ?? article.image.src
+  const image = article.seo.ogImage ?? article.image.share ?? article.image.src
   return {
     title: article.seo.title,
     description: article.seo.description,

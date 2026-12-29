@@ -73,6 +73,7 @@ const LABELS: Record<string, string> = {
   ogImage: 'Ảnh khi chia sẻ (đường dẫn)',
   items: 'Danh sách',
   steps: 'Các bước',
+  choices: 'Lựa chọn',
   meals: 'Bữa ăn (vd: Ăn trưa, tối)',
   time: 'Giờ hoặc buổi (để trống được)',
   cards: 'Thẻ',
@@ -311,6 +312,21 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['compare.listHint', 'Câu hướng dẫn ở đầu danh sách tour'],
   ['compare.pickMore', 'Thanh cuối màn hình: khi mới chọn 1 tour'],
   ['compare.canAddMore', 'Thanh cuối màn hình: khi đã chọn 2–3 tour'],
+  // Chương trình mẫu Tour thiết kế riêng (lib/custom-tour/sample-programs-content.ts)
+  ['listing.tabs', 'Tab đầu danh sách (phù hợp với ai)'],
+  ['tabs.all', 'Tab hiện tất cả'],
+  ['tabs.family', 'Tab nhóm gia đình'],
+  ['tabs.company', 'Tab doanh nghiệp'],
+  ['tabs.both', 'Tab phù hợp cả hai'],
+  ['tabs.familyOnly', 'Trong tab gia đình: tiêu đề nhóm "chỉ dành cho gia đình"'],
+  ['tabs.alsoFamily', 'Trong tab gia đình: tiêu đề nhóm "cũng phù hợp"'],
+  ['tabs.companyOnly', 'Trong tab doanh nghiệp: tiêu đề nhóm "chỉ dành cho doanh nghiệp"'],
+  ['tabs.alsoCompany', 'Trong tab doanh nghiệp: tiêu đề nhóm "cũng phù hợp"'],
+  ['listing.priceNote', 'Câu thay cho giá khi chưa điền giá tham khảo'],
+  ['listing.priceFromLabel', 'Chữ đứng trước giá tham khảo'],
+  ['listing.priceUnit', 'Đơn vị giá tham khảo'],
+  ['detail.choiceBadge', 'Nhãn khi có nhiều lựa chọn trong ngày ({n} = số lựa chọn)'],
+  ['detail.choiceLabel', 'Chữ trên từng lựa chọn (tự đánh số 1, 2)'],
   ['quote.dateButton', 'Ngày CHƯA có giá: chữ trên nút ({date} = ngày khách chọn)'],
   ['quote.dateHint', 'Tour CHƯA có giá: câu nhắc trên lịch khởi hành'],
   ['quote.booking', 'Khi tour ĐÃ có giá'],
@@ -323,6 +339,12 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['quote.booking.submitLabel', 'Chữ trên nút gửi của form'],
   ['quote.booking.successMessage', 'Câu hiện sau khi khách gửi form'],
   ['daily.enabled', 'Bật tin nhắc đăng bài 08:00 trong Telegram'],
+  ['decor.enabled', 'Hiện các hình trang trí (tắt = ẩn cả 5 hình)'],
+  ['decor.hero', 'Đầu trang, góc dưới bên phải (gợi ý: Nhà hát Lớn)'],
+  ['decor.routes', 'Mục Ba lối khám phá, góc trên bên phải (gợi ý: cổng đền Kiếp Bạc; chỉ hiện trên máy tính)'],
+  ['decor.journeys', 'Mục Hành trình gợi ý, góc trên bên trái (gợi ý: cành hoa phượng)'],
+  ['decor.news', 'Mục Tin tức, góc trên bên phải (gợi ý: bát bánh đa cua; chỉ hiện trên máy tính)'],
+  ['decor.business', 'Mục Doanh nghiệp, góc trên bên phải (gợi ý: voọc Cát Bà; chỉ hiện trên máy tính)'],
   ['videos.enabled', 'Hiện khối video (chưa có link nào thì khối tự ẩn)'],
   ['videos.allLabel', 'Chữ trên nút xem tất cả chủ đề'],
   ['videos.topics', 'Các chủ đề video'],
@@ -335,6 +357,7 @@ function labelFor(path: string[]): string {
   const joined = path.join('.')
   const key = path[path.length - 1] ?? ''
   if (path[0] === 'mediaMentions' && path.length > 2 && MENTION_FIELD_LABELS[key]) return MENTION_FIELD_LABELS[key]
+  if (path[0] === 'decor' && path.length > 2 && DECOR_FIELD_LABELS[key]) return DECOR_FIELD_LABELS[key]
   const match = [...PATH_LABELS, ...PIPELINE_GUIDE_PATH_LABELS].find(([suffix]) => joined === suffix || joined.endsWith(`.${suffix}`))
   return match ? match[1] : humanize(path[path.length - 1] ?? '')
 }
@@ -358,9 +381,19 @@ const MENTION_FIELD_LABELS: Record<string, string> = {
   imagePosition: 'Phần ảnh giữ lại khi cắt khung (để trống = phần trên)',
 }
 
+/** Khám phá Hải Phòng → hình 3D trang trí: every slot has the same boxes. */
+const DECOR_FIELD_LABELS: Record<string, string> = {
+  show: 'Hiện hình này',
+  image: 'Ảnh PNG hoặc WebP nền trong suốt, nên vuông 1000px trở lên (chưa có ảnh = không hiện gì)',
+  size: 'Cỡ hình',
+  tilt: 'Độ nghiêng (-45 đến 45; số âm = nghiêng sang trái, 0 = thẳng)',
+  float: 'Trôi nhẹ lên xuống',
+}
+
 /** Vietnamese names of dropdown options, by list and field. Options not listed show their stored value. */
 const OPTION_LABELS: Record<string, Record<string, string>> = {
   'mediaMentions.kind': Object.fromEntries(Object.entries(MENTION_KIND_TEXT).map(([kind, t]) => [kind, t.label])),
+  'decor.size': { small: 'Nhỏ', medium: 'Vừa', large: 'Lớn' },
   'mediaMentions.imagePosition': { top: 'Phần trên', center: 'Phần giữa', bottom: 'Phần dưới' },
 }
 
@@ -400,6 +433,7 @@ export function SchemaField(props: FieldProps) {
           optional={optional}
           readOnly={readOnly}
           onChange={(next) => onChange(next ?? undefined)}
+          contain={path[0] === 'decor'}
           extraKeys={Object.keys(def.shape ?? {}).filter((k) => !['src', 'alt', 'width', 'height'].includes(k))}
         />
         <ErrorText path={path} errors={errors} />

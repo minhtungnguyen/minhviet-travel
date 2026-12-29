@@ -16,6 +16,8 @@ insert into share_kit_posts (id, website_id, content_type, content_ref, content_
   ('76000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'article', 'x', 'X', '/x', 'facebook', 'X', 'x', 'https://x.test/x',
    'https://x.supabase.co/storage/v1/object/public/media-public/a.jpg', 'shared');
 alter table share_kit_posts enable trigger user;
+insert into custom_tour_programs (id, website_id, slug, draft, content) values
+  ('76000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', 'r2-gia', '{"image":{"src":"https://x.supabase.co/storage/v1/object/public/media-public/a.jpg"}}', '{"image":{"src":"https://x.supabase.co/storage/v1/object/public/media-public/b.jpg"}}');
 create temp table before_switch as select to_jsonb(g) j from group_tours g where id = '76000000-0000-4000-8000-000000000001';
 
 \o /dev/null
@@ -28,6 +30,7 @@ do $$ begin
           and download_forms->0->>'url' = '/kho-anh/f.pdf' from group_tours where id = '76000000-0000-4000-8000-000000000001'), 'tour addresses switched';
   assert (select image_url = '/kho-anh/a.jpg' and status = 'shared' from share_kit_posts where id = '76000000-0000-4000-8000-000000000002'), 'published post switched, status kept';
   assert (select count(*) from media_url_backup_r2 where row_id = '76000000-0000-4000-8000-000000000001' and old_value like '%supabase.co%') = 3, 'old values kept after running twice';
+  assert (select draft->'image'->>'src' = '/kho-anh/a.jpg' and content->'image'->>'src' = '/kho-anh/b.jpg' and draft_version = 1 from custom_tour_programs where id = '76000000-0000-4000-8000-000000000003'), 'sample programme switched, draft version kept';
   assert not exists (select 1 from pg_trigger where not tgisinternal and tgenabled = 'D' and tgrelid in ('group_tours'::regclass, 'share_kit_posts'::regclass, 'combos'::regclass)), 'triggers back on';
   assert not has_table_privilege('authenticated', 'media_url_backup_r2', 'select') and not has_table_privilege('anon', 'media_url_backup_r2', 'select'), 'backup table closed';
 end $$;
@@ -39,6 +42,7 @@ do $$ begin
   assert (select image_url like 'https://x.supabase.co/%/a.jpg' from share_kit_posts where id = '76000000-0000-4000-8000-000000000002'), 'post restored';
 end $$;
 
+delete from custom_tour_programs where id = '76000000-0000-4000-8000-000000000003';
 delete from group_tours where id = '76000000-0000-4000-8000-000000000001';
 alter table share_kit_posts disable trigger user;
 delete from share_kit_posts where id = '76000000-0000-4000-8000-000000000002';

@@ -3,19 +3,19 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, Check, CheckCircle2, Copy, ExternalLink, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, Check, CheckCircle2, Copy, ExternalLink, Eye, EyeOff, Plus, Trash2 } from 'lucide-react'
 import { MVButton } from '@/components/mv/mv-button'
 import { SchemaField, type FieldErrors } from '@/components/admin/content-editor/schema-form'
 import { STATE_LABEL } from '@/components/admin/custom-tours/program-list'
-import { publishProgramsAction, removeProgramAction, saveProgramAction } from '@/app/admin/tour-doan/actions'
+import { publishProgramAction, removeProgramAction, saveProgramAction, setProgramVisibleAction } from '@/app/admin/tour-doan/actions'
 import { stableStringify } from '@/lib/cms/page-draft'
-import { programFingerprint, type LiveState } from '@/lib/custom-tour/program-ops'
-import { programSchema, SAMPLE_PROGRAM_AUDIENCES, sampleProgramPath, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
+import type { LiveState } from '@/lib/custom-tour/program-ops'
+import { DEFAULT_PROGRAM_TABS, programFit, programSchema, SAMPLE_PROGRAM_AUDIENCES, sampleProgramPath, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
 import { addTransport, hasTransport } from '@/lib/custom-tour/transport-text'
 import { TRANSPORT_LABELS } from '@/lib/group-tours/derive'
 import { cn } from '@/lib/utils'
 
-type Field = Exclude<keyof SampleProgram, 'slug' | 'show' | 'featured' | 'audiences'>
+type Field = Exclude<keyof SampleProgram, 'slug' | 'show' | 'featured' | 'audiences' | 'referencePrice' | 'referencePriceNote'>
 type Group = { id: string; title: string; hint?: string; columns?: boolean; fields: [Field, string][] }
 
 const GROUPS: Group[] = [
@@ -24,20 +24,31 @@ const GROUPS: Group[] = [
     fields: [
       ['title', 'Tên chương trình'], ['subtitle', 'Dòng phụ dưới tên'], ['route', 'Tuyến điểm (vd: Hải Phòng – Cát Bà)'], ['region', 'Vùng'],
       ['duration', 'Thời lượng (vd: 2 ngày 1 đêm)'], ['days', 'Số ngày (dùng cho bộ lọc)'], ['departFrom', 'Khởi hành từ'], ['transport', 'Phương tiện'],
-      ['stay', 'Lưu trú'], ['groupSize', 'Quy mô đoàn (để trống được)'],
+      ['stay', 'Lưu trú'], ['groupSize', 'Quy mô đoàn, vd: Nhóm doanh nghiệp 40 khách, Nhóm 3 gia đình (để trống được)'],
     ],
   },
   { id: 'gioi-thieu', title: 'Giới thiệu và chủ đề', fields: [['summary', 'Đoạn giới thiệu'], ['themes', 'Nhãn chủ đề, vd Team Building (tối đa 6)']] },
   { id: 'anh', title: 'Ảnh', hint: 'Chỉ dùng ảnh chụp đúng nơi trong chương trình, không lộ tên công ty khách.', fields: [['image', 'Ảnh bìa'], ['gallery', 'Ảnh trong trang chi tiết (tối đa 12)']] },
   { id: 'diem-nhan', title: 'Điểm nhấn', fields: [['highlights', 'Điểm nhấn (tối đa 6)']] },
-  { id: 'lich-trinh', title: 'Lịch trình', fields: [['itinerary', 'Ngày']] },
-  { id: 'dich-vu', title: 'Dịch vụ và ghi chú', fields: [['includes', 'Bao gồm'], ['excludes', 'Không bao gồm'], ['options', 'Phương án thêm'], ['notes', 'Ghi chú']] },
+  { id: 'lich-trinh', title: 'Lịch trình', hint: 'Ngày hay buổi nào đoàn được chọn 1 trong 2: thêm 2 đến 4 mục vào phần "Lựa chọn" của dòng đó. Không có thì để trống.', fields: [['itinerary', 'Ngày']] },
+  { id: 'dich-vu', title: 'Dịch vụ và ghi chú', fields: [['includes', 'Bao gồm'], ['excludes', 'Không bao gồm'], ['options', 'Phương án cho cả chương trình (vd hai kịch bản gala)'], ['notes', 'Ghi chú']] },
 ]
 
-export function ProgramEditor({ slug, initial, state, onWeb, canUpdate, canPublish }: {
+const FIT_NOTE = {
+  both: `Hiện ở cả ba tab "${DEFAULT_PROGRAM_TABS.family}", "${DEFAULT_PROGRAM_TABS.company}" và "${DEFAULT_PROGRAM_TABS.both}".`,
+  family: `Chỉ hiện ở tab "${DEFAULT_PROGRAM_TABS.family}".`,
+  company: `Chỉ hiện ở tab "${DEFAULT_PROGRAM_TABS.company}".`,
+  other: `Chỉ hiện ở tab "${DEFAULT_PROGRAM_TABS.all}".`,
+} as const
+const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60'
+
+export function ProgramEditor({ id, version: initialVersion, initial, initialClientName, state, onWeb, canUpdate, canPublish }: {
   /** null = programme not saved yet. */
-  slug: string | null
+  id: string | null
+  /** draft_version the form was opened with: stops one person overwriting another. */
+  version: number
   initial: SampleProgram
+  initialClientName: string
   state: LiveState
   onWeb: boolean
   canUpdate: boolean
@@ -45,46 +56,57 @@ export function ProgramEditor({ slug, initial, state, onWeb, canUpdate, canPubli
 }) {
   const router = useRouter()
   const [value, setValue] = useState(initial)
-  /** What is stored now: the starting point for "changed?" and for spotting a colleague's save. */
-  const [baseline, setBaseline] = useState(initial)
+  const [clientName, setClientName] = useState(initialClientName)
+  /** What is stored now: the starting point for "changed?". */
+  const [baseline, setBaseline] = useState({ value: initial, clientName: initialClientName })
+  const [version, setVersion] = useState(initialVersion)
   const [errors, setErrors] = useState<FieldErrors>(new Map())
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, startTransition] = useTransition()
-  const dirty = !slug || stableStringify(value) !== stableStringify(baseline)
+  const slug = id ? initial.slug : null
+  const dirty = !id || clientName !== baseline.clientName || stableStringify(value) !== stableStringify(baseline.value)
   const set = (field: keyof SampleProgram, next: unknown) => setValue((v) => ({ ...v, [field]: next }) as SampleProgram)
 
   const submit = (publish: boolean) =>
     startTransition(async () => {
       setMessage(null)
-      let savedSlug = slug
+      let current = { id, version }
+      let newSlug: string | undefined
       if (dirty) {
-        const saved = await saveProgramAction(slug, value, programFingerprint(baseline))
+        const saved = await saveProgramAction(id, value, clientName, version)
         if (!saved.ok) {
           setErrors(new Map((saved.errors ?? []).map((e) => [e.path, e.message])))
           setMessage({ ok: false, text: saved.message })
           return
         }
-        if (saved.program) {
-          savedSlug = saved.program.slug
-          setValue(saved.program)
-          setBaseline(saved.program)
-        }
+        current = { id: saved.id ?? id, version: saved.version ?? version }
+        newSlug = saved.slug
+        setVersion(current.version)
+        setBaseline({ value, clientName })
         setErrors(new Map())
         setMessage({ ok: true, text: saved.message })
       }
-      if (publish) {
-        const result = await publishProgramsAction()
+      if (publish && current.id) {
+        const result = await publishProgramAction(current.id, current.version)
         setMessage({ ok: result.ok, text: result.message })
       }
-      if (savedSlug && savedSlug !== slug) router.replace(`/admin/tour-doan/${savedSlug}`)
+      if (newSlug) router.replace(`/admin/tour-doan/${newSlug}`)
       else router.refresh()
+    })
+
+  const toggleVisible = () =>
+    startTransition(async () => {
+      if (!id) return
+      const result = await setProgramVisibleAction(id, !onWeb)
+      setMessage({ ok: result.ok, text: result.message })
+      router.refresh()
     })
 
   const remove = () =>
     startTransition(async () => {
-      if (!slug) return
-      const result = await removeProgramAction(slug)
+      if (!id) return
+      const result = await removeProgramAction(id)
       if (result.ok) router.push('/admin/tour-doan')
       else setMessage({ ok: false, text: result.message })
     })
@@ -102,7 +124,12 @@ export function ProgramEditor({ slug, initial, state, onWeb, canUpdate, canPubli
           </p>
         </div>
         {slug && (
-          <div className="flex gap-4 text-sm">
+          <div className="flex flex-wrap gap-4 text-sm">
+            {canPublish && state !== 'draft' && (
+              <button type="button" disabled={busy} onClick={toggleVisible} className="inline-flex items-center gap-1.5 text-mv-journey-blue hover:underline">
+                {onWeb ? <EyeOff className="size-4" /> : <Eye className="size-4" />} {onWeb ? 'Ẩn khỏi web' : 'Hiện lại trên web'}
+              </button>
+            )}
             {canUpdate && <Link href={`/admin/tour-doan/new?tu=${slug}`} className="inline-flex items-center gap-1.5 text-mv-journey-blue hover:underline"><Copy className="size-4" /> Nhân bản</Link>}
             {onWeb && <a href={sampleProgramPath(slug)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-mv-journey-blue hover:underline">Xem trên web <ExternalLink className="size-4" /></a>}
           </div>
@@ -110,7 +137,7 @@ export function ProgramEditor({ slug, initial, state, onWeb, canUpdate, canPubli
       </div>
 
       <p className="rounded-lg bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
-        Không ghi giá, tên công ty khách, ngày đi cụ thể, số hiệu chuyến bay hay tên khách sạn, nhà hàng đối tác. Nút &quot;{canPublish ? 'Đưa lên web' : 'Gửi duyệt'}&quot; gửi luôn các thay đổi nháp khác trong danh sách, nếu có.
+        Không ghi giá, tên công ty khách, ngày đi cụ thể, số hiệu chuyến bay hay tên khách sạn, nhà hàng đối tác. Giá chỉ điền ở ô Giá tham khảo. {canPublish ? 'Nút "Đăng" chỉ đưa chương trình này lên web.' : 'Lưu nháp xong, người có quyền đăng sẽ thấy ở mục chờ đăng.'}
       </p>
 
       <nav aria-label="Các phần của chương trình" className="flex flex-wrap gap-2">
@@ -152,11 +179,30 @@ export function ProgramEditor({ slug, initial, state, onWeb, canUpdate, canPubli
                     </label>
                   ))}
                 </div>
+                <p className="mt-1.5 text-xs text-muted-foreground">{FIT_NOTE[programFit(value.audiences)]}</p>
                 {audiencesError && <p className="mt-1 text-xs text-destructive">Chọn ít nhất một nhóm khách.</p>}
               </fieldset>
-              <label className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <input type="checkbox" className="size-4" disabled={!canUpdate} checked={value.show} onChange={(e) => set('show', e.target.checked)} />
-                Hiện trên web
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-medium text-foreground">
+                  <span className="mb-1.5 block">Giá tham khảo, đồng/khách (để trống = web ghi &quot;Báo giá theo đoàn&quot;)</span>
+                  <input
+                    inputMode="numeric"
+                    className={INPUT}
+                    disabled={!canUpdate}
+                    placeholder="vd 2.350.000"
+                    value={value.referencePrice ? value.referencePrice.toLocaleString('vi-VN') : ''}
+                    onChange={(e) => set('referencePrice', Number(e.target.value.replace(/\D/g, '').slice(0, 12)) || null)}
+                  />
+                  {errors.get('referencePrice') && <span className="mt-1 block text-xs font-normal text-destructive">{errors.get('referencePrice')}</span>}
+                </label>
+                <label className="block text-sm font-medium text-foreground">
+                  <span className="mb-1.5 block">Ghi chú cạnh giá (vd: đoàn 40 khách, áp dụng năm 2027)</span>
+                  <input className={INPUT} maxLength={120} disabled={!canUpdate} value={value.referencePriceNote ?? ''} onChange={(e) => set('referencePriceNote', e.target.value)} />
+                </label>
+              </div>
+              <label className="block rounded-lg border border-dashed border-border bg-secondary/40 p-3 text-sm font-medium text-foreground">
+                <span className="mb-1.5 block">Khách thật (chỉ nội bộ xem, không bao giờ lên web)</span>
+                <input className={INPUT} maxLength={200} disabled={!canUpdate} placeholder="vd tên công ty, ngày đi" value={clientName} onChange={(e) => setClientName(e.target.value)} />
               </label>
             </div>
           )}
@@ -167,7 +213,7 @@ export function ProgramEditor({ slug, initial, state, onWeb, canUpdate, canPubli
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {confirmDelete ? (
             <>
-              <span className="text-foreground">Xóa hẳn chương trình này? Nếu chỉ muốn tạm cất, hãy bỏ chọn &quot;Hiện trên web&quot;.</span>
+              <span className="text-foreground">Chuyển chương trình này vào Thùng rác? Nếu chỉ muốn tạm cất, hãy bấm &quot;Ẩn khỏi web&quot;.</span>
               <MVButton type="button" size="sm" variant="danger" loading={busy} onClick={remove}>Xóa</MVButton>
               <MVButton type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Không xóa</MVButton>
             </>
@@ -189,7 +235,7 @@ export function ProgramEditor({ slug, initial, state, onWeb, canUpdate, canPubli
             )}
             <div className="ml-auto flex gap-2">
               <MVButton type="button" variant="outline" size="sm" loading={busy} disabled={!dirty} onClick={() => submit(false)}>Lưu nháp</MVButton>
-              <MVButton type="button" size="sm" loading={busy} disabled={!dirty && state !== 'pending'} onClick={() => submit(true)}>{canPublish ? 'Đưa lên web' : 'Gửi duyệt'}</MVButton>
+              {canPublish && <MVButton type="button" size="sm" loading={busy} disabled={!dirty && state === 'live'} onClick={() => submit(true)}>Đăng</MVButton>}
             </div>
           </div>
         </div>

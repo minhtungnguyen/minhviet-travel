@@ -12,6 +12,7 @@ import {
   findBannedPhrases,
   hasBlockingCheck,
   pickTopics,
+  planTopics,
   readDraftAnswer,
   runDraftChecks,
   urlKey,
@@ -187,6 +188,34 @@ describe('daily topic pick', () => {
   it('takes the topics furthest behind their weekly target, never a paused or full one', () => {
     expect(pickTopics(topics, { a: 2, b: 0, c: 1 }, 3).map((t) => t.id)).toEqual(['b', 'a'])
     expect(pickTopics(topics, {}, 2).map((t) => t.id)).toEqual(['a', 'b'])
+  })
+  it('a topic without news keeps its target but waits behind topics tried less', () => {
+    const t = (id: string, sortOrder: number) => ({ id, postsPerWeek: 1, sortOrder, isActive: true })
+    expect(pickTopics([t('a', 1), t('b', 2)], {}, 2, { a: 1 }).map((x) => x.id)).toEqual(['b', 'a'])
+  })
+  describe('planTopics', () => {
+    const topics = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id, i) => ({ id, postsPerWeek: 1, sortOrder: i, isActive: true }))
+    const run = (topicId: string, status: string, over = {}) => ({ topicId, automatic: true, day: '2026-12-29', status, hasArticle: status === 'ready', ...over })
+    const plan = (runs: ReturnType<typeof run>[], replacing?: number) => planTopics({ topics, runs, today: '2026-12-29', draftsPerDay: 3, replacing })
+    const ids = (p: ReturnType<typeof plan>) => p.topics.map((x) => x.id)
+
+    it('two topics without news are replaced by two others (the morning of 29/12/2026)', () => {
+      expect(ids(plan([]))).toEqual(['a', 'b', 'c'])
+      expect(ids(plan([run('a', 'done'), run('b', 'done'), run('c', 'ready')], 2))).toEqual(['d', 'e'])
+    })
+    it('stops at three drafts, and after six searches', () => {
+      expect(plan([run('a', 'ready'), run('b', 'ready'), run('c', 'processing')])).toMatchObject({ topics: [], skipped: 'Hôm nay đã soạn đủ số bài.' })
+      expect(plan(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => run(id, 'done')), 1).skipped).toContain('đã tìm 6 chủ đề')
+    })
+    it('a failure is not replaced in the same run, and is retried by the later call', () => {
+      const runs = [run('a', 'failed'), run('b', 'done'), run('c', 'ready')]
+      expect(ids(plan(runs, 1))).toEqual(['d'])
+      expect(ids(plan(runs))).toEqual(['a', 'd'])
+    })
+    it('no news earlier in the week does not use up the weekly target; a draft does', () => {
+      const monday = { day: '2026-12-28' }
+      expect(ids(planTopics({ topics: topics.slice(0, 2), runs: [run('a', 'done', monday), run('b', 'ready', monday)], today: '2026-12-29', draftsPerDay: 3 }) as ReturnType<typeof plan>)).toEqual(['a'])
+    })
   })
   it('starts the week on Monday 00:00 in Việt Nam', () => {
     // Tuesday 22/12/2026 06:00 VN; the week began Monday 21/12 00:00 VN = 20/12 17:00 UTC

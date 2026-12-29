@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { publicMediaUrl } from '@/lib/content/admin-article-media'
+import { publicMediaUrl } from '@/lib/media/media-store'
 import { sentPhotoPath } from '@/lib/brand-cover/cover'
 import type { BrandCoverPhoto } from '@/lib/brand-cover/cover-content'
 

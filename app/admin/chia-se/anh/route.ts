@@ -2,6 +2,8 @@ import sharp from 'sharp'
 import { NextResponse, type NextRequest } from 'next/server'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { CHANNEL_SPECS, isShareChannel, slugifyCampaign } from '@/lib/share-kit/share-kit'
+import { libraryStoragePath } from '@/lib/media/library-url'
+import { openPublicFile } from '@/lib/media/media-store'
 import { resolveShareImageUrl } from '@/lib/share-kit/image-source'
 
 export const dynamic = 'force-dynamic'
@@ -21,13 +23,15 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
   const channel = params.get('kenh')
   if (!isShareChannel(channel)) return NextResponse.json({ error: 'Kênh không hợp lệ' }, { status: 400 })
-  const source = resolveShareImageUrl(params.get('src') ?? '', request.nextUrl.origin)
+  const src = params.get('src') ?? ''
+  const source = resolveShareImageUrl(src, request.nextUrl.origin)
   if (!source) return NextResponse.json({ error: 'Ảnh không thuộc website' }, { status: 400 })
 
+  const storagePath = libraryStoragePath(src)
   let input: Buffer
   try {
-    const res = await fetch(source, { redirect: 'error', signal: AbortSignal.timeout(10_000), cache: 'no-store' })
-    if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('image/')) throw new Error(`HTTP ${res.status}`)
+    const res = storagePath ? await openPublicFile(storagePath) : await fetch(source, { redirect: 'error', signal: AbortSignal.timeout(10_000), cache: 'no-store' })
+    if (!res?.ok || !(res.headers.get('content-type') ?? '').startsWith('image/')) throw new Error(`HTTP ${res?.status}`)
     if (Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) throw new Error('too large')
     input = Buffer.from(await res.arrayBuffer())
     if (input.byteLength > MAX_BYTES) throw new Error('too large')

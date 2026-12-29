@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { shareImage } from '@/lib/media/optimized-image'
+import { absoluteShareImage, shareImage } from '@/lib/media/optimized-image'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ChevronRight, Landmark, MapPin } from 'lucide-react'
@@ -95,7 +95,7 @@ export default async function HaiPhongPage() {
         name: `${trip.title} (${trip.duration})`,
         description: trip.route,
         url: `${SITE_URL}${sampleProgramPath(trip.slug)}`,
-        ...(trip.image.src && { image: new URL(shareImage(trip.image.src), SITE_URL).href }),
+        ...(trip.image.src && { image: absoluteShareImage(trip.image.src) }),
         provider: { '@type': 'TravelAgency', name: 'Minh Việt Travel', url: SITE_URL },
       },
     })),

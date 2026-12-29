@@ -7,7 +7,7 @@
  *      image, author avatar, brand logo, destination, staff avatar. Public
  *      pages only resolve ids whose row has `deleted_at is null`, so moving
  *      such a photo to the trash breaks it on the website at once.
- *   2. by public URL (`.../media-public/<storage_path>`): promo banners,
+ *   2. by public URL (`.../media-public/<storage_path>` or `/kho-anh/<storage_path>`): promo banners,
  *      Share Kit posts, showroom area covers, URLs pasted into an article,
  *      partner logos, hotel/ship and combo galleries, page content, visa
  *      photos, passport samples and forms of a tour, website settings.
@@ -25,7 +25,8 @@
  * the migrations and fails when a photo column is missing there.
  */
 import { coverPhotoOfPath, photoKey } from '@/lib/brand-cover/cover'
-import { publicMediaUrl } from '@/lib/media/public-media-url'
+import { LIBRARY_PATH } from '@/lib/media/library-url'
+import { publicMediaUrl } from '@/lib/media/media-store'
 import { isMissingProgramsTable } from '@/lib/custom-tour/programs-store'
 import { SAMPLE_PROGRAMS_ADMIN_PATH } from '@/lib/custom-tour/sample-programs-content'
 
@@ -138,7 +139,9 @@ function pathNeedles(storagePath: string): string[] {
   const encoded = raw.split('/').map(encodeURIComponent).join('/')
   // A photo sent for one article is shown through its drawn cover (lib/brand-cover/cover.ts, sentPhotoPath).
   const sent = /^tin-bai\/([0-9a-f-]{36}\/[0-9a-f]{10})\.webp$/.exec(raw)
-  return [...new Set([`media-public/${raw}`, `media-public/${encoded}`, ...(sent ? [`/anh-bia/${sent[1]}`] : [])])]
+  return [
+    ...new Set([`media-public/${raw}`, `media-public/${encoded}`, `${LIBRARY_PATH}${raw}`, `${LIBRARY_PATH}${encoded}`, ...(sent ? [`/anh-bia/${sent[1]}`] : [])]),
+  ]
 }
 
 /** True when a URL / text points at this asset's public file. */

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { brandCoverContentSchema, brandCoverContentSeed, type BrandCoverPhoto } from '@/lib/brand-cover/cover-content'
 import { brandCoverImages, chooseCoverPhoto, coverDate, coverPath, coverPhotoOfPath, findPhotoByKey, normalizePlace, parseCoverFile, photoKey, placeLabels, titleFontSize } from '@/lib/brand-cover/cover'
 
@@ -8,6 +8,12 @@ const ninhBinh: BrandCoverPhoto = { src: '/images/anh-bia/ninh-binh.webp', alt: 
 const chung: BrandCoverPhoto = { src: '/images/anh-bia/ho-chieu.webp', alt: '', place: 'Chung' }
 
 describe('brand cover', () => {
+  it('keeps the key of a Library photo after it moves to /kho-anh/', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co')
+    expect(photoKey('/kho-anh/uploads/a%20b.webp')).toBe(photoKey('https://x.supabase.co/storage/v1/object/public/media-public/uploads/a%20b.webp'))
+    vi.unstubAllEnvs()
+  })
+
   it('seed is valid', () => {
     expect(() => brandCoverContentSchema.parse(brandCoverContentSeed)).not.toThrow()
   })

@@ -251,7 +251,7 @@ export function publicTexts(tour: AiTour): PublicText[] {
 }
 
 /**
- * Tour photos must come from our own Thư viện ảnh (media-public bucket) or a
+ * Tour photos must come from our own Thư viện ảnh (/kho-anh/ or the media-public bucket) or a
  * site path, never a supplier's or a stranger's link.
  */
 export function isLibraryImage(src: string): boolean {

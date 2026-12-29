@@ -1,7 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MEDIA_USAGE_COLUMNS } from './media-usage'
+
+vi.mock('server-only', () => ({}))
 
 const DIR = join(process.cwd(), 'database/migrations')
 /** Names a photo / file column has had so far. Captions (`image_alt`) hold text, not a photo. */

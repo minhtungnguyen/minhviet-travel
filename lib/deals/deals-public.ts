@@ -2,6 +2,7 @@ import 'server-only'
 import { loadPublicMediaSizes, type MediaSizes } from '@/lib/content/media-sizes'
 import { cache } from 'react'
 import { isContentHubOffline, readContentHub, type HubContext } from '@/lib/content/content-public'
+import { publicMediaUrl } from '@/lib/media/media-store'
 import { SEED_DEALS, type SeedDeal } from '@/lib/deals/deal-seed'
 import { SEED_PARTNER_DEALS } from '@/lib/deals/deal-partner-seed'
 import { DEAL_CATEGORY_SLUG, DEAL_ZALO_FALLBACK, DEFAULT_DEAL_LANDING, dealPath } from '@/lib/deals/deal-config'
@@ -145,7 +146,7 @@ async function mediaUrlMap(ctx: HubContext, ids: (string | null | undefined)[]):
   const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))]
   if (!unique.length) return new Map()
   const paths = await ctx.repository.findPublicMediaPaths(unique)
-  return new Map([...paths].map(([id, media]) => [id, ctx.storageBaseUrl + media.storagePath.split('/').map(encodeURIComponent).join('/')]))
+  return new Map([...paths].map(([id, media]) => [id, publicMediaUrl(media.storagePath)]))
 }
 
 function rowToDeal(row: DealRow, mediaUrls: Map<string, string>, groupHref: string, now: Date): PublicDeal | null {

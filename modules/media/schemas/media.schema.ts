@@ -31,6 +31,14 @@ export const mediaAssetCreateSchema = z.object({
   licenseStatus: z.string().max(100).optional(),
 }).strict()
 
+/** Query of POST /api/v1/media/upload; the body is the file itself. */
+export const mediaUploadQuerySchema = z.object({
+  filename: z.string().min(1).max(300),
+  folderId: uuidSchema.optional(),
+  width: z.coerce.number().int().positive().optional(),
+  height: z.coerce.number().int().positive().optional(),
+}).strict()
+
 export const mediaAssetUpdateSchema = z.object({
   folderId: uuidSchema.nullable().optional(),
   visibility: z.enum(['PUBLIC', 'PRIVATE']).optional(),

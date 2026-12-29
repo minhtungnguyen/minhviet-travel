@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { LIBRARY_PATH, SUPABASE_LIBRARY_PATH } from '@/lib/media/library-url'
 import { foldVietnamese } from '@/modules/content/domain/article-content'
 import { GENERAL_PLACE, type BrandCoverPhoto } from '@/lib/brand-cover/cover-content'
 
@@ -26,8 +27,11 @@ const FILE = /^(ban-tin|[0-9a-f]{10})(-the)?(?:-[0-9a-f]{8})?\.jpg$/
 /** Raise it when the drawing itself changes, so stored copies are dropped. */
 const DESIGN_VERSION = 2
 
+/** A Library photo keeps the key of its Supabase address after moving to /kho-anh/ (R2): articles already store covers with that key. */
 export function photoKey(src: string): string {
-  return createHash('sha1').update(src.trim()).digest('hex').slice(0, 10)
+  const address = src.trim()
+  const stable = address.startsWith(LIBRARY_PATH) ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}${SUPABASE_LIBRARY_PATH}${address.slice(LIBRARY_PATH.length)}` : address
+  return createHash('sha1').update(stable).digest('hex').slice(0, 10)
 }
 
 export function coverPath(articleId: string, photo: BrandCoverPhoto | null): string {

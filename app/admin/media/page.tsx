@@ -15,6 +15,7 @@ import { MediaLibraryGrid } from '@/components/admin/media-library-grid'
 import { findMediaUsages } from '@/modules/media/infrastructure/media-usage-finder'
 import { paginationQuerySchema } from '@/shared/validation/pagination'
 import { MEDIA_PAGE_SIZE, mediaPageHref, pageList, shownRange, totalPages } from '@/lib/media-library/pagination'
+import { publicMediaUrl } from '@/lib/media/media-store'
 import type { MediaAsset } from '@/modules/media/domain/types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/shared/supabase/database.types'
@@ -22,10 +23,7 @@ import type { Database } from '@/shared/supabase/database.types'
 export const metadata: Metadata = { title: 'Media | Minh Việt Travel Admin' }
 
 async function resolveAssetUrl(supabase: SupabaseClient<Database>, asset: MediaAsset): Promise<string | null> {
-  if (asset.visibility === 'PUBLIC') {
-    const { data } = supabase.storage.from('media-public').getPublicUrl(asset.storagePath)
-    return data.publicUrl
-  }
+  if (asset.visibility === 'PUBLIC') return publicMediaUrl(asset.storagePath)
   const { data } = await supabase.storage.from('media-private').createSignedUrl(asset.storagePath, 3600)
   return data?.signedUrl ?? null
 }

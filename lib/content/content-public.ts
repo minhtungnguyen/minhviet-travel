@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { publicDataFetch } from '@/shared/cache/public-data'
 import { getPublicEnv } from '@/shared/env'
+import { publicMediaUrl } from '@/lib/media/media-store'
 import { SupabaseContentRepository } from '@/modules/content/infrastructure/content.repository'
 import type { ContentArticle, ContentAuthor, ContentCategory, ContentSchemaType } from '@/modules/content/domain/types'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
@@ -97,7 +98,7 @@ export type PublicArticleDetail = PublicArticleCard & {
   mediaSizes?: MediaSizes
 }
 
-export type HubContext = { db: SupabaseClient; repository: SupabaseContentRepository; websiteId: string; storageBaseUrl: string }
+export type HubContext = { db: SupabaseClient; repository: SupabaseContentRepository; websiteId: string }
 
 let warned = false
 function warnOnce(message: string, error?: unknown) {
@@ -136,7 +137,6 @@ export const getHubContext = cache(async (): Promise<HubContext | null> => {
       db,
       repository: new SupabaseContentRepository(db),
       websiteId: (data as { id: string }).id,
-      storageBaseUrl: `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media-public/`,
     }
   } catch (error) {
     warnOnce('Content Hub database unavailable', error)
@@ -324,7 +324,7 @@ function toCard(article: ContentArticle, categories: PublicCategory[], mediaUrls
 async function resolveMediaUrls(ctx: HubContext, ids: (string | null | undefined)[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))]
   const paths = await ctx.repository.findPublicMediaPaths(unique)
-  return new Map([...paths].map(([id, media]) => [id, ctx.storageBaseUrl + media.storagePath.split('/').map(encodeURIComponent).join('/')]))
+  return new Map([...paths].map(([id, media]) => [id, publicMediaUrl(media.storagePath)]))
 }
 
 /** Every published hub article (at most 500), or the ones matching a search. One read serves all lists of a page. */

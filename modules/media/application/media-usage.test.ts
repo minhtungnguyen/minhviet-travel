@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { coverPath } from '@/lib/brand-cover/cover'
-import { publicMediaUrl } from '@/lib/media/public-media-url'
+import { publicMediaUrl } from '@/lib/media/media-store'
 import { EMPTY_USAGE_SOURCES, bodyMediaIds, loadMediaUsageSources, matchMediaUsages, textReferencesPath, type MediaUsageSources } from './media-usage'
+
+vi.mock('server-only', () => ({}))
 
 const A = { id: '11111111-1111-4111-8111-111111111111', storagePath: 'uploads/2026/ha long bay.jpg' }
 const B = { id: '22222222-2222-4222-8222-222222222222', storagePath: 'uploads/2026/b.webp' }

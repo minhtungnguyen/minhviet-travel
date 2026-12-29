@@ -1,12 +1,10 @@
 import 'server-only'
-import { publicMediaUrl } from '@/lib/media/public-media-url'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bodyImageMediaIds } from '@/lib/content/media-sizes'
+import { publicMediaUrl } from '@/lib/media/media-store'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 
 export type EditorBodyMedia = Record<string, { url: string; width: number | null; height: number | null }>
-
-export { publicMediaUrl }
 
 /**
  * What an article editor (Tin tức, Ưu đãi) needs to show the photos already

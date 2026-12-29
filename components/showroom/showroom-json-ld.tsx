@@ -1,3 +1,4 @@
+import { absoluteShareImage } from '@/lib/media/optimized-image'
 import { ORGANIZATION_NAME, ORGANIZATION_PHONE, SITE_URL } from '@/constants/seo'
 import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/showroom.schema'
 import type { ShowroomKindConfig } from '@/lib/showroom/showroom-config'
@@ -26,8 +27,6 @@ function hotelType(item: ShowroomItem) {
  * No `offers`/price on purpose: the showroom never publishes prices, and
  * an Offer without a real price would be invalid for Google anyway.
  */
-
-const abs = (src: string) => (src.startsWith('http') ? src : `${SITE_URL}${src}`)
 
 function JsonLd({ data }: { data: unknown }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(data) }} />
@@ -86,7 +85,7 @@ export function ShowroomItemJsonLd({
   area?: ShowroomArea
 }) {
   const url = `${SITE_URL}${config.basePath}/${item.slug}`
-  const images = item.gallery.filter((image) => !image.illustrative).map((image) => abs(image.src))
+  const images = item.gallery.filter((image) => !image.illustrative).map((image) => absoluteShareImage(image.src))
   const amenityNames = [...new Set([...(item.spec?.amenityKeys ?? []).map((key) => AMENITY_LABELS[key]), ...item.amenities])]
   const amenityFeature = amenityNames.map((name) => ({ '@type': 'LocationFeatureSpecification', name, value: true }))
   const stars = config.kind === 'HOTEL' ? hotelStars(item) : null

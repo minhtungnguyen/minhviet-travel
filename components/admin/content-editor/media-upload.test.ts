@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { findIdenticalImage, isHeic, runWithLimit, safeFileName } from '@/components/admin/content-editor/media-upload'
+import { findIdenticalImage, isHeic, runWithLimit } from '@/components/admin/content-editor/media-upload'
+import { safeFileName } from '@/lib/media/file-name'
 
 describe('safeFileName', () => {
   it('strips Vietnamese marks and spaces', () => {

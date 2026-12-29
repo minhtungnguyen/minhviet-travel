@@ -1,6 +1,7 @@
 import { getPublicProductTags } from '@/lib/product-tags/public'
 import { groupTourProductType, productTagKey } from '@/lib/product-tags/product-ref'
 import { PopularityNote } from '@/components/product-tags/popularity-badge'
+import { absoluteShareImage } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import { describeGroupDiscount, effectiveKidPrices, kidPolicyLines } from '@/lib/group-tours/pricing'
 import { Check, Clock3, Download, FileText, Gift, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, UtensilsCrossed, X } from 'lucide-react'
@@ -81,7 +82,7 @@ function TourJsonLd({ tour, path, price }: { tour: GroupTour; path: string; pric
     name: tour.name,
     description: tour.summary,
     url: `${SITE_URL}${path}`,
-    image: tour.gallery.map((g) => (g.src.startsWith('http') ? g.src : `${SITE_URL}${g.src}`)),
+    image: tour.gallery.map((g) => absoluteShareImage(g.src)),
     itinerary: tour.itinerary.map((d) => ({ '@type': 'TouristDestination', name: d.title })),
     provider: { '@type': 'TravelAgency', '@id': `${SITE_URL}/#organization`, name: 'Minh Việt Travel', url: SITE_URL },
     ...(price ? { offers: { '@type': 'Offer', price, priceCurrency: 'VND', availability: 'https://schema.org/InStock', url: `${SITE_URL}${path}` } } : {}),

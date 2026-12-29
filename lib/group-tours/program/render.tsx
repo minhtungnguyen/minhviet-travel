@@ -8,7 +8,9 @@ import { ProgramDocument, type ProgramImages } from '@/lib/group-tours/program/d
 import { buildProgramModel, type ProgramSite } from '@/lib/group-tours/program/model'
 import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import type { WithPickups } from '@/lib/group-tour-pickups/public'
-import { MEDIA_PUBLIC_URL, type GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
+import { libraryStoragePath } from '@/lib/media/library-url'
+import { readLibraryFile } from '@/lib/media/media-store'
+import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
  * Server side of the "Chương trình tour chi tiết" PDF: fonts, photos (WebP →
@@ -37,28 +39,20 @@ function registerFonts() {
 }
 
 const PUBLIC_DIR = path.join(process.cwd(), 'public')
-const IMAGE_TIMEOUT_MS = 8000
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
 /**
  * Only two kinds of source (no request to arbitrary hosts):
- * a file under /public ("/images/..."), or the public Media Library bucket.
+ * a file under /public ("/images/..."), or the public Media Library.
  */
 async function readSource(src: string): Promise<Buffer | null> {
+  if (libraryStoragePath(src)) return readLibraryFile(src, MAX_IMAGE_BYTES)
   if (src.startsWith('/') && !src.startsWith('//')) {
     const file = path.normalize(path.join(PUBLIC_DIR, decodeURIComponent(src.split('?')[0])))
     if (!file.startsWith(PUBLIC_DIR + path.sep)) return null
     return readFile(file).catch(() => null)
   }
-  if (!MEDIA_PUBLIC_URL.test(src)) return null
-  try {
-    const res = await fetch(src, { signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS) })
-    if (!res.ok) return null
-    const buf = Buffer.from(await res.arrayBuffer())
-    return buf.length <= MAX_IMAGE_BYTES ? buf : null
-  } catch {
-    return null
-  }
+  return null
 }
 
 async function toJpegDataUri(src: string | undefined, width: number): Promise<string | undefined> {

@@ -46,7 +46,7 @@ const SOURCES: Record<AiWorkerKey, Source> = {
           const title = j.sourceFiles[0]?.name ?? 'File không tên'
           return {
             id: j.id,
-            product: j.productType,
+            product: j.productType === 'custom_tour' ? 'mice' : j.productType,
             state: STATE[j.status],
             auto: false,
             createdAt: j.createdAt,

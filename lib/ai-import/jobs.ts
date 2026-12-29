@@ -4,10 +4,13 @@ import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { prepareSource, type PreparedSource } from '@/lib/ai-import/extract'
-import { AiImportError, aiImportBudgetUsd, costUsd, extractGroupTours, extractHotels, type Usage } from '@/lib/ai-import/claude'
+import { AiImportError, aiImportBudgetUsd, costUsd, extractGroupTours, extractHotels, extractPrograms, type Usage } from '@/lib/ai-import/claude'
 import { checkHotelExtraction, type HotelChecks } from '@/lib/ai-import/hotels/checks'
 import type { AiHotelExtraction } from '@/lib/ai-import/hotels/ai-schema'
 import { hotelRefs } from '@/lib/ai-import/hotels/refs'
+import { checkPrograms, type ExistingProgramRef, type ProgramChecks, type ReviewedPrograms } from '@/lib/ai-import/custom-tours/checks'
+import type { AiProgramExtraction } from '@/lib/ai-import/custom-tours/ai-schema'
+import { PROGRAMS_TABLE } from '@/lib/custom-tour/programs-store'
 import { fetchHotelPage } from '@/lib/ai-import/hotels/web-page'
 import { checkExtraction, type ExistingTourRef } from '@/lib/ai-import/group-tours/checks'
 import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
@@ -39,6 +42,24 @@ import { AI_IMPORT_LEGACY_BUCKET, AI_IMPORT_PREFIX, downloadSource, moveLegacySo
 export { AI_IMPORT_BUCKET } from '@/lib/ai-import/source-storage'
 /** A job "processing" for longer than this was cut off (deploy/restart) and can be re-run. */
 const STALE_MINUTES = 15
+/** Ten files sent together wait for each other, so a waiting job gets longer. */
+const QUEUE_STALE_MINUTES = 60
+
+/** Files read at the same time on the VPS: ten uploads at once would fill its memory and Claude's rate limit. */
+const MAX_PARALLEL_READS = 3
+let reading = 0
+const waiting: (() => void)[] = []
+async function inTurn(work: () => Promise<void>) {
+  if (reading >= MAX_PARALLEL_READS) await new Promise<void>((resolve) => waiting.push(resolve))
+  else reading += 1
+  try {
+    await work()
+  } finally {
+    const next = waiting.shift()
+    if (next) next()
+    else reading -= 1
+  }
+}
 
 function admin() {
   return getAdminSupabaseClient() as unknown as SupabaseClient
@@ -81,18 +102,16 @@ export async function getJob(client: SupabaseClient, id: string): Promise<AiImpo
   return rowToJob(data as Record<string, unknown>)
 }
 
-/** Marks jobs cut off by a restart as failed so they can be run again. */
+/** Marks jobs cut off by a restart (while reading, or while waiting for their turn) as failed so they can be run again. */
 export async function failStaleJobs() {
-  const cutoff = new Date(Date.now() - STALE_MINUTES * 60_000).toISOString()
-  await admin()
-    .from('ai_import_jobs')
-    .update({
-      status: 'failed',
-      error: encodeJobError({ category: 'system', code: 'restart', message: 'Máy chủ khởi động lại khi AI đang đọc. Bấm "Chạy lại".' }),
-      finished_at: new Date().toISOString(),
-    })
-    .eq('status', 'processing')
-    .lt('started_at', cutoff)
+  const before = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+  const cutOff = {
+    status: 'failed',
+    error: encodeJobError({ category: 'system', code: 'restart', message: 'Máy chủ khởi động lại khi AI đang đọc. Bấm "Chạy lại".' }),
+    finished_at: new Date().toISOString(),
+  }
+  await admin().from('ai_import_jobs').update(cutOff).eq('status', 'processing').lt('started_at', before(STALE_MINUTES))
+  await admin().from('ai_import_jobs').update(cutOff).eq('status', 'queued').lt('updated_at', before(QUEUE_STALE_MINUTES))
 }
 
 export type BreakerState = { open: boolean; error: ClassifiedAiError | null; since: string }
@@ -248,10 +267,48 @@ export async function runHotelChecks(
   return { ...result, flags, website, checkedAt: new Date().toISOString() }
 }
 
+/** Programme checks (pure checks + the programmes already in Admin). `reviewed` = the version edited by a person. */
+export async function runProgramChecks(extraction: AiProgramExtraction, reviewed: ReviewedPrograms | null, sources: SourceText[], options: JobOptions): Promise<ProgramChecks> {
+  // Only to warn about a look-alike: a missing table never stops the check.
+  const { data } = await admin().from(PROGRAMS_TABLE).select('id, slug, title:draft->>title, route:draft->>route, days:draft->days').eq('website_id', cmsWebsiteId()).is('deleted_at', null)
+  return { ...checkPrograms(extraction, reviewed, sources, (data ?? []) as unknown as ExistingProgramRef[], { hiddenNames: options.hiddenNames }), checkedAt: new Date().toISOString() }
+}
+
 function usageColumns(usage?: Usage) {
   return usage
     ? { input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cache_read_tokens: usage.cacheReadTokens, cache_write_tokens: usage.cacheWriteTokens }
     : {}
+}
+
+/** What every kind of job writes once it has been read and checked. */
+async function saveDraft(
+  job: AiImportJob,
+  result: { extraction: unknown; model: string; usage: Usage; costUsd: number; fallbackUsed: boolean },
+  sourceTexts: SourceText[],
+  checks: { flags: { level: string }[] },
+  read: Record<string, number>,
+  checked: Record<string, number>,
+) {
+  const { error } = await admin()
+    .from('ai_import_jobs')
+    .update({
+      status: 'ready',
+      extraction: result.extraction,
+      reviewed_extraction: null,
+      source_texts: sourceTexts,
+      checks,
+      model: result.fallbackUsed ? `${result.model} (dự phòng)` : result.model,
+      ...usageColumns(result.usage),
+      cost_usd: Number((job.costUsd + result.costUsd).toFixed(4)),
+      finished_at: new Date().toISOString(),
+      error: null,
+    })
+    .eq('id', job.id)
+  if (error) throw new AiImportError('system', 'db_write', `Không lưu được kết quả: ${error.message}`)
+  const red = checks.flags.filter((f) => f.level === 'red').length
+  const yellow = checks.flags.filter((f) => f.level === 'yellow').length
+  await logWorkerEvent({ jobId: job.id, step: 'read', detail: { ...read, model: result.model }, costUsd: Number(result.costUsd.toFixed(4)) })
+  await logWorkerEvent({ jobId: job.id, step: 'checks', outcome: red ? 'warning' : 'ok', detail: { ...checked, red, yellow } })
 }
 
 /**
@@ -259,7 +316,11 @@ function usageColumns(usage?: Usage) {
  * Runs after the upload response (next/server `after`) or on "Chạy lại".
  * Claims the job first so two runs never process the same job.
  */
-export async function processJob(jobId: string): Promise<void> {
+export function processJob(jobId: string): Promise<void> {
+  return inTurn(() => readJob(jobId))
+}
+
+async function readJob(jobId: string): Promise<void> {
   const db = admin()
   // Jobs cut off by a restart are cleaned up here too, not only when someone opens the page.
   await failStaleJobs().catch(() => undefined)
@@ -302,26 +363,15 @@ export async function processJob(jobId: string): Promise<void> {
       const sourceTexts: SourceText[] = prepared.map((p) => ({ name: p.name, kind: p.kind, text: p.text }))
       if (page?.ok) sourceTexts.push({ name: `Trang web: ${page.url}`, kind: 'text', text: page.text })
       const checks = await runHotelChecks(result.extraction, sourceTexts, job.options, page ? { url: page.url, ok: page.ok, reason: page.ok ? undefined : page.reason } : null)
-      const { error } = await db
-        .from('ai_import_jobs')
-        .update({
-          status: 'ready',
-          extraction: result.extraction,
-          reviewed_extraction: null,
-          source_texts: sourceTexts,
-          checks,
-          model: result.fallbackUsed ? `${result.model} (dự phòng)` : result.model,
-          ...usageColumns(result.usage),
-          cost_usd: Number((job.costUsd + result.costUsd).toFixed(4)),
-          finished_at: new Date().toISOString(),
-          error: null,
-        })
-        .eq('id', jobId)
-      if (error) throw new AiImportError('system', 'db_write', `Không lưu được kết quả: ${error.message}`)
-      const red = checks.flags.filter((f) => f.level === 'red').length
-      const yellow = checks.flags.filter((f) => f.level === 'yellow').length
-      await logWorkerEvent({ jobId, step: 'read', detail: { files: prepared.length, hotels: result.extraction.hotels.length, model: result.model }, costUsd: Number(result.costUsd.toFixed(4)) })
-      await logWorkerEvent({ jobId, step: 'checks', outcome: red ? 'warning' : 'ok', detail: { hotels: checks.rawItems.length, red, yellow } })
+      await saveDraft(job, result, sourceTexts, checks, { files: prepared.length, hotels: result.extraction.hotels.length }, { hotels: checks.rawItems.length })
+      return
+    }
+    if (job.productType === 'custom_tour') {
+      const result = await extractPrograms({ sources: prepared, staffNote: job.options.staffNote })
+      spentUsage = result.usage
+      const sourceTexts: SourceText[] = prepared.map((p) => ({ name: p.name, kind: p.kind, text: p.text }))
+      const checks = await runProgramChecks(result.extraction, null, sourceTexts, job.options)
+      await saveDraft(job, result, sourceTexts, checks, { files: prepared.length, programs: result.extraction.programs.length }, { programs: checks.rawItems.length })
       return
     }
     const result = await extractGroupTours({ sources: prepared, today: vietnamToday(), marketHint: job.options.marketHint, staffNote: job.options.staffNote })
@@ -329,26 +379,7 @@ export async function processJob(jobId: string): Promise<void> {
     const sourceTexts: SourceText[] = prepared.map((p) => ({ name: p.name, kind: p.kind, text: p.text }))
     const existing = await existingTourRefs(cmsWebsiteId())
     const checks = runChecks(result.extraction, sourceTexts, existing, job.options, { id: job.id, fileNames: job.sourceFiles.map((f) => f.name), pickupCatalogue: await pickupCatalogueRef(cmsWebsiteId()) })
-    const { error } = await db
-      .from('ai_import_jobs')
-      .update({
-        status: 'ready',
-        extraction: result.extraction,
-        reviewed_extraction: null,
-        source_texts: sourceTexts,
-        checks,
-        model: result.fallbackUsed ? `${result.model} (dự phòng)` : result.model,
-        ...usageColumns(result.usage),
-        cost_usd: Number((job.costUsd + result.costUsd).toFixed(4)),
-        finished_at: new Date().toISOString(),
-        error: null,
-      })
-      .eq('id', jobId)
-    if (error) throw new AiImportError('system', 'db_write', `Không lưu được kết quả: ${error.message}`)
-    const red = checks.flags.filter((f) => f.level === 'red').length
-    const yellow = checks.flags.filter((f) => f.level === 'yellow').length
-    await logWorkerEvent({ jobId, step: 'read', detail: { files: prepared.length, tours: result.extraction.tours.length, model: result.model }, costUsd: Number(result.costUsd.toFixed(4)) })
-    await logWorkerEvent({ jobId, step: 'checks', outcome: red ? 'warning' : 'ok', detail: { tours: checks.rawTours.length, red, yellow } })
+    await saveDraft(job, result, sourceTexts, checks, { files: prepared.length, tours: result.extraction.tours.length }, { tours: checks.rawTours.length })
   } catch (error) {
     const classified: ClassifiedAiError =
       error instanceof AiImportError ? error.classified : { category: 'system', code: 'unknown', message: error instanceof Error ? error.message : 'Lỗi không xác định' }

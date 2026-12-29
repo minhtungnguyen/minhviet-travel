@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { uniqueSlug } from '@/lib/custom-tour/program-ops'
 import { programContentSchema, type ProgramContent, type SampleProgram } from '@/lib/custom-tour/sample-programs-content'
 
 /**
@@ -76,4 +77,26 @@ export async function readProgramRows(client: SupabaseClient, websiteId: string,
     rows.push(...page)
     if (page.length < DB_PAGE) return rows
   }
+}
+
+export const LOAD_BUILT_INS_FIRST = 'Hãy bấm "Nạp chương trình có sẵn" ở trang Tour đoàn thiết kế riêng trước, rồi mới thêm chương trình mới.'
+
+/**
+ * Adds one programme as a draft at the end of the list; its address is made
+ * from the title. Visitors see nothing until someone presses "Đăng". Used by
+ * the form in Admin and by AI Import. null = the table is still empty.
+ */
+export async function createProgramDraft(client: SupabaseClient, websiteId: string, input: { content: ProgramContent; clientName: string }): Promise<{ id: string; slug: string } | null> {
+  const { data: taken, error: listError } = await client.from(PROGRAMS_TABLE).select('slug, position').eq('website_id', websiteId).is('deleted_at', null)
+  if (listError) throw listError
+  const rows = (taken ?? []) as { slug: string; position: number }[]
+  if (rows.length === 0) return null
+  const slug = uniqueSlug(input.content.title, rows.map((r) => r.slug))
+  const { data, error } = await client
+    .from(PROGRAMS_TABLE)
+    .insert({ draft: input.content, client_name: input.clientName.trim().slice(0, 200) || null, website_id: websiteId, slug, position: Math.max(0, ...rows.map((r) => r.position)) + 1 })
+    .select('id')
+    .single()
+  if (error) throw error
+  return { id: String(data.id), slug }
 }

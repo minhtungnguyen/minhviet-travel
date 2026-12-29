@@ -1,0 +1,16 @@
+Nhập bằng AI cho Tour thiết kế riêng (bước 2) — thứ tự lên production
+
+Điều kiện: đã có migration 0055 (AI Import khách sạn) và 0078 (bảng custom_tour_programs) trên production.
+Không có policies mới, seed mới hay quyền mới (dùng lại ai_import.*, cms.page.update).
+
+1. Dán database/migrations/0079_ai_import_custom_tours.sql (bản dán có sẵn begin/commit và dòng
+   schema_migrations 20261230010001) vào Supabase SQL Editor → Run. Chạy 2 lần vẫn an toàn.
+2. Kiểm tra:
+   select count(*) from information_schema.columns where table_name = 'ai_import_items' and column_name = 'target_program_id'; -- 1
+   select pg_get_constraintdef(oid) from pg_constraint where conname = 'ai_import_jobs_product_type_check'; -- có 'custom_tour'
+3. Merge PR (VPS tự deploy). Kiểm tra check-run Deploy VPS = success.
+
+Nếu merge trước khi chạy SQL: trang vẫn chạy; tải file Tour thiết kế riêng báo "cần chạy SQL 0079",
+tour ghép và khách sạn không bị ảnh hưởng.
+
+Env mới: không. Quay lui: khối Rollback ở đầu file 0079 (chương trình đã nhập vẫn giữ nguyên).

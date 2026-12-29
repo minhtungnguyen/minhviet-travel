@@ -60,10 +60,10 @@ export const AI_WORKERS = [
   {
     key: 'ai-import',
     name: 'Nhập bằng AI',
-    duty: 'Đọc file nhà cung cấp thành bản nháp sản phẩm',
+    duty: 'Đọc file nhà cung cấp và chương trình tour cũ thành bản nháp sản phẩm',
     href: '/admin/nhap-ai',
     permissions: ['ai_import.run', 'ai_import.approve'],
-    products: ['group_tour', 'hotel'],
+    products: ['group_tour', 'hotel', 'mice'],
     schedule: null,
     waitingLabel: 'File AI đã đọc',
     cap: { env: 'AI_IMPORT_MONTHLY_BUDGET_USD', defaultUsd: 20 },

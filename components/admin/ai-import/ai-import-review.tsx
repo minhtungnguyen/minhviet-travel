@@ -11,13 +11,14 @@ import { PipelineCard } from '@/components/admin/pipeline/pipeline-card'
 import { REASON_MIN } from '@/lib/pipelines/evaluate'
 import type { PipelineView } from '@/lib/pipelines/types'
 import { importTourAction, rejectJobAction, rejectTourAction, rerunJobAction, saveReviewAction, type AiImportActionResult } from '@/app/admin/nhap-ai/actions'
-import { flagKey, type AiImportJob } from '@/lib/ai-import/job-model'
+import { AI_PRODUCT_LABEL, flagKey, type AiImportJob } from '@/lib/ai-import/job-model'
 import { aiErrorHint, aiErrorLabel } from '@/lib/ai-import/errors'
 import { countFlags, flagKind, isTickable, type FlagKind, type ImportFlag } from '@/lib/ai-import/group-tours/checks'
 import type { TourGate } from '@/lib/ai-import/group-tours/decide'
 import { AI_EVENT_STEP_LABEL, describeEvent, type AiImportEvent, type AiImportItem } from '@/lib/ai-import/item-model'
 import { TourDecision, type DecisionRights } from '@/components/admin/ai-import/tour-decision'
 import { HotelImportReview, type HotelReviewItem, type HotelReviewRights } from '@/components/admin/ai-import/hotel-import-review'
+import { ProgramImportReview, type ProgramReviewRights } from '@/components/admin/ai-import/program-import-review'
 import { TourPickups } from '@/components/admin/ai-import/tour-pickups'
 import { ExtractionForm, updateTour } from '@/components/admin/ai-import/extraction-form'
 import { GalleryEditor } from '@/components/admin/group-tours/gallery-editor'
@@ -78,6 +79,8 @@ type Props = {
     suppliers: { id: string; code: string; name: string }[]
     rights: HotelReviewRights
   }
+  /** Tour thiết kế riêng jobs (migration 0079). */
+  program?: { items: AiImportItem[]; rights: ProgramReviewRights }
 }
 
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
@@ -116,7 +119,7 @@ function SourcePanel({ job, query, setQuery }: { job: AiImportJob; query: string
     if (container && first) container.scrollTop = first.offsetTop - container.offsetTop - 80
   }, [query])
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm lg:sticky lg:top-4">
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm lg:sticky lg:top-20 lg:self-start">
       <h2 className="font-display text-base font-bold text-foreground">File gốc</h2>
       <ul className="space-y-1.5 text-sm">
         {job.sourceFiles.map((f, i) => (
@@ -396,8 +399,11 @@ function EventLog({ events, names, itemWord = 'tour' }: { events: AiImportEvent[
 const vnTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
 
-export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names, hotel, pickupAreas }: Props) {
+export function AiImportReview({ job, tours, existingOptions, canApprove, canRun, isOwnJob, canRetryNow, pausedReason, pipeline, r2Ready, canPublishNow, canSelfApprove, events, names, hotel, program, pickupAreas }: Props) {
   const isHotel = job.productType === 'hotel'
+  const isTour = job.productType === 'group_tour'
+  const hasDraft = Boolean(job.extraction || job.hotelExtraction || job.programExtraction)
+  const itemWord = isHotel ? 'khách sạn' : isTour ? 'tour' : 'chương trình'
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [pending, startTransition] = useTransition()
@@ -464,7 +470,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           <ArrowLeft className="size-4" /> Danh sách nhập bằng AI
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-2xl font-bold text-foreground">{isHotel ? 'Bản nháp AI: Khách sạn & Resort' : 'Bản nháp AI'}</h1>
+          <h1 className="font-display text-2xl font-bold text-foreground">{isTour ? 'Bản nháp AI' : `Bản nháp AI: ${AI_PRODUCT_LABEL[job.productType]}`}</h1>
           <JobStatusBadge status={job.status} error={job.errorInfo} />
         </div>
         <p className="text-xs text-muted-foreground">
@@ -477,7 +483,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
 
       {pipeline && <PipelineCard view={pipeline} className="max-w-3xl" />}
 
-      {!isHotel && job.status === 'ready' && canApprove && readBeforeRules(job.finishedAt) && (
+      {isTour && job.status === 'ready' && canApprove && readBeforeRules(job.finishedAt) && (
         <div className="max-w-3xl space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <p>
             <b>Bản nháp này đọc theo quy tắc cũ.</b> AI đọc lúc {vnTime(job.finishedAt)}, trước khi quy tắc mới có hiệu lực ({vnTime(GROUP_TOUR_RULES_UPDATED_AT)}):{' '}
@@ -520,7 +526,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
             ) : (
               <p className="text-xs font-semibold">Tạm chưa chạy lại được: {pausedReason}</p>
             ))}
-          {result && !job.extraction && !job.hotelExtraction && <ResultBox result={result} pending={pending} onConfirm={() => run(() => rerunJobAction(job.id, { confirmCost: true }))} />}
+          {result && !hasDraft && <ResultBox result={result} pending={pending} onConfirm={() => run(() => rerunJobAction(job.id, { confirmCost: true }))} />}
         </div>
       )}
       {job.status === 'imported' && isHotel && (
@@ -539,7 +545,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           </ul>
         </div>
       )}
-      {job.status === 'imported' && !isHotel && (
+      {job.status === 'imported' && isTour && (
         <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
           <p className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="size-5" /> Đã xong việc nhập. Tour nhập nháp: mở để thêm ảnh, xem lại rồi bấm Đăng. Kết quả từng tour ở khung “Quyết định tour”.
@@ -557,7 +563,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
       )}
       {job.status === 'rejected' && (
         <p className="rounded-xl border border-border bg-secondary/50 p-4 text-sm">
-          Đã từ chối{job.reviewNote ? `: ${job.reviewNote}` : '.'} Không có {isHotel ? 'khách sạn' : 'tour'} nào được ghi.
+          Đã từ chối{job.reviewNote ? `: ${job.reviewNote}` : '.'} Không có {itemWord} nào được ghi.
         </p>
       )}
 
@@ -571,7 +577,19 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           <SourcePanel job={job} query={query} setQuery={setQuery} />
         </div>
       )}
-      {!isHotel && job.extraction && (
+      {program && job.programExtraction && (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-6">
+            {/* A new reading replaces the draft: the form starts again from it. */}
+            <ProgramImportReview key={`${job.id}:${job.attempts}`} job={job} {...program} pending={pending} run={run} onRerun={() => run(() => rerunJobAction(job.id))}>
+              {result && <ResultBox result={result} pending={pending} onConfirm={() => run(() => rerunJobAction(job.id, { confirmCost: true }))} />}
+            </ProgramImportReview>
+            {events.length > 0 && <EventLog events={events} names={names} itemWord={itemWord} />}
+          </div>
+          <SourcePanel job={job} query={query} setQuery={setQuery} />
+        </div>
+      )}
+      {isTour && job.extraction && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="space-y-6">
             <Section title={`Cờ kiểm tra: ${counts.red} đỏ · ${counts.yellow} vàng · ${counts.info} thông tin`}>
@@ -721,7 +739,7 @@ export function AiImportReview({ job, tours, existingOptions, canApprove, canRun
           <SourcePanel job={job} query={query} setQuery={setQuery} />
         </div>
       )}
-      {!job.extraction && !job.hotelExtraction && job.sourceFiles.length > 0 && !busy && <SourcePanel job={job} query={query} setQuery={setQuery} />}
+      {!hasDraft && job.sourceFiles.length > 0 && !busy && <SourcePanel job={job} query={query} setQuery={setQuery} />}
     </div>
   )
 }

@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import { optimizedSrc } from '@/lib/media/optimized-image'
 import Link from 'next/link'
-import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, Copy, ExternalLink, Eye, EyeOff, ImageIcon, Pencil, Pin, Plus, Search } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, Copy, ExternalLink, Eye, EyeOff, ImageIcon, Pencil, Pin, Plus, Search, Sparkles } from 'lucide-react'
 import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
 import { loadBuiltInProgramsAction, moveProgramAction, pinProgramAction, removeProgramAction, setProgramVisibleAction, type ProgramActionResult } from '@/app/admin/tour-doan/actions'
 import type { LiveState } from '@/lib/custom-tour/program-ops'
@@ -31,7 +31,7 @@ const SELECT = 'h-10 min-w-0 flex-1 rounded-lg border border-border bg-backgroun
 const ICON_BUTTON = 'grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30'
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()
 
-export function ProgramList({ rows, missingBuiltIns, pinnedMode, canUpdate, canPublish }: {
+export function ProgramList({ rows, missingBuiltIns, pinnedMode, canUpdate, canPublish, canImport }: {
   rows: ProgramRow[]
   /** Built-in programmes added after the table was filled. */
   missingBuiltIns: number
@@ -39,6 +39,8 @@ export function ProgramList({ rows, missingBuiltIns, pinnedMode, canUpdate, canP
   pinnedMode: boolean
   canUpdate: boolean
   canPublish: boolean
+  /** May send files to AI Import. */
+  canImport: boolean
 }) {
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState('')
@@ -78,6 +80,11 @@ export function ProgramList({ rows, missingBuiltIns, pinnedMode, canUpdate, canP
           <a href={SAMPLE_PROGRAMS_PATH} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-secondary">
             <ExternalLink className="size-4" /> Xem trên web
           </a>
+          {canImport && (
+            <Link href="/admin/nhap-ai?loai=custom_tour" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-secondary">
+              <Sparkles className="size-4" /> Nhập bằng AI
+            </Link>
+          )}
           {canUpdate && (
             <Link href="/admin/tour-doan/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep">
               <Plus className="size-4" /> Thêm chương trình

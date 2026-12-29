@@ -31,6 +31,7 @@ export default async function AdminCustomToursPage() {
       pinnedMode={page.showcase.mode === 'pinned'}
       canUpdate={hasPermission(actor, 'cms.page.update')}
       canPublish={canPublish}
+      canImport={hasPermission(actor, 'ai_import.run')}
     />
   )
 }

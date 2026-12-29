@@ -6,6 +6,7 @@ import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { AiImportListView } from '@/components/admin/ai-import/ai-import-list-view'
 import { breakerState, budgetState, failStaleJobs, hasLegacySourceFiles, listJobs } from '@/lib/ai-import/jobs'
 import { aiImportConfigured, aiImportModel } from '@/lib/ai-import/claude'
+import { toProductType } from '@/lib/ai-import/job-model'
 import { MoveLegacyFilesCard } from '@/components/admin/ai-import/move-legacy-files-card'
 
 export const metadata: Metadata = { title: 'Nhập bằng AI | Minh Việt Travel Admin' }
@@ -39,7 +40,7 @@ export default async function AiImportPage({ searchParams }: { searchParams: Pro
         jobs={jobs}
         canRun={canRun}
         canApprove={canApprove}
-        defaultType={query.loai === 'hotel' ? 'hotel' : 'group_tour'}
+        defaultType={toProductType(query.loai)}
       />
     </>
   )

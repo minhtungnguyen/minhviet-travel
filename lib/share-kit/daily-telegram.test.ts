@@ -51,7 +51,7 @@ vi.mock('@/shared/supabase/admin-client', () => ({
 }))
 
 import { dailyCallback, shareVersion, type DailyAction } from '@/lib/share-kit/daily-post'
-import { handleDailyPress, runDailyPost } from '@/lib/share-kit/daily-telegram'
+import { handleDailyPress, runDailyPost, sendArticlePosts } from '@/lib/share-kit/daily-telegram'
 
 const version = () => shareVersion({ caption: String(h.row.caption), shareUrl: String(h.row.share_url), imageUrl: String(h.row.image_url) })
 const press = (action: DailyAction, v = version(), type = 'private') =>
@@ -81,6 +81,34 @@ describe('08:00', () => {
     h.enabled = false
     expect((await runDailyPost(NOW)).result).toBe('off')
     expect(h.sent).toEqual([])
+  })
+})
+
+describe('ngay sau khi đăng bài web', () => {
+  it('sends the post with its buttons and counts it as the story of the day', async () => {
+    expect(await sendArticlePosts(7, 'job', NOW)).toEqual({ sent: 1, left: 0 })
+    expect(texts()).toContain('Bài mạng xã hội cho bài vừa đăng')
+    expect(texts()).toContain('Nhắn mã HQ47')
+    expect(JSON.stringify(h.sent)).toContain('Đã đăng')
+    expect(h.calls).toEqual([`update:${JSON.stringify({ offered_at: NOW.toISOString(), remind_on: null })}`])
+  })
+  it.each([
+    ['a TikTok script', { channel: 'tiktok' }],
+    ['a post planned for a later day', { scheduled_at: '2026-12-31T02:00:00Z' }],
+  ])('leaves %s to Admin', async (_name, patch) => {
+    Object.assign(h.row, patch)
+    expect(await sendArticlePosts(7, 'job', NOW)).toEqual({ sent: 0, left: 1 })
+    expect(h.sent).toEqual([])
+    expect(h.calls).toEqual([])
+  })
+  it('does not send a second story at 08:00 the same day', async () => {
+    h.row.offered_at = '2026-12-29T00:30:00Z'
+    expect((await runDailyPost(NOW)).result).toBe('sent_today')
+  })
+  it('08:00 presents a scheduled article as new, not as left over', async () => {
+    h.row.remind_on = '2026-12-29'
+    expect((await runDailyPost(NOW)).result).toBe('again')
+    expect(texts()).toContain('Bài nên đăng hôm nay')
   })
 })
 

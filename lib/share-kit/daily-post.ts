@@ -155,8 +155,13 @@ export function dailyMessage(p: Pick<DailyPost, 'channel' | 'title' | 'imageUrl'
 export function dailyIntro(pick: { kind: 'new' | 'again' | 'full'; posts: DailyPost[]; open: number }): string {
   const what = `<b>${e(pick.posts[0].title)}</b>\nKênh: ${pick.posts.map((p) => CHANNEL_SPECS[p.channel].label).join(', ')}`
   if (pick.kind === 'full') return `📌 Hôm nay chưa gửi bài mới, còn ${pick.open} chủ đề đang chờ. Gửi lại chủ đề cũ nhất:\n${what}`
-  return `📣 ${pick.kind === 'again' ? 'Bài để lại từ hôm trước' : 'Bài nên đăng hôm nay'}:\n${what}`
+  // "Hẹn 08:00" sets a day too, but that story was never sent before.
+  return `📣 ${pick.kind === 'again' && pick.posts.some((p) => p.offeredAt) ? 'Bài để lại từ hôm trước' : 'Bài nên đăng hôm nay'}:\n${what}`
 }
+
+/** Sent right after "Đăng ngay" on an article. */
+export const articlePostsIntro = (posts: Pick<DailyPost, 'channel'>[]) =>
+  `📣 Bài mạng xã hội cho bài vừa đăng: ${posts.map((p) => CHANNEL_SPECS[p.channel].label).join(', ')}.\nSao chép, đăng lên kênh, rồi bấm "Đã đăng" dưới từng bài.`
 
 // --- Monday report
 

@@ -12,15 +12,38 @@ const h = vi.hoisted(() => ({
   selectError: null as { code: string; message: string } | null,
   sendFails: false,
   enabled: true,
+  connected: false,
+  fanpage: true,
+  source: true,
+  facebook: [] as Record<string, unknown>[],
+  facebookResult: null as unknown,
+  release: null as null | Promise<void>,
 }))
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/modules/audit/application/audit.service', () => ({ recordAuditLog: async (i: { action: string }) => void h.calls.push(`audit:${i.action}`) }))
 vi.mock('@/lib/cms/page-content', () => ({
   cmsWebsiteId: () => 'web',
-  getCmsPageContent: async () => ({ daily: { enabled: h.enabled, maxOpen: 3 }, codeLines: { article: 'Nhắn mã {ma} để được tư vấn.' } }),
+  getCmsPageContent: async () => ({ daily: { enabled: h.enabled, maxOpen: 3 }, fanpage: { enabled: h.fanpage }, codeLines: { article: 'Nhắn mã {ma} để được tư vấn.' } }),
 }))
-vi.mock('@/lib/share-kit/sources', () => ({ getShareSource: async () => ({ image: { src: '/bia-moi.jpg', alt: '' } }) }))
+vi.mock('@/lib/share-kit/sources', () => ({ getShareSource: async () => (h.source ? { image: { src: '/bia-moi.jpg', alt: '' } } : null) }))
+vi.mock('@/lib/share-kit/facebook-page', () => {
+  class FacebookPageError extends Error {
+    constructor(public kind: string, message: string) {
+      super(message)
+    }
+  }
+  return {
+    FacebookPageError,
+    facebookPageConfig: () => (h.connected ? { pageId: '1', token: 't' } : null),
+    postToFacebookPage: async (_c: unknown, input: Record<string, unknown>) => {
+      h.facebook.push(input)
+      if (h.release) await h.release
+      if (typeof h.facebookResult === 'string') throw new FacebookPageError(h.facebookResult, 'lỗi')
+      return h.facebookResult
+    },
+  }
+})
 vi.mock('@/lib/ai-marketing/telegram/bot', () => ({
   telegramBotToken: () => 'test-token',
   callTelegram: async (method: string, body: Record<string, unknown>) => void h.sent.push({ method, body }),
@@ -59,7 +82,7 @@ const press = (action: DailyAction, v = version(), type = 'private') =>
 const texts = () => h.sent.map((s) => String(s.body.text ?? '')).join('\n')
 
 beforeEach(() => {
-  Object.assign(h, { calls: [], sent: [], allowed: true, outcome: 'ok', rpcError: null, selectError: null, sendFails: false, enabled: true })
+  Object.assign(h, { calls: [], sent: [], allowed: true, outcome: 'ok', rpcError: null, selectError: null, sendFails: false, enabled: true, connected: false, fanpage: true, source: true, facebook: [], release: null, facebookResult: { url: 'https://www.facebook.com/1_2', already: false, withPhoto: true } })
   h.row = { id: ID, content_type: 'article', content_ref: 'bai', content_title: 'Bài thử', channel: 'facebook', caption: 'Nội dung', share_url: 'https://www.minhviettravel.com/tin-tuc/bai', image_url: '/bia-cu.jpg', status: 'draft', post_code: 'HQ47', created_at: '2026-12-27T00:00:00Z', scheduled_at: null, offered_at: null, remind_on: null, ai_job_id: null }
 })
 
@@ -148,4 +171,72 @@ describe('nút', () => {
     expect(h.calls).toEqual([])
   })
   it('leaves other buttons alone', async () => expect(await handleDailyPress({ id: 'q', data: 'am:p:x', from: { id: 7 } })).toBe(false))
+})
+
+describe('Đăng lên Fanpage', () => {
+  beforeEach(() => void (h.connected = true))
+  const lastButtons = () => JSON.stringify(h.sent.filter((s) => s.method === 'editMessageReplyMarkup').at(-1)?.body.reply_markup)
+
+  it('the button shows only for Facebook, when connected and switched on', async () => {
+    const shown = async () => {
+      h.sent = []
+      await sendArticlePosts(7, 'job', NOW)
+      return JSON.stringify(h.sent).includes('Đăng lên Fanpage')
+    }
+    expect(await shown()).toBe(true)
+    h.fanpage = false
+    expect(await shown()).toBe(false)
+    h.fanpage = true
+    h.connected = false
+    expect(await shown()).toBe(false)
+    h.connected = true
+    h.row.channel = 'zalo'
+    expect(await shown()).toBe(false)
+  })
+  it('posts the words with the code and the cover of today, then records it with the link', async () => {
+    await press('fanpage')
+    expect(h.facebook).toEqual([{ text: 'Nội dung\n\nNhắn mã HQ47 để được tư vấn.', link: h.row.share_url, imageSrc: '/bia-moi.jpg', postCode: 'HQ47' }])
+    expect(h.calls).toEqual(['rpc:u', 'update:{"shared_post_url":"https://www.facebook.com/1_2"}', 'audit:share_kit.shared'])
+    expect(texts()).toContain('Đã đăng lên Fanpage')
+    expect(lastButtons()).toBe('{"inline_keyboard":[]}')
+  })
+  it.each([
+    ['an edited post', () => press('fanpage', 'f'.repeat(32))],
+    ['a post already shared', () => ((h.row.status = 'shared'), press('fanpage'))],
+    ['a page no longer on the web', () => ((h.source = false), press('fanpage'))],
+    ['the switch turned off', () => ((h.fanpage = false), press('fanpage'))],
+    ['a stranger', () => ((h.allowed = false), press('fanpage'))],
+  ])('does not post %s', async (_name, go) => {
+    await go()
+    expect(h.facebook).toEqual([])
+    expect(h.calls).toEqual([])
+  })
+  it.each([
+    ['key', 'cần nối lại'],
+    ['refused', 'từ chối'],
+    ['unclear', 'chưa biết bài đã lên'],
+  ])('%s error: records nothing and gives the buttons back', async (kind, words) => {
+    h.facebookResult = kind
+    await press('fanpage')
+    expect(h.calls).toEqual([])
+    expect(texts()).toContain(words)
+    expect(lastButtons()).toContain('Đăng lên Fanpage')
+  })
+  it('posted but not recorded: says not to post again', async () => {
+    h.rpcError = { message: 'down' }
+    await press('fanpage')
+    expect(texts()).toContain('không cần đăng lại')
+    expect(lastButtons()).toContain('Đã đăng')
+  })
+  it('two presses at once post one time', async () => {
+    let free = () => {}
+    h.release = new Promise<void>((ok) => (free = ok))
+    const first = press('fanpage')
+    await vi.waitFor(() => expect(h.facebook).toHaveLength(1))
+    await press('fanpage')
+    free()
+    await first
+    expect(h.facebook).toHaveLength(1)
+    expect(texts()).toContain('đang được đăng')
+  })
 })

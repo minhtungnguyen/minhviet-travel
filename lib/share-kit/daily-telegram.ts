@@ -10,7 +10,8 @@ import { DEFAULT_NEWS_MAX_AGE_DAYS, newsMaxAgeOf } from '@/lib/ai-marketing/conf
 import { callTelegram, sendHtml, telegramBotToken } from '@/lib/ai-marketing/telegram/bot'
 import { quietHours } from '@/lib/ai-marketing/telegram/card'
 import { actorOfTelegram, approverChats } from '@/lib/ai-marketing/telegram/links'
-import { escapeTelegramHtml } from '@/lib/telegram'
+import { escapeTelegramHtml, getOpsTelegramConfig, sendTelegramMessage } from '@/lib/telegram'
+import { facebookPageConfig, FacebookPageError, postToFacebookPage } from '@/lib/share-kit/facebook-page'
 import { isPostCode, postCodeLine, postWithCode } from '@/lib/share-kit/post-code'
 import { getShareSource } from '@/lib/share-kit/sources'
 import { resolveShareImageUrl } from '@/lib/share-kit/image-source'
@@ -35,8 +36,9 @@ import {
 
 /**
  * Tin nhắc đăng bài 08:00: reads the Share Kit, sends one story to the
- * approver's private chat, and records the buttons. It never posts to a
- * social network; a person does that by hand.
+ * approver's private chat, and records the buttons. Nothing goes to a social
+ * network by itself: a person posts by hand, or presses "Đăng lên Fanpage"
+ * under a Facebook post (only when the Page is connected, facebook-page.ts).
  */
 
 const admin = () => getAdminSupabaseClient() as unknown as SupabaseClient
@@ -121,9 +123,14 @@ async function loadPosts(websiteId: string, now: Date): Promise<DailyPost[] | nu
 
 const shareContent = () => getCmsPageContent(SHARE_KIT_CMS_KEY) as unknown as Promise<ShareKitContent>
 
+/** The words and link exactly as they should be posted. */
+const readyPost = (post: DailyPost, content: ShareKitContent) => postWithCode(post, postCodeLine(content.codeLines, post.contentType, post.postCode))
+
+const canFanpage = (channel: string, content: ShareKitContent) => channel === 'facebook' && content.fanpage.enabled && facebookPageConfig() !== null
+
 async function sendPost(chat: number, post: DailyPost, content: ShareKitContent) {
   const version = shareVersion(post)
-  const ready = postWithCode(post, postCodeLine(content.codeLines, post.contentType, post.postCode))
+  const ready = readyPost(post, content)
   // The page's cover of today: a cover changed in Admin does not reach image_url,
   // and writing it there would send an approved post back to "Chờ duyệt".
   const page = isShareFormContentType(post.contentType) ? await getShareSource(post.contentType, post.contentRef).catch(() => null) : null
@@ -131,7 +138,7 @@ async function sendPost(chat: number, post: DailyPost, content: ShareKitContent)
   const silent = { disable_notification: true }
   // The picture is sent whole: the cover carries text that a crop would cut. The words still go out when Telegram cannot fetch it.
   const photo = image ? await callTelegram('sendPhoto', { chat_id: chat, photo: image.href, ...silent }).then(() => true, () => false) : false
-  await sendHtml(chat, dailyMessage({ ...post, imageUrl: photo && image ? image.href : '' }, ready), { reply_markup: dailyKeyboard(post.id, version, adminUrl), ...silent })
+  await sendHtml(chat, dailyMessage({ ...post, imageUrl: photo && image ? image.href : '' }, ready), { reply_markup: dailyKeyboard(post.id, version, adminUrl, { fanpage: canFanpage(post.channel, content) }), ...silent })
 }
 
 /** Monday: what last week's posts brought. */
@@ -242,8 +249,56 @@ export async function remindArticlePosts(jobId: string, day: string): Promise<vo
 
 type Press = { id: string; data?: string; from: { id: number }; message?: { message_id: number; chat: { id: number; type: string } } }
 
-async function audit(actor: ActorContext, action: string, id: string) {
-  await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: cmsWebsiteId(), action, entityType: 'share_kit_post', entityId: id, requestId: newRequestId(), source: 'system', reason: 'Bấm nút trong Telegram' })
+async function audit(actor: ActorContext, action: string, id: string, reason = 'Bấm nút trong Telegram') {
+  await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: cmsWebsiteId(), action, entityType: 'share_kit_post', entityId: id, requestId: newRequestId(), source: 'system', reason })
+}
+
+/** Posts being sent to the Page now: Telegram repeats a press when the answer is slow, and two people may press together. */
+const sending = new Set<string>()
+
+/** Puts the post on the Page, then records it. A failure at any point is safe to press again: the Page is asked first. */
+async function publish(actor: ActorContext, post: DailyPost, name: string, version: string): Promise<{ text: string; close: boolean }> {
+  const content = await shareContent()
+  const config = facebookPageConfig()
+  if (!config || !canFanpage(post.channel, content)) return { text: `${name}\nChưa đăng: nút đăng lên Fanpage đang tắt. Anh/chị đăng tay rồi bấm "Đã đăng".`, close: false }
+  // The button may be days old: never post a link to a page that has left the web.
+  const page = isShareFormContentType(post.contentType) ? await getShareSource(post.contentType, post.contentRef) : null
+  if (isShareFormContentType(post.contentType) && !page) return { text: `${name}\nChưa đăng: trang của bài này không còn hiện trên web.`, close: false }
+  if (sending.has(post.id)) return { text: `${name}\nBài đang được đăng, anh/chị chờ một chút.`, close: true }
+  sending.add(post.id)
+  try {
+    const ready = readyPost(post, content)
+    const cover = page?.image?.src ?? ''
+    const done = await postToFacebookPage(config, { text: ready.caption, link: ready.shareUrl, imageSrc: resolveShareImageUrl(cover, SITE_URL) ? cover : post.imageUrl, postCode: post.postCode })
+    const link = `<a href="${escapeTelegramHtml(done.url).replaceAll('"', '&quot;')}">Xem bài trên Facebook</a>`
+    const said = [
+      done.already ? `✅ Fanpage đã có bài này rồi, em không đăng lại:\n${name}` : `✅ Đã đăng lên Fanpage:\n${name}`,
+      link,
+      ...(done.withPhoto ? [] : ['🟡 Không tải được ảnh bìa nên bài chỉ kèm link. Anh/chị xem lại bài trên Facebook.']),
+    ].join('\n')
+    const db = admin()
+    const { data: outcome, error } = await db.rpc('share_kit_mark_posted', { p_post: post.id, p_actor: actor.userId, p_version: version })
+    if (error || (outcome !== 'ok' && outcome !== 'already')) {
+      console.error('[dang-fanpage] posted but not recorded', { id: post.id, outcome, error: error?.message })
+      return { text: `${said}\n🟡 Bài đã lên Facebook nhưng hệ thống chưa ghi nhận được. Anh/chị bấm "Đã đăng", không cần đăng lại.`, close: false }
+    }
+    const { error: noLink } = await db.from('share_kit_posts').update({ shared_post_url: done.url }).eq('id', post.id).eq('status', 'shared')
+    if (noLink) console.error('[dang-fanpage] link not saved', { id: post.id, error: noLink.message })
+    await audit(actor, 'share_kit.shared', post.id, done.already ? 'Fanpage đã có bài, chỉ ghi nhận' : 'Đăng lên Fanpage từ Telegram')
+    return { text: said, close: true }
+  } catch (e) {
+    if (!(e instanceof FacebookPageError)) throw e
+    console.error('[dang-fanpage] failed', { id: post.id, kind: e.kind, error: e.message })
+    if (e.kind === 'key') {
+      const ops = getOpsTelegramConfig()
+      if (ops) await sendTelegramMessage(ops, '⚠️ <b>[FANPAGE - MẤT KẾT NỐI]</b>\nFacebook không nhận chìa khóa của Fanpage, nên nút "Đăng lên Fanpage" chưa dùng được. Chạy lại lệnh nối Fanpage trên máy chủ (docs/van-hanh/noi-fanpage.md). Trong lúc chờ, đăng tay như trước.').catch(() => undefined)
+      return { text: `${name}\nChưa đăng: Facebook không nhận chìa khóa của Fanpage, cần nối lại. Lần này anh/chị đăng tay rồi bấm "Đã đăng".`, close: false }
+    }
+    if (e.kind === 'unclear') return { text: `${name}\nFacebook chưa trả lời, nên chưa biết bài đã lên hay chưa. Khoảng 2 phút nữa anh/chị bấm lại: nếu bài đã lên, em chỉ ghi nhận chứ không đăng thêm.`, close: false }
+    return { text: `${name}\nFacebook từ chối bài này: ${escapeTelegramHtml(e.message)}\nAnh/chị thử đăng tay rồi bấm "Đã đăng".`, close: false }
+  } finally {
+    sending.delete(post.id)
+  }
 }
 
 /** What to tell the person; `close` takes the buttons away. */
@@ -272,6 +327,7 @@ async function press(actor: ActorContext, action: Exclude<DailyAction, 'drop' | 
   const current = shareVersion(post)
   const changed = { text: `${name}\nBài đã được sửa sau khi gửi tin này. Em gửi lại bản mới bên dưới. Nếu đã đăng bản cũ, anh/chị vẫn bấm "Đã đăng" ở tin mới.`, close: true, resend: post }
   if (!current.startsWith(version)) return changed
+  if (action === 'fanpage') return publish(actor, post, name, current)
   const { data: outcome, error: failed } = await db.rpc('share_kit_mark_posted', { p_post: id, p_actor: actor.userId, p_version: current })
   if (failed) throw new Error(failed.message)
   if (outcome === 'changed') return changed
@@ -293,17 +349,30 @@ export async function handleDailyPress(q: Press, now = new Date()): Promise<bool
   }
   await answer()
   const buttons = (reply_markup: unknown) => callTelegram('editMessageReplyMarkup', { chat_id: chat.id, message_id: q.message!.message_id, reply_markup }).catch(() => undefined)
-  if (parsed.action === 'drop' || parsed.action === 'back') {
-    await buttons(dailyKeyboard(parsed.id, parsed.version, adminUrl, parsed.action === 'drop'))
+  if (parsed.action === 'drop') {
+    await buttons(dailyKeyboard(parsed.id, parsed.version, adminUrl, { confirmDrop: true }))
     return true
   }
+  const allButtons = async () => {
+    const { data } = await admin().from('share_kit_posts').select('channel').eq('id', parsed.id).maybeSingle()
+    return dailyKeyboard(parsed.id, parsed.version, adminUrl, { fanpage: canFanpage(s(data?.channel), await shareContent()) })
+  }
+  if (parsed.action === 'back') {
+    await buttons(await allButtons())
+    return true
+  }
+  // Posting takes some seconds: no buttons meanwhile, so nobody presses twice.
+  const hidden = parsed.action === 'fanpage'
+  if (hidden) await buttons({ inline_keyboard: [] })
   try {
     const out = await press(actor, parsed.action, parsed.id, parsed.version, now)
-    if (out.close) await buttons({ inline_keyboard: [] })
+    if (out.close && !hidden) await buttons({ inline_keyboard: [] })
+    if (!out.close && hidden) await buttons(await allButtons())
     await sendHtml(chat.id, out.text)
     if (out.resend) await sendPost(chat.id, out.resend, await shareContent())
   } catch (error) {
     console.error('[nhac-dang-bai] button failed', { action: parsed.action, id: parsed.id, error: error instanceof Error ? error.message : 'unknown' })
+    if (hidden) await buttons(await allButtons().catch(() => dailyKeyboard(parsed.id, parsed.version, adminUrl)))
     await sendHtml(chat.id, `Chưa ghi nhận được. Anh/chị thử bấm lại, hoặc xử lý trong Admin: ${adminUrl}`)
   }
   return true

@@ -116,9 +116,9 @@ export function pickDaily(posts: DailyPost[], now: Date, maxOpen: number): Daily
 /** Same text as md5() in share_kit_mark_posted (migration 0077). */
 export const shareVersion = (p: { caption: string; shareUrl: string; imageUrl: string }) => createHash('md5').update(`${p.caption}\n${p.shareUrl}\n${p.imageUrl}`).digest('hex')
 
-export type DailyAction = 'posted' | 'later' | 'drop' | 'drop_yes' | 'back'
-const CODES: Record<DailyAction, string> = { posted: 'p', later: 'l', drop: 'd', drop_yes: 'x', back: 'b' }
-const CALLBACK = /^sk:([pldxb]):([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}):([0-9a-f]{10})$/
+export type DailyAction = 'fanpage' | 'posted' | 'later' | 'drop' | 'drop_yes' | 'back'
+const CODES: Record<DailyAction, string> = { fanpage: 'f', posted: 'p', later: 'l', drop: 'd', drop_yes: 'x', back: 'b' }
+const CALLBACK = /^sk:([fpldxb]):([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}):([0-9a-f]{10})$/
 
 /** Telegram allows 64 bytes, so the version travels as its first 10 characters. */
 export const dailyCallback = (action: DailyAction, id: string, version: string) => `sk:${CODES[action]}:${id}:${version.slice(0, 10)}`
@@ -128,12 +128,12 @@ export function parseDailyCallback(data: string): { action: DailyAction; id: str
   return m ? { action: (Object.keys(CODES) as DailyAction[]).find((k) => CODES[k] === m[1])!, id: m[2], version: m[3] } : null
 }
 
-export function dailyKeyboard(id: string, version: string, adminUrl: string, confirmDrop = false): Keyboard {
+export function dailyKeyboard(id: string, version: string, adminUrl: string, { confirmDrop = false, fanpage = false } = {}): Keyboard {
   const b = (text: string, action: DailyAction) => ({ text, callback_data: dailyCallback(action, id, version) })
   return {
     inline_keyboard: confirmDrop
       ? [[b('🗑 Bỏ hẳn, không mở lại được', 'drop_yes')], [b('Quay lại', 'back')]]
-      : [[b('✅ Đã đăng', 'posted')], [b('⏰ Để mai', 'later'), b('🗑 Bỏ', 'drop')], [{ text: 'Sửa trong Admin', url: adminUrl }]],
+      : [...(fanpage ? [[b('📤 Đăng lên Fanpage', 'fanpage')]] : []), [b('✅ Đã đăng', 'posted')], [b('⏰ Để mai', 'later'), b('🗑 Bỏ', 'drop')], [{ text: 'Sửa trong Admin', url: adminUrl }]],
   }
 }
 

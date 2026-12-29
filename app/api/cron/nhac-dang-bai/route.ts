@@ -7,7 +7,7 @@ export const maxDuration = 120
 
 /**
  * Nhắc đăng bài mạng xã hội, 08:00 giờ VN (VPS crontab, lib/ai-hub/schedules.json):
- * one story a day to the approver's Telegram. Never posts to a social network.
+ * one story a day to the approver's Telegram. This job never posts to a social network; people do.
  * A story goes out at most once a day however often this is called.
  * Auth: `Authorization: Bearer $CRON_SECRET` (same secret as the other jobs).
  */

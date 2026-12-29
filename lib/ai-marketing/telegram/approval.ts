@@ -1,37 +1,25 @@
 import 'server-only'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { SITE_URL } from '@/constants/seo'
 import { articlePath } from '@/constants/content'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
-import { resolveWebsiteOrganizationId } from '@/shared/organization/resolve-website-organization'
 import { newRequestId } from '@/shared/http/request-id'
 import type { ActorContext } from '@/shared/auth/guards'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
-import { ContentService } from '@/modules/content/application/content.service'
+import type { ContentService } from '@/modules/content/application/content.service'
 import { SupabaseContentRepository } from '@/modules/content/infrastructure/content.repository'
 import type { ContentArticle } from '@/modules/content/domain/types'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import { revalidateNews } from '@/lib/content/revalidate-news'
-import { hasBlockingCheck, type DraftCheck } from '@/lib/ai-marketing/draft'
+import { hasBlockingCheck } from '@/lib/ai-marketing/draft'
 import { escapeTelegramHtml } from '@/lib/telegram'
 import { callTelegram, sendHtml, telegramBotToken } from '@/lib/ai-marketing/telegram/bot'
 import { handleDailyPress } from '@/lib/share-kit/daily-telegram'
 import { actorOfTelegram, approver, approverChats, saveLink } from '@/lib/ai-marketing/telegram/links'
 import { ACTION_TTL_MS, callbackData, cardKeyboard, draftMessages, editPrompt, jobIdOfPrompt, nextEightAm, parseCallback, quietHours, readStartCode, versionOf, type CardAction } from '@/lib/ai-marketing/telegram/card'
-
-const admin = () => getAdminSupabaseClient() as unknown as SupabaseClient
-
-function contentService() {
-  const client = getAdminSupabaseClient()
-  return new ContentService(new SupabaseContentRepository(client), (websiteId) => resolveWebsiteOrganizationId(client, websiteId), (input) => recordAuditLog({ ...input, source: 'system' }))
-}
-
-type JobRow = { id: string; website_id: string; status: string; article_id: string | null; checks: DraftCheck[] | null; result: Record<string, unknown> | null; finished_at: string | null; topic: { title: string } | { title: string }[] | null }
-
-async function loadJob(jobId: string): Promise<JobRow | null> {
-  const { data } = await admin().from('ai_marketing_jobs').select('id, website_id, status, article_id, checks, result, finished_at, topic:ai_marketing_topics(title)').eq('id', jobId).maybeSingle()
-  return data as JobRow | null
-}
+import { admin, contentService, loadJob } from '@/lib/ai-marketing/telegram/job-store'
+import { handlePhoto, handlePhotoButton } from '@/lib/ai-marketing/telegram/photo'
+import { isPhotoPrompt, parsePhotoCallback, readSentPhoto, type PhotoMessage } from '@/lib/ai-marketing/telegram/photo-card'
+import { BAN_TIN, coverPhotoOfPath } from '@/lib/brand-cover/cover'
 
 // ---------------------------------------------------------------------------
 // Sending
@@ -49,16 +37,18 @@ export async function sendDraft(jobId: string, chats?: number[]): Promise<number
   const topic = (Array.isArray(job.topic) ? job.topic[0] : job.topic)?.title ?? 'Tin tức'
   const version = versionOf(article)
   const { article: parts, decision } = draftMessages({ title: article.title, excerpt: article.excerpt, body: article.body as ArticleBlock[], topic, checks, sources: ((cites ?? []) as { title: string | null; url: string }[]).map((c) => ({ title: c.title ?? c.url, url: c.url })) })
+  const defaultCover = !article.featuredMediaId && (!article.coverImagePath || coverPhotoOfPath(article.coverImagePath) === BAN_TIN)
+  const question = defaultCover ? `${decision}\n\n🖼 Bài đang dùng ảnh mặc định. Có ảnh hợp hơn thì trả lời tin này bằng ảnh đó.` : decision
   const silent = { disable_notification: quietHours() }
   let sent = 0
   for (const chat of to) {
     try {
       if (article.coverImagePath) {
         // The picture is a nicety: the draft still goes out when Telegram cannot fetch it.
-        await callTelegram('sendPhoto', { chat_id: chat, photo: `${SITE_URL}${article.coverImagePath}?v=${version}`, ...silent }).catch(() => undefined)
+        await callTelegram('sendPhoto', { chat_id: chat, photo: `${SITE_URL}${article.coverImagePath}?v=${version}`, caption: `Ảnh bìa: ${article.title}`, ...silent }).catch(() => undefined)
       }
       for (const part of parts) await sendHtml(chat, part, silent)
-      await sendHtml(chat, decision, { reply_markup: cardKeyboard(jobId, version, `${SITE_URL}/admin/tin-tuc/${article.id}`, hasBlockingCheck(checks)), ...silent })
+      await sendHtml(chat, question, { reply_markup: cardKeyboard(jobId, version, `${SITE_URL}/admin/tin-tuc/${article.id}`, hasBlockingCheck(checks)), ...silent })
       sent++
     } catch (error) {
       console.error('[telegram-duyet-bai] send failed', { jobId, error: error instanceof Error ? error.message : 'unknown' })
@@ -136,16 +126,26 @@ async function act(actor: ActorContext, action: CardAction, jobId: string, versi
 // ---------------------------------------------------------------------------
 // Updates from Telegram
 
+/** A message of the bot that the person replied to. */
+type BotMessage = { text?: string; caption?: string; from?: { is_bot?: boolean }; reply_markup?: { inline_keyboard?: { callback_data?: string }[][] } }
+
 export type TelegramUpdate = {
-  message?: { text?: string; from?: { id: number; is_bot?: boolean }; chat: { id: number; type: string }; reply_to_message?: { text?: string; from?: { is_bot?: boolean } } }
-  callback_query?: { id: string; data?: string; from: { id: number }; message?: { message_id: number; chat: { id: number; type: string } } }
+  message?: Partial<PhotoMessage> & { text?: string; from?: { id: number; is_bot?: boolean }; chat: { id: number; type: string }; reply_to_message?: BotMessage }
+  callback_query?: { id: string; data?: string; from: { id: number }; message?: { message_id: number; chat: { id: number; type: string }; reply_to_message?: PhotoMessage } }
 }
 
 export async function handleUpdate(update: TelegramUpdate): Promise<void> {
   if (update.callback_query) return handleButton(update.callback_query)
   const m = update.message
   // Only a private chat with the bot counts; the staff groups are never read.
-  if (!m?.text || !m.from || m.from.is_bot || m.chat.type !== 'private') return
+  if (!m?.from || m.from.is_bot || m.chat.type !== 'private') return
+  const sent = m.message_id ? readSentPhoto(m as PhotoMessage) : null
+  if (sent) {
+    const actor = await actorOfTelegram(m.from.id)
+    if (actor) await handlePhoto(m.chat.id, m as PhotoMessage, sent, m.reply_to_message?.from?.is_bot ? draftOfReply(m.reply_to_message) : null)
+    return
+  }
+  if (!m.text) return
 
   const start = /^\/start(?:\s+(\S+))?$/.exec(m.text.trim())
   if (start) {
@@ -161,6 +161,10 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
     return
   }
 
+  if (m.reply_to_message?.from?.is_bot && isPhotoPrompt(m.reply_to_message.text ?? '')) {
+    if (await actorOfTelegram(m.from.id)) await sendHtml(m.chat.id, 'Em đang chờ một ảnh cho bài này. Anh/chị trả lời tin trên bằng ảnh nhé.')
+    return
+  }
   const jobId = m.reply_to_message?.from?.is_bot ? jobIdOfPrompt(m.reply_to_message.text ?? '') : null
   if (!jobId) return
   const actor = await actorOfTelegram(m.from.id)
@@ -174,15 +178,26 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
   await sendHtml(m.chat.id, `Đã lưu ghi chú. Bài vẫn là Nháp, biên tập viên thấy ghi chú ở trang Trợ lý truyền thông.\n${SITE_URL}/admin/tin-tuc/${job.article_id}`)
 }
 
+/** The draft a bot message belongs to (from its buttons or "Mã bài"), and its words for messages that have neither. */
+function draftOfReply(reply: BotMessage): { jobId: string | null; text: string } {
+  const text = reply.text ?? reply.caption ?? ''
+  const data = (reply.reply_markup?.inline_keyboard ?? []).flat().flatMap((b) => b.callback_data ?? [])
+  const fromButton = data.map((d) => (parseCallback(d) ?? parsePhotoCallback(d))?.jobId).find(Boolean)
+  return { jobId: fromButton ?? jobIdOfPrompt(text), text }
+}
+
 async function handleButton(q: NonNullable<TelegramUpdate['callback_query']>) {
   if (await handleDailyPress(q)) return
   const answer = (text?: string) => callTelegram('answerCallbackQuery', { callback_query_id: q.id, ...(text ? { text, show_alert: true } : {}) }).catch(() => undefined)
   const parsed = parseCallback(q.data ?? '')
   const chat = q.message?.chat
-  if (!parsed || !chat || !q.message) return void (await answer())
+  const photo = parsed ? null : parsePhotoCallback(q.data ?? '')
+  if (!(parsed || photo) || !chat || !q.message) return void (await answer())
   const actor = chat.type === 'private' ? await actorOfTelegram(q.from.id) : null
   if (!actor) return void (await answer('Tài khoản Telegram này không có quyền duyệt bài.'))
   await answer()
+  if (photo) return handlePhotoButton(actor, chat.id, q.message.message_id, photo, q.message.reply_to_message ?? null)
+  if (!parsed) return
   let out: Outcome
   try {
     out = await act(actor, parsed.action, parsed.jobId, parsed.version)

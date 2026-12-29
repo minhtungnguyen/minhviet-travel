@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import type { ArticleBlock } from '@/modules/content/schemas/content.schema'
 import type { DraftCheck } from '@/lib/ai-marketing/draft'
 import { escapeTelegramHtml as e } from '@/lib/telegram'
+import { photoCallback } from '@/lib/ai-marketing/telegram/photo-card'
 
 /**
  * Duyệt bài qua Telegram: the pure part (tested). Like signing a letter
@@ -77,7 +78,7 @@ export function cardKeyboard(jobId: string, version: string, editUrl: string, bl
   return {
     inline_keyboard: [
       ...(blocked ? [] : [[b('✅ Đăng ngay', 'publish'), b('🕗 Hẹn 08:00', 'schedule')]]),
-      [b('✏️ Cần sửa', 'edit'), b('🗑 Bỏ', 'drop')],
+      [{ text: '🖼 Thêm ảnh', callback_data: photoCallback('ask', jobId) }, b('✏️ Cần sửa', 'edit'), b('🗑 Bỏ', 'drop')],
       [{ text: 'Mở trên web', url: editUrl }],
     ],
   }

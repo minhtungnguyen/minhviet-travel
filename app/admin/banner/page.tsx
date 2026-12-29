@@ -5,6 +5,9 @@ import { Plus } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { BannerRowActions } from '@/components/admin/banner/banner-row-actions'
+import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
+import { TrashLink } from '@/components/admin/trash/trash-link'
+import { deleteBannerAction } from '@/app/admin/banner/actions'
 import { PLACEMENT_INFO, PROMO_PLACEMENTS, bannerStatus, clickRate } from '@/lib/promo/promo-banners'
 import { isMissingTable, listAdminBanners, type AdminBanner } from '@/app/admin/banner/load'
 import { cn } from '@/lib/utils'
@@ -47,9 +50,12 @@ export default async function AdminBannerList() {
           </p>
         </div>
         {canManage && !setupMissing && (
-          <Link href="/admin/banner/moi" className="inline-flex items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90">
-            <Plus className="size-4" /> Thêm banner
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <TrashLink kind="banner" />
+            <Link href="/admin/banner/moi" className="inline-flex items-center gap-1.5 rounded-lg bg-mv-journey-blue px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90">
+              <Plus className="size-4" /> Thêm banner
+            </Link>
+          </div>
         )}
       </div>
 
@@ -108,7 +114,12 @@ export default async function AdminBannerList() {
                           <dd className="font-semibold tabular-nums text-foreground">{clickRate(b.viewCount, b.clickCount)}</dd>
                         </div>
                       </dl>
-                      {canManage && <BannerRowActions id={b.id} isActive={b.isActive} />}
+                      {canManage && (
+                        <div className="flex items-center gap-2">
+                          <BannerRowActions id={b.id} isActive={b.isActive} />
+                          <TrashRowButton kind="banner" id={b.id} name={b.name} noun="banner" live={status.key === 'live'} action={deleteBannerAction} />
+                        </div>
+                      )}
                     </li>
                   )
                 })}

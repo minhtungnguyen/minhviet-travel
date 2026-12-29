@@ -7,6 +7,7 @@ import { Menu, X, ChevronRight, ShieldCheck } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Logo } from '@/components/mv/logo'
+import { AdminNotice } from '@/components/admin/admin-notice'
 import { LogoutButton } from '@/components/admin/logout-button'
 import { ADMIN_NAV_GROUPS, ADMIN_NAV_ICONS, activeNavHref, type AdminNavItem } from '@/lib/admin/nav-config'
 import { groupTone } from '@/lib/admin/nav-tones'
@@ -106,6 +107,7 @@ export function AdminShell({
 
   return (
     <div className="admin-theme min-h-screen bg-[#f2f6fc]">
+      <AdminNotice />
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-gradient-to-b from-[#0d2a5e] via-[#143c85] to-[#0f3070] text-white shadow-xl lg:flex">
         <SidebarContent navItems={navItems} pathname={pathname} />

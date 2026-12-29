@@ -26,6 +26,18 @@ const formOption = z.object({
   label: text(80),
 })
 
+export const DECOR_SIZES = ['small', 'medium', 'large'] as const
+const decorSlot = z.object({
+  show: z.boolean(),
+  image: image.optional(),
+  size: z.enum(DECOR_SIZES),
+  /** Độ nghiêng, độ. */
+  tilt: z.number().int('Nhập số nguyên').min(-45, 'Từ -45 đến 45').max(45, 'Từ -45 đến 45'),
+  /** Trôi lên xuống thật chậm. */
+  float: z.boolean(),
+})
+export type HaiPhongDecorSlot = z.infer<typeof decorSlot>
+
 export const haiPhongContentSchema = z.object({
   seo: z.object({ title: text(120), description: text(300) }),
   /** Homepage block (brief item 06): short on purpose, the page holds the full text. */
@@ -51,11 +63,12 @@ export const haiPhongContentSchema = z.object({
   decor: z.object({
     /** Tắt thì ẩn cả 5 hình. */
     enabled: z.boolean(),
-    operaHouse: image.optional(),
-    kiepBacGate: image.optional(),
-    flamboyant: image.optional(),
-    crabNoodle: image.optional(),
-    langur: image.optional(),
+    // Tên ô theo vị trí, không theo vật thể: ô nào cũng thay được bằng hình khác.
+    hero: decorSlot,
+    routes: decorSlot,
+    journeys: decorSlot,
+    news: decorSlot,
+    business: decorSlot,
   }),
   intro: z.object({
     eyebrow: text(60),
@@ -181,6 +194,7 @@ export const haiPhongContentSchema = z.object({
 export type HaiPhongContent = z.infer<typeof haiPhongContentSchema>
 
 const IMG = '/images/hai-phong'
+const emptyDecor: HaiPhongDecorSlot = { show: true, size: 'medium', tilt: 0, float: false }
 const emptyClip = { youtubeUrl: '', clipTitle: '', description: '', credit: '' }
 
 export const haiPhongContentSeed: HaiPhongContent = {
@@ -206,7 +220,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
     primaryCta: { label: 'Xem các hành trình', href: '#hanh-trinh' },
     secondaryCta: { label: 'Nhận tư vấn', href: '#tu-van' },
   },
-  decor: { enabled: true },
+  decor: { enabled: true, hero: emptyDecor, routes: emptyDecor, journeys: { ...emptyDecor, tilt: -12, float: true }, news: emptyDecor, business: emptyDecor },
   intro: {
     eyebrow: 'Dòng chảy di sản',
     title: 'Đi một mạch từ đền chùa xứ Đông ra tới biển',
@@ -282,7 +296,8 @@ export const haiPhongContentSeed: HaiPhongContent = {
   programs: {
     enabled: true,
     eyebrow: 'Hành trình gợi ý',
-    title: 'Chọn một hành trình, Minh Việt chỉnh theo đoàn của bạn',
+    // \u00a0: tên thương hiệu không bị ngắt đôi khi xuống dòng.
+    title: 'Chọn một hành trình, Minh\u00a0Việt tùy chỉnh theo yêu cầu của bạn',
     description:
       'Từ một ngày đến ba ngày, đi khắp Đông và Tây Hải Phòng, cho khách vừa đến thành phố và cho đoàn ngay tại đây. Bấm vào từng hành trình để xem giờ giấc, dịch vụ và gửi yêu cầu báo giá.',
     allLabel: 'Tất cả',

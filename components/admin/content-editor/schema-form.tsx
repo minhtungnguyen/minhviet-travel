@@ -340,11 +340,11 @@ const PATH_LABELS: [suffix: string, label: string][] = [
   ['quote.booking.successMessage', 'Câu hiện sau khi khách gửi form'],
   ['daily.enabled', 'Bật tin nhắc đăng bài 08:00 trong Telegram'],
   ['decor.enabled', 'Hiện các hình trang trí (tắt = ẩn cả 5 hình)'],
-  ['decor.operaHouse', 'Nhà hát Lớn: góc dưới bên phải ảnh bìa đầu trang'],
-  ['decor.kiepBacGate', 'Cổng đền Kiếp Bạc: góc trên bên phải mục Ba lối khám phá (điện thoại, máy tính bảng ẩn)'],
-  ['decor.flamboyant', 'Cành hoa phượng: góc trên bên trái mục Hành trình gợi ý, trôi chậm'],
-  ['decor.crabNoodle', 'Bát bánh đa cua: góc trên bên phải mục Tin tức (điện thoại, máy tính bảng ẩn)'],
-  ['decor.langur', 'Voọc Cát Bà: góc trên bên phải mục Doanh nghiệp (điện thoại, máy tính bảng ẩn)'],
+  ['decor.hero', 'Đầu trang, góc dưới bên phải (gợi ý: Nhà hát Lớn)'],
+  ['decor.routes', 'Mục Ba lối khám phá, góc trên bên phải (gợi ý: cổng đền Kiếp Bạc; chỉ hiện trên máy tính)'],
+  ['decor.journeys', 'Mục Hành trình gợi ý, góc trên bên trái (gợi ý: cành hoa phượng)'],
+  ['decor.news', 'Mục Tin tức, góc trên bên phải (gợi ý: bát bánh đa cua; chỉ hiện trên máy tính)'],
+  ['decor.business', 'Mục Doanh nghiệp, góc trên bên phải (gợi ý: voọc Cát Bà; chỉ hiện trên máy tính)'],
   ['videos.enabled', 'Hiện khối video (chưa có link nào thì khối tự ẩn)'],
   ['videos.allLabel', 'Chữ trên nút xem tất cả chủ đề'],
   ['videos.topics', 'Các chủ đề video'],
@@ -357,6 +357,7 @@ function labelFor(path: string[]): string {
   const joined = path.join('.')
   const key = path[path.length - 1] ?? ''
   if (path[0] === 'mediaMentions' && path.length > 2 && MENTION_FIELD_LABELS[key]) return MENTION_FIELD_LABELS[key]
+  if (path[0] === 'decor' && path.length > 2 && DECOR_FIELD_LABELS[key]) return DECOR_FIELD_LABELS[key]
   const match = [...PATH_LABELS, ...PIPELINE_GUIDE_PATH_LABELS].find(([suffix]) => joined === suffix || joined.endsWith(`.${suffix}`))
   return match ? match[1] : humanize(path[path.length - 1] ?? '')
 }
@@ -380,9 +381,19 @@ const MENTION_FIELD_LABELS: Record<string, string> = {
   imagePosition: 'Phần ảnh giữ lại khi cắt khung (để trống = phần trên)',
 }
 
+/** Khám phá Hải Phòng → hình 3D trang trí: every slot has the same boxes. */
+const DECOR_FIELD_LABELS: Record<string, string> = {
+  show: 'Hiện hình này',
+  image: 'Ảnh PNG hoặc WebP nền trong suốt, nên vuông 1000px trở lên (chưa có ảnh = không hiện gì)',
+  size: 'Cỡ hình',
+  tilt: 'Độ nghiêng (-45 đến 45; số âm = nghiêng sang trái, 0 = thẳng)',
+  float: 'Trôi nhẹ lên xuống',
+}
+
 /** Vietnamese names of dropdown options, by list and field. Options not listed show their stored value. */
 const OPTION_LABELS: Record<string, Record<string, string>> = {
   'mediaMentions.kind': Object.fromEntries(Object.entries(MENTION_KIND_TEXT).map(([kind, t]) => [kind, t.label])),
+  'decor.size': { small: 'Nhỏ', medium: 'Vừa', large: 'Lớn' },
   'mediaMentions.imagePosition': { top: 'Phần trên', center: 'Phần giữa', bottom: 'Phần dưới' },
 }
 
@@ -422,6 +433,7 @@ export function SchemaField(props: FieldProps) {
           optional={optional}
           readOnly={readOnly}
           onChange={(next) => onChange(next ?? undefined)}
+          contain={path[0] === 'decor'}
           extraKeys={Object.keys(def.shape ?? {}).filter((k) => !['src', 'alt', 'width', 'height'].includes(k))}
         />
         <ErrorText path={path} errors={errors} />

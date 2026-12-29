@@ -111,7 +111,7 @@ export default async function HaiPhongPage() {
           <Image src={c.hero.image.src} alt={c.hero.image.alt} fill priority sizes="100vw" className="-z-10 object-cover" />
           <div className="absolute inset-0 -z-10 bg-gradient-to-t from-mv-deep-navy/90 via-mv-deep-navy/55 to-mv-deep-navy/40" />
           {/* With the cut-out in the corner, phones and tablets keep its height free below the buttons */}
-          <div className={cn('container-mv flex min-h-[600px] flex-col justify-end pt-36 sm:min-h-[680px] lg:pb-20 lg:pt-52', decor.operaHouse ? 'pb-32 md:pb-36' : 'pb-14')}>
+          <div className={cn('container-mv flex min-h-[600px] flex-col justify-end pt-36 sm:min-h-[680px] lg:pb-20 lg:pt-52', decor.hero?.show && decor.hero.image ? 'pb-32 md:pb-36' : 'pb-14')}>
             <nav aria-label="Breadcrumb" className="mb-5">
               <ol className="flex items-center gap-1.5 text-xs text-white/75">
                 <li>
@@ -142,7 +142,7 @@ export default async function HaiPhongPage() {
           </div>
         </section>
         {/* Outside the header section, which clips its photo, so the cut-out can reach the next block */}
-        <HaiPhongDecor image={decor.operaHouse} spot="operaHouse" />
+        <HaiPhongDecor slot={decor.hero} spot="hero" />
       </div>
 
       {/* Intro + world heritage */}
@@ -182,7 +182,7 @@ export default async function HaiPhongPage() {
 
       {/* Three routes */}
       <section id="loi-kham-pha" className="section-py-lg relative scroll-mt-28 overflow-x-clip bg-mv-mist-blue">
-        <HaiPhongDecor image={decor.kiepBacGate} spot="kiepBacGate" />
+        <HaiPhongDecor slot={decor.routes} spot="routes" />
         <div className="container-mv relative">
           <Heading eyebrow={c.routes.eyebrow} title={c.routes.title} description={c.routes.description} center />
           <div className="mt-12 flex flex-col gap-16">
@@ -232,7 +232,7 @@ export default async function HaiPhongPage() {
         <section id="hanh-trinh" className="section-py-lg relative scroll-mt-28 overflow-x-clip bg-mv-cream">
           {/* Old address of the sample-tour block, already shared */}
           <span id="tour-mau" className="absolute top-0 scroll-mt-28" aria-hidden />
-          <HaiPhongDecor image={decor.flamboyant} spot="flamboyant" />
+          <HaiPhongDecor slot={decor.journeys} spot="journeys" />
           <div className="container-mv relative">
             <Heading eyebrow={c.programs.eyebrow} title={c.programs.title} description={c.programs.description || undefined} center />
             <HaiPhongPrograms
@@ -260,7 +260,7 @@ export default async function HaiPhongPage() {
       {/* News of the Hải Phòng categories: hidden until one article is published */}
       {news && (
         <section id="tin-tuc" className="section-py-lg relative scroll-mt-28 overflow-x-clip bg-mv-mist-blue">
-          <HaiPhongDecor image={decor.crabNoodle} spot="crabNoodle" />
+          <HaiPhongDecor slot={decor.news} spot="news" />
           <div className="container-mv relative">
             <Heading eyebrow={c.news.eyebrow} title={c.news.title} description={c.news.description || undefined} center />
             <HaiPhongNews parent={news.parent} items={news.children} allLabel={c.news.allLabel} moreLabel={c.news.moreLabel} />
@@ -270,7 +270,7 @@ export default async function HaiPhongPage() {
 
       {/* Organisations & foreign experts (brief item 08) */}
       <section id="doanh-nghiep" className="section-py-lg relative scroll-mt-28 overflow-x-clip bg-mv-cream">
-        <HaiPhongDecor image={decor.langur} spot="langur" />
+        <HaiPhongDecor slot={decor.business} spot="business" />
         <div className="container-mv relative grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
           <div className="flex flex-col gap-6">
             <Heading eyebrow={c.business.eyebrow} title={c.business.title} description={c.business.description} />

@@ -44,6 +44,19 @@ export const haiPhongContentSchema = z.object({
     primaryCta: link,
     secondaryCta: link,
   }),
+  /**
+   * Hình 3D tách nền ở góc các khối (owner 29/12/2026). Chỉ để trang trí: không
+   * che chữ, không bấm được. Ô trống = không hiện gì.
+   */
+  decor: z.object({
+    /** Tắt thì ẩn cả 5 hình. */
+    enabled: z.boolean(),
+    operaHouse: image.optional(),
+    kiepBacGate: image.optional(),
+    flamboyant: image.optional(),
+    crabNoodle: image.optional(),
+    langur: image.optional(),
+  }),
   intro: z.object({
     eyebrow: text(60),
     title: text(160),
@@ -77,32 +90,10 @@ export const haiPhongContentSchema = z.object({
       .min(1)
       .max(4),
   }),
-  itineraries: z.object({
-    eyebrow: text(60),
-    title: text(160),
-    description: text(400),
-    /** Shown instead of a price. */
-    priceNote: text(200),
-    items: z
-      .array(
-        z.object({
-          id: z.string().regex(/^[a-z0-9-]+$/),
-          duration: text(40),
-          name: text(120),
-          subtitle: text(200),
-          audience: text(300),
-          image,
-          days: z.array(z.object({ label: text(60), title: text(120), stops: z.array(text(300)).min(1).max(8) })).min(1).max(5),
-          highlights: z.array(text(120)).max(6),
-          cta: link,
-        }),
-      )
-      .min(1)
-      .max(6),
-  }),
   /**
-   * Sample tours after the itineraries (owner 29/12/2026). Only the wording is
-   * here: the tours are the programmes of region "Hải Phòng – Cát Bà" in
+   * "Hành trình gợi ý": one block for every Hải Phòng tour (owner 29/12/2026:
+   * the old three itineraries and the sample tours did the same job). Only the
+   * wording is here: the tours are the programmes of region "Hải Phòng – Cát Bà" in
    * Admin → Tour đoàn thiết kế riêng, so a new one appears by itself.
    */
   programs: z.object({
@@ -118,7 +109,7 @@ export const haiPhongContentSchema = z.object({
     moreLabel: text(60).refine((v) => v.includes('{n}'), 'Giữ {n} trong câu, web thay bằng số chương trình còn lại'),
     libraryLabel: text(80),
   }),
-  /** Video block after the itineraries (owner 28/12/2026). A slot shows once its YouTube link is pasted; no link at all = no section. */
+  /** Video block after the tours (owner 28/12/2026). A slot shows once its YouTube link is pasted; no link at all = no section. */
   videos: z.object({
     /** Tắt thì khối ẩn hẳn. */
     enabled: z.boolean(),
@@ -215,6 +206,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
     primaryCta: { label: 'Xem các hành trình', href: '#hanh-trinh' },
     secondaryCta: { label: 'Nhận tư vấn', href: '#tu-van' },
   },
+  decor: { enabled: true },
   intro: {
     eyebrow: 'Dòng chảy di sản',
     title: 'Đi một mạch từ đền chùa xứ Đông ra tới biển',
@@ -287,114 +279,16 @@ export const haiPhongContentSeed: HaiPhongContent = {
       },
     ],
   },
-  itineraries: {
-    eyebrow: 'Hành trình gợi ý',
-    title: 'Ba hành trình, từ một ngày đến ba ngày',
-    description:
-      'Lịch trình dưới đây là khung tham khảo. Minh Việt điều chỉnh điểm đến, khách sạn và nhịp đi theo từng đoàn.',
-    priceNote: 'Giá theo số khách, ngày đi và hạng dịch vụ. Gửi yêu cầu để nhận báo giá.',
-    items: [
-      {
-        id: 'mot-ngay',
-        duration: '1 ngày',
-        name: 'Dòng chảy Di sản & Văn hiến',
-        subtitle: 'Côn Sơn – Kiếp Bạc, Văn Miếu Mao Điền và trung tâm Hải Phòng',
-        audience: 'Trường học, cơ quan, đoàn thể, hội cựu chiến binh, người cao tuổi.',
-        image: { src: `${IMG}/con-son-tu-tren-cao.webp`, alt: 'Chùa Côn Sơn nhìn từ trên cao' },
-        days: [
-          {
-            label: 'Trong ngày',
-            title: 'Di sản xứ Đông và nội đô',
-            stops: [
-              'Sáng: xe đón đoàn tại nội đô Hải Phòng hoặc Hà Nội.',
-              'Dâng hương, nghe thuyết minh tại Côn Sơn – Kiếp Bạc: chùa Côn Sơn, Giếng Ngọc, đền thờ Nguyễn Trãi, đền Kiếp Bạc.',
-              'Trưa: Văn Miếu Mao Điền, ăn trưa đặc sản, trải nghiệm viết thư pháp, xin chữ.',
-              'Chiều: đền Nghè, Bảo tàng Hải Phòng, Nhà hát Lớn, phố đi bộ trung tâm; mua đặc sản (bánh đa cua, nem cua bể, trà hoa cúc).',
-              'Khoảng 17h: xe đưa đoàn về điểm đón.',
-            ],
-          },
-        ],
-        highlights: ['Hoạt động tìm hiểu lịch sử cho học sinh, đoàn thể', 'Trải nghiệm thư pháp tại Văn Miếu Mao Điền'],
-        cta: { label: 'Nhận tư vấn hành trình 1 ngày', href: '#tu-van' },
-      },
-      {
-        id: 'hai-ngay-mot-dem',
-        duration: '2 ngày 1 đêm',
-        name: 'Di sản – Đô thị – Biển đêm',
-        subtitle: 'Di sản xứ Đông, Nhà hát Lớn, phố đêm và biển Đồ Sơn',
-        audience: 'Đoàn doanh nghiệp (hội nghị kết hợp nghỉ dưỡng), nhóm gia đình đi cuối tuần.',
-        image: { src: `${IMG}/hai-dang-hon-dau.webp`, alt: 'Hải đăng Hòn Dáu, Đồ Sơn' },
-        days: [
-          {
-            label: 'Ngày 1',
-            title: 'Di sản và phố đêm',
-            stops: [
-              'Sáng: Côn Sơn – Kiếp Bạc và quần thể An Phụ – Kính Chủ – Nhẫm Dương.',
-              'Chiều: nhận phòng khách sạn 4–5 sao trung tâm Hải Phòng (Mercure, Pearl River, Pullman hoặc Nikko). Đoàn MICE tổ chức hội nghị, kết nối giao thương; đoàn khác đi food tour (bánh mì cay, dừa dầm, bún cá cay).',
-              'Tối: ăn hải sản, xem biểu diễn ở Nhà hát Lớn hoặc dạo phố đi bộ, ngắm sông Cấm về đêm.',
-            ],
-          },
-          {
-            label: 'Ngày 2',
-            title: 'Biển Đồ Sơn',
-            stops: [
-              'Sáng: bán đảo Đồ Sơn, Bến Nghiêng, đảo Hòn Dáu, dinh Bảo Đại, khu du lịch Đồi Rồng.',
-              'Trưa: hải sản Đồ Sơn.',
-              'Chiều: ghé điểm giới thiệu sản phẩm OCOP Hải Phòng mua quà, xe đưa đoàn về.',
-            ],
-          },
-        ],
-        highlights: ['Có thể ghép hội nghị hoặc gala cho đoàn doanh nghiệp', 'Một buổi tối trọn cho phố và ẩm thực'],
-        cta: { label: 'Nhận tư vấn hành trình 2N1Đ', href: '#tu-van' },
-      },
-      {
-        id: 'ba-ngay-hai-dem',
-        duration: '3 ngày 2 đêm',
-        name: 'Kỳ quan Di sản Xanh & Nghỉ dưỡng',
-        subtitle: 'Hai di sản thế giới, một đêm trên du thuyền vịnh Lan Hạ',
-        audience: 'Khách nội địa muốn nghỉ dưỡng cao cấp (bay thẳng tới sân bay Cát Bi) và đoàn khách quốc tế.',
-        image: { src: `${IMG}/vinh-lan-ha.webp`, alt: 'Vịnh Lan Hạ và làng chài nhìn từ trên cao' },
-        days: [
-          {
-            label: 'Ngày 1',
-            title: 'Chạm ngõ di sản văn hóa',
-            stops: [
-              'Đón đoàn tại sân bay Cát Bi hoặc Hà Nội, tham quan Côn Sơn – Kiếp Bạc.',
-              'Nhận phòng khách sạn 5 sao trung tâm Hải Phòng (Sheraton, Pullman hoặc Nikko), ăn tối đặc sản, xem biểu diễn ở Nhà hát Lớn.',
-            ],
-          },
-          {
-            label: 'Ngày 2',
-            title: 'Vịnh Lan Hạ',
-            stops: [
-              'Ra bến Cát Hải, đi cáp treo Sun World Cát Bà vượt biển sang đảo, di chuyển trên đảo bằng xe điện.',
-              'Lên du thuyền 5 sao nghỉ đêm trên vịnh Lan Hạ (Heritage Bình Chuẩn, Mon Chéri, La Regina hoặc Orchid): chèo kayak, khám phá hang Sáng – Tối, tiệc trà hoàng hôn.',
-            ],
-          },
-          {
-            label: 'Ngày 3',
-            title: 'Làng cổ và quà Hải Phòng',
-            stops: [
-              'Tập thái cực quyền trên boong tàu, đạp xe hoặc đi xe điện thăm làng cổ Việt Hải.',
-              'Ăn trưa hải sản ở bến Gót, về nội đô thăm đền Nghè, mua quà OCOP, xe đưa đoàn ra sân bay Cát Bi.',
-            ],
-          },
-        ],
-        highlights: ['Một đêm trên du thuyền vịnh Lan Hạ', 'Hai di sản thế giới trong cùng hành trình'],
-        cta: { label: 'Nhận tư vấn hành trình 3N2Đ', href: '#tu-van' },
-      },
-    ],
-  },
   programs: {
     enabled: true,
-    eyebrow: 'Tour mẫu tại Hải Phòng',
-    title: 'Chọn một tour mẫu, Minh Việt chỉnh theo đoàn của bạn',
+    eyebrow: 'Hành trình gợi ý',
+    title: 'Chọn một hành trình, Minh Việt chỉnh theo đoàn của bạn',
     description:
-      'Lịch trình chi tiết từ Đông sang Tây Hải Phòng, cho khách vừa đến thành phố và cho đoàn ngay tại Hải Phòng. Bấm vào từng tour để xem giờ giấc, dịch vụ và gửi yêu cầu báo giá.',
+      'Từ một ngày đến ba ngày, đi khắp Đông và Tây Hải Phòng, cho khách vừa đến thành phố và cho đoàn ngay tại đây. Bấm vào từng hành trình để xem giờ giấc, dịch vụ và gửi yêu cầu báo giá.',
     allLabel: 'Tất cả',
     initialCount: 6,
-    moreLabel: 'Xem thêm {n} tour mẫu',
-    libraryLabel: 'Xem cả tour mẫu ngoài Hải Phòng',
+    moreLabel: 'Xem thêm {n} hành trình',
+    libraryLabel: 'Xem cả tour ngoài Hải Phòng',
   },
   videos: {
     enabled: true,

@@ -31,7 +31,6 @@ describe('Hải Phòng chuyên đề content (brief items 06-08)', () => {
       haiPhongContentSeed.hero.image,
       haiPhongContentSeed.teaser.image,
       ...haiPhongContentSeed.routes.items.flatMap((r) => [r.image, ...r.gallery]),
-      ...haiPhongContentSeed.itineraries.items.map((t) => t.image),
     ]
     for (const image of images) expect(existsSync(join(process.cwd(), 'public', image.src))).toBe(true)
   })
@@ -47,4 +46,12 @@ describe('Hải Phòng chuyên đề content (brief items 06-08)', () => {
       expect(existsSync(join(process.cwd(), 'public', c.fallbackImage))).toBe(true)
     }
   })
+})
+
+it('decor boxes may be empty, and the block has no price or itinerary of its own', () => {
+  const image = { src: '/images/decor/nha-hat-lon-3d.png', alt: 'Nhà hát Lớn' }
+  const withOne = { ...haiPhongContentSeed, decor: { enabled: true, operaHouse: image } }
+  expect(haiPhongContentSchema.parse(withOne).decor).toEqual({ enabled: true, operaHouse: image })
+  expect(haiPhongContentSeed.hero.primaryCta.href).toBe('#hanh-trinh')
+  expect('itineraries' in haiPhongContentSeed).toBe(false)
 })

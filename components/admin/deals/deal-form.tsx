@@ -248,7 +248,7 @@ export function DealForm({
   }
 
   function remove() {
-    if (!article || !window.confirm('Xoá ưu đãi này? Bài sẽ vào thùng rác và không còn trên website.')) return
+    if (!article || !window.confirm('Xoá ưu đãi này? Bài mất khỏi web ngay, khôi phục được trong Thùng rác.')) return
     startTransition(async () => {
       const result = await deleteDealAction(article.id)
       if (!result.ok) setError(result.message)

@@ -29,7 +29,11 @@ begin
       ('cms_blocks', 'config', 'jsonb'), ('combos', 'gallery', 'jsonb'),
       ('group_tours', 'gallery', 'jsonb'), ('group_tours', 'passport_sample', 'jsonb'), ('group_tours', 'download_forms', 'jsonb'),
       ('promo_banners', 'image_desktop', 'text'), ('promo_banners', 'image_mobile', 'text'),
-      ('share_kit_posts', 'image_url', 'text'), ('showroom_areas', 'cover_image', 'text'), ('showroom_items', 'gallery', 'jsonb')
+      ('share_kit_posts', 'image_url', 'text'), ('showroom_areas', 'cover_image', 'text'), ('showroom_items', 'gallery', 'jsonb'),
+      -- 29/12/2026 chưa dòng nào có ảnh Thư viện, để đây phòng khi thêm sau đó.
+      ('attraction_products', 'image_url', 'text'), ('attraction_products', 'gallery_images', 'jsonb'), ('attraction_venues', 'image_url', 'text'),
+      ('content_articles', 'body', 'jsonb'), ('content_articles', 'deal', 'jsonb'), ('content_categories', 'landing', 'jsonb'),
+      ('partners', 'logo_url', 'text'), ('setting_values', 'value', 'jsonb'), ('visa_catalog_entries', 'image_src', 'text')
     ) as p(tbl, col, typ)
   loop
     execute format(

@@ -53,7 +53,7 @@ export function PartnerForm({ initial, canManage }: { initial: AdminPartner | nu
 
   const remove = () =>
     start(async () => {
-      if (!initial || !window.confirm(`Xóa ${initial.name} khỏi danh sách đối tác?`)) return
+      if (!initial || !window.confirm(`Chuyển ${initial.name} vào Thùng rác? Logo mất khỏi web ngay, khôi phục được trong Thùng rác.`)) return
       const result = await deletePartnerAction(initial.id)
       if (!result.ok) return setMessage({ ok: false, text: result.message })
       router.replace('/admin/doi-tac')

@@ -398,7 +398,7 @@ export function ShowroomItemForm({
           </MVButton>
           {item && (
             <MVButton type="button" variant="ghost" onClick={remove} disabled={pending}>
-              {confirmDelete ? 'Bấm lần nữa để xóa hẳn' : 'Xóa mục này'}
+              {confirmDelete ? 'Bấm lần nữa để chuyển vào Thùng rác' : 'Xóa mục này'}
             </MVButton>
           )}
         </div>

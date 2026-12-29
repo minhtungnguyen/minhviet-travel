@@ -7,6 +7,7 @@ import { loadGroupTourAdmin, isMissingTable, loadTourSuppliers } from '@/app/adm
 import { ListPager } from '@/components/admin/list/list-pager'
 import { ListStats } from '@/components/admin/list/list-stats'
 import { ListToolbar, type ListSelect } from '@/components/admin/list/list-toolbar'
+import { TrashLink } from '@/components/admin/trash/trash-link'
 import { TourListTable } from '@/components/admin/group-tours/tour-list-table'
 import { listHref, pageOf, type RawParams } from '@/lib/admin-list/core'
 import {
@@ -215,18 +216,22 @@ export default async function AdminGroupToursPage({ searchParams }: { searchPara
               moreLabel: domestic ? 'Nơi khác' : 'Nước khác',
             }}
           />
-          <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground" aria-live="polite">
-            <b className="text-foreground">{found.length.toLocaleString('vi-VN')} tour</b>
-            {elsewhere > 0 && (
-              <Link href={listHref(TOUR_LIST_PATH, { market: other.value, q: filters.q })} className="text-primary hover:underline">
-                Còn {elsewhere} tour khớp &quot;{filters.q}&quot; ở mục {other.label}
-              </Link>
-            )}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground" aria-live="polite">
+              <b className="text-foreground">{found.length.toLocaleString('vi-VN')} tour</b>
+              {elsewhere > 0 && (
+                <Link href={listHref(TOUR_LIST_PATH, { market: other.value, q: filters.q })} className="text-primary hover:underline">
+                  Còn {elsewhere} tour khớp &quot;{filters.q}&quot; ở mục {other.label}
+                </Link>
+              )}
+            </p>
+            {canManage && <TrashLink kind="tour-ghep" />}
+          </div>
           <TourListTable
             rows={paged.rows}
             backQuery={listHref('', query, { trang: query.trang }).slice(1)}
             supplierNames={supplierNames}
+            canDelete={(live) => canManage && (!live || hasPermission(actor, 'group_tour.publish'))}
             empty={stats.total ? 'Không có tour nào khớp. Thử gõ ít chữ hơn hoặc xóa bộ lọc.' : 'Chưa có tour nào. Thêm tay, dùng Nhập bằng AI hoặc Nhập JSON hàng loạt.'}
           />
           <ListPager basePath={TOUR_LIST_PATH} query={query} page={paged.page} pages={paged.pages} total={paged.total} noun="tour" />

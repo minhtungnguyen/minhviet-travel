@@ -9,6 +9,7 @@ import { ShowroomAreaList } from '@/components/admin/showroom/showroom-area-edit
 import { loadHotelSupplierPicks, loadShowroomAdmin, isMissingTable } from '@/app/admin/showroom/load'
 import { ListStats } from '@/components/admin/list/list-stats'
 import { ListToolbar, type ListSelect } from '@/components/admin/list/list-toolbar'
+import { TrashLink } from '@/components/admin/trash/trash-link'
 import { ShowroomAdminTable } from '@/components/admin/showroom/showroom-admin-table'
 import { listHref, pageCount } from '@/lib/admin-list/core'
 import { ADMIN_PAGE_SIZE, CRUISE_GROUP_FILTERS, MIN_PHOTOS, SHOWROOM_LIST_PATH, STAR_FILTERS, STATUS_FILTERS, parseShowroomAdminFilters, showroomAdminQuery } from '@/lib/showroom/admin-filters'
@@ -136,6 +137,11 @@ export default async function AdminShowroomPage({ searchParams }: { searchParams
             sheetTitle={`Lọc ${noun}`}
             selects={selects}
           />
+          {canManage && (
+            <div className="flex justify-end">
+              <TrashLink kind="showroom" />
+            </div>
+          )}
           <ShowroomAdminTable
             filters={filters}
             rows={data.rows}
@@ -144,6 +150,7 @@ export default async function AdminShowroomPage({ searchParams }: { searchParams
             supplierCodes={supplierCodes}
             basePath={config.basePath}
             noun={noun}
+            canDelete={(live) => canManage && (!live || hasPermission(actor, 'showroom.publish'))}
           />
         </>
       )}

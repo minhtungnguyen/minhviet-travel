@@ -13,7 +13,8 @@ import { revalidateNews } from '@/lib/content/revalidate-news'
 import { hasBlockingCheck } from '@/lib/ai-marketing/draft'
 import { escapeTelegramHtml } from '@/lib/telegram'
 import { callTelegram, sendHtml, telegramBotToken } from '@/lib/ai-marketing/telegram/bot'
-import { handleDailyPress } from '@/lib/share-kit/daily-telegram'
+import { handleDailyPress, remindArticlePosts, sendArticlePosts } from '@/lib/share-kit/daily-telegram'
+import { vnDay } from '@/lib/share-kit/daily-post'
 import { actorOfTelegram, approver, approverChats, saveLink } from '@/lib/ai-marketing/telegram/links'
 import { ACTION_TTL_MS, callbackData, cardKeyboard, draftMessages, editPrompt, jobIdOfPrompt, nextEightAm, parseCallback, quietHours, readStartCode, versionOf, type CardAction } from '@/lib/ai-marketing/telegram/card'
 import { admin, contentService, loadJob } from '@/lib/ai-marketing/telegram/job-store'
@@ -78,7 +79,7 @@ async function moveSharePosts(jobId: string, from: string[], to: 'pending' | 'dr
 
 const when = (d: Date) => d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
 
-type Outcome = { text: string; closeCard: boolean; undo?: boolean; resend?: boolean; askEdit?: string }
+type Outcome = { text: string; closeCard: boolean; undo?: boolean; resend?: boolean; sharePosts?: boolean; askEdit?: string }
 const stay = (text: string): Outcome => ({ text, closeCard: false })
 
 async function act(actor: ActorContext, action: CardAction, jobId: string, version: string): Promise<Outcome> {
@@ -93,9 +94,9 @@ async function act(actor: ActorContext, action: CardAction, jobId: string, versi
   if (action === 'undo') {
     if (article.status !== 'PUBLISHED') return { text: `${title}\nBài hiện không ở trạng thái đã đăng.`, closeCard: true }
     await service.unpublish(actor, article.id, requestId)
-    await moveSharePosts(jobId, ['pending'], 'draft')
+    const pulled = await moveSharePosts(jobId, ['pending'], 'draft')
     revalidateNews(article.slug)
-    return { text: `↩️ Đã gỡ khỏi web, bài về Nháp:\n${title}`, closeCard: true }
+    return { text: `↩️ Đã gỡ khỏi web, bài về Nháp:\n${title}${pulled ? '\nBài mạng xã hội của bài này thì khoan đăng, vì link chưa mở được.' : ''}`, closeCard: true }
   }
 
   if (article.status === 'PUBLISHED' || article.status === 'SCHEDULED') return { text: `${title}\nBài đã được đăng hoặc hẹn đăng trước đó.`, closeCard: true }
@@ -117,10 +118,11 @@ async function act(actor: ActorContext, action: CardAction, jobId: string, versi
   await service.publish(actor, article.id, { publishedAt: at.toISOString() }, requestId)
   const shared = await moveSharePosts(jobId, ['draft'], 'pending')
   revalidateNews(article.slug)
-  const share = shared ? `\n${shared} bài mạng xã hội đang chờ duyệt: ${SITE_URL}/admin/chia-se` : ''
-  return action === 'schedule'
-    ? { text: `🕗 Đã hẹn đăng lúc ${when(at)}:\n${title}${share}`, closeCard: true, undo: true }
-    : { text: `✅ Đã đăng:\n${title}\n${SITE_URL}${articlePath(article.slug)}${share}`, closeCard: true, undo: true }
+  if (action === 'publish') return { text: `✅ Đã đăng:\n${title}\n${SITE_URL}${articlePath(article.slug)}`, closeCard: true, undo: true, sharePosts: shared > 0 }
+  // The article is live from 08:00, so its posts (their link must open) come with that day's 08:00 message.
+  const reminded = shared > 0 && (await remindArticlePosts(jobId, vnDay(at)).then(() => true, (e) => (console.error('[telegram-duyet-bai] remind', e instanceof Error ? e.message : 'unknown'), false)))
+  const share = !shared ? '' : reminded ? `\nBài mạng xã hội sẽ vào đây ở tin nhắc 08:00 sau khi bài lên web. Cần sớm hơn: ${SITE_URL}/admin/chia-se` : `\n${shared} bài mạng xã hội đang chờ: ${SITE_URL}/admin/chia-se`
+  return { text: `🕗 Đã hẹn đăng lúc ${when(at)}:\n${title}${share}`, closeCard: true, undo: true }
 }
 
 // ---------------------------------------------------------------------------
@@ -209,4 +211,9 @@ async function handleButton(q: NonNullable<TelegramUpdate['callback_query']>) {
   if (out.closeCard) await callTelegram('editMessageReplyMarkup', { chat_id: chat.id, message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => undefined)
   await sendHtml(chat.id, out.text, out.undo ? { reply_markup: { inline_keyboard: [[{ text: '↩️ Gỡ bài', callback_data: callbackData('undo', parsed.jobId, parsed.version) }]] } } : {})
   if (out.resend) await sendDraft(parsed.jobId, [chat.id])
+  if (out.sharePosts) {
+    // The article is already on the web, so a failure here only costs a trip to Admin.
+    const posts = await sendArticlePosts(chat.id, parsed.jobId).catch((error) => (console.error('[telegram-duyet-bai] share posts', error instanceof Error ? error.message : 'unknown'), null))
+    if (!posts || posts.left) await sendHtml(chat.id, `${posts ? `Còn ${posts.left} bài mạng xã hội` : 'Chưa gửi được bài mạng xã hội vào đây, bài'} nằm trong Admin: ${SITE_URL}/admin/chia-se`)
+  }
 }

@@ -3,6 +3,9 @@ import Link from 'next/link'
 import { ExternalLink, Plus } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
+import { TrashRowButton } from '@/components/admin/trash/trash-row-button'
+import { TrashLink } from '@/components/admin/trash/trash-link'
+import { deleteComboAction } from '@/app/admin/combo/actions'
 import { loadComboAdmin } from '@/app/admin/combo/load'
 import { COMBO_STATUS } from '@/components/admin/scheduled-combos/labels'
 import { bookableDepartures, comboHref, comboPriceFrom, dayLabel, vnd } from '@/lib/scheduled-combos/derive'
@@ -27,9 +30,12 @@ export default async function AdminCombosPage() {
           </p>
         </div>
         {ready && hasPermission(actor, 'combo.manage') && (
-          <Link href="/admin/combo/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep">
-            <Plus className="size-4" /> Thêm combo
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <TrashLink kind="combo" />
+            <Link href="/admin/combo/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-deep">
+              <Plus className="size-4" /> Thêm combo
+            </Link>
+          </div>
         )}
       </div>
 
@@ -54,6 +60,8 @@ export default async function AdminCombosPage() {
               {combos.map((combo) => {
                 const open = bookableDepartures(combo, today)
                 const from = comboPriceFrom(combo, today)
+                const live = combo.status === 'PUBLISHED'
+                const canDelete = hasPermission(actor, 'combo.manage') && (!live || hasPermission(actor, 'combo.publish'))
                 return (
                   <tr key={combo.id} className="border-t border-border">
                     <td className="px-4 py-3">
@@ -66,12 +74,13 @@ export default async function AdminCombosPage() {
                     <td className="px-4 py-3">
                       <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${COMBO_STATUS[combo.status].className}`}>{COMBO_STATUS[combo.status].label}</span>
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      {combo.status === 'PUBLISHED' && (
-                        <a href={comboHref(combo.slug)} target="_blank" rel="noopener noreferrer" aria-label="Xem trên web" className="inline-flex text-muted-foreground hover:text-primary">
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      {live && (
+                        <a href={comboHref(combo.slug)} target="_blank" rel="noopener noreferrer" aria-label="Xem trên web" className="mr-1 inline-flex align-middle text-muted-foreground hover:text-primary">
                           <ExternalLink className="size-4" />
                         </a>
                       )}
+                      {canDelete && <TrashRowButton kind="combo" id={combo.id} name={combo.name} noun="combo" live={live} action={deleteComboAction} />}
                     </td>
                   </tr>
                 )

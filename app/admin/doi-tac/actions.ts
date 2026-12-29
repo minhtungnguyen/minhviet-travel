@@ -137,7 +137,7 @@ export async function deletePartnerAction(id: string): Promise<PartnerActionResu
     if (error) throw new Error(error.message)
     await audit('partner.delete', id, actor.userId, actor.organizationId)
     refresh()
-    return { ok: true, message: 'Đã xóa đối tác.' }
+    return { ok: true, message: 'Đã chuyển đối tác vào Thùng rác.' }
   } catch (error) {
     return fail(error)
   }

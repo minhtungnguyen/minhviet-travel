@@ -226,7 +226,7 @@ export const haiPhongContentSeed: HaiPhongContent = {
     title: 'Đi một mạch từ đền chùa xứ Đông ra tới biển',
     body:
       'Tuyến đi bắt đầu ở phía tây thành phố với Côn Sơn – Kiếp Bạc, qua Văn Miếu Mao Điền, vào nội đô với Nhà hát Lớn, đền Nghè, những con phố kiến trúc Pháp, rồi ra bán đảo Đồ Sơn, đảo Cát Bà và vịnh Lan Hạ.\n\nMỗi hành trình được sắp xếp để đoàn không phải đi vội: ngày đầu cho di sản, buổi tối cho phố và ẩm thực, hôm sau cho biển. Lịch trình có thể rút gọn hoặc kéo dài theo thời gian và mục tiêu của từng đoàn.',
-    note: 'Chuyên đề do Minh Việt Travel xây dựng, hưởng ứng định hướng phát triển du lịch Hải Phòng đến năm 2030.',
+    note: 'Chuyên đề do Minh Việt Travel thực hiện, góp một phần nhỏ đưa vẻ đẹp biển đảo, di sản và ẩm thực Hải Phòng đến gần hơn với du khách trong nước và quốc tế.',
   },
   heritage: {
     eyebrow: 'Di sản thế giới trên hành trình',

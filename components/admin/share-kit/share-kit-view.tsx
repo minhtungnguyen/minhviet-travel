@@ -38,7 +38,7 @@ export function ShareKitView({ ready, scheduleReady = false, posts, names, tab, 
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Chia sẻ mạng xã hội</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Chọn một bài tin, tour ghép hoặc ưu đãi đang hiển thị trên web. Hệ thống soạn sẵn nội dung cho Facebook, Zalo và TikTok, kèm hashtag và link có gắn mã nguồn (UTM), rồi cắt ảnh đúng cỡ từng kênh. Bài phải được người khác duyệt trước khi sao chép để đăng. Nhân viên tự đăng bằng tài khoản của công ty; web không tự đăng và không lưu mật khẩu hay token. Mẫu nội dung và hashtag sửa ở{' '}
+          Chọn một bài tin, tour ghép hoặc ưu đãi đang hiển thị trên web. Hệ thống soạn sẵn nội dung cho Facebook, Zalo và TikTok, kèm hashtag và link có gắn mã nguồn (UTM), rồi cắt ảnh đúng cỡ từng kênh. Bài phải được người khác duyệt trước khi sao chép để đăng. Web không tự đăng: nhân viên đăng bằng tài khoản của công ty, hoặc người duyệt bấm nút &quot;Đăng lên Fanpage&quot; trong Telegram khi Fanpage đã được nối. Mẫu nội dung và hashtag sửa ở{' '}
           <Link href="/admin/noi-dung" className="font-semibold text-mv-journey-blue hover:underline">
             Nội dung trang → Chia sẻ mạng xã hội
           </Link>

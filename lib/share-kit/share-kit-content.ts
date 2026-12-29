@@ -42,6 +42,8 @@ export const shareKitContentSchema = z.object({
     /** Stories sent but not handled before new ones stop. */
     maxOpen: z.number().int().min(1).max(10),
   }),
+  /** Nút "Đăng lên Fanpage" (lib/share-kit/facebook-page.ts); also needs the Page's key on the server. */
+  fanpage: z.object({ enabled: z.boolean() }),
 })
 export type ShareKitContent = z.infer<typeof shareKitContentSchema>
 
@@ -52,6 +54,7 @@ export const shareKitSectionLabels: Record<keyof ShareKitContent, string> = {
   hashtags: 'Hashtag mặc định',
   codeLines: 'Câu mời khách nhắn mã bài (biến: {ma}); tự thêm khi sao chép bài, để trống là không thêm',
   daily: 'Tin nhắc đăng bài 08:00 trong Telegram (bật/tắt; số chủ đề chưa xử lý tối đa trước khi tạm dừng gửi bài mới)',
+  fanpage: 'Nút "Đăng lên Fanpage" trong Telegram (chỉ hiện khi máy chủ đã nối Fanpage; tắt là quay về đăng tay)',
 }
 
 export const shareKitContentSeed: ShareKitContent = {
@@ -75,6 +78,7 @@ export const shareKitContentSeed: ShareKitContent = {
     cruise: 'Nhắn mã {ma} để nhận báo giá.',
   },
   daily: { enabled: true, maxOpen: 3 },
+  fanpage: { enabled: true },
 }
 
 /** Template of one channel: CMS value, else the seed (google_business was added later). */

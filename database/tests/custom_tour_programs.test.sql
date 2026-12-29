@@ -38,7 +38,7 @@ end $$;
 
 select pg_temp.t('writer cannot load live programmes', 'authenticated', 'writer', $q$insert into custom_tour_programs (website_id, slug, draft, content, is_visible) select website_id, slug || '-x', draft, content, true from custom_tour_programs limit 2$q$, false);
 select pg_temp.t('publisher loads several live programmes at once', 'authenticated', 'admin', $q$insert into custom_tour_programs (website_id, slug, draft, content, is_visible, deleted_at) select website_id, slug || '-x', draft, content, true, now() from custom_tour_programs limit 2$q$, true);
-insert into results select 'seed: 21 programmes, all with content and draft', count(*) = 21 and bool_and(content = draft), count(*)::text from custom_tour_programs where deleted_at is null;
+insert into results select 'seed: 25 programmes, all with content and draft', count(*) = 25 and bool_and(content = draft), count(*)::text from custom_tour_programs where deleted_at is null;
 \set site '''00000000-0000-4000-8000-000000000003'''
 
 select pg_temp.t('anon reads published columns', 'anon', null, 'select id, slug, content from custom_tour_programs', true);

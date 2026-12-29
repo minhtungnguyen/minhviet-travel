@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { CONTENT_CATEGORY_PRESETS } from '@/constants/content'
 import { HAI_PHONG_SECTIONS } from '@/lib/ai-marketing/draft'
 import { describe, expect, it } from 'vitest'
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { haiPhongContentSchema, haiPhongContentSeed } from '@/lib/hai-phong/hai-phong-content'
 
@@ -55,4 +54,16 @@ it('decor boxes may be empty, and the block has no price or itinerary of its own
   expect(haiPhongContentSchema.safeParse({ ...withOne, decor: { ...withOne.decor, news: { ...withOne.decor.news, tilt: 90 } } }).success).toBe(false)
   expect(haiPhongContentSeed.hero.primaryCta.href).toBe('#hanh-trinh')
   expect('itineraries' in haiPhongContentSeed).toBe(false)
+})
+
+it('every default 3D picture is in public/, light, and can be emptied in Admin', () => {
+  const { enabled, ...slots } = haiPhongContentSeed.decor
+  expect(enabled).toBe(true)
+  for (const slot of Object.values(slots)) {
+    const file = `public${slot.image?.src}`
+    expect(existsSync(file), file).toBe(true)
+    expect(statSync(file).size, file).toBeLessThan(200_000)
+  }
+  const emptied = { ...haiPhongContentSeed, decor: { ...haiPhongContentSeed.decor, hero: { ...slots.hero, image: undefined } } }
+  expect(haiPhongContentSchema.parse(emptied).decor.hero.image).toBeUndefined()
 })

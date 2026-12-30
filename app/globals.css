@@ -267,9 +267,8 @@
   * {
     @apply border-border outline-ring/50;
   }
-  html {
-    scroll-behavior: smooth;
-  }
+  /* No `scroll-behavior: smooth` on html: it also animates opening a page
+     and Back/Forward. Same-page anchors stay smooth via SmoothAnchorScroll. */
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";

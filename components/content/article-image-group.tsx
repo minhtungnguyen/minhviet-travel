@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Expand } from 'lucide-react'
 import { autoRows, fixedRows, ratioOf, type ArticleImage } from '@/lib/content/article-images'
 import type { ArticleImageLayout } from '@/modules/content/schemas/content.schema'
 import { usePhotoViewer } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
 import { cn } from '@/lib/utils'
 
 /**
@@ -31,7 +32,7 @@ export function ArticleImageGroup({
 }) {
   const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({})
   const { open, viewer } = usePhotoViewer({
-    photos: input.map(({ src, alt, caption: text }) => ({ src, alt, caption: text || alt })),
+    photos: viewerPhotos(input, caption || 'Ảnh trong bài viết'),
     title: caption || 'Ảnh trong bài viết',
     history: !compact,
   })

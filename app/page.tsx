@@ -8,6 +8,7 @@ import { TrustStripSection } from '@/sections/trust-strip-section'
 import { CoreServicesSection } from '@/sections/core-services-section'
 import { EnterpriseMiceSection } from '@/sections/enterprise-mice-section'
 import { GroupToursSection } from '@/sections/group-tours-section'
+import { DealsSection } from '@/sections/deals-section'
 import { DestinationsSection } from '@/sections/destinations-section'
 import { BrandCenterSection } from '@/sections/brand-center-section'
 import { LatestNewsSection } from '@/sections/latest-news-section'
@@ -40,17 +41,19 @@ export default function HomePage() {
     <SiteChrome>
       <HomepageJsonLd />
       <HeroSection />
-      <TrustStripSection />
+      {/* Order (30/12/2026): what we sell and the first priced tours come
+          before the company story; the form comes before the long reads. */}
       <CoreServicesSection />
+      <DealsSection />
       <PromoSlot placement="HOME_TOP" />
+      <GroupToursSection />
+      <TrustStripSection />
       <EnterpriseMiceSection />
-      <GroupToursSection market="INTERNATIONAL" />
-      <GroupToursSection market="DOMESTIC" />
       <DestinationsSection />
       <PromoSlot placement="HOME_MIDDLE" />
+      <ConsultationInspirationSection />
       <BrandCenterSection />
       <LatestNewsSection />
-      <ConsultationInspirationSection />
     </SiteChrome>
   )
 }

@@ -18,6 +18,7 @@ import {
   upcomingDepartures,
   durationLabel,
 } from '@/lib/group-tours/derive'
+import { formatMillions } from '@/lib/group-tours/derive'
 import {
   mergeDepartures,
   normalizeDate,
@@ -248,5 +249,12 @@ describe('homepageTourCards', () => {
     for (const card of cards) expect(card.href).toMatch(/^\/tour-ghep-quoc-te\/[a-z0-9-]+$/)
     const later = homepageTourCards(tours.map((t) => ({ ...t, isFeatured: false })), '2040-01-01')
     expect(later.every((c) => c.recurrence)).toBe(true)
+  })
+})
+
+describe('formatMillions', () => {
+  it('writes prices under one million in full', () => {
+    expect(formatMillions(620_000)).toBe('620.000đ')
+    expect(formatMillions(14_990_000)).toBe('14,99 triệu')
   })
 })

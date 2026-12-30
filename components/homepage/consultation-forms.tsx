@@ -1,5 +1,6 @@
 import { Phone, MessageCircle } from 'lucide-react'
 import { LeadForm, type GroupProfileFields, type StayFieldsText } from '@/components/homepage/lead-form'
+import { SupportHoursText } from '@/components/site/site-info-text'
 import type { FinalCtaContent } from '@/types/homepage'
 import { toTel } from '@/lib/site-info/site-info'
 
@@ -70,7 +71,7 @@ function ConsultationFormPanel({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-semibold text-mv-deep-navy">
         <a href={`tel:${toTel(phone)}`} data-contact="phone" className="flex items-center gap-2 hover:text-mv-journey-blue">
-          <Phone className="size-4 text-mv-journey-blue" /> Hotline 24/7 {phone}
+          <Phone className="size-4 text-mv-journey-blue" /> Hotline <SupportHoursText /> {phone}
         </a>
         <span className="hidden h-4 w-px bg-mv-border-soft sm:block" />
         <a href={zaloHref} target="_blank" rel="noopener noreferrer" data-contact="zalo" className="flex items-center gap-2 hover:text-mv-journey-blue">

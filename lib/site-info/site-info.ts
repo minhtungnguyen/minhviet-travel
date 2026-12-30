@@ -72,7 +72,7 @@ export interface SiteInfo {
   websiteDisplay: string
   /** When the hotline answers, e.g. "24/7". */
   supportHours: string
-  /** Office opening hours, e.g. "Thứ 2 – Thứ 7: 8:00 – 18:00". */
+  /** Office opening hours, e.g. "Thứ 2 – Thứ 7: 07:30–11:30, 14:00–18:00". */
   officeHours: string
   zaloChatUrl: string
   facebookUrl: string
@@ -252,7 +252,7 @@ export const SITE_INFO_FALLBACK: SiteInfo = {
   locality: ORGANIZATION_ADDRESS_LOCALITY,
   websiteDisplay: 'www.minhviettravel.com',
   supportHours: '24/7',
-  officeHours: 'Thứ 2 – Thứ 7: 8:00 – 18:00',
+  officeHours: 'Thứ 2 – Thứ 7: 07:30–11:30, 14:00–18:00',
   zaloChatUrl: channel('zalo-tu-van').href,
   facebookUrl: channel('fanpage').href,
   youtubeUrl: '',

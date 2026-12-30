@@ -347,6 +347,8 @@ export const homepageContentSeed: HomepageContent = {
     title: 'Thế giới trong',
     titleAccent: 'tầm với',
     destinations: [
+      // First: most of the tour ghép quốc tế catalogue goes to China.
+      { id: 'china', name: 'Trung Quốc', tagline: 'Cổ trấn & thành phố đêm', image: { src: '/dest-china.webp', alt: 'Hồng Nhai Động, Trùng Khánh, Trung Quốc về đêm', width: 600, height: 800 }, href: '/tour-ghep-quoc-te?country=Trung Quốc#danh-sach' },
       { id: 'japan', name: 'Nhật Bản', tagline: 'Tinh tế & bốn mùa', image: { src: '/dest-japan.webp', alt: 'Nhật Bản', width: 600, height: 800 }, href: '/tour-ghep-quoc-te?country=Nhật Bản#danh-sach' },
       { id: 'korea', name: 'Hàn Quốc', tagline: 'Năng động & hiện đại', image: { src: '/tour-korea.webp', alt: 'Hàn Quốc', width: 600, height: 800 }, href: '/tour-ghep-quoc-te?country=Hàn Quốc#danh-sach' },
       { id: 'europe', name: 'Châu Âu', tagline: 'Cổ kính & tráng lệ', image: { src: '/tour-europe.webp', alt: 'Châu Âu', width: 600, height: 800 }, href: '/tour-thiet-ke' },
@@ -399,6 +401,8 @@ export const homepageContentSeed: HomepageContent = {
         { src: '/images/thuc-te/doan-trung-quoc-3.webp', alt: 'Đoàn khách Minh Việt Travel tại một khu du lịch ở Trung Quốc', width: 1600, height: 900, label: 'Đoàn Trung Quốc' },
         { src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', alt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN', width: 1600, height: 1067, label: 'Kết nối doanh nghiệp' },
       ],
+      // The same figures already stand in the stats strip higher up the page.
+      showStats: false,
       link: { label: 'Xem hồ sơ năng lực', href: '/ho-so-nang-luc' },
     },
     cta: { label: 'Giới thiệu Minh Việt', href: '/about' },
@@ -481,6 +485,52 @@ export const homepageContentSeed: HomepageContent = {
       nextSteps:
         'Chuyên viên Minh Việt sẽ gọi hoặc nhắn Zalo theo số bạn để lại, gợi ý lịch trình và báo giá phù hợp.',
     },
+  },
+  deals: {
+    show: true,
+    eyebrow: 'Ưu đãi',
+    title: 'Ưu đãi đang chạy',
+    description: 'Mỗi ưu đãi ghi rõ hạn chót, quyền lợi và điều kiện áp dụng.',
+    ctaLabel: 'Xem tất cả ưu đãi',
+    zaloTitle: 'Nhận ưu đãi sớm qua nhóm Zalo',
+    zaloText: 'Tour giờ chót và khuyến mãi mới được báo trong nhóm trước khi lên website.',
+    zaloCtaLabel: 'Vào nhóm Zalo',
+  },
+  // No prices here: they change by date and live on the linked pages.
+  spotlight: {
+    show: true,
+    label: 'Dịch vụ nổi bật của Minh Việt Travel',
+    slides: [
+      {
+        badge: 'Du thuyền cao cấp',
+        title: 'Ngủ đêm giữa vịnh Hạ Long, Lan Hạ',
+        description: 'Chọn du thuyền theo ngày đi và số khách, Minh Việt báo giá cho gia đình và cả đoàn công ty.',
+        image: { src: '/images/combo/ha-long-cruise.jpg', alt: 'Du thuyền trên vịnh Hạ Long' },
+        video: '/videos/hero/ha-long-bay.mp4',
+        cta: { label: 'Xem du thuyền', href: '/cruises' },
+      },
+      {
+        badge: 'Tour ghép Trung Quốc',
+        title: 'Khám phá Trùng Khánh, Quý Châu, Nam Ninh',
+        description: 'Nhiều ngày khởi hành từ Hải Phòng và Hà Nội, giá ghi rõ theo từng ngày đi.',
+        image: { src: '/images/banner/trung-khanh-hong-nhai-dong.webp', alt: 'Hồng Nhai Động, Trùng Khánh về đêm' },
+        cta: { label: 'Xem lịch khởi hành', href: '/tour-ghep-quoc-te?country=Trung Quốc#danh-sach' },
+      },
+      {
+        badge: 'Combo bay thẳng',
+        title: 'Hải Phòng – Phú Quốc, vé máy bay kèm khách sạn',
+        description: 'Bay thẳng từ Cát Bi, tự chọn ngày đi và hạng khách sạn.',
+        image: { src: '/images/combo/phu-quoc-sunset.jpg', alt: 'Hoàng hôn bên bãi biển Phú Quốc' },
+        cta: { label: 'Chọn ngày bay', href: '/combo' },
+      },
+      {
+        badge: 'Tour doanh nghiệp',
+        title: 'Du xuân 2027 cho công ty, lên kế hoạch từ bây giờ',
+        description: 'Tour đoàn, team building và gala thiết kế theo số khách và ngân sách của đơn vị.',
+        image: { src: '/images/team-building/anh-doan-bai-bien-cat-ba.webp', alt: 'Đoàn khách doanh nghiệp chụp ảnh trên bãi biển Cát Bà' },
+        cta: { label: 'Xem tour doanh nghiệp', href: '/tour-doanh-nghiep' },
+      },
+    ],
   },
   seo: {
     title: 'Tour du lịch, MICE tại Hải Phòng | Minh Việt Travel',

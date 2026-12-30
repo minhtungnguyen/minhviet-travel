@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { optimizedSrc } from '@/lib/media/optimized-image'
 import { cn } from '@/lib/utils'
-import { Phone, Mail, MapPin, Globe } from 'lucide-react'
+import { Clock, Phone, Mail, MapPin, Globe } from 'lucide-react'
 import { Logo } from '@/components/mv/logo'
 import { FacebookIcon, YoutubeIcon, LinkedinIcon } from '@/components/mv/social-icons'
 import { useSiteInfo } from '@/components/site/site-info-provider'
@@ -115,7 +115,7 @@ export function SiteFooter() {
           {/* Contact */}
           <div>
             <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-mv-sky-cyan">
-              {footer.contact.heading} {info.supportHours}
+              {footer.contact.heading}
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-white/85">
               <li className="flex items-start gap-3">
@@ -141,6 +141,12 @@ export function SiteFooter() {
                   </>
                 )}
               </li>
+              {info.officeHours && (
+                <li className="flex items-start gap-3">
+                  <Clock className="mt-0.5 size-4 shrink-0 text-mv-sky-cyan" />
+                  <span>{info.officeHours}</span>
+                </li>
+              )}
               <li className="flex items-center gap-3">
                 <Mail className="size-4 shrink-0 text-mv-sky-cyan" />
                 <a href={`mailto:${info.email}`} className="hover:text-mv-sky-cyan">

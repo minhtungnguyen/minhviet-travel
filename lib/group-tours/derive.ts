@@ -150,8 +150,9 @@ export function formatVnd(amount: number): string {
   return `${amount.toLocaleString('vi-VN')}đ`
 }
 
-/** 14990000 → "14,99 triệu" for compact chips. */
+/** 14990000 → "14,99 triệu" for compact chips; under one million in full, 620000 → "620.000đ". */
 export function formatMillions(amount: number): string {
+  if (amount < 1_000_000) return formatVnd(amount)
   const millions = amount / 1_000_000
   return `${millions.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} triệu`
 }

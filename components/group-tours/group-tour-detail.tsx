@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { describeGroupDiscount, effectiveKidPrices, kidPolicyLines } from '@/lib/group-tours/pricing'
 import { Check, Clock3, Download, FileText, Gift, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, UtensilsCrossed, X } from 'lucide-react'
 import { PhotoCountButton, PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
-import { displayAlt } from '@/lib/showroom/image-alt'
+import { displayAlt, looksLikeFileName } from '@/lib/showroom/image-alt'
 import { sideTileClass } from '@/lib/media/mosaic'
 import { mainMealsOf } from '@/lib/group-tours/meals'
 import { TourGifts } from '@/components/group-tours/tour-gifts'
@@ -143,7 +143,7 @@ export async function GroupTourDetail({ tour, all }: { tour: PublicGroupTour; al
     .map((t) => toCardModel(t, today, content.gifts, content.pickup))
     .sort((a, b) => Number(b.region === tour.region) - Number(a.region === tour.region) || Number(hasDates(b)) - Number(hasDates(a)))
     .slice(0, 3)
-  const photos = tour.gallery.map((g, i) => ({ src: g.src, alt: displayAlt(g.alt, tour.name, i) }))
+  const photos = tour.gallery.map((g, i) => ({ src: g.src, alt: displayAlt(g.alt, tour.name, i), caption: looksLikeFileName(g.alt) ? undefined : g.alt }))
   const [cover, ...rest] = photos
   const mainMeals = mainMealsOf(tour)
   const gifts = tour.spec?.gifts ?? []

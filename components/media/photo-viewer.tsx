@@ -8,7 +8,7 @@ import { clampZoom, fitPhoto, NO_ZOOM, zoomAt, type Size, type Zoom } from '@/li
 import { cn } from '@/lib/utils'
 
 const TAP_ZOOM = 2.5
-const ICON_BUTTON = 'grid size-11 shrink-0 place-items-center rounded-full bg-white/12 text-white transition hover:bg-white/25 focus-visible:outline-3 focus-visible:outline-mv-gold disabled:opacity-35'
+const ICON_BUTTON = 'grid size-11 shrink-0 place-items-center rounded-full bg-slate-700/80 text-white backdrop-blur-sm transition hover:bg-slate-600 focus-visible:outline-3 focus-visible:outline-mv-gold disabled:opacity-35'
 
 type Gesture = {
   pointers: Map<number, { x: number; y: number }>
@@ -68,7 +68,10 @@ export default function PhotoViewer({
 
   useLayoutEffect(() => {
     const el = dialog.current
-    if (el && !el.open) el.showModal()
+    if (el && !el.open) {
+      el.showModal()
+      el.querySelector<HTMLElement>('[data-close]')?.focus()
+    }
     const root = document.documentElement
     const { overflow, paddingRight } = root.style
     // The scrollbar goes away; keep its width so the page behind does not jump.
@@ -202,15 +205,15 @@ export default function PhotoViewer({
       onKeyDown={onKeyDown}
       className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 text-white backdrop:bg-transparent open:flex open:flex-col"
     >
-      <div aria-hidden className="absolute inset-0 bg-[#070d1a]/96 transition-opacity" style={{ opacity: 1 - Math.min(0.6, drag.y / 400) }} />
+      <div aria-hidden className="absolute inset-0 bg-[#070d1a]/[0.985] transition-opacity" style={{ opacity: 1 - Math.min(0.6, drag.y / 400) }} />
 
-      <header className="relative z-10 flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-5">
+      <header className="relative z-20 flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-5">
         <p className="min-w-0 flex-1 truncate text-sm text-white/80">
-          <span aria-live="polite" className="mr-3 inline-block rounded-full bg-white/12 px-3 py-1 font-bold tabular-nums text-white">
+          <span aria-live="polite" className="mr-3 inline-block rounded-full bg-slate-700/80 px-3 py-1 font-bold tabular-nums text-white">
             <span className="sr-only">Ảnh </span>
             {at + 1}/{count}
           </span>
-          <span className="hidden sm:inline">{title}</span>
+          <span className={cn('hidden sm:inline', zoom.scale > 1 && 'sm:hidden')}>{title}</span>
         </p>
         {cta && (
           <button
@@ -227,7 +230,7 @@ export default function PhotoViewer({
         <button type="button" aria-label="Phóng to" disabled={zoom.scale >= 4} onClick={() => setScale(zoom.scale + 0.75)} className={cn(ICON_BUTTON, 'hidden sm:grid')}>
           <ZoomIn className="size-5" />
         </button>
-        <button type="button" aria-label="Đóng" autoFocus onClick={() => onClose()} className={ICON_BUTTON}>
+        <button type="button" aria-label="Đóng" data-close onClick={() => onClose()} className={ICON_BUTTON}>
           <X className="size-5" />
         </button>
       </header>
@@ -268,8 +271,9 @@ export default function PhotoViewer({
         )}
       </div>
 
-      <footer className="relative z-10 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <p className="mx-auto min-h-10 max-w-3xl px-4 py-2.5 text-center text-sm leading-snug text-white/90">{photo.caption || photo.alt}</p>
+      {/* While zoomed in, the photo has the whole screen; caption and strip come back at 1×. */}
+      <footer className={cn('relative z-20 transition-opacity', zoom.scale > 1 && 'pointer-events-none opacity-0', 'pb-[max(0.75rem,env(safe-area-inset-bottom))]')}>
+        <p className="mx-auto min-h-10 max-w-3xl px-4 py-2.5 text-center text-sm leading-snug text-white/90">{photo.caption}</p>
         {count > 1 && (
           <div ref={thumbs} className="relative mx-auto flex w-fit max-w-full gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
             {photos.map((p, i) => (

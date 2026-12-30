@@ -9,7 +9,7 @@ export function ShowroomGallery({ images, name }: { images: ShowroomItem['galler
   const photos = images.map((image) => ({
     src: image.src,
     alt: image.alt || name,
-    caption: [image.alt || name, image.illustrative ? 'ảnh minh họa khu vực' : image.credit].filter(Boolean).join(' · '),
+    caption: [image.alt.startsWith(name) ? '' : image.alt, image.illustrative ? 'ảnh minh họa khu vực' : image.credit].filter(Boolean).join(' · '),
   }))
   const [cover, ...rest] = photos
   const side = rest.slice(0, 4)

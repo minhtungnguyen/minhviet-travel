@@ -110,6 +110,7 @@ export const tourGiaDinhSeed: AudiencePageContent = {
       { src: `${HS}/tuyen-diem-1.webp`, alt: 'Đoàn khách trước cổng chùa trong chuyến đi' },
     ],
   },
+  videos: { enabled: true, eyebrow: 'Video thực tế', title: 'Xem các chuyến đi gia đình', description: '', clips: [] },
   process: {
     eyebrow: 'Cách làm việc',
     title: 'Bốn bước để cả nhà lên đường',

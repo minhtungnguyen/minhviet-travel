@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SERVICE_VIDEOS_LABEL, serviceVideosSchema } from '@/lib/content/service-videos'
 
 /**
  * /tour-hoc-sinh-sinh-vien — chuyên đề "Học qua trải nghiệm" (owner 21/12/2026).
@@ -281,6 +282,7 @@ export const studentToursContentSchema = z
       description: optionalText(300),
       images: z.array(image).max(16),
     }),
+    videos: serviceVideosSchema,
     legal: z.object({
       enabled: z.boolean(),
       title: text(80),
@@ -330,6 +332,7 @@ export const studentToursSectionLabels: Record<keyof StudentToursContent, string
   benefits: 'Nhà trường nhận được gì',
   safety: 'An tâm 3 lớp + cam kết',
   gallery: 'Ảnh đoàn thực tế',
+  videos: SERVICE_VIDEOS_LABEL,
   legal: 'Năng lực pháp lý',
   faq: 'Hỏi đáp',
   consult: 'Biểu mẫu tư vấn cuối trang',

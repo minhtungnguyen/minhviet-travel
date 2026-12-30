@@ -111,6 +111,7 @@ export const tourDoanhNghiepSeed: AudiencePageContent = {
       { src: `${HS}/khach-hang-4.webp`, alt: 'Đoàn khách chụp ảnh trước tháp Chăm' },
     ],
   },
+  videos: { enabled: true, eyebrow: 'Video thực tế', title: 'Xem các chuyến đi doanh nghiệp', description: '', clips: [] },
   process: {
     eyebrow: 'Cách làm việc',
     title: 'Từ cuộc gọi đầu tiên đến khi đoàn về',

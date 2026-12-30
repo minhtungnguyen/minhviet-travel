@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SERVICE_VIDEOS_LABEL, serviceVideosSchema } from '@/lib/content/service-videos'
 
 /**
  * Pages for one kind of customer (brief mục 16): Tour doanh nghiệp,
@@ -97,6 +98,7 @@ export const audiencePageSchema = z.object({
     /** Empty list = section hidden. Up to 24 so Admin can keep adding real photos. */
     images: z.array(image).max(24),
   }),
+  videos: serviceVideosSchema,
   process: z.object({
     eyebrow: text(60),
     title: text(160),
@@ -132,6 +134,7 @@ export const audienceSectionLabels: Record<keyof AudiencePageContent, string> = 
   needs: 'Nhu cầu khách hàng',
   programs: 'Chương trình mẫu',
   gallery: 'Ảnh đoàn thực tế',
+  videos: SERVICE_VIDEOS_LABEL,
   process: 'Quy trình',
   related: 'Liên kết sang dịch vụ liên quan',
   faq: 'Hỏi đáp',

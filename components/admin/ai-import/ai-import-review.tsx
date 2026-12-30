@@ -122,6 +122,11 @@ function SourcePanel({ job, query, setQuery }: { job: AiImportJob; query: string
   return (
     <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm lg:sticky lg:top-20 lg:self-start">
       <h2 className="font-display text-base font-bold text-foreground">File gốc</h2>
+      {job.options.source && (
+        <p className="text-xs text-muted-foreground">
+          Lấy từ bảng của <Link href={`/admin/nha-cung-cap/${job.options.source.supplierId}`} className="font-semibold text-mv-journey-blue hover:underline">{job.options.source.supplierNames[0] ?? 'nhà cung cấp'}</Link>, dòng “{job.options.source.programName}”. Khi nhập, tour tự ghi nhà cung cấp và tự theo dòng này.
+        </p>
+      )}
       <ul className="space-y-1.5 text-sm">
         {job.sourceFiles.map((f, i) => (
           <li key={f.path}>

@@ -9,6 +9,8 @@ import { countMeals } from '@/lib/group-tours/meals'
 import { matchArea, matchPlace, resolvePickups, type PickupCatalogueRef } from '@/lib/ai-import/group-tours/pickups'
 import { pickupPriceSources, pickupPriceWarnings } from '@/lib/group-tour-pickups/price-check'
 import { pickupGaps, pickupPriceText } from '@/lib/group-tour-pickups/schema'
+import { checkAgainstSheet, supplierNamesIn } from '@/lib/ai-import/group-tours/sheet-check'
+import type { ImportSource } from '@/lib/ai-import/job-model'
 import { TIP_CURRENCIES } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
@@ -76,6 +78,8 @@ export type CheckOptions = {
   fileNames: string[]
   /** Danh mục điểm đón; null / missing = not on this database, new names are then not reported. */
   pickupCatalogue?: PickupCatalogueRef | null
+  /** The supplier's table row this file came from. */
+  source?: ImportSource
 }
 
 export type SourceText = { name: string; kind: 'docx' | 'xlsx' | 'pdf' | 'image' | 'text'; text: string }
@@ -278,7 +282,7 @@ export function importGallery(tour: AiTour): { src: string; alt: string }[] {
   return out
 }
 
-function scanPublicText(tour: AiTour, index: number, hiddenNames: string[], flags: ImportFlag[]) {
+function scanPublicText(tour: AiTour, index: number, hiddenNames: string[], supplierNames: string[], flags: ImportFlag[]) {
   const supplierWords = tour.supplierMentions
     .map((s) => s.trim())
     .filter((s) => s.length >= 3 && !/^[\d\s+().-]+$/.test(s) && !s.includes('@') && !/^(https?:|www\.)/i.test(s))
@@ -293,6 +297,9 @@ function scanPublicText(tour: AiTour, index: number, hiddenNames: string[], flag
     }
     for (const name of hiddenNames) {
       if (name.trim().length >= 2 && folded.includes(foldAccents(name))) flags.push({ level: 'red', kind: 'leak', tour: index, field, message: `Có tên cần ẩn "${name.trim()}"` })
+    }
+    for (const name of supplierNamesIn(text, supplierNames)) {
+      flags.push({ level: 'yellow', tour: index, field, message: `Có tên nhà cung cấp "${name}": xóa đi, trừ khi đó là tên địa danh` })
     }
     for (const name of supplierWords) {
       if (folded.includes(foldAccents(name))) flags.push({ level: 'yellow', tour: index, field, message: `Có tên "${name}" mà AI nhận là nhà cung cấp: kiểm tra có được hiển thị không` })
@@ -691,7 +698,8 @@ export function checkExtraction(extraction: AiExtraction, sources: SourceText[],
     checkShape(tour, index, flags)
     checkGiftsAndMeals(tour, index, corpus, flags)
     checkPickups(tour, index, corpus, options, flags)
-    scanPublicText(tour, index, options.hiddenNames, flags)
+    if (options.source) checkAgainstSheet(tour, index, extraction.tours.length, options.source, options.today, flags)
+    scanPublicText(tour, index, options.hiddenNames, options.source?.supplierNames ?? [], flags)
     tour.gallery?.forEach((img, i) => {
       if (!isLibraryImage(img.src)) flags.push({ level: 'red', kind: 'leak', tour: index, field: `Ảnh ${i + 1}`, message: 'Ảnh không lấy từ Thư viện ảnh: chọn lại trong Thư viện (hoặc tải ảnh lên Thư viện) rồi lưu' })
     })

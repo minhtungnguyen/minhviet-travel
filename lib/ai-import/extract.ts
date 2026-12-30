@@ -1,6 +1,6 @@
 import 'server-only'
 import type Anthropic from '@anthropic-ai/sdk'
-import { htmlToPlainText } from '@/lib/ai-import/text'
+import { cleanText, htmlToPlainText } from '@/lib/ai-import/text'
 import { docToText, heicToJpeg, htmlFileToText, plainText, pptxToText, rtfToText, sniffFile, xlsToXlsx } from '@/lib/ai-import/office-text'
 
 /**
@@ -49,7 +49,7 @@ async function pdfToText(buffer: Buffer): Promise<string> {
     const { extractText, getDocumentProxy } = await import('unpdf')
     const pdf = await getDocumentProxy(new Uint8Array(buffer))
     const { text } = await extractText(pdf, { mergePages: true })
-    return String(text ?? '').trim()
+    return cleanText(String(text ?? '')).trim()
   } catch {
     return ''
   }
@@ -65,7 +65,10 @@ export async function prepareSource(file: { name: string; mime: string; data: Bu
   const type = sniffFile(file.name, file.data)
   if (!type) throw new Error(unreadableReason(file.name, file.data)!)
   const title = `=== FILE: ${file.name} ===`
-  const asText = (kind: SourceKind, text: string): PreparedSource => ({ name: file.name, kind, text, blocks: [{ type: 'text', text: `${title}\n${text}` }] })
+  const asText = (kind: SourceKind, raw: string): PreparedSource => {
+    const text = cleanText(raw)
+    return { name: file.name, kind, text, blocks: [{ type: 'text', text: `${title}\n${text}` }] }
+  }
   if (type === 'xlsx' || type === 'xls') {
     const { xlsxToText } = await import('@/lib/ai-import/xlsx')
     const text = await xlsxToText(type === 'xls' ? await xlsToXlsx(file.data) : file.data)

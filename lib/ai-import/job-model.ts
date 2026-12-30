@@ -36,6 +36,19 @@ export const markupRuleSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('by_days'), table: z.record(z.string(), z.number().int().min(0).max(100_000_000)) }),
 ])
 
+/** Sent from a row of a supplier's table (Admin → Nhà cung cấp). Retail prices only: people without cost rights read jobs too. */
+export const importSourceSchema = z.object({
+  supplierId: z.string().uuid(),
+  supplierNames: z.array(z.string().max(200)).max(5).default([]),
+  priceSheetId: z.string().uuid(),
+  programKey: z.string().max(500),
+  programTab: z.string().max(200).optional(),
+  programName: z.string().max(500),
+  link: z.string().max(500),
+  departures: z.array(z.object({ date: z.string(), price: z.number().optional() })).max(400).default([]),
+})
+export type ImportSource = z.infer<typeof importSourceSchema>
+
 export const jobOptionsSchema = z.object({
   marketHint: z.enum(['INTERNATIONAL', 'DOMESTIC']).optional(),
   staffNote: z.string().max(1000).optional(),
@@ -45,6 +58,7 @@ export const jobOptionsSchema = z.object({
   acknowledged: z.array(z.string().max(600)).max(500).default([]),
   /** Hotels (owner Q1 15/12/2026): the hotel's official page, read with the files. */
   websiteUrl: z.string().max(500).optional(),
+  source: importSourceSchema.optional().catch(undefined),
 })
 export type JobOptions = z.infer<typeof jobOptionsSchema>
 

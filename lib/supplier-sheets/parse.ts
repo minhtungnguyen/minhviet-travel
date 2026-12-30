@@ -1,14 +1,8 @@
 import type { LinkedSheet } from '@/lib/ai-import/xlsx'
 import { daysBetween, type SheetDeparture, type SheetProgram, type SheetSeats } from '@/lib/supplier-sheets/model'
+import { looksLikeTourCodes, readDailySheet } from '@/lib/supplier-sheets/daily'
+import { fold, money } from '@/lib/supplier-sheets/text'
 import { rowSeats } from '@/lib/supplier-sheets/seats'
-
-/**
- * A supplier's overview table → programmes with dated prices. Pure, tested.
- * Columns are found by their headings, so a supplier may order them freely.
- * A blank price stays blank ("chưa có giá"); a value merged over several rows
- * was already repeated by the workbook reader.
- */
-export const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim()
 
 type Column = 'name' | 'duration' | 'transport' | 'month' | 'dates' | 'price' | 'com' | 'link' | 'note' | 'seats' | 'state'
 const HEADINGS: [Column, RegExp][] = [
@@ -36,17 +30,6 @@ function headerOf(cells: string[]): Columns | null {
     if (hit) found[hit[0]] = i
   })
   return found.name !== undefined && found.dates !== undefined && found.price !== undefined ? found : null
-}
-
-/** "7.990.000", "5.490k", "800K", "600" (nghìn) → đồng. `thousandsBelow`: a bare number under this is in thousands. */
-export function money(text: string, thousandsBelow: number): number | undefined {
-  const m = /(\d[\d.,\s]*)\s*(k\b|nghin|ngan|tr\b|trieu)?/.exec(fold(text))
-  if (!m) return undefined
-  const unit = m[2] ?? ''
-  if (unit.startsWith('tr')) return Math.round(Number(m[1].replace(/\s/g, '').replace(',', '.')) * 1_000_000) || undefined
-  const n = Number(m[1].replace(/\D/g, ''))
-  if (!n) return undefined
-  return unit || n < thousandsBelow ? n * 1000 : n
 }
 
 type Day = { day: number; month: number; year?: number }
@@ -164,13 +147,31 @@ function freeKey(key: string, tab: string, used: Map<string, string>): string {
 
 export type SheetReading = { ok: true; programs: SheetProgram[]; tabs: string[] } | { ok: false; error: string }
 
+/**
+ * A supplier's overview table → programmes with dated prices. Pure, tested.
+ * Columns are found by their headings, so a supplier may order them freely.
+ * A blank price stays blank ("chưa có giá"); a value merged over several rows
+ * was already repeated by the workbook reader.
+ */
 export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previous: SheetProgram[] = [], skippedTabs: string[] = []): SheetReading {
   const programs: SheetProgram[] = []
   const used = new Map<string, string>()
   const tabs: string[] = []
 
+  const unreadTabs: string[] = []
+
   for (const sheet of sheets) {
-    if (!sheet.rows.some((cells) => headerOf(cells))) continue
+    if (!sheet.rows.some((cells) => headerOf(cells))) {
+      const daily = readDailySheet(sheet)
+      if (!daily) {
+        if (looksLikeTourCodes(sheet)) unreadTabs.push(sheet.name.slice(0, 100))
+        continue
+      }
+      tabs.push(sheet.name.slice(0, 100))
+      if (skippedTabs.includes(tabs.at(-1)!)) continue
+      for (const p of daily) programs.push({ ...p, tab: sheets.length > 1 ? sheet.name.slice(0, 100) : undefined, key: freeKey(p.key, sheet.name, used), links: p.links.map(cleanLink) })
+      continue
+    }
     tabs.push(sheet.name.slice(0, 100))
     if (skippedTabs.includes(tabs.at(-1)!)) continue
 
@@ -270,8 +271,9 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
     groups.forEach(finish)
   }
 
-  if (!tabs.length) return { ok: false, error: 'Chưa nhận ra bảng: cần một dòng tiêu đề có cột Hành trình, Ngày khởi hành và Giá.' }
-  if (!programs.some((p) => p.departures.length)) return { ok: false, error: 'Bảng không có ngày khởi hành nào đọc được.' }
+  if (!tabs.length) return { ok: false, error: 'Chưa nhận ra bảng: cần một dòng tiêu đề có cột Hành trình, Ngày khởi hành và Giá, hoặc cột Mã tour và Giá đại lý.' }
+  for (const p of programs) if (p.daily) p.daily.table.unreadTabs = unreadTabs
+  if (!programs.some((p) => p.daily || p.departures.length)) return { ok: false, error: 'Bảng không có ngày khởi hành nào đọc được.' }
   return { ok: true, programs, tabs }
 }
 

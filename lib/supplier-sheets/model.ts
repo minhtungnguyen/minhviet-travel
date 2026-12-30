@@ -21,6 +21,34 @@ export type SheetSeats = z.infer<typeof sheetSeatsSchema>
 export const sheetDepartureSchema = z.object({ date: z.string(), price: z.number().optional(), com: z.number().optional(), comNote: z.string().optional(), seats: sheetSeatsSchema.optional() })
 export type SheetDeparture = z.infer<typeof sheetDepartureSchema>
 
+/** What one tab says for all its daily tours. */
+export const dailyTableSchema = z.object({
+  validFrom: z.string().optional(),
+  /** Missing = "đến khi có thông báo mới". */
+  validTo: z.string().optional(),
+  /** "20%", "100.000đ". */
+  holiday: z.string().optional(),
+  childPolicy: z.string().optional(),
+  /** Lines above the table, in the supplier's own words. */
+  conditions: z.string().optional(),
+  /** Pickup surcharge per guest. */
+  areas: z.array(z.object({ name: z.string(), fee: z.number() })),
+  /** Tabs with tour codes but no agent price column (private tours by group size): not read, said so in Admin. */
+  unreadTabs: z.array(z.string()),
+})
+export type DailyTable = z.infer<typeof dailyTableSchema>
+
+/** A tour that runs every day: one price instead of a list of dates. The agent price is our cost (owner 31/12/2026). */
+export const dailyRatesSchema = z.object({
+  code: z.string().optional(),
+  adult: z.number().optional(),
+  child: z.number().optional(),
+  agentAdult: z.number().optional(),
+  agentChild: z.number().optional(),
+  table: dailyTableSchema,
+})
+export type DailyRates = z.infer<typeof dailyRatesSchema>
+
 export const sheetProgramSchema = z.object({
   key: z.string(),
   name: z.string(),
@@ -37,6 +65,7 @@ export const sheetProgramSchema = z.object({
   /** The sheet writes "Tháng 12" without a year: the year given to the first date, kept for the next reading. */
   firstDay: z.string().optional(),
   departures: z.array(sheetDepartureSchema),
+  daily: dailyRatesSchema.optional(),
 })
 export type SheetProgram = z.infer<typeof sheetProgramSchema>
 export const sheetProgramsSchema = z.array(sheetProgramSchema)
@@ -57,12 +86,16 @@ export const programChangeSchema = z.object({
   newLinks: z.array(z.string()),
   note: z.string().optional(),
   transport: z.string().optional(),
+  /** Daily tours: what changed, already in words. */
+  lines: z.array(z.string()).optional(),
 })
 export type ProgramChange = z.infer<typeof programChangeSchema>
 export const programChangesSchema = z.array(programChangeSchema)
 
 export const costOf = (d: Pick<SheetDeparture, 'price' | 'com'>) => (d.price !== undefined && d.com !== undefined ? d.price - d.com : undefined)
 export const upcoming = (p: Pick<SheetProgram, 'departures'>, today: string) => p.departures.filter((d) => d.date >= today)
+/** Still offered: has a date ahead, or runs every day. */
+export const running = (p: Pick<SheetProgram, 'departures' | 'daily'>, today: string) => Boolean(p.daily) || upcoming(p, today).length > 0
 export const lastDate = (p: Pick<SheetProgram, 'departures'>) => p.departures.at(-1)?.date
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 /** Google Sheet: its id. SharePoint: the share link without its query. */
@@ -93,6 +126,7 @@ export type PriceSheet = {
   programs?: SheetProgram[]
   checkedAt?: string
   changedAt?: string
+  createdAt?: string
   error?: string
   alertedAt?: string
 }

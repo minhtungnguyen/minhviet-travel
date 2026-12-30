@@ -11,7 +11,7 @@ import { DEPARTURE_COLUMNS, mapDepartureRow } from '@/modules/group-tours/infras
 import { forgetBefore, stepOf, type RunningOut, type SentReminder, type WebTour } from '@/lib/supplier-sheets/reminders'
 
 type Row = Record<string, unknown>
-const COLUMNS = 'id, website_id, supplier_id, category_key, label, sheet_id, tabs, skipped_tabs, enabled, remind_days, programs, checked_at, changed_at, error, alerted_at'
+const COLUMNS = 'id, website_id, supplier_id, category_key, label, sheet_id, tabs, skipped_tabs, enabled, remind_days, programs, checked_at, changed_at, created_at, error, alerted_at'
 /** Migration 0071 is not on this database yet. */
 const missing = (e: PostgrestError | null) => e?.code === '42P01' || e?.code === 'PGRST205'
 /** Migration 0073 is not there yet. */
@@ -32,6 +32,7 @@ const toSheet = (r: Row): PriceSheet => ({
   programs: r.programs ? sheetProgramsSchema.catch([]).parse(r.programs) : undefined,
   checkedAt: text(r.checked_at),
   changedAt: text(r.changed_at),
+  createdAt: text(r.created_at),
   error: text(r.error),
   alertedAt: text(r.alerted_at),
 })

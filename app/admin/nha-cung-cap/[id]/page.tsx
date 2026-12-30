@@ -44,7 +44,7 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
   const sheets = hasPermission(actor, 'group_tour.cost.read') ? await sheetStore.list({ supplierId: id }) : null
   const sheetHistory = sheets ? await sheetStore.history(sheets.map((s) => s.id)) : []
   // null = SQL 0072 has not run.
-  const seatLinks = sheets?.some((s) => s.programs?.length) ? await sheetStore.tourLinks({ sheetIds: sheets.map((s) => s.id) }) : null
+  const seatLinks = sheets?.some((s) => s.programs?.some((p) => !p.daily)) ? await sheetStore.tourLinks({ sheetIds: sheets.map((s) => s.id) }) : null
   const seatTours = seatLinks ? await sheetStore.supplierTours(id, vietnamToday()) : []
 
   const canDocs = SupplierDocService.canRead(actor)

@@ -4,7 +4,8 @@ import { followLinks } from '@/lib/supplier-sheets/seats'
 import { diffPrograms, looksHalfDone } from '@/lib/supplier-sheets/diff'
 import { changeMessages, dateList, reminderMessages } from '@/lib/supplier-sheets/messages'
 import { costOf, priceSheetInputSchema, type PriceSheet, type SheetProgram } from '@/lib/supplier-sheets/model'
-import { cleanLink, money, parseDays, parseSupplierSheets } from '@/lib/supplier-sheets/parse'
+import { cleanLink, parseDays, parseSupplierSheets } from '@/lib/supplier-sheets/parse'
+import { money } from '@/lib/supplier-sheets/text'
 import { dueReminders, runningOut, stepOf } from '@/lib/supplier-sheets/reminders'
 
 // Fake supplier, fake prices; the layout copies what suppliers really send.

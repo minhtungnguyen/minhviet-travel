@@ -28,14 +28,15 @@ function valueLines(label: string, changes: ValueChange[], today: string) {
 
 export function programLines(c: ProgramChange, today: string): string {
   const title = `<b>${e([c.name, c.duration].filter(Boolean).join(' '))}</b>`
-  if (c.kind === 'GONE') return `➖ ${title}\nKhông còn trong bảng (${dateList(c.removed, today)}). Kiểm tra lại trước khi bán.`
+  if (c.kind === 'GONE') return `➖ ${title}\nKhông còn trong bảng${c.removed.length ? ` (${dateList(c.removed, today)})` : ''}. Kiểm tra lại trước khi bán.`
   const lines = [`${c.kind === 'NEW' ? '🆕 Chương trình mới:' : '✏️'} ${title}`]
+  lines.push(...(c.lines ?? []).map((l) => `💰 ${e(l)}`))
   if (c.added.length) lines.push(`➕ ${c.added.length} ngày mới: ${dateList(c.added.map((d) => d.date), today)}`, `   Giá bán ${range(pick(c.added, 'price'))}, Com ${range(pick(c.added, 'com'))}`)
   if (c.removed.length) lines.push(`➖ Bỏ ${c.removed.length} ngày: ${dateList(c.removed, today)}`)
   lines.push(...valueLines('💰 Giá bán', c.prices, today), ...valueLines('🤝 Com', c.coms, today))
   if (c.transport) lines.push(`🚍 Phương tiện, giờ đi: ${e(c.transport)}`)
   if (c.note) lines.push(`📝 Ghi chú: ${e(c.note)}`)
-  if (c.newLinks.length) lines.push(`📄 ${c.kind === 'NEW' ? 'File chương trình' : 'File chương trình mới'}: ${c.newLinks.slice(0, 4).map((l, i) => link(l, c.newLinks.length > 1 ? `file ${i + 1}` : 'mở file')).join(', ')}`)
+  if (c.newLinks.length) lines.push(`📄 ${`${c.lines ? 'Trang' : 'File'} chương trình${c.kind === 'NEW' ? '' : ' mới'}`}: ${c.newLinks.slice(0, 4).map((l, i) => link(l, c.newLinks.length > 1 ? `file ${i + 1}` : 'mở file')).join(', ')}`)
   return lines.join('\n')
 }
 
@@ -43,7 +44,7 @@ export function changeMessages(supplierName: string, changes: ProgramChange[], t
   // New programmes first: those need a file downloaded.
   const order = { NEW: 0, CHANGED: 1, GONE: 2 }
   const sorted = [...changes].sort((a, b) => order[a.kind] - order[b.kind])
-  const needsImport = changes.some((c) => c.kind === 'NEW' || c.newLinks.length)
+  const needsImport = changes.some((c) => !c.lines && (c.kind === 'NEW' || c.newLinks.length))
   return packMessages([
     `📋 <b>${e(supplierName)}</b> vừa cập nhật bảng: ${changes.length} chương trình thay đổi.`,
     ...sorted.slice(0, PROGRAMS_MAX).map((c) => programLines(c, today)),
@@ -55,7 +56,13 @@ export function changeMessages(supplierName: string, changes: ProgramChange[], t
 const vnDate = (iso: string) => iso.split('-').reverse().join('/')
 const left = (r: RunningOut) => (r.daysLeft < 0 ? 'đã hết lịch' : r.daysLeft === 0 ? 'ngày cuối là hôm nay' : `còn ${r.daysLeft} ngày`)
 
-export function reminderMessages(items: RunningOut[], siteUrl: string): string[] {
+export function reminderMessages(all: RunningOut[], siteUrl: string): string[] {
+  const ask = all.filter((i) => i.unchangedDays)
+  const items = all.filter((i) => !i.unchangedDays)
+  return [...runningOutMessages(items, siteUrl), ...(ask.length ? packMessages(['⏰ <b>Bảng giá cần xác nhận lại</b>', ...ask.map((i) => `• <b>${e(i.supplierName)}</b>: ${link(`${siteUrl}${i.href}`, i.name.slice(0, 200))} đã ${i.unchangedDays} ngày không đổi và không ghi ngày hết hạn. Hỏi lại giá còn đúng không.`)]) : [])]
+}
+
+function runningOutMessages(items: RunningOut[], siteUrl: string): string[] {
   if (!items.length) return []
   const shown = items.slice(0, REMINDERS_MAX)
   const suppliers = [...new Set(shown.map((i) => i.supplierName))]

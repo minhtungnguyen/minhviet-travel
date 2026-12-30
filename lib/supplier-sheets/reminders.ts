@@ -17,7 +17,12 @@ export type RunningOut = {
   /** First call is this many days before the last date. */
   remindDays: number
   href: string
+  /** A price table without an end date, unchanged for this many days: ask whether it still holds. */
+  unchangedDays?: number
 }
+
+/** "Đến khi có thông báo mới" (owner 31/12/2026): asked again every so many days without a change. */
+export const CONFIRM_DAYS = 90
 
 export type WebTour = { id: string; name: string; supplierId?: string; supplierName?: string; lastDate?: string; recurrence?: { endDate?: string } | null }
 
@@ -39,6 +44,19 @@ export function runningOut(tours: WebTour[], sheets: PriceSheet[], supplierNames
   }
   for (const s of sheets) {
     if (!s.enabled) continue
+    const tables = new Map((s.programs ?? []).flatMap((p) => (p.daily ? [[p.tab, p.daily.table] as const] : [])))
+    const open: string[] = []
+    for (const [tab, table] of tables) {
+      const name = tab ?? s.label ?? 'tour hằng ngày'
+      if (!table.validTo) open.push(name)
+      else if (table.validTo >= today) add({ key: `sheet:${s.id}:bang ${tab ?? ''}`, source: 'SHEET', supplierId: s.supplierId, supplierName: supplierNames[s.supplierId] ?? '', name: `Bảng giá ${name}`, lastDate: table.validTo, remindDays: s.remindDays, href: `/admin/nha-cung-cap/${s.supplierId}` })
+    }
+    const since = [s.changedAt, s.createdAt].filter((d): d is string => Boolean(d)).sort().at(-1)?.slice(0, 10)
+    const rounds = since ? Math.floor(daysBetween(since, today) / CONFIRM_DAYS) : 0
+    if (open.length && rounds > 0) {
+      // lastDate moves on with every round, so each round is said once.
+      items.push({ key: `sheet:${s.id}:xac nhan`, source: 'SHEET', supplierId: s.supplierId, supplierName: supplierNames[s.supplierId] ?? '', name: `Bảng giá ${open.join(', ')}`, lastDate: addDays(since!, rounds * CONFIRM_DAYS), daysLeft: 0, remindDays: s.remindDays, href: `/admin/nha-cung-cap/${s.supplierId}`, unchangedDays: daysBetween(since!, today) })
+    }
     for (const p of s.programs ?? []) {
       const last = lastDate(p)
       // Programmes that ended long ago stay in many sheets: not a reason to call.

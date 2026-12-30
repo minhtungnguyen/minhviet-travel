@@ -1,4 +1,5 @@
-import { upcoming, type ProgramChange, type SheetDeparture, type SheetProgram, type ValueChange } from '@/lib/supplier-sheets/model'
+import { rateLines, tableChanges } from '@/lib/supplier-sheets/daily'
+import { running, upcoming, type ProgramChange, type SheetDeparture, type SheetProgram, type ValueChange } from '@/lib/supplier-sheets/model'
 
 /**
  * Tonight's reading against the last one. Only dates from today on count, so
@@ -35,6 +36,13 @@ export function diffPairs(before: SheetProgram[], after: SheetProgram[]) {
     match.set(now, old)
     free.delete(old)
   }
+  // A daily tour that got a code, or another one, keeps its name.
+  for (const now of after) {
+    const old = !now.daily || match.has(now) ? undefined : [...free].find((o) => o.daily && o.tab === now.tab && o.name === now.name)
+    if (!old) continue
+    match.set(now, old)
+    free.delete(old)
+  }
   // Rows that used to be read as two programmes and are now one: the old one is part of it, not gone.
   const joined = new Map<SheetProgram, SheetProgram>()
   for (const old of free) {
@@ -65,7 +73,7 @@ function values(before: Map<string, SheetDeparture>, after: SheetDeparture[], pi
 export function diffPrograms(before: SheetProgram[], after: SheetProgram[], today: string): ProgramChange[] {
   const { match, joined, gone } = diffPairs(before, after)
   const out: ProgramChange[] = []
-  const base = (p: SheetProgram) => ({ key: p.key, name: [p.name, p.remark].filter(Boolean).join(' · ').slice(0, 200), duration: p.duration, added: [], removed: [], prices: [], coms: [], newLinks: [] })
+  const base = (p: SheetProgram) => ({ key: p.key, name: p.daily ? [p.daily.code, p.name].filter(Boolean).join(' ').slice(0, 200) : [p.name, p.remark].filter(Boolean).join(' · ').slice(0, 200), duration: p.duration, added: [], removed: [], prices: [], coms: [], newLinks: [] })
 
   for (const now of after) {
     const first = match.get(now)
@@ -73,7 +81,7 @@ export function diffPrograms(before: SheetProgram[], after: SheetProgram[], toda
     const old = first && { ...first, departures: [first, ...parts].flatMap((p) => p.departures), links: [first, ...parts].flatMap((p) => p.links) }
     const dates = upcoming(now, today)
     if (!old) {
-      if (dates.length || now.links.length) out.push({ ...base(now), kind: 'NEW', added: dates, newLinks: now.links, note: now.note })
+      if (dates.length || now.links.length || now.daily) out.push({ ...base(now), kind: 'NEW', added: dates, newLinks: now.links, note: now.note, ...(now.daily && { lines: rateLines(now.daily) }) })
       continue
     }
     const known = new Map(old.departures.map((d) => [d.date, d]))
@@ -89,17 +97,21 @@ export function diffPrograms(before: SheetProgram[], after: SheetProgram[], toda
       note: now.note !== old.note ? now.note : undefined,
       transport: now.transport !== old.transport ? now.transport : undefined,
     }
-    if (change.added.length || change.removed.length || change.prices.length || change.coms.length || change.newLinks.length || change.note || change.transport) out.push(change)
+    if (now.daily && old.daily) {
+      const lines = [...(now.name === old.name ? [] : [`Tên: ${old.name} → ${now.name}`]), ...rateLines(now.daily, old.daily)]
+      change.lines = lines
+    }
+    if (change.lines?.length || change.added.length || change.removed.length || change.prices.length || change.coms.length || change.newLinks.length || change.note || change.transport) out.push(change)
   }
   for (const old of gone) {
     const left = upcoming(old, today)
-    if (left.length) out.push({ ...base(old), kind: 'GONE', removed: left.map((d) => d.date) })
+    if (left.length || old.daily) out.push({ ...base(old), kind: 'GONE', removed: left.map((d) => d.date), ...(old.daily && { lines: [] }) })
   }
-  return out
+  return [...out, ...tableChanges(before, after)]
 }
 
 /** Half the programmes missing at once is more often a table being edited than a real change. */
 export const looksHalfDone = (before: SheetProgram[], after: SheetProgram[], today: string) => {
-  const count = (list: SheetProgram[]) => list.filter((p) => upcoming(p, today).length).length
+  const count = (list: SheetProgram[]) => list.filter((p) => running(p, today)).length
   return count(before) >= 4 && count(after) * 2 < count(before)
 }

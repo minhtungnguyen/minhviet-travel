@@ -91,7 +91,7 @@ export const teamBuildingSeed: AudiencePageContent = {
         duration: '1 ngày',
         groupSize: 'Đoàn 50 – 300 khách',
         description: 'Ban ngày chơi theo đội, tối trao giải tại gala dinner có MC, ca nhạc và chương trình theo chủ đề công ty.',
-        image: { src: `${HS}/doanh-nghiep-4.webp`, alt: 'Gala dinner của đoàn doanh nghiệp' },
+        image: { src: '/images/su-kien/phao-hoa-dem-tren-du-thuyen.webp', alt: 'Đoàn doanh nghiệp xem pháo hoa trên boong du thuyền trong đêm tiệc' },
         highlights: ['Trao giải tại gala', 'Sân khấu, âm thanh, ánh sáng', 'Chủ đề theo năm của công ty'],
         cta: { label: 'Nhận kịch bản mẫu', href: '#tu-van' },
       },

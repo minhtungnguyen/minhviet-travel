@@ -51,7 +51,7 @@ export const sampleProgramsSeed: SampleProgram[] = [
       { src: `${CTM}/cat-ba-gala-dinner-san-khau.webp`, alt: 'Cả đoàn chụp ảnh trên sân khấu đêm Gala Dinner tại Cát Bà' },
       { src: `${TB}/khoi-dong-bai-bien.webp`, alt: 'Cả đoàn khởi động trước giờ Team Building trên bãi biển' },
       { src: `${TB}/anh-doan-bai-bien-cat-ba.webp`, alt: 'Đoàn doanh nghiệp chụp ảnh tập thể trên bãi biển Cát Bà' },
-      { src: `${HS}/doanh-nghiep-4.webp`, alt: 'Đêm Gala Dinner của đoàn doanh nghiệp' },
+      { src: '/images/su-kien/anh-tap-the-tiec-tat-nien.webp', alt: 'Đoàn doanh nghiệp chụp ảnh tập thể trong tiệc tất niên do Minh Việt tổ chức' },
     ],
     highlights: [
       { title: 'Ra đảo chủ động', text: 'Kết hợp xe du lịch và tàu cao tốc, hạn chế chờ phà, giữ nhịp nghỉ ngơi và sự kiện liền mạch.' },
@@ -561,7 +561,7 @@ export const sampleProgramsSeed: SampleProgram[] = [
       { src: `${CTM}/lan-ha-kayak-vach-da.webp`, alt: 'Chèo kayak giữa vách đá Vịnh Lan Hạ' },
       { src: `${CTM}/lan-ha-kayak-lang-chai.webp`, alt: 'Các bạn nhỏ chèo kayak ghé làng chài trên Vịnh Lan Hạ' },
       { src: `${HS}/ly-do-chon.webp`, alt: 'Đoàn doanh nghiệp tại ga cáp treo Cát Hải' },
-      { src: `${HS}/doanh-nghiep-4.webp`, alt: 'Đêm Gala Dinner của đoàn doanh nghiệp' },
+      { src: '/images/su-kien/san-khau-man-led-tiec-tat-nien.webp', alt: 'Sân khấu, màn LED trong tiệc tất niên doanh nghiệp do Minh Việt tổ chức' },
     ],
     highlights: [
       { title: 'Đi thẳng từ Hải Phòng', text: 'Cầu Tân Vũ – Lạch Huyện và cáp treo vượt biển, hạn chế ùn tắc.' },

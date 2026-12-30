@@ -43,6 +43,22 @@ export function htmlToPlainText(html: string): string {
     .trim()
 }
 
+/**
+ * Characters Postgres refuses in jsonb: NUL (some PDFs put it between letters)
+ * and half of an emoji. One of them used to throw away a whole paid reading.
+ */
+export function cleanText(text: string): string {
+  return text.replace(/\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+}
+
+/** The same for every text inside a value that is about to be saved. */
+export function cleanJson<T>(value: T): T {
+  if (typeof value === 'string') return cleanText(value) as T
+  if (Array.isArray(value)) return value.map(cleanJson) as T
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [cleanText(k), cleanJson(v)])) as T
+  return value
+}
+
 /** Lower case, NFC, one space, unified dashes and quotes: how quotes are compared with the file. */
 export function normalizeForSearch(text: string): string {
   return text

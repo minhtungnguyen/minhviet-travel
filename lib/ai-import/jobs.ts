@@ -19,7 +19,9 @@ import { checkExtraction, type ExistingTourRef } from '@/lib/ai-import/group-tou
 import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
 import type { PickupCatalogueRef } from '@/lib/ai-import/group-tours/pickups'
 import { PickupRepository } from '@/lib/group-tour-pickups/repository'
-import { AI_JOB_COLUMNS, rowToJob, vietnamMonthStart, vietnamToday, type AiImportJob, type JobChecks, type JobOptions } from '@/lib/ai-import/job-model'
+import { AI_JOB_COLUMNS, rowToJob, vietnamMonthStart, vietnamToday, type AiImportJob, type JobChecks, type JobOptions, type SourceFileRef } from '@/lib/ai-import/job-model'
+import { cleanJson } from '@/lib/ai-import/text'
+import { mostSimilar } from '@/lib/ai-import/similar'
 import type { SourceText } from '@/lib/ai-import/group-tours/checks'
 import { decodeJobError, encodeJobError, opensBreaker, usageLimitEndsAt, type ClassifiedAiError } from '@/lib/ai-import/errors'
 import { aiImportAlertKind, buildAiImportAlertTelegram } from '@/lib/ai-import/ops-alert'
@@ -190,6 +192,23 @@ export async function findDuplicateFiles(websiteId: string, files: { name: strin
   return hits
 }
 
+/** The earlier tour ghép reading that says nearly the same as this text; reads only, never calls the AI. */
+export async function findSimilarJob(websiteId: string, text: string): Promise<(DuplicateHit & { score: number }) | null> {
+  const { data, error } = await admin()
+    .from('ai_import_jobs')
+    .select('id, status, created_at, source_files, source_texts')
+    .eq('website_id', websiteId)
+    .eq('product_type', 'group_tour')
+    .in('status', ['ready', 'imported'])
+    .order('created_at', { ascending: false })
+    .limit(60)
+  if (error) console.error('[ai-import] similar check failed', { code: error.code, message: error.message })
+  const others = ((data ?? []) as { id: string; status: string; created_at: string; source_files: SourceFileRef[] | null; source_texts: SourceText[] | null }[])
+    .map((row) => ({ row, text: (row.source_texts ?? []).map((t) => t.text).join('\n') }))
+  const best = mostSimilar(text, others)
+  return best && { jobId: best.item.row.id, status: best.item.row.status, createdAt: best.item.row.created_at, fileName: best.item.row.source_files?.[0]?.name ?? 'file trước', score: best.score }
+}
+
 export async function storeSourceFile(jobId: string, index: number, file: { name: string; mime: string; data: Buffer }, safeName: string) {
   const path = `ai-import/${jobId}/${String(index + 1).padStart(2, '0')}-${safeName}`
   try {
@@ -251,6 +270,7 @@ export function runChecks(extraction: AiExtraction, sources: SourceText[], exist
     jobRef: `việc ${job.id.slice(0, 8)}`,
     fileNames: job.fileNames,
     pickupCatalogue: job.pickupCatalogue,
+    source: options.source,
   })
   return { flags: result.flags, matches: result.matches, quoteCheck: result.quoteCheck, tours: result.file.tours, rawTours: result.rawTours, checkedAt: new Date().toISOString() }
 }
@@ -302,10 +322,10 @@ async function saveDraft(
     .from('ai_import_jobs')
     .update({
       status: 'ready',
-      extraction: result.extraction,
+      extraction: cleanJson(result.extraction),
       reviewed_extraction: null,
-      source_texts: sourceTexts,
-      checks,
+      source_texts: cleanJson(sourceTexts),
+      checks: cleanJson(checks),
       model: result.fallbackUsed ? `${result.model} (dự phòng)` : result.model,
       ...usageColumns(result.usage),
       cost_usd: Number((job.costUsd + result.costUsd).toFixed(4)),

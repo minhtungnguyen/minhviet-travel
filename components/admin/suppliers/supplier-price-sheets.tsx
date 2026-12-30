@@ -2,14 +2,18 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ExternalLink, FileText, Lock, Pencil, Plus, RefreshCw } from 'lucide-react'
+import { ExternalLink, Lock, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { readPriceSheetAction, savePriceSheetAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
+import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
+import { ProgramFile, RowStateBadge } from '@/components/admin/suppliers/program-file'
 import { DailyTourTable } from '@/components/admin/suppliers/daily-tour-table'
 import { SeatBadge } from '@/components/admin/suppliers/seat-badge'
 import { DaysLeft } from '@/components/admin/suppliers/supplier-sheets-overview'
 import { formatVnDate } from '@/lib/suppliers/documents/model'
 import { categoryName, type SupplierCategory } from '@/lib/suppliers/groups'
 import { costOf, daysBetween, lastDate, REMIND_DAYS_DEFAULT, REMIND_DAYS_LAST, running, sheetUrl, upcoming, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetDeparture, type SheetProgram } from '@/lib/supplier-sheets/model'
+import { rowState, type FileImport } from '@/lib/supplier-sheets/file-imports'
+import type { TourSheetLink } from '@/lib/supplier-sheets/seats'
 import { cn } from '@/lib/utils'
 
 const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary'
@@ -37,10 +41,15 @@ const shortDates = (dates: string[]) => {
   return [...months].map(([m, days]) => `${days.join(', ')}/${m.slice(5)}`).join('; ')
 }
 
-function Program({ p, today, remindDays }: { p: SheetProgram; today: string; remindDays: number }) {
+/** What AI Import already did with the files of this table. null = this person may not send files. */
+export type ProgramImports = { files: FileImport[]; links: TourSheetLink[] } | null
+
+function Program({ p, today, sheet, imports }: { p: SheetProgram; today: string; sheet: PriceSheet; imports: ProgramImports }) {
+  const { remindDays } = sheet
   const dates = upcoming(p, today)
   const last = lastDate(p)
   const left = last ? daysBetween(today, last) : undefined
+  const state = imports && rowState(p, imports.files, imports.links.some((l) => l.priceSheetId === sheet.id && l.programKey === p.key && l.programTab === p.tab), today)
   return (
     <details className="group border-t border-border py-2.5">
       <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -50,6 +59,7 @@ function Program({ p, today, remindDays }: { p: SheetProgram; today: string; rem
         </span>
         <span className="text-xs text-muted-foreground">{dates.length ? `${dates.length} ngày, đến ${formatVnDate(last)}` : 'Chưa có ngày sắp tới'}</span>
         {dates.length > 0 && left !== undefined && left <= remindDays && <DaysLeft days={left} />}
+        {state && <RowStateBadge state={state} />}
       </summary>
       <div className="mt-2 space-y-2 text-sm">
         {dates.length > 0 && (
@@ -80,9 +90,9 @@ function Program({ p, today, remindDays }: { p: SheetProgram; today: string; rem
         {p.transport && <p className="text-xs text-muted-foreground">{p.transport}</p>}
         {p.note && <p className="text-xs text-muted-foreground">Ghi chú của họ: {p.note}</p>}
         {p.links.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="space-y-2">
             {p.links.map((l, i) => (
-              <a key={l} href={l} target="_blank" rel="noreferrer noopener" className={SMALL}><FileText className="size-3.5" aria-hidden /> File chương trình{p.links.length > 1 ? ` ${i + 1}` : ''}</a>
+              <ProgramFile key={l} supplierId={sheet.supplierId} target={{ priceSheetId: sheet.id, programKey: p.key, programTab: p.tab, link: l }} label={`File chương trình${p.links.length > 1 ? ` ${i + 1}` : ''}`} job={imports?.files.find((f) => f.link === l)} canImport={imports !== null} />
             ))}
           </div>
         )}
@@ -111,7 +121,7 @@ function changeText(c: ProgramChange) {
  * "Bảng tổng hợp lịch và giá": the supplier's own Google Sheet, read every
  * morning. Holds cost prices, so only people with group_tour.cost.read get it.
  */
-export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history, categories, today, canEdit }: { supplierId: string; serviceTypes: string[]; sheets: PriceSheet[]; history: SheetChangeRow[]; categories: SupplierCategory[]; today: string; canEdit: boolean }) {
+export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history, categories, today, canEdit, imports = null }: { supplierId: string; serviceTypes: string[]; sheets: PriceSheet[]; history: SheetChangeRow[]; categories: SupplierCategory[]; today: string; canEdit: boolean; imports?: ProgramImports }) {
   const router = useRouter()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [message, setMessage] = useState<SheetActionResult | null>(null)
@@ -131,6 +141,7 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+      {imports?.files.some((f) => f.status === 'queued' || f.status === 'processing') && <AutoRefresh seconds={8} />}
       <div className="flex flex-wrap items-center gap-2">
         <Lock className="h-4 w-4 text-slate-700" aria-hidden />
         <h2 className="font-semibold">Bảng tổng hợp lịch và giá</h2>
@@ -224,11 +235,11 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
                   return (
                     <details key={tab} className="mt-3 rounded-lg border border-border px-3 py-2">
                       <summary className="cursor-pointer text-sm font-semibold">{tab} <span className="font-normal text-muted-foreground">{mine[0].daily ? `(${mine.length} tour hằng ngày)` : `(${mine.filter((p) => running(p, today)).length} chương trình đang chạy)`}{mine[0].daily?.table.validTo && mine[0].daily.table.validTo < today && <span className="ml-1.5 whitespace-nowrap text-xs font-semibold text-red-700">Giá hết hạn</span>}</span></summary>
-                      <div className="mt-2">{mine[0].daily ? <DailyTourTable programs={mine} today={today} /> : mine.map((p) => <Program key={p.key} p={p} today={today} remindDays={s.remindDays} />)}</div>
+                      <div className="mt-2">{mine[0].daily ? <DailyTourTable programs={mine} today={today} /> : mine.map((p) => <Program key={p.key} p={p} today={today} sheet={s} imports={imports} />)}</div>
                     </details>
                   )
                 })
-              : programs.length > 0 && <div className="mt-3">{programs[0].daily ? <DailyTourTable programs={programs} today={today} /> : programs.map((p) => <Program key={p.key} p={p} today={today} remindDays={s.remindDays} />)}</div>}
+              : programs.length > 0 && <div className="mt-3">{programs[0].daily ? <DailyTourTable programs={programs} today={today} /> : programs.map((p) => <Program key={p.key} p={p} today={today} sheet={s} imports={imports} />)}</div>}
           </div>
         )
       })}

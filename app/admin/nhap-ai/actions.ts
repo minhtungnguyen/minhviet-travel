@@ -25,6 +25,7 @@ import { importTourSchema, type ImportTour } from '@/lib/group-tours/import-form
 import { tourGate, WRITE_MODE_LABEL } from '@/lib/ai-import/group-tours/decide'
 import { verifyImportedTour, type VerifyResult } from '@/lib/ai-import/group-tours/verify'
 import { importPickups, type PickupImportResult } from '@/lib/ai-import/group-tours/pickup-import'
+import { linkImportedTour } from '@/lib/supplier-sheets/link-import'
 import { PickupRepository } from '@/lib/group-tour-pickups/repository'
 import { PickupService } from '@/lib/group-tour-pickups/service'
 import { buildVerifyMismatchTelegram } from '@/lib/ai-import/ops-alert'
@@ -405,7 +406,8 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
     let finished = false
     try {
       const acceptNote = acceptedIncomplete ? `Chấp nhận thiếu khi đăng (vai trò ${actor.roles.join(', ')}, ${vnStamp()}): ${gate.missing.join('; ')}` : ''
-      const toWrite = tourForImport(tour, ctx, index, acceptNote)
+      const sheetSource = job.options.source
+      const toWrite = { ...tourForImport(tour, ctx, index, acceptNote), ...(sheetSource ? { supplierId: sheetSource.supplierId } : {}) }
       const service = new GroupTourService(new GroupTourRepository(client as never), client as never, recordAuditLog)
       const summary = await service.importTours(actor, cmsWebsiteId(), { format: GROUP_TOUR_IMPORT_FORMAT, tours: [toWrite] }, newRequestId())
       const tourId = [...summary.created, ...summary.updated][0]?.id
@@ -437,6 +439,8 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
           await logEvent(client, { jobId: id, itemIndex: index, step: 'import', outcome: 'warning', detail: { error: `Điểm đón: ${pickupError}`.slice(0, 300) } })
         }
       }
+
+      const linkNote = sheetSource ? await linkImportedTour(client, actor, cmsWebsiteId(), { id: tourId, dates: tour.departures.map((d) => d.departureDate), alone: ctx.checks.rawTours.length === 1 }, sheetSource, newRequestId()) : ''
 
       // Publish (top role only; the DB trigger group_tours_guard_publish checks again).
       let published = false
@@ -486,6 +490,7 @@ export async function importTourAction(id: string, index: number, mode: 'draft' 
       const parts = [
         published ? `Đã nhập và ĐĂNG tour "${tour.name}".` : `Đã nhập tour "${tour.name}" thành NHÁP (${WRITE_MODE_LABEL[gate.writeMode]}).`,
         pickupError ? `Chưa lưu được điểm đón: ${pickupError}. Mở tour, nhập ở khung "Điểm đón khách".` : (pickups?.message ?? ''),
+        linkNote,
         publishError ? `Chưa đăng được: ${publishError}. Tour vẫn ở dạng nháp.` : '',
         acceptedIncomplete ? `Đã ghi lại ${gate.missing.length} mục còn thiếu và người chấp nhận.` : '',
         verification && !verification.ok ? `Kiểm tra sau nhập thấy ${verification.mismatches.length} chỗ lệch (đã báo nhóm Vận hành): xem ngay ở thẻ tour.` : '',

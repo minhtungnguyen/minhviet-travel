@@ -5,6 +5,9 @@ import { absoluteShareImage } from '@/lib/media/optimized-image'
 import Link from 'next/link'
 import { describeGroupDiscount, effectiveKidPrices, kidPolicyLines } from '@/lib/group-tours/pricing'
 import { Check, Clock3, Download, FileText, Gift, Hotel, MapPin, MessageCircle, Phone, PlaneTakeoff, Users, UtensilsCrossed, X } from 'lucide-react'
+import { PhotoCountButton, PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
+import { sideTileClass } from '@/lib/media/mosaic'
 import { mainMealsOf } from '@/lib/group-tours/meals'
 import { TourGifts } from '@/components/group-tours/tour-gifts'
 import { programPdfPath } from '@/lib/group-tours/program/paths'
@@ -140,7 +143,8 @@ export async function GroupTourDetail({ tour, all }: { tour: PublicGroupTour; al
     .map((t) => toCardModel(t, today, content.gifts, content.pickup))
     .sort((a, b) => Number(b.region === tour.region) - Number(a.region === tour.region) || Number(hasDates(b)) - Number(hasDates(a)))
     .slice(0, 3)
-  const [cover, ...rest] = tour.gallery
+  const photos = viewerPhotos(tour.gallery, tour.name)
+  const [cover, ...rest] = photos
   const mainMeals = mainMealsOf(tour)
   const gifts = tour.spec?.gifts ?? []
   const giftDays = new Set(gifts.map((g) => g.day).filter(Boolean))
@@ -188,27 +192,30 @@ export async function GroupTourDetail({ tour, all }: { tour: PublicGroupTour; al
             <PageShare path={path} title={tour.name} text={tour.summary} align="end" />
           </div>
 
-          {/* Gallery */}
+          {/* Gallery: every photo opens full screen, also the ones the layout has no room for */}
           {cover && (
-            <div className="mt-6 grid h-[260px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-3xl sm:h-[420px] sm:gap-3">
-              <div className="relative col-span-4 row-span-2 sm:col-span-2">
-                <Image src={cover.src} alt={cover.alt} fill priority sizes="(min-width: 640px) 50vw, 100vw" className="object-cover" />
+            <PhotoGallery photos={photos} title={tour.name} cta={{ label: 'Xem lịch và giá', targetId: 'lich-khoi-hanh' }}>
+              <div className="relative mt-6 grid h-[260px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-3xl sm:h-[420px] sm:gap-3">
+                <PhotoTrigger index={0} label={cover.alt} className={`col-span-4 row-span-2 ${rest.length > 0 ? 'sm:col-span-2' : ''}`}>
+                  <Image src={cover.src} alt={cover.alt} fill priority sizes="(min-width: 640px) 50vw, 100vw" className="object-cover" />
+                </PhotoTrigger>
+                {rest.slice(0, 4).map((img, i) => (
+                  <PhotoTrigger key={img.src} index={i + 1} label={img.alt} className={`hidden sm:block ${sideTileClass(i, Math.min(rest.length, 4))}`}>
+                    <Image src={img.src} alt={img.alt} fill sizes="25vw" className="object-cover" />
+                  </PhotoTrigger>
+                ))}
+                <PhotoCountButton />
               </div>
-              {rest.slice(0, 4).map((img) => (
-                <div key={img.src} className="relative hidden sm:block">
-                  <Image src={img.src} alt={img.alt} fill sizes="25vw" className="object-cover" />
+              {rest.length > 0 && (
+                <div className="mt-2 flex gap-2 overflow-x-auto sm:hidden [scrollbar-width:none]">
+                  {rest.map((img, i) => (
+                    <PhotoTrigger key={img.src} index={i + 1} label={img.alt} className="h-20 w-28 shrink-0 rounded-xl">
+                      <Image src={img.src} alt={img.alt} fill sizes="112px" className="object-cover" />
+                    </PhotoTrigger>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-          {rest.length > 0 && (
-            <div className="mt-2 flex gap-2 overflow-x-auto sm:hidden [scrollbar-width:none]">
-              {rest.map((img) => (
-                <div key={img.src} className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl">
-                  <Image src={img.src} alt={img.alt} fill sizes="112px" className="object-cover" />
-                </div>
-              ))}
-            </div>
+              )}
+            </PhotoGallery>
           )}
 
           {/* Facts bar */}

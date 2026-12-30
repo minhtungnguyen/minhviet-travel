@@ -1,3 +1,5 @@
+import { PhotoCountButton, PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
 import { SmartImage } from '@/components/showroom/smart-image'
 import Link from 'next/link'
 import { ArrowRight, Check, ExternalLink, MapPin, Phone, Sparkles, Ticket } from 'lucide-react'
@@ -194,13 +196,16 @@ export function ParkGallery({ product, destination }: { product: ShowroomProduct
   return (
     <section className="bg-white pt-14" style={themeStyle(product.theme)}>
       <div className="container-mv">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:grid-rows-2 sm:gap-4">
+        <PhotoGallery photos={viewerPhotos(photos, product.title)} title={product.title}>
+        <div className="relative grid grid-cols-2 gap-3 sm:grid-cols-4 sm:grid-rows-2 sm:gap-4">
           {photos.slice(0, 5).map((photo, i) => (
-            <div key={photo.src} className={`relative overflow-hidden rounded-3xl ${i === 0 ? 'col-span-2 row-span-2 aspect-[4/3] sm:aspect-auto' : 'aspect-[4/3]'}`}>
+            <PhotoTrigger key={photo.src} index={i} label={photo.alt} className={`rounded-3xl ${i === 0 ? 'col-span-2 row-span-2 aspect-[4/3] sm:aspect-auto' : 'aspect-[4/3]'}`}>
               <ProductVisual image={photo} badge={product.badge} placeName={destination.name} sizes={i === 0 ? '(min-width: 640px) 50vw, 100vw' : '25vw'} className="absolute inset-0" />
-            </div>
+            </PhotoTrigger>
           ))}
+          {photos.length > 5 && <PhotoCountButton />}
         </div>
+        </PhotoGallery>
       </div>
     </section>
   )

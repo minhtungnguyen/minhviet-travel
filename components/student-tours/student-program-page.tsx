@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Check, ChevronRight, Clock, Download, MapPin, Users } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
+import { PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
 import { StudentConsultationForm } from '@/components/student-tours/student-consultation-form'
@@ -199,17 +201,22 @@ export async function StudentProgramPage({ slug }: { slug: string }) {
             {p.gallery.length > 0 && (
               <div>
                 <h2 className="font-heading text-2xl font-extrabold text-mv-deep-navy">Điểm nhấn trải nghiệm</h2>
+                <PhotoGallery
+                  photos={viewerPhotos(p.gallery.map((img) => ({ ...img, caption: img.credit ? `${img.alt} · Ảnh: ${img.credit}` : undefined })), p.title)}
+                  title={p.title}
+                >
                 <div className="mt-5 grid grid-cols-2 gap-3">
-                  {p.gallery.map((img) => (
-                    <div key={img.src} className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+                  {p.gallery.map((img, i) => (
+                    <PhotoTrigger key={img.src} index={i} label={img.alt} className="aspect-[4/3] rounded-2xl">
                       <Image src={img.src} alt={img.alt} fill sizes="(min-width: 1024px) 28vw, 50vw" className="object-cover" />
                       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2.5 text-xs font-semibold text-white">
                         {img.alt}
                         {img.credit && <span className="mt-0.5 block text-[10px] font-normal text-white/75">Ảnh: {img.credit}</span>}
                       </span>
-                    </div>
+                    </PhotoTrigger>
                   ))}
                 </div>
+                </PhotoGallery>
               </div>
             )}
             {p.services.length > 0 && (

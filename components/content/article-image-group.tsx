@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { optimizedSrc } from '@/lib/media/optimized-image'
-import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Expand } from 'lucide-react'
 import { autoRows, fixedRows, ratioOf, type ArticleImage } from '@/lib/content/article-images'
 import type { ArticleImageLayout } from '@/modules/content/schemas/content.schema'
+import { usePhotoViewer } from '@/components/media/photo-gallery'
 import { cn } from '@/lib/utils'
 
 /**
@@ -29,7 +30,11 @@ export function ArticleImageGroup({
   compact?: boolean
 }) {
   const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({})
-  const [open, setOpen] = useState<number | null>(null)
+  const { open, viewer } = usePhotoViewer({
+    photos: input.map(({ src, alt, caption: text }) => ({ src, alt, caption: text || alt })),
+    title: caption || 'Ảnh trong bài viết',
+    history: !compact,
+  })
   const images = input.map((image) => (image.width && image.height ? image : { ...image, ...measured[image.src] }))
   const onSize = useCallback((src: string, width: number, height: number) => {
     setMeasured((prev) => (prev[src]?.width === width && prev[src]?.height === height ? prev : { ...prev, [src]: { width, height } }))
@@ -37,7 +42,7 @@ export function ArticleImageGroup({
   const indexed = images.map((image, i) => ({ ...image, i }))
 
   const photo = (image: ArticleImage & { i: number }, className?: string, style?: React.CSSProperties, eager = false) => (
-    <Photo key={image.i} image={image} className={className} style={style} eager={eager} onSize={onSize} onOpen={() => setOpen(image.i)} />
+    <Photo key={image.i} image={image} className={className} style={style} eager={eager} onSize={onSize} onOpen={() => open(image.i)} />
   )
 
   let content: React.ReactNode
@@ -79,7 +84,7 @@ export function ArticleImageGroup({
           image={image}
           width={compact ? 1200 : 1920}
           onSize={onSize}
-          onOpen={() => setOpen(image.i)}
+          onOpen={() => open(image.i)}
           // Whole photo, never cropped; a tall portrait is held to the screen height and centred.
           className={cn('mx-auto w-fit max-w-full rounded-2xl', compact ? 'max-h-64' : 'max-h-[78vh]')}
           imgClassName="max-h-[inherit] w-auto"
@@ -99,7 +104,7 @@ export function ArticleImageGroup({
           {[caption, ...captions.map((image) => image.caption)].filter(Boolean).join(' · ')}
         </figcaption>
       )}
-      {open !== null && <Lightbox images={images} start={open} onClose={() => setOpen(null)} />}
+      {viewer}
     </figure>
   )
 }
@@ -227,81 +232,6 @@ function Slider({ images, compact, render }: { images: Indexed[]; compact: boole
           {current + 1}/{images.length}
         </span>
       </div>
-    </div>
-  )
-}
-
-function Lightbox({ images, start, onClose }: { images: ArticleImage[]; start: number; onClose: () => void }) {
-  const [at, setAt] = useState(start)
-  const touch = useRef<number | null>(null)
-  const step = useCallback((d: number) => setAt((i) => (i + d + images.length) % images.length), [images.length])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowRight') step(1)
-      if (e.key === 'ArrowLeft') step(-1)
-    }
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = overflow
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [onClose, step])
-  const image = images[at]
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Xem ảnh lớn"
-      className="fixed inset-0 z-[100] flex flex-col bg-black/95"
-      onClick={onClose}
-      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-      onTouchEnd={(e) => {
-        if (touch.current === null) return
-        const dx = e.changedTouches[0].clientX - touch.current
-        if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1)
-        touch.current = null
-      }}
-    >
-      <div className="flex items-center justify-between p-3 text-sm text-white/80">
-        <span className="tabular-nums">{images.length > 1 ? `${at + 1}/${images.length}` : ''}</span>
-        <button type="button" aria-label="Đóng" onClick={onClose} className="grid size-10 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20">
-          <X className="size-5" />
-        </button>
-      </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-16">
-        {/* eslint-disable-next-line @next/next/no-img-element -- whole photo, any ratio */}
-        <img src={optimizedSrc(image.src, 1920)} alt={image.alt} className="max-h-full max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
-        {images.length > 1 && (
-          <>
-            <button
-              type="button"
-              aria-label="Ảnh trước"
-              onClick={(e) => {
-                e.stopPropagation()
-                step(-1)
-              }}
-              className="absolute left-3 hidden size-11 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:grid"
-            >
-              <ChevronLeft className="size-6" />
-            </button>
-            <button
-              type="button"
-              aria-label="Ảnh tiếp"
-              onClick={(e) => {
-                e.stopPropagation()
-                step(1)
-              }}
-              className="absolute right-3 hidden size-11 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:grid"
-            >
-              <ChevronRight className="size-6" />
-            </button>
-          </>
-        )}
-      </div>
-      <p className="min-h-12 px-4 py-3 text-center text-sm text-white/80">{image.caption || image.alt}</p>
     </div>
   )
 }

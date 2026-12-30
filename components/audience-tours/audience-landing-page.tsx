@@ -30,6 +30,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
+import { PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
 import { PromoSlot } from '@/components/promo/promo-slot'
@@ -380,17 +382,15 @@ export async function AudienceLandingPage({ pageKey }: { pageKey: AudiencePageKe
         <section className="section-py-lg bg-white">
           <div className="container-mv">
             <Heading eyebrow={c.gallery.eyebrow} title={c.gallery.title} description={c.gallery.description || undefined} mood={mood} />
+            <PhotoGallery photos={viewerPhotos(c.gallery.images, c.gallery.title)} title={c.gallery.title}>
             <div className={cn('mt-10 grid auto-rows-[160px] grid-cols-2 gap-3 sm:auto-rows-[200px] sm:gap-4', c.gallery.images.length > 3 && 'lg:grid-cols-4', c.gallery.images.length <= 3 && 'lg:grid-cols-3')}>
               {c.gallery.images.map((photo, index) => (
-                <Photo
-                  key={photo.src}
-                  src={photo.src}
-                  alt={photo.alt}
-                  sizes="(min-width: 1024px) 25vw, 50vw"
-                  className={cn('h-full', galleryTileClass(index, c.gallery.images.length))}
-                />
+                <PhotoTrigger key={photo.src} index={index} label={photo.alt} className={cn('h-full rounded-2xl bg-mv-ice-blue shadow-soft', galleryTileClass(index, c.gallery.images.length))}>
+                  <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+                </PhotoTrigger>
               ))}
             </div>
+            </PhotoGallery>
           </div>
         </section>
       )}

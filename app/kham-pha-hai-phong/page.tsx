@@ -1,3 +1,5 @@
+import { PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
 import type { Metadata } from 'next'
 import { absoluteShareImage, shareImage } from '@/lib/media/optimized-image'
 import Image from 'next/image'
@@ -187,13 +189,18 @@ export default async function HaiPhongPage() {
           <Heading eyebrow={c.routes.eyebrow} title={c.routes.title} description={c.routes.description} center />
           <div className="mt-12 flex flex-col gap-16">
             {c.routes.items.map((route, index) => (
-              <article key={route.id} id={route.id} className="grid scroll-mt-32 items-center gap-6 lg:grid-cols-2 lg:gap-12">
+              <PhotoGallery key={route.id} photos={viewerPhotos([route.image, ...route.gallery], route.title)} title={route.title}>
+              <article id={route.id} className="grid scroll-mt-32 items-center gap-6 lg:grid-cols-2 lg:gap-12">
                 <div className={cn('flex flex-col gap-3', index % 2 === 1 && 'lg:order-2')}>
-                  <Photo src={route.image.src} alt={route.image.alt} sizes="(min-width: 1024px) 45vw, 100vw" className="aspect-[16/10]" />
+                  <PhotoTrigger index={0} label={route.image.alt} className="w-full rounded-2xl">
+                    <Photo src={route.image.src} alt={route.image.alt} sizes="(min-width: 1024px) 45vw, 100vw" className="aspect-[16/10]" />
+                  </PhotoTrigger>
                   {route.gallery.length > 0 && (
                     <div className="grid grid-cols-3 gap-3">
-                      {route.gallery.slice(0, 3).map((photo) => (
-                        <Photo key={photo.src} src={photo.src} alt={photo.alt} sizes="(min-width: 1024px) 15vw, 33vw" className="aspect-[4/3] rounded-xl" />
+                      {route.gallery.slice(0, 3).map((photo, i) => (
+                        <PhotoTrigger key={photo.src} index={i + 1} label={photo.alt} className="rounded-xl">
+                          <Photo src={photo.src} alt={photo.alt} sizes="(min-width: 1024px) 15vw, 33vw" className="aspect-[4/3] rounded-xl" />
+                        </PhotoTrigger>
                       ))}
                     </div>
                   )}
@@ -222,6 +229,7 @@ export default async function HaiPhongPage() {
                     ))}
                 </Reveal>
               </article>
+              </PhotoGallery>
             ))}
           </div>
         </div>

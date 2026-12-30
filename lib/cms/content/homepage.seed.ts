@@ -480,6 +480,42 @@ export const homepageContentSeed: HomepageContent = {
         'Chuyên viên Minh Việt sẽ gọi hoặc nhắn Zalo theo số bạn để lại, gợi ý lịch trình và báo giá phù hợp.',
     },
   },
+  // No prices here: they change by date and live on the linked pages.
+  spotlight: {
+    show: true,
+    label: 'Dịch vụ nổi bật của Minh Việt Travel',
+    slides: [
+      {
+        badge: 'Du thuyền cao cấp',
+        title: 'Ngủ đêm giữa vịnh Hạ Long, Lan Hạ',
+        description: 'Chọn du thuyền theo ngày đi và số khách, Minh Việt báo giá cho gia đình và cả đoàn công ty.',
+        image: { src: '/images/combo/ha-long-cruise.jpg', alt: 'Du thuyền trên vịnh Hạ Long' },
+        video: '/videos/hero/ha-long-bay.mp4',
+        cta: { label: 'Xem du thuyền', href: '/cruises' },
+      },
+      {
+        badge: 'Tour ghép Trung Quốc',
+        title: 'Khám phá Trùng Khánh, Quý Châu, Nam Ninh',
+        description: 'Nhiều ngày khởi hành từ Hải Phòng và Hà Nội, giá ghi rõ theo từng ngày đi.',
+        image: { src: '/images/banner/trung-khanh-hong-nhai-dong.webp', alt: 'Hồng Nhai Động, Trùng Khánh về đêm' },
+        cta: { label: 'Xem lịch khởi hành', href: '/tour-ghep-quoc-te?country=Trung Quốc#danh-sach' },
+      },
+      {
+        badge: 'Combo bay thẳng',
+        title: 'Hải Phòng – Phú Quốc, vé máy bay kèm khách sạn',
+        description: 'Bay thẳng từ Cát Bi, tự chọn ngày đi và hạng khách sạn.',
+        image: { src: '/images/combo/phu-quoc-sunset.jpg', alt: 'Hoàng hôn bên bãi biển Phú Quốc' },
+        cta: { label: 'Chọn ngày bay', href: '/combo' },
+      },
+      {
+        badge: 'Tour doanh nghiệp',
+        title: 'Du xuân 2027 cho công ty, lên kế hoạch từ bây giờ',
+        description: 'Tour đoàn, team building và gala thiết kế theo số khách và ngân sách của đơn vị.',
+        image: { src: '/images/team-building/anh-doan-bai-bien-cat-ba.webp', alt: 'Đoàn khách doanh nghiệp chụp ảnh trên bãi biển Cát Bà' },
+        cta: { label: 'Xem tour doanh nghiệp', href: '/tour-doanh-nghiep' },
+      },
+    ],
+  },
   seo: {
     title: 'Tour du lịch, MICE tại Hải Phòng | Minh Việt Travel',
     description:

@@ -212,6 +212,11 @@ const brandCapabilitySchema = z.object({
   link: cmsLinkSchema,
 })
 
+const mp4LinkSchema = z
+  .string()
+  .trim()
+  .regex(/^(\/(?!\/)|https:\/\/)\S+\.mp4$/i, 'Link video phải bắt đầu bằng / hoặc https:// và kết thúc bằng .mp4')
+
 export const homepageContentSchema = z.object({
   hero: z.object({
     eyebrow: z.string().min(1),
@@ -224,11 +229,7 @@ export const homepageContentSchema = z.object({
       .array(
         z.object({
           image: z.object({ src: z.string().min(1), alt: z.string().min(1) }),
-          video: z
-            .string()
-            .trim()
-            .regex(/^(\/(?!\/)|https:\/\/)\S+\.mp4$/i, 'Link video phải bắt đầu bằng / hoặc https:// và kết thúc bằng .mp4')
-            .optional(),
+          video: mp4LinkSchema.optional(),
         }),
       )
       .min(1)
@@ -325,6 +326,24 @@ export const homepageContentSchema = z.object({
     phone: z.string().optional(),
     /** Optional override. Empty = "Zalo tư vấn" in Admin → Cài đặt (same link as the contact bar and /contact). */
     zaloHref: z.string().optional(),
+  }),
+  /** Moving banner under the Hải Phòng teaser, beside the lead form (owner 30/12/2026). */
+  spotlight: z.object({
+    show: z.boolean(),
+    label: z.string().min(1),
+    slides: z
+      .array(
+        z.object({
+          badge: z.string().min(1).max(40),
+          title: z.string().min(1).max(90),
+          description: z.string().min(1).max(180),
+          image: z.object({ src: z.string().min(1), alt: z.string().min(1) }),
+          video: mp4LinkSchema.optional(),
+          cta: cmsLinkSchema,
+        }),
+      )
+      .min(1)
+      .max(5),
   }),
   seo: z.object({
     title: z.string().min(1),

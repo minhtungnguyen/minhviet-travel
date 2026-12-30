@@ -239,6 +239,14 @@ export interface FinalCtaContent {
   zaloHref?: string
 }
 
+/** Moving banner under the Hải Phòng teaser, beside the lead form. */
+export interface SpotlightContent {
+  show: boolean
+  /** Read by screen readers only. */
+  label: string
+  slides: { badge: string; title: string; description: string; image: { src: string; alt: string }; video?: string; cta: CmsLink }[]
+}
+
 export interface HomepageSeoContent {
   title: string
   description: string
@@ -261,6 +269,7 @@ export interface HomepageContent {
   destinations: DestinationsContent
   brandCenter: BrandCenterContent
   finalCta: FinalCtaContent
+  spotlight: SpotlightContent
   seo: HomepageSeoContent
 }
 

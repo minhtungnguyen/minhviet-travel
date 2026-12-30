@@ -582,6 +582,17 @@
 @media (prefers-reduced-motion: reduce) {
   .mv-hien, .mv-lac, .mv-chay { animation: none; }
 }
+/* Homepage moving banner (spotlight-banner.tsx): slow zoom, a light passing
+   over the button, the progress bar. Nothing blinks. */
+@keyframes mv-spotlight-zoom { from { transform: scale(1); } to { transform: scale(1.07); } }
+@keyframes mv-spotlight-shine { 0%, 55% { transform: translateX(0) skewX(-12deg); } 85%, 100% { transform: translateX(650%) skewX(-12deg); } }
+@keyframes mv-spotlight-progress { from { width: 0; } to { width: 100%; } }
+.mv-spotlight-zoom { animation: mv-spotlight-zoom 7s ease-out both; }
+.mv-spotlight-shine { animation: mv-spotlight-shine 3s ease-in-out infinite; }
+.mv-spotlight-progress { animation: mv-spotlight-progress 6s linear both; }
+@media (prefers-reduced-motion: reduce) {
+  .mv-spotlight-zoom, .mv-spotlight-shine, .mv-spotlight-progress { animation: none; }
+}
 /* Cookie bar on phones: rests on top of the contact bar (h-16) where the
    page has one, so Zalo and Gọi stay reachable before the visitor chooses. */
 @media (max-width: 639.98px) {

@@ -5,7 +5,7 @@ import { optimizedSrc } from '@/lib/media/optimized-image'
 import { ChevronLeft, ChevronRight, Expand } from 'lucide-react'
 import { autoRows, fixedRows, ratioOf, type ArticleImage } from '@/lib/content/article-images'
 import type { ArticleImageLayout } from '@/modules/content/schemas/content.schema'
-import { usePhotoViewer } from '@/components/media/photo-gallery'
+import { useEarlyPhotoClick, usePhotoViewer } from '@/components/media/photo-gallery'
 import { viewerPhotos } from '@/lib/media/viewer-photos'
 import { cn } from '@/lib/utils'
 
@@ -131,6 +131,7 @@ function Photo({
   onOpen: () => void
 }) {
   const ref = useRef<HTMLImageElement>(null)
+  const button = useEarlyPhotoClick(onOpen)
   useEffect(() => {
     // Cached images can finish before hydration, so onLoad never fires.
     const el = ref.current
@@ -138,6 +139,8 @@ function Photo({
   }, [image.src, onSize])
   return (
     <button
+      ref={button}
+      data-photo-open=""
       type="button"
       onClick={onOpen}
       aria-label={`Phóng to ảnh: ${image.alt}`}

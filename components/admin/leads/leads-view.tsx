@@ -5,6 +5,8 @@ import { LeadProductPicker } from '@/components/admin/leads/lead-product-picker'
 import type { ProductOption } from '@/lib/product-tags/product-ref'
 import { LeadCompanyPicker } from '@/components/admin/customers/customer-forms'
 import { LeadFollowUp } from '@/components/admin/leads/lead-follow-up'
+import { LeadWorkItems } from '@/components/admin/work-items/lead-work-items'
+import type { WorkItem } from '@/lib/work-items/work-items'
 import { LeadMerge } from '@/components/admin/leads/lead-merge'
 import { LeadAddPhone } from '@/components/admin/leads/lead-add-phone'
 import type { PostRef } from '@/lib/share-kit/post-lookup'
@@ -65,10 +67,12 @@ type Props = {
   posts?: PostRef[] | null
   /** sales_assistant.run: "Trả lời nhanh" on each lead. */
   canUseAssistant?: boolean
+  /** Promises and tasks by lead id; null before migration 0082. */
+  workItems?: Record<string, WorkItem[]> | null
 }
 
 /** Admin → Yêu cầu tư vấn list (render only; data and permission check live in app/admin/leads/page.tsx). */
-export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false, productOptions = [], productsReady = false, posts = null, canUseAssistant = false }: Props) {
+export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, assignees, names, canAssign, overdueOnly, source, consentOnly, interactions, pipeline = DEFAULT_PIPELINE_CONFIG, canSeeValue = false, values = {}, accountOptions = [], customersReady = false, productOptions = [], productsReady = false, posts = null, canUseAssistant = false, workItems = null }: Props) {
   const now = new Date()
   const labels = pipeline.labels
   const tabLabel = (t: LeadTab) => (t === 'all' || t === 'spam' ? LEAD_TAB_LABEL[t] : labels[t])
@@ -298,6 +302,7 @@ export function LeadsView({ leads, truncated, tab, unreadOnly, q, assignee, me, 
                 names={names}
                 me={me}
               />
+              {workItems && !l.isSpam && <LeadWorkItems lead={{ id: l.id, name: l.fullName }} items={workItems[l.id] ?? []} names={names} now={now} me={me} canAssign={canAssign} assignees={assignees} />}
               {customersReady && !l.isSpam && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <LeadCompanyPicker leadId={l.id} accountId={l.accountId} accounts={accountOptions} />

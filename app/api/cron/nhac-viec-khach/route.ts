@@ -13,9 +13,12 @@ import {
   buildSoonTelegram,
   groupByAssignee,
   SOON_WINDOW_MS,
+  workReminder,
   type ReminderLead,
 } from '@/lib/leads/lead-reminders'
 import { buildWorkflowDigestTelegram } from '@/lib/my-work/workflow-digest'
+import { isMissingWorkTable } from '@/app/admin/viec/load'
+import { rowToWorkItem, WORK_PATH } from '@/lib/work-items/work-items'
 import { endOfVnDay, isOverdue, sortWork, stepDue, type MyWorkItem } from '@/lib/my-work/my-work'
 import { CHANNEL_SPECS, isShareChannel } from '@/lib/share-kit/share-kit'
 import { readLatestStepActions } from '@/modules/pipelines/infrastructure/pipeline-history'
@@ -29,6 +32,7 @@ export const dynamic = 'force-dynamic'
  *                                            Telegram group + one email per staff member,
  *                                            plus (P2a) one Telegram note for bài viết /
  *                                            Nhập bằng AI waiting for review or the writer
+ *                                            Both modes also list "Lời hứa & việc cần làm" (0082)
  *   GET /api/cron/nhac-viec-khach?kieu=sap-han  "sắp đến hạn trong 2 giờ" alerts, once per
  *                                            deadline (needs a trigger every 15–30 min)
  *
@@ -44,7 +48,9 @@ function authorized(req: NextRequest): boolean {
   return got.length === want.length && timingSafeEqual(got, want)
 }
 
-const appUrl = () => `${(process.env.APP_URL || 'https://minhviettravel.com').replace(/\/$/, '')}/admin/leads`
+const siteUrl = () => (process.env.APP_URL || 'https://minhviettravel.com').replace(/\/$/, '')
+const appUrl = () => `${siteUrl()}/admin/leads`
+const workUrl = () => `${siteUrl()}${WORK_PATH}`
 
 export async function GET(req: NextRequest) {
   if (!process.env.CRON_SECRET) return NextResponse.json({ ok: false, error: 'CRON_SECRET chưa được cấu hình' }, { status: 503 })
@@ -75,7 +81,7 @@ export async function GET(req: NextRequest) {
   }
 
   const rows = (data ?? []) as Record<string, unknown>[]
-  const leads: (ReminderLead & { remindedFor: string })[] = rows.map((r) => {
+  const leads: Due[] = rows.map((r) => {
     const p = (r.payload && typeof r.payload === 'object' ? r.payload : {}) as Record<string, unknown>
     return {
       id: String(r.id),
@@ -85,8 +91,10 @@ export async function GET(req: NextRequest) {
       dueAt: String(r.next_action_due_at ?? ''),
       assignedTo: String(r.assigned_to ?? ''),
       remindedFor: String(r.next_action_reminded_for ?? ''),
+      table: 'form_submissions',
     }
   })
+  leads.push(...(await dueWorkItems(admin, db.websiteId, until)))
 
   const assigneeIds = [...new Set(leads.map((l) => l.assignedTo).filter(Boolean))]
   const names: Record<string, string> = {}
@@ -104,18 +112,20 @@ export async function GET(req: NextRequest) {
       const lead = leads.find((x) => x.id === l.id)
       if (!lead || (lead.remindedFor && new Date(lead.remindedFor).getTime() === new Date(lead.dueAt).getTime())) continue
       if (telegram) {
-        await sendTelegramMessage(telegram, buildSoonTelegram(l, names[l.assignedTo] ?? '', appUrl())).then(
+        await sendTelegramMessage(telegram, buildSoonTelegram(l, names[l.assignedTo] ?? '', lead.table === 'work_items' ? workUrl() : appUrl())).then(
           () => (sent.telegram += 1),
           (e) => console.error('[nhac-viec-khach] telegram failed', { message: e instanceof Error ? e.message : 'unknown' }),
         )
       }
-      await admin.from('form_submissions').update({ next_action_reminded_for: l.dueAt }).eq('id', l.id)
+      if (lead.table === 'work_items') await admin.from('work_items').update({ reminded_for: l.dueAt }).eq('id', l.id)
+      else await admin.from('form_submissions').update({ next_action_reminded_for: l.dueAt }).eq('id', l.id)
       sent.soon += 1
     }
     return NextResponse.json({ ok: true, mode: 'sap-han', telegramConfigured: Boolean(telegram), ...sent })
   }
 
-  const digest = buildDigestTelegram(overdue, today, names, appUrl())
+  const hasWork = leads.some((l) => l.table === 'work_items')
+  const digest = buildDigestTelegram(overdue, today, names, appUrl(), hasWork ? workUrl() : undefined)
   if (digest && telegram) {
     await sendTelegramMessage(telegram, digest).then(
       () => (sent.telegram = 1),
@@ -143,7 +153,7 @@ export async function GET(req: NextRequest) {
     const overdueBy = groupByAssignee(overdue)
     const todayBy = groupByAssignee(today)
     for (const id of assigneeIds) {
-      const mail = buildPersonalDigestEmail(names[id] ?? '', overdueBy.get(id) ?? [], todayBy.get(id) ?? [], `${appUrl()}?phu_trach=me`)
+      const mail = buildPersonalDigestEmail(names[id] ?? '', overdueBy.get(id) ?? [], todayBy.get(id) ?? [], `${appUrl()}?phu_trach=me`, hasWork ? `${workUrl()}?phu_trach=me` : undefined)
       if (!mail) continue
       const { data: user } = await admin.auth.admin.getUserById(id)
       const to = user?.user?.email
@@ -165,6 +175,26 @@ export async function GET(req: NextRequest) {
     today: today.length,
     ...sent,
   })
+}
+
+type Due = ReminderLead & { remindedFor: string; table: 'form_submissions' | 'work_items' }
+
+/** Open promises and tasks due before `until`. A problem here never stops the lead reminders. */
+async function dueWorkItems(admin: SupabaseClient, websiteId: string, until: Date): Promise<Due[]> {
+  const { data, error } = await admin
+    .from('work_items')
+    .select('id, kind, title, customer_name, source_label, due_at, assigned_to, reminded_for, lead:form_submissions(full_name)')
+    .eq('website_id', websiteId)
+    .eq('status', 'open')
+    .not('due_at', 'is', null)
+    .lte('due_at', until.toISOString())
+    .order('due_at', { ascending: true })
+    .limit(500)
+  if (error) {
+    if (!isMissingWorkTable(error)) console.error('[nhac-viec-khach] work items failed', { code: error.code })
+    return []
+  }
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ ...workReminder(rowToWorkItem(r)), remindedFor: String(r.reminded_for ?? ''), table: 'work_items' }))
 }
 
 /** Articles waiting for review / publishing / the writer, and AI Import jobs waiting for approval. */

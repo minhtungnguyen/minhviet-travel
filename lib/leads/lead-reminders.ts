@@ -1,5 +1,7 @@
 import { escapeTelegramHtml } from '@/lib/telegram'
 import { formatLeadTime } from '@/lib/leads/admin-leads'
+import { maskCustomerText } from '@/lib/sales-assistant/privacy'
+import { WORK_KIND_LABEL, type WorkItem } from '@/lib/work-items/work-items'
 
 /**
  * Nhắc việc chăm sóc khách (CRM tháng 1, PR 5). Pure builders only: the
@@ -17,6 +19,22 @@ export type ReminderLead = {
   nextAction: string
   dueAt: string
   assignedTo: string
+}
+
+/**
+ * A row of "Lời hứa & việc cần làm" in the same shape, so one message lists
+ * everything a person owes today. Staff may type or paste a phone number in
+ * the task, so numbers and emails are masked before they reach Telegram.
+ */
+export function workReminder(w: WorkItem): ReminderLead {
+  return {
+    id: w.id,
+    fullName: maskCustomerText(w.customerName || w.sourceLabel) || 'Việc chung',
+    service: WORK_KIND_LABEL[w.kind],
+    nextAction: maskCustomerText(w.title),
+    dueAt: w.dueAt,
+    assignedTo: w.assignedTo,
+  }
 }
 
 export const SOON_WINDOW_MS = 2 * 60 * 60 * 1000
@@ -59,6 +77,8 @@ export function buildDigestTelegram(
   today: ReminderLead[],
   names: Record<string, string>,
   adminUrl: string,
+  /** Set when some rows come from "Lời hứa & việc cần làm". */
+  workUrl?: string,
 ): string | null {
   if (overdue.length === 0 && today.length === 0) return null
   const who = (id: string) => escapeTelegramHtml(id ? names[id] || 'Nhân viên khác' : 'Chưa giao')
@@ -75,6 +95,7 @@ export function buildDigestTelegram(
   section('⏰ Quá hạn', overdue)
   section('📅 Hẹn trong hôm nay', today)
   parts.push('', `Mở danh sách: ${escapeTelegramHtml(adminUrl)}`)
+  if (workUrl) parts.push(`Lời hứa, việc cần làm: ${escapeTelegramHtml(workUrl)}`)
   return parts.join('\n')
 }
 
@@ -89,7 +110,7 @@ export function buildAssignedTelegram(customer: string, service: string, assigne
 }
 
 /** Personal email: the same lists, only for one person. */
-export function buildPersonalDigestEmail(name: string, overdue: ReminderLead[], today: ReminderLead[], adminUrl: string): { subject: string; html: string } | null {
+export function buildPersonalDigestEmail(name: string, overdue: ReminderLead[], today: ReminderLead[], adminUrl: string, workUrl?: string): { subject: string; html: string } | null {
   if (overdue.length === 0 && today.length === 0) return null
   const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   const rows = (list: ReminderLead[]) =>
@@ -101,6 +122,7 @@ export function buildPersonalDigestEmail(name: string, overdue: ReminderLead[], 
     overdue.length ? `<p><strong>Quá hạn (${overdue.length})</strong></p><ul>${rows(overdue)}</ul>` : '',
     today.length ? `<p><strong>Hẹn trong hôm nay (${today.length})</strong></p><ul>${rows(today)}</ul>` : '',
     `<p><a href="${esc(adminUrl)}">Mở Yêu cầu tư vấn</a></p>`,
+    workUrl ? `<p><a href="${esc(workUrl)}">Mở Lời hứa &amp; việc cần làm</a></p>` : '',
   ].join('')
   return { subject: `[Nhắc việc] ${overdue.length} quá hạn, ${today.length} hẹn hôm nay`, html }
 }

@@ -104,6 +104,7 @@ export const homepageContentSeed: HomepageContent = {
     title: 'Một đầu mối, trọn vẹn hành trình',
     // Brief mục 13: same names, order and targets as the "Dịch vụ du lịch"
     // menu (lib/site-menu) and the footer "Dịch vụ" column (lib/site-footer).
+    // Two colours only (blue, gold for the leisure row) so the grid stays calm.
     // Ids are also the form option values, so existing ones stay unchanged.
     groups: [
       {
@@ -122,7 +123,7 @@ export const homepageContentSeed: HomepageContent = {
             id: 'mice',
             title: 'Sự kiện & MICE',
             icon: 'presentation',
-            color: 'indigo',
+            color: 'blue',
             note: 'Hội nghị, gala, khen thưởng',
             href: '/mice',
           },
@@ -132,22 +133,15 @@ export const homepageContentSeed: HomepageContent = {
         id: 'ready-made',
         label: 'Dịch vụ du lịch',
         services: [
-          { id: 'flights', title: 'Vé máy bay', icon: 'plane', color: 'sky', href: '/ve-may-bay' },
-          { id: 'cruises', title: 'Du thuyền cao cấp', icon: 'ship', color: 'teal', href: '/cruises' },
-          { id: 'tours', title: 'Tour du lịch trong và ngoài nước', icon: 'map', color: 'emerald', href: '/tours' },
-          { id: 'hotels', title: 'Khách sạn & resort', icon: 'hotel', color: 'violet', href: '/hotels' },
-          { id: 'tickets', title: 'Vé vui chơi giải trí', icon: 'ferris', color: 'rose', href: '/ve-vui-choi' },
-          { id: 'combo', title: 'Combo du lịch', icon: 'palm', color: 'amber', href: '/combo' },
-          { id: 'visa', title: 'Visa', icon: 'stamp', color: 'indigo', href: '/visa' },
-          { id: 'insurance', title: 'Bảo hiểm du lịch', icon: 'shield', color: 'emerald', href: '/insurance' },
-          {
-            id: 'car-rental',
-            title: 'Thuê xe',
-            icon: 'car',
-            color: 'orange',
-            note: 'Xe ghép, bao xe, sân bay, tự lái',
-            href: '/car-rental',
-          },
+          { id: 'flights', title: 'Vé máy bay', icon: 'plane', color: 'blue', href: '/ve-may-bay' },
+          { id: 'cruises', title: 'Du thuyền cao cấp', icon: 'ship', color: 'blue', href: '/cruises' },
+          { id: 'tours', title: 'Tour du lịch trong và ngoài nước', icon: 'map', color: 'blue', href: '/tours' },
+          { id: 'hotels', title: 'Khách sạn & resort', icon: 'hotel', color: 'gold', href: '/hotels' },
+          { id: 'tickets', title: 'Vé vui chơi giải trí', icon: 'ferris', color: 'gold', href: '/ve-vui-choi' },
+          { id: 'combo', title: 'Combo du lịch', icon: 'palm', color: 'gold', href: '/combo' },
+          { id: 'visa', title: 'Visa', icon: 'stamp', color: 'blue', href: '/visa' },
+          { id: 'insurance', title: 'Bảo hiểm du lịch', icon: 'shield', color: 'blue', href: '/insurance' },
+          { id: 'car-rental', title: 'Thuê xe', icon: 'car', color: 'blue', href: '/car-rental' },
         ],
       },
     ],
@@ -347,6 +341,8 @@ export const homepageContentSeed: HomepageContent = {
     title: 'Thế giới trong',
     titleAccent: 'tầm với',
     destinations: [
+      // First: most of the tour ghép quốc tế catalogue goes to China.
+      { id: 'china', name: 'Trung Quốc', tagline: 'Cổ trấn & thành phố đêm', image: { src: '/dest-china.webp', alt: 'Hồng Nhai Động, Trùng Khánh, Trung Quốc về đêm', width: 600, height: 800 }, href: '/tour-ghep-quoc-te?country=Trung Quốc#danh-sach' },
       { id: 'japan', name: 'Nhật Bản', tagline: 'Tinh tế & bốn mùa', image: { src: '/dest-japan.webp', alt: 'Nhật Bản', width: 600, height: 800 }, href: '/tour-ghep-quoc-te?country=Nhật Bản#danh-sach' },
       { id: 'korea', name: 'Hàn Quốc', tagline: 'Năng động & hiện đại', image: { src: '/tour-korea.webp', alt: 'Hàn Quốc', width: 600, height: 800 }, href: '/tour-ghep-quoc-te?country=Hàn Quốc#danh-sach' },
       { id: 'europe', name: 'Châu Âu', tagline: 'Cổ kính & tráng lệ', image: { src: '/tour-europe.webp', alt: 'Châu Âu', width: 600, height: 800 }, href: '/tour-thiet-ke' },
@@ -399,6 +395,8 @@ export const homepageContentSeed: HomepageContent = {
         { src: '/images/thuc-te/doan-trung-quoc-3.webp', alt: 'Đoàn khách Minh Việt Travel tại một khu du lịch ở Trung Quốc', width: 1600, height: 900, label: 'Đoàn Trung Quốc' },
         { src: '/images/thuc-te/du-xuan-ket-noi-doanh-nghiep.webp', alt: 'Chương trình Du xuân kết nối doanh nghiệp cùng HPA, VCCI và Team KCN', width: 1600, height: 1067, label: 'Kết nối doanh nghiệp' },
       ],
+      // The same figures already stand in the stats strip higher up the page.
+      showStats: false,
       link: { label: 'Xem hồ sơ năng lực', href: '/ho-so-nang-luc' },
     },
     cta: { label: 'Giới thiệu Minh Việt', href: '/about' },

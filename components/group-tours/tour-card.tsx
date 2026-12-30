@@ -46,6 +46,7 @@ export function TourCard({
   compare,
   popularity,
   pickupNote,
+  showFeatured = true,
 }: {
   tour: TourCardModel
   priority?: boolean
@@ -55,7 +56,10 @@ export function TourCard({
   popularity?: PublicProductTag
   /** Listing filtered by an area whose time and place are not known yet. */
   pickupNote?: string
+  /** Homepage: only its first cards show the "Nổi bật" badge. */
+  showFeatured?: boolean
 }) {
+  const featured = tour.isFeatured && showFeatured
   const clearAreas = tour.pickupAreas.filter((a) => a.clear).map((a) => a.name)
   const unclearAreas = tour.pickupAreas.filter((a) => !a.clear).map((a) => a.name)
   const compareTipId = compare && !compare.checked && !compare.disabled ? `so-sanh-${tour.id}` : undefined
@@ -89,10 +93,10 @@ export function TourCard({
         <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-mv-deep-navy shadow-sm">
           {durationLabel(tour.durationDays, tour.durationNights)}
         </span>
-        {(popularity || tour.isFeatured) && (
+        {(popularity || featured) && (
           <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5">
             {popularity && <PopularityBadge tag={popularity} />}
-            {tour.isFeatured && <span className="rounded-full bg-mv-offer-red px-3 py-1 text-xs font-bold text-white shadow-sm">Nổi bật</span>}
+            {featured && <span className="rounded-full bg-mv-offer-red px-3 py-1 text-xs font-bold text-white shadow-sm">Nổi bật</span>}
           </div>
         )}
         <p className="absolute bottom-3 left-3 flex items-center gap-1.5 text-sm font-semibold text-white drop-shadow">

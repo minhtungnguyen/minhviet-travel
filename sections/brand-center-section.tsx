@@ -99,12 +99,12 @@ export async function BrandCenterSection() {
           {/* Năng lực tổ chức đoàn trong nước và quốc tế */}
           <Reveal delay={0.08} className="lg:col-span-7">
             <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
-              <PhotoMosaic images={capability.images} />
+              <PhotoMosaic images={capability.images} tall={!capability.showStats} />
               <div className="flex flex-1 flex-col p-6 sm:p-7">
                 <Badge variant="neutral" className="w-fit">{capability.category}</Badge>
                 <h3 className="mt-2 text-balance font-display text-xl font-bold text-mv-deep-navy sm:text-2xl">{capability.title}</h3>
                 <p className="mt-2 text-pretty text-muted-foreground">{capability.description}</p>
-                <dl className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+                {capability.showStats && <dl className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
                   {trustStrip.stats.map((stat) => {
                     const { main, suffix } = formatVerifiedStat(stat)
                     return (
@@ -120,7 +120,7 @@ export async function BrandCenterSection() {
                       </div>
                     )
                   })}
-                </dl>
+                </dl>}
                 <Link
                   href={capability.link.href}
                   className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-semibold text-mv-journey-blue hover:underline"
@@ -147,11 +147,11 @@ export async function BrandCenterSection() {
  * 1 to 4 photos. Phone: one wide photo with the others in a row below.
  * Tablet/desktop: one large photo on the left, the others stacked beside it.
  */
-function PhotoMosaic({ images }: { images: BrandCapabilityContent['images'] }) {
+function PhotoMosaic({ images, tall }: { images: BrandCapabilityContent['images']; /** No figures below: the photos take that room. */ tall?: boolean }) {
   const [first, ...rest] = images
   const n = rest.length
   return (
-    <div className={cn('grid grid-cols-1 gap-1.5 p-1.5', n > 0 && 'sm:h-[340px] sm:grid-cols-5')}>
+    <div className={cn('grid grid-cols-1 gap-1.5 p-1.5', n > 0 && 'sm:h-[340px] sm:grid-cols-5', n > 0 && tall && 'lg:h-[440px]')}>
       <Tile image={first} className={cn('h-[210px] sm:h-auto', n > 0 ? 'sm:col-span-3' : 'sm:h-[340px]')} sizes="(min-width: 1024px) 35vw, (min-width: 640px) 60vw, 100vw" />
       {n > 0 && (
         <div

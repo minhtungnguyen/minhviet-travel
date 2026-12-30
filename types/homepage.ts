@@ -189,6 +189,7 @@ export interface BrandCapabilityContent {
   title: string
   description: string
   images: CmsImageWithLabel[]
+  showStats?: boolean
   link: CmsLink
 }
 

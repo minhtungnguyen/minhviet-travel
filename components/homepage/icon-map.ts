@@ -47,7 +47,9 @@ export const SERVICE_ICONS: Record<ServiceTile['icon'], LucideIcon> = {
  * labels in a shop: same shape everywhere, colour tells the aisles apart.
  */
 export const SERVICE_COLORS: Record<NonNullable<ServiceTile['color']>, { badge: string; tile: string; ring: string }> = {
-  blue: { badge: 'from-[#3b82f6] to-[#1d4ed8]', tile: 'bg-[#eff5ff]', ring: 'hover:border-[#93b4fb]' },
+  // Brand pair used by the homepage grid; white icon on blue, navy icon on gold (both above 4:1).
+  blue: { badge: 'from-mv-journey-blue to-mv-brand-blue', tile: 'bg-[#f1f6fc]', ring: 'hover:border-[#a9c6ea]' },
+  gold: { badge: 'from-[#ecca80] to-[#cf9a3f] text-mv-deep-navy', tile: 'bg-[#fdf6e6]', ring: 'hover:border-mv-gold-light' },
   sky: { badge: 'from-[#38bdf8] to-[#0284c7]', tile: 'bg-[#ecf8ff]', ring: 'hover:border-[#7dd3fc]' },
   teal: { badge: 'from-[#2dd4bf] to-[#0f766e]', tile: 'bg-[#ebfbf8]', ring: 'hover:border-[#5eead4]' },
   emerald: { badge: 'from-[#34d399] to-[#047857]', tile: 'bg-[#ecfdf4]', ring: 'hover:border-[#6ee7b7]' },

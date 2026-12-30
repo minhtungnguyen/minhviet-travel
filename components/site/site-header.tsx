@@ -39,8 +39,9 @@ function itemMatches(item: SiteMenuItem, pathname: string, ctaPath: string): boo
 
 /**
  * 3-level header — Utility (hotline / service keywords / language,
- * account) → Brand (centered logo) → Main nav. Heights are unchanged from
- * before: `sections/hero-section.tsx` clears this fixed header with a
+ * account) → Brand (centered logo) → Main nav. Once the visitor scrolls,
+ * computers keep only the nav row (with a small logo) and phones a smaller
+ * logo, so the header stops covering the tours. At the top of the page: `sections/hero-section.tsx` clears this fixed header with a
  * hardcoded `lg:pt-[13rem]` (see CHANGELOG_UI_01.md).
  */
 export function SiteHeader() {
@@ -66,7 +67,7 @@ export function SiteHeader() {
   const drawerId = `${baseId}-drawer`
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20)
+    const onScroll = () => setScrolled(window.scrollY > 40)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -149,7 +150,7 @@ export function SiteHeader() {
       {/* Level 1 — Utility bar (desktop). Hotline left, service keywords
           centered, language + account right. Về chúng tôi / Tin tức /
           Tư vấn moved into the main menu so nothing is listed twice. */}
-      <div className="hidden border-b border-border bg-secondary/60 lg:block">
+      <div className={cn('hidden border-b border-border bg-secondary/60', !scrolled && 'lg:block')}>
         <div className="container-mv grid h-10 grid-cols-[auto_1fr_auto] items-center gap-2 text-[12px] text-muted-foreground xl:gap-4">
           <div className="flex items-center gap-2 whitespace-nowrap">
             <Phone className="size-3.5 text-accent" aria-hidden />
@@ -186,10 +187,10 @@ export function SiteHeader() {
       </div>
 
       {/* Level 2 — Brand: centered logo only (the PNG carries the tagline). */}
-      <div className="border-b border-border">
+      <div className={cn('border-b border-border', scrolled && 'lg:hidden')}>
         <div className="container-mv flex items-center justify-center py-1">
           <Link href="/" aria-label="Minh Việt Travel — Trang chủ">
-            <Logo height={scrolled ? 78 : 90} className="transition-all duration-300" />
+            <Logo height={scrolled ? 52 : 90} />
           </Link>
         </div>
       </div>
@@ -205,7 +206,12 @@ export function SiteHeader() {
         onBlur={onNavBlur}
       >
         <div className="container-mv flex items-center justify-between gap-4">
-          <nav aria-label="Menu chính">
+          {scrolled && (
+            <Link href="/" aria-label="Minh Việt Travel — Trang chủ" className="shrink-0 py-1">
+              <Logo height={38} />
+            </Link>
+          )}
+          <nav aria-label="Menu chính" className={cn(scrolled && 'lg:mr-auto')}>
             <ul className="flex items-center">
               {items.map((item, i) => {
                 const isGroup = item.columns.length > 0
@@ -324,7 +330,11 @@ export function SiteHeader() {
           <div className="flex items-center gap-2">
             <Link
               href="/tours"
-              className="grid size-9 place-items-center rounded-lg text-foreground/80 outline-none transition-colors hover:text-mv-journey-blue focus-visible:ring-2 focus-visible:ring-mv-journey-blue/60"
+              className={cn(
+                'grid size-9 place-items-center rounded-lg text-foreground/80 outline-none transition-colors hover:text-mv-journey-blue focus-visible:ring-2 focus-visible:ring-mv-journey-blue/60',
+                // Small laptops: the logo now shares this row, so the menu needs the room.
+                scrolled && 'lg:hidden xl:grid',
+              )}
               aria-label="Xem danh sách tour"
             >
               <Search className="size-5" aria-hidden />

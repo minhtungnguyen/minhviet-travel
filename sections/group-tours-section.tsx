@@ -15,6 +15,9 @@ const SECTION_ID: Record<GroupTourMarket, string> = {
   DOMESTIC: 'tour-ghep-trong-nuoc',
 }
 
+/** "Nổi bật" on every card marks nothing: only the first tours (Admin order) carry it here. */
+const FEATURED_BADGES = 2
+
 /**
  * One homepage section per market. Tours come from /admin/tour-ghep (or
  * the AI Import), headings from Admin → Nội dung trang → Tour ghép ...;
@@ -30,7 +33,7 @@ export async function GroupToursSection({ market }: { market: GroupTourMarket })
   return (
     <section
       id={SECTION_ID[market]}
-      className={cn('section-py-lg scroll-mt-20', intl ? 'bg-gradient-to-b from-mv-ice-blue/70 to-white' : 'bg-gradient-to-b from-emerald-50/70 to-white')}
+      className={cn('section-py-lg scroll-mt-20', intl ? 'bg-gradient-to-b from-mv-ice-blue/70 to-white' : 'bg-gradient-to-b from-mv-cream to-white')}
     >
       <div className="container-mv">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -60,9 +63,9 @@ export async function GroupToursSection({ market }: { market: GroupTourMarket })
                 ))}
               </div>
             )}
-            <div className="-mx-4 mt-6 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
-              {cards.map((tour) => (
-                <TourCard key={tour.id} tour={tour} className="w-[82vw] max-w-sm shrink-0 snap-start sm:w-auto sm:max-w-none" />
+            <div className="-mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+              {cards.map((tour, i) => (
+                <TourCard key={tour.id} tour={tour} showFeatured={i < FEATURED_BADGES} className="w-[82vw] max-w-sm shrink-0 snap-start sm:w-auto sm:max-w-none" />
               ))}
             </div>
             <div className="mt-4 flex justify-center md:hidden">

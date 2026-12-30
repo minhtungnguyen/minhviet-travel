@@ -40,17 +40,19 @@ export default function HomePage() {
     <SiteChrome>
       <HomepageJsonLd />
       <HeroSection />
-      <TrustStripSection />
+      {/* Order (30/12/2026): what we sell and the first priced tours come
+          before the company story; the form comes before the long reads. */}
       <CoreServicesSection />
       <PromoSlot placement="HOME_TOP" />
-      <EnterpriseMiceSection />
       <GroupToursSection market="INTERNATIONAL" />
+      <TrustStripSection />
+      <EnterpriseMiceSection />
       <GroupToursSection market="DOMESTIC" />
       <DestinationsSection />
       <PromoSlot placement="HOME_MIDDLE" />
+      <ConsultationInspirationSection />
       <BrandCenterSection />
       <LatestNewsSection />
-      <ConsultationInspirationSection />
     </SiteChrome>
   )
 }

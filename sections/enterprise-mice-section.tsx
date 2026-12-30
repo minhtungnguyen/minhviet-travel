@@ -96,8 +96,8 @@ function EventMomentsStrip({ moments }: { moments: HomepageContent['enterpriseMi
   return (
     <Reveal className="mt-6 sm:mt-8">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
-        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-mv-offer-red via-mv-ticket-orange to-mv-gold px-3 py-1.5 text-[13px] font-semibold sm:gap-2 sm:px-3.5 sm:text-sm text-white shadow-soft">
-          <Camera className="size-3.5 shrink-0" aria-hidden />
+        <span className="inline-flex min-w-0 items-center gap-1.5 font-display text-base font-bold text-mv-deep-navy sm:gap-2 sm:text-lg">
+          <Camera className="size-4 shrink-0 text-mv-gold-deep" aria-hidden />
           <span className="truncate">{moments.label}</span>
         </span>
         <Link

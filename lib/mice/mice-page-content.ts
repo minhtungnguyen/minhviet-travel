@@ -212,12 +212,12 @@ export const micePageContentSeed: MicePageContent = {
   caseStudy: {
     eyebrow: 'Chương trình đã tổ chức',
     title: 'Lễ kỷ niệm thành lập công ty trên du thuyền Hạ Long',
-    studyTitle: 'Một ngày ở Hạ Long, từ bãi biển đến đêm pháo hoa trên tàu',
+    studyTitle: 'Một ngày ở Hạ Long, từ bãi biển đến đêm giao lưu trên boong tàu',
     industry: 'Thương mại, phân phối',
     groupSize: 'Khoảng 60 khách',
     objective: 'Kỷ niệm 16 năm thành lập, ghi nhận nhân viên và gắn kết cả công ty.',
     solution: 'Chụp ảnh đoàn trên bãi biển buổi chiều, lên du thuyền làm lễ kỷ niệm, dùng tiệc tối rồi giao lưu trên boong.',
-    components: ['Xe đưa đón', 'Du thuyền Hạ Long', 'Phông sân khấu, bánh kỷ niệm', 'Tiệc tối', 'Pháo hoa, âm nhạc trên boong'],
+    components: ['Xe đưa đón', 'Du thuyền Hạ Long', 'Phông sân khấu, bánh kỷ niệm', 'Tiệc tối', 'Âm nhạc giao lưu trên boong'],
     coverImage: { src: '/images/su-kien/le-ky-niem-tren-du-thuyen-ha-long.webp', alt: 'Cả đoàn chụp ảnh trong lễ kỷ niệm trên du thuyền, ngoài cửa sổ là vịnh Hạ Long' },
     gallery: [
       { src: '/images/su-kien/nhom-dong-nghiep-bai-bien-ha-long.webp', alt: 'Nhóm đồng nghiệp tạo dáng trên bãi biển Hạ Long' },

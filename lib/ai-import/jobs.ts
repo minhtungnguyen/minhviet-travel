@@ -4,13 +4,16 @@ import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { prepareSource, type PreparedSource } from '@/lib/ai-import/extract'
-import { AiImportError, aiImportBudgetUsd, costUsd, extractGroupTours, extractHotels, extractPrograms, type Usage } from '@/lib/ai-import/claude'
+import { AiImportError, aiImportBudgetUsd, costUsd, extractGroupTours, extractHotels, extractPrograms, extractStudentPrograms, type Usage } from '@/lib/ai-import/claude'
 import { checkHotelExtraction, type HotelChecks } from '@/lib/ai-import/hotels/checks'
 import type { AiHotelExtraction } from '@/lib/ai-import/hotels/ai-schema'
 import { hotelRefs } from '@/lib/ai-import/hotels/refs'
 import { checkPrograms, type ExistingProgramRef, type ProgramChecks, type ReviewedPrograms } from '@/lib/ai-import/custom-tours/checks'
 import type { AiProgramExtraction } from '@/lib/ai-import/custom-tours/ai-schema'
+import { checkStudentPrograms, type ExistingStudentRef, type ReviewedStudentPrograms, type StudentChecks } from '@/lib/ai-import/student-tours/checks'
+import type { AiStudentExtraction } from '@/lib/ai-import/student-tours/ai-schema'
 import { PROGRAMS_TABLE } from '@/lib/custom-tour/programs-store'
+import { studentPrograms } from '@/lib/student-tours/programs-store'
 import { fetchHotelPage } from '@/lib/ai-import/hotels/web-page'
 import { checkExtraction, type ExistingTourRef } from '@/lib/ai-import/group-tours/checks'
 import type { AiExtraction } from '@/lib/ai-import/group-tours/ai-schema'
@@ -274,6 +277,12 @@ export async function runProgramChecks(extraction: AiProgramExtraction, reviewed
   return { ...checkPrograms(extraction, reviewed, sources, (data ?? []) as unknown as ExistingProgramRef[], { hiddenNames: options.hiddenNames }), checkedAt: new Date().toISOString() }
 }
 
+/** The same for Tour học sinh, sinh viên. */
+export async function runStudentProgramChecks(extraction: AiStudentExtraction, reviewed: ReviewedStudentPrograms | null, sources: SourceText[], options: JobOptions): Promise<StudentChecks> {
+  const { data } = await admin().from(studentPrograms.table).select('id, slug, title:draft->>title, route:draft->>route, duration:draft->>duration').eq('website_id', cmsWebsiteId()).is('deleted_at', null)
+  return { ...checkStudentPrograms(extraction, reviewed, sources, (data ?? []) as unknown as ExistingStudentRef[], { hiddenNames: options.hiddenNames }), checkedAt: new Date().toISOString() }
+}
+
 function usageColumns(usage?: Usage) {
   return usage
     ? { input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cache_read_tokens: usage.cacheReadTokens, cache_write_tokens: usage.cacheWriteTokens }
@@ -371,6 +380,14 @@ async function readJob(jobId: string): Promise<void> {
       spentUsage = result.usage
       const sourceTexts: SourceText[] = prepared.map((p) => ({ name: p.name, kind: p.kind, text: p.text }))
       const checks = await runProgramChecks(result.extraction, null, sourceTexts, job.options)
+      await saveDraft(job, result, sourceTexts, checks, { files: prepared.length, programs: result.extraction.programs.length }, { programs: checks.rawItems.length })
+      return
+    }
+    if (job.productType === 'student_tour') {
+      const result = await extractStudentPrograms({ sources: prepared, staffNote: job.options.staffNote })
+      spentUsage = result.usage
+      const sourceTexts: SourceText[] = prepared.map((p) => ({ name: p.name, kind: p.kind, text: p.text }))
+      const checks = await runStudentProgramChecks(result.extraction, null, sourceTexts, job.options)
       await saveDraft(job, result, sourceTexts, checks, { files: prepared.length, programs: result.extraction.programs.length }, { programs: checks.rawItems.length })
       return
     }

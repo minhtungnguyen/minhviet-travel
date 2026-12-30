@@ -5,6 +5,7 @@ import {
   AI_EVENT_COLUMNS,
   AI_ITEM_COLUMNS,
   AI_ITEM_COLUMNS_HOTELS,
+  AI_ITEM_COLUMNS_PROGRAMS,
   AI_ITEM_COLUMNS_R2,
   isMissingR2Table,
   rowToEvent,
@@ -27,8 +28,8 @@ import {
 export async function listItems(client: SupabaseClient, jobId: string): Promise<{ ready: boolean; items: AiImportItem[] }> {
   const read = (columns: string) => client.from('ai_import_items').select(columns).eq('job_id', jobId).order('item_index')
   let { data, error } = await read(AI_ITEM_COLUMNS)
-  // 42703: migration 0079 (programmes) or 0055 (hotels) not applied yet; the rest keeps working.
-  for (const columns of [AI_ITEM_COLUMNS_HOTELS, AI_ITEM_COLUMNS_R2]) if (error?.code === '42703') ({ data, error } = await read(columns))
+  // 42703: migration 0081 (school programmes), 0079 (programmes) or 0055 (hotels) not applied yet; the rest keeps working.
+  for (const columns of [AI_ITEM_COLUMNS_PROGRAMS, AI_ITEM_COLUMNS_HOTELS, AI_ITEM_COLUMNS_R2]) if (error?.code === '42703') ({ data, error } = await read(columns))
   if (error) {
     if (isMissingR2Table(error)) return { ready: false, items: [] }
     throw new Error(error.message)

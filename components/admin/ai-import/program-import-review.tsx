@@ -6,6 +6,7 @@ import { CheckCircle2, ExternalLink, RotateCcw, ShieldCheck, XCircle } from 'luc
 import { MVButton } from '@/components/mv/mv-button'
 import type { FieldErrors } from '@/components/admin/content-editor/schema-form'
 import { ProgramFields } from '@/components/admin/custom-tours/program-fields'
+import { StudentProgramFields, type LevelOption } from '@/components/admin/student-tours/student-program-fields'
 import type { AiImportActionResult } from '@/app/admin/nhap-ai/actions'
 import { importProgramAction, rejectProgramAction, saveProgramReviewAction } from '@/app/admin/nhap-ai/program-actions'
 import type { ProgramFlag } from '@/lib/ai-import/custom-tours/checks'
@@ -13,19 +14,21 @@ import { flagsForProgram, programGate } from '@/lib/ai-import/custom-tours/decid
 import { flagKind, isTickable } from '@/lib/ai-import/group-tours/checks'
 import type { AiImportItem } from '@/lib/ai-import/item-model'
 import { flagKey, type AiImportJob } from '@/lib/ai-import/job-model'
+import { isProgramProduct, PROGRAM_KINDS, programChecksOf, programExtractionOf, programTarget, type ProgramProduct } from '@/lib/ai-import/program-kinds'
 import type { ProgramContent } from '@/lib/custom-tour/sample-programs-content'
 import { REASON_MIN } from '@/lib/pipelines/evaluate'
+import type { StudentProgram, StudentProgramContent } from '@/lib/student-tours/student-tours-content'
 
 export type ProgramReviewRights = {
   editable: boolean
-  /** Migration 0079 is on the server. */
+  /** Migration 0079 (Tour học sinh: 0081) is on the server. */
   ready: boolean
   blockedSelf: boolean
   canCreate: boolean
   canRetry: boolean
 }
 
-type Edited = { content: ProgramContent; clientName: string }
+type Edited = { content: ProgramContent | StudentProgramContent; clientName: string }
 const FIELD = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
 
 const mustFix = (f: ProgramFlag) => flagKind(f) === 'leak' || flagKind(f) === 'missing'
@@ -80,13 +83,15 @@ function Flags({ flags, acked, editable, onToggle }: { flags: ProgramFlag[]; ack
   )
 }
 
-function Outcome({ item }: { item: AiImportItem }) {
+function Outcome({ item, product }: { item: AiImportItem; product: ProgramProduct }) {
+  const target = programTarget(product, item)
+  const words = PROGRAM_KINDS[product]
   if (item.status === 'imported') {
     return (
       <p className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
         <CheckCircle2 className="size-5" /> Đã tạo bản nháp, chưa lên web.
-        {item.targetProgramId ? (
-          <Link href={`/admin/tour-doan/${item.targetProgramId}`} className="inline-flex items-center gap-1 font-semibold underline">Thêm ảnh, giá tham khảo và đăng <ExternalLink className="size-3.5" /></Link>
+        {target ? (
+          <Link href={`${words.adminPath}/${target}`} className="inline-flex items-center gap-1 font-semibold underline">{words.nextLink} <ExternalLink className="size-3.5" /></Link>
         ) : (
           <span>Chương trình này đã bị xóa.</span>
         )}
@@ -118,20 +123,25 @@ function Reject({ pending, onReject }: { pending: boolean; onReject: (note: stri
 }
 
 /**
- * Review page of a "Tour thiết kế riêng" file: what the machine found on top,
- * then the same form as Admin → Tour đoàn thiết kế riêng to correct it.
+ * Review page of a "Tour thiết kế riêng" or "Tour học sinh" file: what the
+ * machine found on top, then the same form as in that Admin list to correct it.
  */
-export function ProgramImportReview({ job, items, rights, pending, run, onRerun, children }: {
+export function ProgramImportReview({ job, items, rights, levels, pending, run, onRerun, children }: {
   job: AiImportJob
   items: AiImportItem[]
   rights: ProgramReviewRights
+  /** Cấp học of the student page (Tour học sinh only). */
+  levels?: LevelOption[]
   pending: boolean
   run: (action: () => Promise<AiImportActionResult>) => void
   onRerun: () => void
   /** Result of the last action, shown next to the buttons. */
   children?: React.ReactNode
 }) {
-  const checks = job.programChecks!
+  const product = isProgramProduct(job.productType) ? job.productType : 'custom_tour'
+  const words = PROGRAM_KINDS[product]
+  const checks = programChecksOf(job)!
+  const fileNote = programExtractionOf(job)?.fileNote
   const [programs, setPrograms] = useState<Edited[]>(() => checks.rawItems.map(({ content, clientName }) => ({ content, clientName })))
   const [acked, setAcked] = useState<Set<string>>(() => new Set(job.options.acknowledged))
   const [hiddenNames, setHiddenNames] = useState(job.options.hiddenNames.join(', '))
@@ -145,6 +155,19 @@ export function ProgramImportReview({ job, items, rights, pending, run, onRerun,
     setAcked((prev) => new Set(on ? [...prev, ...keys] : [...prev].filter((k) => !keys.includes(k))))
     setDirty(true)
   }
+  const form = (index: number, readOnly: boolean, errors: FieldErrors) => ({
+    review: true,
+    idPrefix: `ct${index + 1}-`,
+    // Several boxes may change in one press: always start from the newest version.
+    onChange: (field: string, next: unknown) => {
+      setPrograms((all) => all.map((p, i) => (i === index ? { ...p, content: { ...p.content, [field]: next } } : p)))
+      setDirty(true)
+    },
+    errors,
+    readOnly,
+    clientName: programs[index].clientName,
+    onClientName: (clientName: string) => edit(index, { clientName }),
+  })
   const save = () =>
     run(async () => {
       const result = await saveProgramReviewAction(job.id, { programs, acknowledged: [...acked], hiddenNames })
@@ -155,7 +178,7 @@ export function ProgramImportReview({ job, items, rights, pending, run, onRerun,
   const itemOf = (index: number) => items.find((i) => i.index === index) ?? null
   const locked = (index: number) => ['imported', 'importing'].includes(itemOf(index)?.status ?? '')
   const blocked = !rights.ready
-    ? 'Cần chạy SQL 0079 trên máy chủ trước khi nhập.'
+    ? `Cần chạy ${words.sql} trên máy chủ trước khi nhập.`
     : rights.blockedSelf
       ? 'Bạn đã tải file này lên nên cần người duyệt khác nhập.'
       : !rights.canCreate
@@ -166,7 +189,7 @@ export function ProgramImportReview({ job, items, rights, pending, run, onRerun,
     <div className="space-y-6">
       {programs.length === 0 && (
         <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-          AI không thấy chương trình tour nào trong file{job.programExtraction?.fileNote ? `: ${job.programExtraction.fileNote}` : '.'}
+          AI không thấy chương trình tour nào trong file{fileNote ? `: ${fileNote}` : '.'}
         </p>
       )}
       {programs.map((program, index) => {
@@ -180,25 +203,20 @@ export function ProgramImportReview({ job, items, rights, pending, run, onRerun,
             <h2 className="font-display text-xl font-bold text-foreground">
               {programs.length > 1 && `Chương trình ${index + 1}: `}{program.content.title || 'Chưa có tên'}
             </h2>
-            {item && <Outcome item={item} />}
+            {item && <Outcome item={item} product={product} />}
             {item?.status !== 'imported' && <Flags flags={flags} acked={acked} editable={!readOnly} onToggle={toggle} />}
-            <ProgramFields
-              review
-              idPrefix={`ct${index + 1}-`}
-              value={program.content}
-              onChange={(field, next) => edit(index, { content: { ...program.content, [field]: next } as ProgramContent })}
-              errors={errors}
-              readOnly={readOnly}
-              clientName={program.clientName}
-              onClientName={(clientName) => edit(index, { clientName })}
-            />
+            {product === 'student_tour' ? (
+              <StudentProgramFields {...form(index, readOnly, errors)} value={program.content as StudentProgram} levels={levels ?? []} />
+            ) : (
+              <ProgramFields {...form(index, readOnly, errors)} value={program.content as ProgramContent} />
+            )}
             {rights.editable && !['imported', 'rejected'].includes(item?.status ?? '') && (
               <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
                 <MVButton type="button" size="sm" loading={pending} disabled={dirty || !gate.ok || Boolean(blocked)} onClick={() => run(() => importProgramAction(job.id, index))}>
                   <CheckCircle2 /> Nhập thành bản nháp
                 </MVButton>
                 <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-                  {blocked || (dirty ? 'Bấm "Lưu & tính lại" để máy kiểm tra phần vừa sửa.' : gate.ok ? 'Tạo chương trình nháp trong Tour đoàn thiết kế riêng, khách chưa thấy.' : gate.reason)}
+                  {blocked || (dirty ? 'Bấm "Lưu & tính lại" để máy kiểm tra phần vừa sửa.' : gate.ok ? 'Tạo chương trình nháp trong ' + words.adminName + ', khách chưa thấy.' : gate.reason)}
                 </p>
                 <Reject pending={pending} onReject={(note) => run(() => rejectProgramAction(job.id, index, note))} />
               </div>
@@ -224,7 +242,7 @@ export function ProgramImportReview({ job, items, rights, pending, run, onRerun,
               {children}
               <div className="flex flex-wrap items-end gap-3">
                 <label className="min-w-56 flex-1 space-y-1 text-sm">
-                  <span className="font-medium">Tên khách, đối tác cần ẩn (cách nhau bằng dấu phẩy)</span>
+                  <span className="font-medium">{words.hiddenLabel}</span>
                   <input className={FIELD} value={hiddenNames} onChange={(e) => { setHiddenNames(e.target.value); setDirty(true) }} />
                 </label>
                 <MVButton type="button" variant={dirty ? 'primary' : 'outline'} size="sm" loading={pending} disabled={!dirty} onClick={save}>

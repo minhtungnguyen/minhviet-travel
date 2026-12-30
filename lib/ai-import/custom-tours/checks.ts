@@ -26,9 +26,9 @@ export type ProgramRawItem = {
   match: ExistingProgramRef | null
 }
 
-export type ProgramChecks = {
+export type ProgramChecks<Item = ProgramRawItem> = {
   flags: ProgramFlag[]
-  rawItems: ProgramRawItem[]
+  rawItems: Item[]
   quoteCheck: 'text' | 'partial' | 'none'
   checkedAt: string
 }
@@ -83,7 +83,7 @@ export function clip(value: string | null | undefined, max: number): string {
   const sentence = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; ')) + 1
   return cut.slice(0, sentence > max * 0.6 ? sentence : Math.max(text.lastIndexOf(' ', max), 1)).trim()
 }
-const lines = (list: string[], max: number, count: number) => list.map((x) => clip(x, max)).filter(Boolean).slice(0, count)
+export const lines = (list: string[], max: number, count: number) => list.map((x) => clip(x, max)).filter(Boolean).slice(0, count)
 /** "18:30-20:15" → "18h30 – 20h15", the way every programme on the web writes time. */
 export const webTime = (time: string | null | undefined) =>
   clip((time ?? '').replace(/(\d{1,2})\s*[:hg]\s*(\d{2})/gi, (_, h: string, m: string) => `${h.padStart(2, '0')}h${m}`).replace(/\s*[-–—]\s*(?=\d)/g, ' – '), 40)
@@ -137,7 +137,7 @@ export const reviewedOf = (extraction: AiProgramExtraction): ReviewedPrograms =>
 // ---------------------------------------------------------------------------
 // Public text with the box it sits in
 
-type PublicText = { path: string; field: string; text: string }
+export type PublicText = { path: string; field: string; text: string }
 
 const FIELD_NAMES: Record<string, string> = {
   title: 'Tên chương trình',
@@ -171,32 +171,36 @@ export function fieldName(path: string): string {
   return `Ngày ${Number(i) + 1}${step}${sub === 'choices' && k !== undefined ? `, lựa chọn ${Number(k) + 1}` : ''}`
 }
 
-export function publicTexts(content: DraftProgram['content']): PublicText[] {
+/** Every text inside `content` except `skip`, with the name of its box. */
+export function textsOf(content: object, skip: string[], nameOf: (path: string) => string): PublicText[] {
   const out: PublicText[] = []
   const walk = (value: unknown, path: string) => {
     if (typeof value === 'string') {
-      if (value.trim()) out.push({ path, field: fieldName(path), text: value })
+      if (value.trim()) out.push({ path, field: nameOf(path), text: value })
     } else if (Array.isArray(value)) value.forEach((entry, i) => walk(entry, `${path}.${i}`))
     else if (value && typeof value === 'object') for (const [key, entry] of Object.entries(value)) walk(entry, `${path}.${key}`)
   }
-  for (const [key, value] of Object.entries(content)) if (!['image', 'gallery', 'region', 'audiences', 'referencePrice', 'referencePriceNote'].includes(key)) walk(value, key)
+  for (const [key, value] of Object.entries(content)) if (!skip.includes(key)) walk(value, key)
   return out
 }
+export const publicTexts = (content: DraftProgram['content']) => textsOf(content, ['image', 'gallery', 'region', 'audiences', 'referencePrice', 'referencePriceNote'], fieldName)
 
 // ---------------------------------------------------------------------------
 // Leaks
 
 /** "200k/suất", "2.550.000" without a unit; the patterns of the hotel card catch the rest. */
 const PLAIN_MONEY = [/\d{2,4}\s?k(?=\s*(?:\/|$|[,.;)]))/iu, /\d{1,3}(?:[.,]\d{3}){2,}/u]
+/** "2N1Đ" is a length, not one đồng. */
+const NIGHTS = /\d{1,2}\s?N\s?\d{1,2}\s?Đ(?!\p{L})/giu
 const MONEY_FALSE = /triệu\s+(năm|lượt|khách|người)/iu
 const FLIGHT = /(?<![\p{L}\d])(?:VJ|VN|QH|BL|VU|9G)\s?-?\d{2,4}(?![\p{L}\d])/gu
 const FULL_DATE = /(?<![\d/.])(?:0?[1-9]|[12]\d|3[01])\s?[/.-]\s?(?:0?[1-9]|1[0-2])\s?[/.-]\s?(20\d{2}|\d{2})(?![\d/])/gu
 const DAY_MONTH = /(?<![\d/.,])(0?[1-9]|[12]\d|3[01])\s?\/\s?(0?[1-9]|1[0-2])(?![\d/])/gu
 /** 24/7, Quốc khánh, Giải phóng, Tết Dương lịch... are not travel dates. */
 const COMMON_DAYS = new Set(['24/7', '2/4', '30/4', '1/5', '2/9', '1/1', '8/3', '1/6', '20/11', '1/2', '20/10', '22/12'])
-const GENERIC = /\b(cong ty|tnhh|co phan|cp|mtv|chi nhanh|van phong|tap doan|doan|nhom|gia dinh|quy khach|khach|truong|hoc sinh|sinh vien|giao vien|nhan vien|can bo|cac|anh|chi|ong|ba|co quan|doanh nghiep|hoi)\b/g
+const GENERIC = /\b(cong ty|tnhh|co phan|cp|mtv|chi nhanh|van phong|tap doan|doan|nhom|gia dinh|quy khach|khach|truong|thcs|thpt|tieu hoc|trung hoc|co so|pho thong|mam non|dai hoc|cao dang|hoc vien|hoc sinh|sinh vien|giao vien|nhan vien|can bo|cac|anh|chi|ong|ba|co quan|doanh nghiep|hoi)\b/g
 const STAY_WORDS = /\b(khach san|hotel|resort|retreat|homestay|villa|lodge|nha hang|restaurant|quan an|quan|spa|co so|cua hang|tram dung)\b/g
-const squeeze = (text: string) => text.replace(/[^\p{L}\d]+/gu, ' ').trim()
+export const squeeze = (text: string) => text.replace(/[^\p{L}\d]+/gu, ' ').trim()
 
 /** The name itself, and its telling part ("Công ty TNHH Juraron Việt Nam" → "juraron"). */
 function nameForms(name: string, drop: RegExp): { full: string; core: string } {
@@ -204,7 +208,7 @@ function nameForms(name: string, drop: RegExp): { full: string; core: string } {
   const core = squeeze(full.replace(drop, ' ').replace(/\b(viet nam|vietnam|vn)\b/g, ' '))
   return { full, core: core.length >= 4 ? core : '' }
 }
-const contains = (haystack: string, needle: string) => needle !== '' && ` ${haystack} `.includes(` ${needle} `)
+export const contains = (haystack: string, needle: string) => needle !== '' && ` ${haystack} `.includes(` ${needle} `)
 
 export type PrivateNames = { clients: string[]; partners: string[]; flights: string[] }
 
@@ -212,15 +216,17 @@ export function privateNames(ai: AiProgram | null, hiddenNames: string[]): Priva
   return { clients: [...(ai?.clientName ? [ai.clientName] : []), ...(ai?.clientMentions ?? []), ...hiddenNames], partners: ai?.partnerNames ?? [], flights: ai?.flightNumbers ?? [] }
 }
 
-export function scanPublicText(content: DraftProgram['content'], names: PrivateNames, index: number | null = 0): ProgramFlag[] {
+export const scanPublicText = (content: DraftProgram['content'], names: PrivateNames, index: number | null = 0) => scanTexts(publicTexts(content), names, index, 'Giá chỉ điền ở ô Giá tham khảo.')
+
+export function scanTexts(texts: PublicText[], names: PrivateNames, index: number | null, moneyHint: string): ProgramFlag[] {
   const flags: ProgramFlag[] = []
   const clients = names.clients.map((n) => ({ name: n.trim(), ...nameForms(n, GENERIC) })).filter((n) => n.core)
   const partners = names.partners.map((n) => ({ name: n.trim(), ...nameForms(n, STAY_WORDS) })).filter((n) => n.full.length >= 4)
-  for (const { path, field, text } of publicTexts(content)) {
+  for (const { path, field, text } of texts) {
     const leak = (message: string) => flags.push({ level: 'red', kind: 'leak', tour: index, field, path, message })
     const look = (message: string) => flags.push({ level: 'yellow', kind: 'check', tour: index, field, path, message })
-    const money = [...MONEY, ...PLAIN_MONEY].map((re) => re.exec(text)?.[0]).find(Boolean)
-    if (money && !MONEY_FALSE.test(text)) leak(`Có số tiền "${money.trim()}". Giá chỉ điền ở ô Giá tham khảo.`)
+    const money = [...MONEY, ...PLAIN_MONEY].map((re) => re.exec(text.replace(NIGHTS, ' '))?.[0]).find(Boolean)
+    if (money && !MONEY_FALSE.test(text)) leak(`Có số tiền "${money.trim()}". ${moneyHint}`)
     for (const phone of text.match(PHONE) ?? []) if (!OWN_CONTACTS.includes(digitsOnly(phone))) leak(`Có số điện thoại "${phone.trim()}"`)
     for (const email of text.match(EMAIL) ?? []) leak(`Có email "${email}"`)
     for (const url of text.match(LINK) ?? []) if (!OWN_CONTACTS.some((own) => url.toLowerCase().includes(own))) leak(`Có đường dẫn "${url}"`)
@@ -259,16 +265,28 @@ export function scanPublicText(content: DraftProgram['content'], names: PrivateN
 
 const CHOICE_WORDS = /(?:phương án|option|lựa chọn|opt|pa)\s*[.:]?\s*(?:0?[12]|i{1,2}|a|b)(?![\p{L}\d])/giu
 const clock = (h: string, m?: string) => `${Number(h)}:${m ?? '00'}`
-function timesIn(text: string): Set<string> {
+export function timesIn(text: string): Set<string> {
   return new Set([...text.matchAll(/(?<!\d)([01]?\d|2[0-4])\s?(?:[:hg]\s?([0-5]\d)|h(?![\p{L}\d]))/giu)].map((m) => clock(m[1], m[2])))
 }
 
 /** Names of places written in the draft ("Tháp Bà Ponagar"): two capitalised words or more. */
-function properNames(text: string): string[] {
+export function properNames(text: string): string[] {
   return (text.match(/\p{Lu}[\p{L}\d]*(?:\s+\p{Lu}[\p{L}\d]*)+/gu) ?? []).filter((n) => n.split(/\s+/).length >= 2)
 }
 
-function readableProblem(code: string, path: string): string {
+export function strangeNames(texts: PublicText[], foldedFile: string): string[] {
+  const fileWords = squeeze(foldedFile)
+  const strange = new Set<string>()
+  for (const name of texts.flatMap((t) => properNames(t.text))) {
+    const folded = squeeze(foldAccents(name))
+    // The first word may only be the capital that starts the sentence ("Tham Tràng An").
+    if (!contains(fileWords, folded) && !contains(fileWords, folded.split(' ').slice(1).join(' '))) strange.add(name)
+  }
+  return [...strange]
+}
+export const strangeNamesMessage = (names: string[]) => `Tên không thấy trong file: ${names.slice(0, 8).join(', ')}. Xem AI có thêm hay viết lại tên không.`
+
+export function readableProblem(code: string, path: string): string {
   if (code === 'too_small') return path === 'itinerary' || path.endsWith('.steps') ? 'Chưa có dòng nào.' : path === 'audiences' ? 'Chọn ít nhất một nhóm khách.' : 'Còn trống, cần điền.'
   if (code === 'too_big') return 'Dài quá mức cho phép, rút ngắn lại.'
   return 'Chưa hợp lệ.'
@@ -284,8 +302,8 @@ export function saveProblems(content: DraftProgram['content'], index: number | n
   })
 }
 
-const words = (text: string) => new Set(squeeze(foldAccents(text)).split(' ').filter((w) => w.length > 1 && !/^(ngay|dem|hai|phong|\d+n\d*d?)$/.test(w)))
-function overlap(a: Set<string>, b: Set<string>) {
+export const words = (text: string) => new Set(squeeze(foldAccents(text)).split(' ').filter((w) => w.length > 1 && !/^(ngay|dem|hai|phong|\d+n\d*d?)$/.test(w)))
+export function overlap(a: Set<string>, b: Set<string>) {
   const both = [...a].filter((x) => b.has(x)).length
   return a.size && b.size ? both / Math.min(a.size, b.size) : 0
 }
@@ -336,17 +354,8 @@ function checkOne(index: number, draft: DraftProgram, ai: AiProgram | null, sour
     if (marks.length > 1 && !content.options.length && !content.itinerary.some((d) => d.steps.some((s) => (s.choices?.length ?? 0) > 1))) {
       look('itinerary', `File có "${marks.slice(0, 2).join('", "')}" nhưng bản nháp chưa có lựa chọn nào: xem AI có bỏ sót không.`)
     }
-    const fileWords = squeeze(corpus.folded)
-    const strange = new Set<string>()
-    for (const { path, text } of publicTexts(content)) {
-      if (!/^(route|itinerary|includes)/.test(path)) continue
-      for (const name of properNames(text)) {
-        const folded = squeeze(foldAccents(name))
-        // The first word may only be the capital that starts the sentence ("Tham Tràng An").
-        if (!contains(fileWords, folded) && !contains(fileWords, folded.split(' ').slice(1).join(' '))) strange.add(name)
-      }
-    }
-    if (strange.size) look('itinerary', `Tên không thấy trong file: ${[...strange].slice(0, 8).join(', ')}. Xem AI có thêm hay viết lại tên không.`)
+    const strange = strangeNames(publicTexts(content).filter((t) => /^(route|itinerary|includes)/.test(t.path)), corpus.folded)
+    if (strange.length) look('itinerary', strangeNamesMessage(strange))
   } else {
     flags.push({ level: 'yellow', kind: 'check', tour: index, field: 'File gốc', message: 'File là ảnh nên máy không tự đối chiếu được: so bằng mắt với file gốc (giờ, điểm đến, số ngày).' })
   }
@@ -371,14 +380,18 @@ export function checkPrograms(
     flags.push(...checkOne(index, draft, extraction.programs[index] ?? null, sources, match, options.hiddenNames))
     return { content: draft.content as ProgramContent, clientName: draft.clientName, match }
   })
+  return { flags: withoutRepeats(flags), rawItems, quoteCheck: quoteCheckOf(sources) }
+}
+
+export function withoutRepeats(flags: ProgramFlag[]): ProgramFlag[] {
   const seen = new Set<string>()
+  return flags.filter((f) => {
+    const key = `${f.tour}|${f.path ?? f.field}|${f.message}`
+    return seen.has(key) ? false : Boolean(seen.add(key))
+  })
+}
+
+export function quoteCheckOf(sources: SourceText[]): ProgramChecks['quoteCheck'] {
   const readable = sources.filter((s) => s.text.trim()).length
-  return {
-    flags: flags.filter((f) => {
-      const key = `${f.tour}|${f.path ?? f.field}|${f.message}`
-      return seen.has(key) ? false : Boolean(seen.add(key))
-    }),
-    rawItems,
-    quoteCheck: readable === 0 ? 'none' : readable < sources.length ? 'partial' : 'text',
-  }
+  return readable === 0 ? 'none' : readable < sources.length ? 'partial' : 'text'
 }

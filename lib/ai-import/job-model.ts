@@ -7,6 +7,8 @@ import { aiHotelExtractionSchema, type AiHotelExtraction } from '@/lib/ai-import
 import type { HotelChecks } from '@/lib/ai-import/hotels/checks'
 import { aiProgramExtractionSchema, type AiProgramExtraction } from '@/lib/ai-import/custom-tours/ai-schema'
 import type { ProgramChecks } from '@/lib/ai-import/custom-tours/checks'
+import { aiStudentExtractionSchema, type AiStudentExtraction } from '@/lib/ai-import/student-tours/ai-schema'
+import type { StudentChecks } from '@/lib/ai-import/student-tours/checks'
 
 /** Shapes of one ai_import_jobs row as the app uses it (client-safe: no server imports). */
 
@@ -22,10 +24,10 @@ export const AI_JOB_STATUS_LABEL: Record<AiJobStatus, string> = {
   rejected: 'Đã từ chối',
 }
 
-/** What one job reads: tour ghép (R1/R2), Khách sạn & Resort (migration 0055) or programmes designed for one group (migration 0079). */
-export const AI_PRODUCT_TYPES = ['group_tour', 'custom_tour', 'hotel'] as const
+/** What one job reads: tour ghép (R1/R2), Khách sạn & Resort (migration 0055) or programmes designed for one group (migration 0079) or one school (migration 0081). */
+export const AI_PRODUCT_TYPES = ['group_tour', 'custom_tour', 'student_tour', 'hotel'] as const
 export type AiProductType = (typeof AI_PRODUCT_TYPES)[number]
-export const AI_PRODUCT_LABEL: Record<AiProductType, string> = { group_tour: 'Tour ghép', custom_tour: 'Tour thiết kế riêng', hotel: 'Khách sạn & Resort' }
+export const AI_PRODUCT_LABEL: Record<AiProductType, string> = { group_tour: 'Tour ghép', custom_tour: 'Tour thiết kế riêng', student_tour: 'Tour học sinh', hotel: 'Khách sạn & Resort' }
 export const toProductType = (value: unknown): AiProductType => AI_PRODUCT_TYPES.find((t) => t === value) ?? 'group_tour'
 
 export const markupRuleSchema = z.discriminatedUnion('mode', [
@@ -75,6 +77,9 @@ export type AiImportJob = {
   /** Programmes designed for one group. The reviewer's version lives in programChecks.rawItems. */
   programExtraction: AiProgramExtraction | null
   programChecks: ProgramChecks | null
+  /** Programmes of one school. The reviewer's version lives in studentChecks.rawItems. */
+  studentExtraction: AiStudentExtraction | null
+  studentChecks: StudentChecks | null
   model: string
   inputTokens: number
   outputTokens: number
@@ -113,6 +118,7 @@ export function rowToJob(r: Record<string, unknown>): AiImportJob | null {
   const isHotel = productType === 'hotel'
   const isTour = productType === 'group_tour'
   const programExtraction = r.extraction && productType === 'custom_tour' ? aiProgramExtractionSchema.safeParse(r.extraction) : null
+  const studentExtraction = r.extraction && productType === 'student_tour' ? aiStudentExtractionSchema.safeParse(r.extraction) : null
   const extraction = r.extraction && isTour ? aiExtractionSchema.safeParse(r.extraction) : null
   const reviewed = r.reviewed_extraction && isTour ? aiExtractionSchema.safeParse(r.reviewed_extraction) : null
   const hotelExtraction = r.extraction && isHotel ? aiHotelExtractionSchema.safeParse(r.extraction) : null
@@ -134,6 +140,8 @@ export function rowToJob(r: Record<string, unknown>): AiImportJob | null {
     hotelChecks: checks && isHotel ? (checks as HotelChecks) : null,
     programExtraction: programExtraction?.success ? programExtraction.data : null,
     programChecks: checks && productType === 'custom_tour' ? (checks as ProgramChecks) : null,
+    studentExtraction: studentExtraction?.success ? studentExtraction.data : null,
+    studentChecks: checks && productType === 'student_tour' ? (checks as StudentChecks) : null,
     model: s(r.model),
     inputTokens: n(r.input_tokens),
     outputTokens: n(r.output_tokens),

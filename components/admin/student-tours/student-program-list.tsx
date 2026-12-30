@@ -8,13 +8,14 @@ import { STUDENT_PROGRAMS_ADMIN_PATH, STUDENT_TONE_NAMES, STUDENT_TOURS_PATH, st
 const ACTIONS = { loadBuiltIns: loadStudentProgramsAction, setVisible: setStudentProgramVisibleAction, pin: pinStudentProgramAction, move: moveStudentProgramAction, remove: removeStudentProgramAction }
 const TONES = Object.entries(STUDENT_TONE_NAMES).map(([value, label]) => ({ value, label }))
 
-export function StudentProgramList({ rows, levels, missingBuiltIns, canUpdate, canPublish }: {
+export function StudentProgramList({ rows, levels, missingBuiltIns, canUpdate, canPublish, canImport }: {
   rows: ProgramListRow[]
   /** Cấp học from Nội dung trang, in the order of the website. */
   levels: { id: string; label: string }[]
   missingBuiltIns: number
   canUpdate: boolean
   canPublish: boolean
+  canImport: boolean
 }) {
   return (
     <ProgramTableList
@@ -33,6 +34,7 @@ export function StudentProgramList({ rows, levels, missingBuiltIns, canUpdate, c
       webPath={STUDENT_TOURS_PATH}
       publicPath={studentProgramPath}
       trashKind="tour-hoc-sinh"
+      importHref={canImport ? '/admin/nhap-ai?loai=student_tour' : undefined}
       actions={ACTIONS}
       canUpdate={canUpdate}
       canPublish={canPublish}

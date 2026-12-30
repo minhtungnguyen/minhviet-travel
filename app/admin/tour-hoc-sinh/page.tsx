@@ -30,6 +30,7 @@ export default async function AdminStudentToursPage() {
       }))}
       canUpdate={hasPermission(actor, 'cms.page.update')}
       canPublish={canPublish}
+      canImport={hasPermission(actor, 'ai_import.run')}
     />
   )
 }

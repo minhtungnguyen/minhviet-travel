@@ -6,6 +6,7 @@ import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { JobStatusBadge } from '@/components/admin/ai-import/job-status-badge'
 import { countFlags } from '@/lib/ai-import/group-tours/checks'
 import { AI_PRODUCT_LABEL, type AiImportJob, type AiProductType } from '@/lib/ai-import/job-model'
+import { isProgramProduct, programChecksOf } from '@/lib/ai-import/program-kinds'
 import { aiErrorHint, aiErrorLabel, type ClassifiedAiError } from '@/lib/ai-import/errors'
 
 type Props = {
@@ -22,7 +23,7 @@ type Props = {
   defaultType?: AiProductType
 }
 
-const PRODUCT_TONE: Record<AiProductType, string> = { group_tour: 'bg-sky-100 text-sky-800', custom_tour: 'bg-amber-100 text-amber-900', hotel: 'bg-teal-100 text-teal-800' }
+const PRODUCT_TONE: Record<AiProductType, string> = { group_tour: 'bg-sky-100 text-sky-800', custom_tour: 'bg-amber-100 text-amber-900', student_tour: 'bg-violet-100 text-violet-900', hotel: 'bg-teal-100 text-teal-800' }
 const time = (iso: string) => (iso ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '')
 
 export function AiImportListView({ ready, configured, model, budget, breaker, jobs, canRun, canApprove, defaultType = 'group_tour' }: Props) {
@@ -106,13 +107,13 @@ export function AiImportListView({ ready, configured, model, budget, breaker, jo
                 </thead>
                 <tbody className="divide-y divide-border">
                   {jobs.map((job) => {
-                    const flags = job.checks?.flags ?? job.hotelChecks?.flags ?? job.programChecks?.flags
+                    const flags = job.checks?.flags ?? job.hotelChecks?.flags ?? programChecksOf(job)?.flags
                     const c = flags ? countFlags(flags) : null
                     const names =
                       job.productType === 'hotel'
                         ? ((job.hotelReviewed ?? job.hotelExtraction)?.hotels.map((h) => h.name) ?? [])
-                        : job.productType === 'custom_tour'
-                          ? (job.programChecks?.rawItems.map((p) => p.content.title) ?? [])
+                        : isProgramProduct(job.productType)
+                          ? (programChecksOf(job)?.rawItems.map((p) => p.content.title) ?? [])
                           : ((job.reviewedExtraction ?? job.extraction)?.tours.map((t) => t.name) ?? [])
                     return (
                       <tr key={job.id} className="align-top">

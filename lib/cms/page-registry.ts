@@ -106,6 +106,7 @@ export const CMS_PAGES = {
       featuredJourneys: 'Hành trình nổi bật',
       destinations: 'Điểm đến',
       brandCenter: 'Hành trình & năng lực',
+      deals: 'Ưu đãi đang chạy (chữ tiêu đề; ưu đãi lấy từ mục Ưu đãi)',
       spotlight: 'Banner động (dưới Khám phá Hải Phòng, cạnh form tư vấn)',
       finalCta: 'Khối tư vấn: biểu mẫu (2 nhóm khách)',
     },

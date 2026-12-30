@@ -480,6 +480,16 @@ export const homepageContentSeed: HomepageContent = {
         'Chuyên viên Minh Việt sẽ gọi hoặc nhắn Zalo theo số bạn để lại, gợi ý lịch trình và báo giá phù hợp.',
     },
   },
+  deals: {
+    show: true,
+    eyebrow: 'Ưu đãi',
+    title: 'Ưu đãi đang chạy',
+    description: 'Mỗi ưu đãi ghi rõ hạn chót, quyền lợi và điều kiện áp dụng.',
+    ctaLabel: 'Xem tất cả ưu đãi',
+    zaloTitle: 'Nhận ưu đãi sớm qua nhóm Zalo',
+    zaloText: 'Tour giờ chót và khuyến mãi mới được báo trong nhóm trước khi lên website.',
+    zaloCtaLabel: 'Vào nhóm Zalo',
+  },
   // No prices here: they change by date and live on the linked pages.
   spotlight: {
     show: true,

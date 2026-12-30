@@ -33,6 +33,7 @@ function revalidateDeals() {
   expirePublicData('content')
   revalidatePath(DEALS_BASE_PATH, 'layout')
   revalidatePath('/tin-tuc', 'layout')
+  revalidatePath('/') // homepage block "Ưu đãi đang chạy"
   revalidatePath('/sitemap.xml')
   revalidatePath('/admin/uu-dai', 'layout')
 }

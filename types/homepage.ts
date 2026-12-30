@@ -247,6 +247,18 @@ export interface SpotlightContent {
   slides: { badge: string; title: string; description: string; image: { src: string; alt: string }; video?: string; cta: CmsLink }[]
 }
 
+/** Texts around the running offers; the offers themselves come from Admin → Ưu đãi. */
+export interface HomeDealsContent {
+  show: boolean
+  eyebrow: string
+  title: string
+  description: string
+  ctaLabel: string
+  zaloTitle: string
+  zaloText: string
+  zaloCtaLabel: string
+}
+
 export interface HomepageSeoContent {
   title: string
   description: string
@@ -270,6 +282,7 @@ export interface HomepageContent {
   brandCenter: BrandCenterContent
   finalCta: FinalCtaContent
   spotlight: SpotlightContent
+  deals: HomeDealsContent
   seo: HomepageSeoContent
 }
 

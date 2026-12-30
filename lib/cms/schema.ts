@@ -327,6 +327,17 @@ export const homepageContentSchema = z.object({
     /** Optional override. Empty = "Zalo tư vấn" in Admin → Cài đặt (same link as the contact bar and /contact). */
     zaloHref: z.string().optional(),
   }),
+  /** Texts around the running offers (the offers come from Admin → Ưu đãi). */
+  deals: z.object({
+    show: z.boolean(),
+    eyebrow: z.string().min(1),
+    title: z.string().min(1),
+    description: z.string().min(1),
+    ctaLabel: z.string().min(1),
+    zaloTitle: z.string().min(1),
+    zaloText: z.string().min(1),
+    zaloCtaLabel: z.string().min(1),
+  }),
   /** Moving banner under the Hải Phòng teaser, beside the lead form (owner 30/12/2026). */
   spotlight: z.object({
     show: z.boolean(),

@@ -149,6 +149,9 @@ const LABELS: Record<string, string> = {
   contactLabel: 'Chữ nút trang Liên hệ',
   infoCard: 'Thẻ thông tin liên hệ',
   // Vé máy bay: slider ảnh đầu trang (lib/flight/flight-page-content.ts)
+  zaloTitle: 'Thẻ nhóm Zalo: tiêu đề (hiện khi có dưới 3 ưu đãi)',
+  zaloText: 'Thẻ nhóm Zalo: nội dung',
+  zaloCtaLabel: 'Thẻ nhóm Zalo: chữ nút',
   slides: 'Các ảnh slider (1–5 ảnh, ảnh trên cùng hiện đầu tiên)',
   autoplaySeconds: 'Tự chuyển ảnh sau (giây, 3–15)',
   insetImage: 'Ảnh nhỏ chồng góc',

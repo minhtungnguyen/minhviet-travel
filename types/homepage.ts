@@ -250,6 +250,8 @@ export interface SpotlightContent {
 /** Texts around the running offers; the offers themselves come from Admin → Ưu đãi. */
 export interface HomeDealsContent {
   show: boolean
+  /** The block hides while fewer offers than this are running (1–3). */
+  minDeals: number
   eyebrow: string
   title: string
   description: string

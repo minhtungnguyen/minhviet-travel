@@ -149,6 +149,7 @@ const LABELS: Record<string, string> = {
   contactLabel: 'Chữ nút trang Liên hệ',
   infoCard: 'Thẻ thông tin liên hệ',
   // Vé máy bay: slider ảnh đầu trang (lib/flight/flight-page-content.ts)
+  minDeals: 'Số ưu đãi còn hạn tối thiểu để hiện khối (1–3; ít hơn thì khối tự ẩn, đủ thì tự hiện lại)',
   zaloTitle: 'Thẻ nhóm Zalo: tiêu đề (hiện khi có dưới 3 ưu đãi)',
   zaloText: 'Thẻ nhóm Zalo: nội dung',
   zaloCtaLabel: 'Thẻ nhóm Zalo: chữ nút',

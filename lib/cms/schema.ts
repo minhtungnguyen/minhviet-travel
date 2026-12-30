@@ -99,7 +99,7 @@ export const SERVICE_ICON_KEYS = [
   'car',
   'presentation',
 ] as const
-export const SERVICE_COLOR_KEYS = ['blue', 'gold', 'sky', 'teal', 'emerald', 'amber', 'orange', 'rose', 'violet', 'indigo'] as const
+export const SERVICE_COLOR_KEYS = ['blue', 'sky', 'teal', 'emerald', 'amber', 'orange', 'rose', 'violet', 'indigo'] as const
 
 const serviceTileSchema = z.object({
   id: z.string().min(1),

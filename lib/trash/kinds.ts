@@ -7,7 +7,7 @@
  * switched off, so nothing returns to the website before someone looks at it.
  * Add a new kind here and it gets the screen, the filter and the restore button.
  */
-export type TrashKind = 'tin-tuc' | 'uu-dai' | 'tour-ghep' | 'tour-doan' | 'showroom' | 'combo' | 'banner' | 'doi-tac' | 'binh-luan'
+export type TrashKind = 'tin-tuc' | 'uu-dai' | 'tour-ghep' | 'tour-doan' | 'tour-hoc-sinh' | 'showroom' | 'combo' | 'banner' | 'doi-tac' | 'binh-luan'
 
 export const TRASH_PATH = '/admin/thung-rac'
 /** The Media Library keeps its own trash tab: photos need their pictures and the "in use" check. */
@@ -84,6 +84,20 @@ export const TRASH_KINDS: TrashKindInfo[] = [
     unique: { column: 'slug', label: 'Đường dẫn' },
     deletedBy: 'updated_by',
     audit: { action: 'custom_tour_program.restored', entityType: 'custom_tour_program' },
+  },
+  {
+    kind: 'tour-hoc-sinh',
+    label: 'Tour học sinh, sinh viên',
+    noun: 'chương trình',
+    table: 'student_tour_programs',
+    columns: 'title:draft->>title, slug, updated_by',
+    permission: 'cms.page.update',
+    restored: { is_visible: false },
+    restoredAs: 'Chưa hiện trên web',
+    editHref: (id) => `/admin/tour-hoc-sinh/${id}`,
+    unique: { column: 'slug', label: 'Đường dẫn' },
+    deletedBy: 'updated_by',
+    audit: { action: 'student_tour_program.restored', entityType: 'student_tour_program' },
   },
   {
     kind: 'showroom',
@@ -177,6 +191,7 @@ export function toTrashRow(info: TrashKindInfo, r: Raw): TrashRow {
     'uu-dai': `/uu-dai/${text(r.slug)}`,
     'tour-ghep': [text(r.internal_code) || text(r.code), r.market === 'DOMESTIC' ? 'Trong nước' : 'Quốc tế'].filter(Boolean).join(' · '),
     'tour-doan': `/tour-thiet-ke/chuong-trinh-mau/${text(r.slug)}`,
+    'tour-hoc-sinh': `/tour-hoc-sinh-sinh-vien/${text(r.slug)}`,
     showroom: r.kind === 'HOTEL' ? 'Khách sạn' : 'Du thuyền',
     combo: text(r.departure_city) && `Từ ${text(r.departure_city)}`,
     banner: text(r.link_url),

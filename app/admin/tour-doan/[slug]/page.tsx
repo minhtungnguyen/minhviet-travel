@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
-import { ProgramsTableMissing } from '@/components/admin/custom-tours/table-missing'
+import { ProgramsTableMissing } from '@/components/admin/programs/table-not-ready'
 import { ProgramEditor } from '@/components/admin/custom-tours/program-editor'
-import { loadProgramAdmin } from '@/app/admin/tour-doan/load'
-import { blankProgram, copyOfProgram, liveState } from '@/lib/custom-tour/program-ops'
+import { customTourAdmin } from '@/app/admin/tour-doan/admin'
+import { blankProgram, copyOfProgram } from '@/lib/custom-tour/program-ops'
+import { liveState } from '@/lib/programs/ops'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 
 export const metadata: Metadata = { title: 'Sửa chương trình tour đoàn | Minh Việt Travel Admin' }
@@ -16,8 +17,8 @@ export default async function AdminCustomTourEdit({ params, searchParams }: { pa
   const actor = await resolveActor()
   if (!hasPermission(actor, 'cms.page.read')) return <AdminUnauthorized />
 
-  const { ready, programs } = await loadProgramAdmin()
-  if (!ready) return <ProgramsTableMissing />
+  const { ready, programs } = await customTourAdmin.load()
+  if (!ready) return <ProgramsTableMissing heading="Tour đoàn thiết kế riêng" sql="SQL 0078" />
   const isNew = slug === 'new'
   const current = programs.find((p) => p.draft.slug === (isNew ? tu : slug) || (!isNew && p.id === slug))
   if ((!isNew || tu) && !current) notFound()

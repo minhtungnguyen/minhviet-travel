@@ -3,7 +3,7 @@ import { getScheduledCombos } from '@/lib/scheduled-combos/public'
 import type { MetadataRoute } from 'next'
 import { getShowroom } from '@/lib/showroom/showroom-repository'
 import { getGroupTours } from '@/lib/group-tours/repository'
-import { getCmsPageContent } from '@/lib/cms/page-content'
+import { getStudentTours } from '@/lib/student-tours/programs-public'
 import { getSamplePrograms } from '@/lib/custom-tour/programs-public'
 import { GROUP_TOUR_PATHS } from '@/lib/group-tours/derive'
 import { SAMPLE_PROGRAMS_PATH, sampleProgramPath, visiblePrograms } from '@/lib/custom-tour/sample-programs-content'
@@ -148,7 +148,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   )
 
   // Tour học sinh, sinh viên: mỗi chương trình mẫu đang hiện có trang riêng (owner 21/12/2026).
-  const studentTours = await getCmsPageContent('tour-hoc-sinh-sinh-vien')
+  const studentTours = await getStudentTours()
   for (const { featured, more } of programsByLevel(studentTours)) {
     tourRoutes.push(
       ...[...featured, ...more].map((p) => ({ url: `${SITE_URL}${studentProgramPath(p.slug)}`, changeFrequency: 'monthly' as const, priority: 0.6 })),

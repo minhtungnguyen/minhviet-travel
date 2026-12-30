@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ExternalLink, Lock, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { readPriceSheetAction, savePriceSheetAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
+import { AddRowDates } from '@/components/admin/suppliers/add-row-dates'
 import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { ProgramFile, RowStateBadge } from '@/components/admin/suppliers/program-file'
 import { DailyTourTable } from '@/components/admin/suppliers/daily-tour-table'
@@ -13,7 +14,9 @@ import { formatVnDate } from '@/lib/suppliers/documents/model'
 import { categoryName, type SupplierCategory } from '@/lib/suppliers/groups'
 import { costOf, daysBetween, lastDate, REMIND_DAYS_DEFAULT, REMIND_DAYS_LAST, running, sheetUrl, upcoming, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetDeparture, type SheetProgram } from '@/lib/supplier-sheets/model'
 import { rowState, type FileImport } from '@/lib/supplier-sheets/file-imports'
-import type { TourSheetLink } from '@/lib/supplier-sheets/seats'
+import { addTargets } from '@/lib/supplier-sheets/add-dates'
+import { linkRows, sameSheetRow, type TourSheetLink } from '@/lib/supplier-sheets/seats'
+import type { DatesTarget } from '@/lib/supplier-sheets/store'
 import { cn } from '@/lib/utils'
 
 const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary'
@@ -42,14 +45,17 @@ const shortDates = (dates: string[]) => {
 }
 
 /** What AI Import already did with the files of this table. null = this person may not send files. */
-export type ProgramImports = { files: FileImport[]; links: TourSheetLink[] } | null
+export type ProgramImports = { files: FileImport[]; links: TourSheetLink[]; /** Tours that can take dates; empty when this person may not change tours. */ tours: DatesTarget[] } | null
 
 function Program({ p, today, sheet, imports }: { p: SheetProgram; today: string; sheet: PriceSheet; imports: ProgramImports }) {
   const { remindDays } = sheet
   const dates = upcoming(p, today)
   const last = lastDate(p)
   const left = last ? daysBetween(today, last) : undefined
-  const state = imports && rowState(p, imports.files, imports.links.some((l) => l.priceSheetId === sheet.id && l.programKey === p.key && l.programTab === p.tab), today)
+  const following = (imports?.links ?? []).filter((l) => l.priceSheetId === sheet.id && linkRows(l).some((r) => sameSheetRow(r, { programKey: p.key, programTab: p.tab })))
+  // A row whose dates already went into a tour needs no second one.
+  const targets = imports && !following.length ? addTargets(p, sheet.id, imports.tours, imports.links, sheet.programs ?? [], today) : []
+  const state = imports && rowState(p, imports.files, following.length > 0, today)
   return (
     <details className="group border-t border-border py-2.5">
       <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -96,6 +102,7 @@ function Program({ p, today, sheet, imports }: { p: SheetProgram; today: string;
             ))}
           </div>
         )}
+        {imports && <AddRowDates supplierId={sheet.supplierId} priceSheetId={sheet.id} program={p} targets={targets} today={today} />}
       </div>
     </details>
   )

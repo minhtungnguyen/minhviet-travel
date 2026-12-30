@@ -1,0 +1,13 @@
+THÊM NGÀY VÀO TOUR ĐÃ CÓ (một tour theo nhiều dòng trong bảng nhà cung cấp)
+
+Thứ tự: SQL trước, merge sau.
+1. Chạy database/migrations/0083_group_tour_sheet_link_rows.sql
+2. Chạy database/policies/0057_group_tour_sheet_link_rows_policies.sql
+3. Kiểm tra: cột group_tour_sheet_links.also có, authenticated ghi được, anon không xem được.
+4. Merge PR (tự deploy lên VPS).
+
+Cần sẵn: 0072, 0073. Không có biến môi trường mới.
+Merge trước SQL không làm hỏng trang: mỗi tour vẫn theo một dòng, bấm nối dòng thứ hai sẽ báo cần chạy SQL 0083.
+
+Quay lui: đưa code về bản trước, rồi
+  alter table group_tour_sheet_links drop column if exists also;

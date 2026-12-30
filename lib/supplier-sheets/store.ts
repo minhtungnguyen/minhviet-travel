@@ -6,7 +6,7 @@ import { programChangesSchema, sheetProgramsSchema, type PriceSheet, type Progra
 import { mapCostRow } from '@/lib/group-tour-costs/repository'
 import type { GroupTourCost } from '@/lib/group-tour-costs/schema'
 import type { Kept, ReviewTour } from '@/lib/supplier-sheets/review'
-import type { TourSeats, TourSheetLink } from '@/lib/supplier-sheets/seats'
+import type { SheetRowRef, TourSeats, TourSheetLink } from '@/lib/supplier-sheets/seats'
 import { DEPARTURE_COLUMNS, mapDepartureRow } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import { forgetBefore, stepOf, type RunningOut, type SentReminder, type WebTour } from '@/lib/supplier-sheets/reminders'
 
@@ -39,9 +39,22 @@ const toSheet = (r: Row): PriceSheet => ({
 
 const toChange = (r: Row): SheetChangeRow => ({ id: String(r.id), priceSheetId: String(r.price_sheet_id), foundAt: String(r.found_at), changes: programChangesSchema.catch([]).parse(r.changes), notifiedAt: text(r.notified_at) })
 
+const LINK_COLUMNS = 'tour_id, price_sheet_id, program_key, program_tab, program_name'
+const toLink = (r: Row): TourSheetLink => ({
+  tourId: String(r.tour_id),
+  priceSheetId: String(r.price_sheet_id),
+  programKey: String(r.program_key),
+  programTab: text(r.program_tab),
+  programName: String(r.program_name),
+  also: ((r.also ?? []) as { key: string; tab?: string; name: string }[]).map((a): SheetRowRef => ({ programKey: a.key, programTab: a.tab, programName: a.name })),
+})
+
+/** A tour of this supplier that dates of a row can be added to. */
+export type DatesTarget = { id: string; name: string; status: 'DRAFT' | 'PUBLISHED'; days: number; dates: string[] }
+
 export type PriceSheetConfig = Pick<PriceSheet, 'categoryKey' | 'label' | 'sheetId' | 'skippedTabs' | 'enabled' | 'remindDays'>
 
-export type LinkedTour = ReviewTour & { id: string; link: TourSheetLink; kept: Kept; costs: GroupTourCost[] }
+export type LinkedTour = ReviewTour & { id: string; published: boolean; link: TourSheetLink; kept: Kept; costs: GroupTourCost[] }
 
 /** Session client: RLS of policies/0051. Admin client: the daily reading. */
 export class PriceSheetStore {
@@ -87,19 +100,28 @@ export class PriceSheetStore {
 
   /** null = migration 0072 is not on this database yet. */
   async tourLinks(where: { sheetIds: string[] } | { tourId: string }): Promise<TourSheetLink[] | null> {
-    const query = this.db.from('group_tour_sheet_links').select('tour_id, price_sheet_id, program_key, program_tab, program_name')
-    const { data, error } = await ('tourId' in where ? query.eq('tour_id', where.tourId) : query.in('price_sheet_id', where.sheetIds))
+    const read = (columns: string) => {
+      const query = this.db.from('group_tour_sheet_links').select(columns)
+      return 'tourId' in where ? query.eq('tour_id', where.tourId) : query.in('price_sheet_id', where.sheetIds)
+    }
+    let { data, error } = await read(`${LINK_COLUMNS}, also`)
+    // Migration 0083 is not there yet: one row per tour, as before.
+    if (missingColumn(error)) ({ data, error } = await read(LINK_COLUMNS))
     if (missing(error)) return null
     if (error) throw mapDatabaseError(error, 'PriceSheet')
-    return ((data ?? []) as Row[]).map((r) => ({ tourId: String(r.tour_id), priceSheetId: String(r.price_sheet_id), programKey: String(r.program_key), programTab: text(r.program_tab), programName: String(r.program_name) }))
+    return ((data ?? []) as unknown as Row[]).map(toLink)
   }
 
-  /** One tour follows one programme; null ends it. RLS + guard of policies/0052 check the person and the supplier. */
+  /** The row a tour follows, with the other rows of the same table in `also`; null ends it. RLS + guard of policies/0052 check the person and the supplier. */
   async linkTour(tourId: string, link: Omit<TourSheetLink, 'tourId'> | null) {
     const table = this.db.from('group_tour_sheet_links')
-    const { error } = link
-      ? await table.upsert({ tour_id: tourId, price_sheet_id: link.priceSheetId, program_key: link.programKey, program_tab: link.programTab ?? null, program_name: link.programName }, { onConflict: 'tour_id' })
-      : await table.delete().eq('tour_id', tourId)
+    const values = link && { tour_id: tourId, price_sheet_id: link.priceSheetId, program_key: link.programKey, program_tab: link.programTab ?? null, program_name: link.programName }
+    const also = (link?.also ?? []).map((a) => ({ key: a.programKey, tab: a.programTab, name: a.programName }))
+    let { error } = values ? await table.upsert({ ...values, also }, { onConflict: 'tour_id' }) : await table.delete().eq('tour_id', tourId)
+    if (values && missingColumn(error)) {
+      if (also.length) throw AppError.validation('Chưa nối được nhiều dòng cho một tour: cần chạy SQL 0083 trên database.')
+      ;({ error } = await table.upsert(values, { onConflict: 'tour_id' }))
+    }
     if (error) throw mapDatabaseError(error, 'PriceSheet')
   }
 
@@ -112,35 +134,41 @@ export class PriceSheetStore {
   }
 
   /**
-   * Published tours that follow a programme, with all their dates. Tours that
+   * Tours that follow a programme, with all their dates: every published one, or
+   * one by id, also while it is a draft. Tours that
    * run every day or price by hotel class have no price per date to compare.
    * null = migration 0072 or 0073 is not on this database yet.
    */
   async linkedTours(where: { websiteId: string } | { tourId: string }): Promise<LinkedTour[] | null> {
-    const query = this.db
-      .from('group_tour_sheet_links')
-      .select(`tour_id, price_sheet_id, program_key, program_tab, program_name, kept, group_tours!inner(id, name, child_percent, infant_percent, recurrence, price_options, group_tour_departures(${DEPARTURE_COLUMNS}))`)
-      .eq('group_tours.status', 'PUBLISHED')
-      .is('group_tours.deleted_at', null)
-    const { data, error } = await ('tourId' in where ? query.eq('tour_id', where.tourId) : query.eq('group_tours.website_id', where.websiteId))
+    const read = (columns: string) => {
+      const query = this.db
+        .from('group_tour_sheet_links')
+        .select(`${columns}, kept, group_tours!inner(id, name, status, child_percent, infant_percent, recurrence, price_options, group_tour_departures(${DEPARTURE_COLUMNS}))`)
+        .is('group_tours.deleted_at', null)
+      return 'tourId' in where ? query.eq('tour_id', where.tourId).in('group_tours.status', ['DRAFT', 'PUBLISHED']) : query.eq('group_tours.website_id', where.websiteId).eq('group_tours.status', 'PUBLISHED')
+    }
+    let { data, error } = await read(`${LINK_COLUMNS}, also`)
+    if (missingColumn(error)) ({ data, error } = await read(LINK_COLUMNS))
     if (missing(error) || missingColumn(error)) return null
     if (error) throw mapDatabaseError(error, 'PriceSheet')
-    const ids = ((data ?? []) as Row[]).map((r) => String(r.tour_id))
+    const linked = (data ?? []) as unknown as Row[]
+    const ids = linked.map((r) => String(r.tour_id))
     const saved = ids.length ? await this.db.from('group_tour_costs').select('*').in('tour_id', ids) : { data: [], error: null }
     if (saved.error) throw mapDatabaseError(saved.error, 'GroupTourCost')
     const costs = ((saved.data ?? []) as Row[]).map(mapCostRow)
-    return ((data ?? []) as Row[]).flatMap((r) => {
+    return linked.flatMap((r) => {
       const t = r.group_tours as Row
       if (t.recurrence || (t.price_options as unknown[] | null)?.length) return []
       return [{
         id: String(t.id),
         name: String(t.name),
+        published: t.status === 'PUBLISHED',
         childPercent: t.child_percent == null ? undefined : Number(t.child_percent),
         infantPercent: t.infant_percent == null ? undefined : Number(t.infant_percent),
         departures: (t.group_tour_departures as Row[]).flatMap((d) => mapDepartureRow(d) ?? []),
         kept: (r.kept ?? {}) as Kept,
         costs: costs.filter((c) => c.tourId === String(t.id)),
-        link: { tourId: String(r.tour_id), priceSheetId: String(r.price_sheet_id), programKey: String(r.program_key), programTab: text(r.program_tab), programName: String(r.program_name) },
+        link: toLink(r),
       }]
     })
   }
@@ -156,6 +184,15 @@ export class PriceSheetStore {
     const { data, error } = await this.db.from('group_tours').select('id, name, group_tour_departures(departure_date)').eq('supplier_id', supplierId).eq('status', 'PUBLISHED').is('deleted_at', null).gte('group_tour_departures.departure_date', today).order('name').limit(1000)
     if (error) throw mapDatabaseError(error, 'GroupTour')
     return ((data ?? []) as Row[]).map((r) => ({ id: String(r.id), name: String(r.name), dates: (r.group_tour_departures as { departure_date: string }[]).map((d) => d.departure_date) }))
+  }
+
+  /** Tours with a price per date, drafts too: the ones that take dates from a row. */
+  async datesTargets(supplierId: string, today: string): Promise<DatesTarget[]> {
+    const { data, error } = await this.db.from('group_tours').select('id, name, status, duration_days, recurrence, price_options, group_tour_departures(departure_date)').eq('supplier_id', supplierId).in('status', ['DRAFT', 'PUBLISHED']).is('deleted_at', null).gte('group_tour_departures.departure_date', today).order('name').limit(1000)
+    if (error) throw mapDatabaseError(error, 'GroupTour')
+    return ((data ?? []) as Row[]).flatMap((r) =>
+      r.recurrence || (r.price_options as unknown[] | null)?.length ? [] : [{ id: String(r.id), name: String(r.name), status: r.status as DatesTarget['status'], days: Number(r.duration_days), dates: (r.group_tour_departures as { departure_date: string }[]).map((d) => d.departure_date) }],
+    )
   }
 
   // Admin client only from here on -------------------------------------------------

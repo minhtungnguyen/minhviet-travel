@@ -12,7 +12,7 @@ import type { PriceSheet, SheetProgram } from '@/lib/supplier-sheets/model'
 import { parseSupplierSheets } from '@/lib/supplier-sheets/parse'
 import { dueReminders, runningOut } from '@/lib/supplier-sheets/reminders'
 import { reviewCosts, reviewTour } from '@/lib/supplier-sheets/review'
-import { followLinks, linkedProgram, seatRows } from '@/lib/supplier-sheets/seats'
+import { followedProgram, followLinks, seatRows } from '@/lib/supplier-sheets/seats'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { linkedGroup } from '@/lib/supplier-sheets/telegram-group'
 
@@ -33,7 +33,7 @@ async function refreshSeats(store: PriceSheetStore, sheetId: string, before: She
     if (!links?.length) return
     for (const [i, link] of followLinks(links, before, programs).entries()) {
       if (link !== links[i] && JSON.stringify(link) !== JSON.stringify(links[i])) await store.linkTour(link.tourId, link)
-      await store.saveSeats(link.tourId, seatRows(linkedProgram(link, programs), today, at))
+      await store.saveSeats(link.tourId, seatRows(followedProgram(link, programs), today, at))
     }
     expirePublicData('group-tours')
   } catch (e) {
@@ -46,7 +46,7 @@ export async function refreshTourSeats(websiteId: string, tourId: string) {
   const store = new PriceSheetStore(getAdminSupabaseClient())
   const [link] = (await store.tourLinks({ tourId })) ?? []
   const sheet = link && (await store.list({ websiteId }))?.find((s) => s.id === link.priceSheetId)
-  const rows = sheet?.programs && sheet.checkedAt ? seatRows(linkedProgram(link, sheet.programs), todayInVietnam(), sheet.checkedAt) : []
+  const rows = sheet?.programs && sheet.checkedAt ? seatRows(followedProgram(link, sheet.programs), todayInVietnam(), sheet.checkedAt) : []
   await store.saveSeats(tourId, rows)
   expirePublicData('group-tours')
   return rows
@@ -90,7 +90,7 @@ async function send(chatId: number, parts: string[]): Promise<boolean> {
 async function deliverWaiting(store: PriceSheetStore, websiteId: string, chatId: number, sheets: PriceSheet[], today: string): Promise<number> {
   try {
     const waiting = ((await store.linkedTours({ websiteId })) ?? []).map((t) => {
-      const program = linkedProgram(t.link, sheets.find((s) => s.id === t.link.priceSheetId)?.programs ?? [])
+      const program = followedProgram(t.link, sheets.find((s) => s.id === t.link.priceSheetId)?.programs ?? [])
       return { name: t.name, ...reviewTour(t, program, t.kept, today), costs: reviewCosts(t, program, today) }
     })
     const parts = waitingMessages(waiting, SITE_URL)

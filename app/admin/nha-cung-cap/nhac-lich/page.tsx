@@ -9,7 +9,7 @@ import { vietnamToday } from '@/lib/ai-import/job-model'
 import { SupplierSheetsOverview } from '@/components/admin/suppliers/supplier-sheets-overview'
 import { SheetReview } from '@/components/admin/suppliers/sheet-review'
 import { reviewCosts, reviewTour } from '@/lib/supplier-sheets/review'
-import { linkedProgram } from '@/lib/supplier-sheets/seats'
+import { followedProgram } from '@/lib/supplier-sheets/seats'
 import { runningOut } from '@/lib/supplier-sheets/reminders'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { GROUP_PERMISSION, linkedGroup } from '@/lib/supplier-sheets/telegram-group'
@@ -29,7 +29,7 @@ export default async function SupplierSchedulePage() {
   const reviews = (linked ?? []).flatMap((t) => {
     const sheet = sheets?.find((s) => s.id === t.link.priceSheetId)
     if (!sheet) return []
-    const program = linkedProgram(t.link, sheet.programs ?? [])
+    const program = followedProgram(t.link, sheet.programs ?? [])
     const review = { ...reviewTour(t, program, t.kept, vietnamToday()), costs: reviewCosts(t, program, vietnamToday()) }
     return review.rows.length || review.costs.length || review.doubt ? [{ id: t.id, name: t.name, supplierId: sheet.supplierId, supplierName: names[sheet.supplierId] ?? '', programName: t.link.programName, checkedAt: sheet.checkedAt, ...review }] : []
   })

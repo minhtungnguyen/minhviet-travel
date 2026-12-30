@@ -79,7 +79,7 @@ export async function sendFileToAiImportAction(supplierId: string, target: SendF
           ask: 'similar',
           message: mine.has(near.jobId)
             ? `Nhà cung cấp đã sửa file này (giống ${percent}% bản đã nhập ngày ${day(near.createdAt)}). Đọc bản mới?`
-            : `Giống ${percent}% file "${near.fileName}" đã nhập ngày ${day(near.createdAt)}, nhiều khả năng chỉ khác ngày khởi hành. Nên thêm ngày vào tour đã có thay vì tạo tour mới.`,
+            : `Giống ${percent}% file "${near.fileName}" đã nhập ngày ${day(near.createdAt)}, nhiều khả năng chỉ khác ngày khởi hành. Nên bấm "Thêm ngày vào tour đã có" ở dòng này thay vì tạo tour mới.`,
         }
       }
     }

@@ -4,10 +4,10 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Armchair } from 'lucide-react'
-import { linkTourProgramAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
+import { dropTourRowAction, linkTourProgramAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
 import { SeatBadge } from '@/components/admin/suppliers/seat-badge'
 import { upcoming, type PriceSheet, type SheetProgram } from '@/lib/supplier-sheets/model'
-import { doubtfulLink, linkedProgram, suggestPrograms, type TourSheetLink } from '@/lib/supplier-sheets/seats'
+import { doubtfulLink, followedProgram, linkedProgram, suggestPrograms, type SheetRowRef, type TourSheetLink } from '@/lib/supplier-sheets/seats'
 import { cn } from '@/lib/utils'
 
 type Tour = { id: string; name: string; dates: string[] }
@@ -16,10 +16,11 @@ const SHOWN = 6
 const label = (p: SheetProgram) => [p.name, p.duration, p.remark].filter(Boolean).join(' · ').slice(0, 140)
 const short = (date: string) => `${date.slice(8)}/${date.slice(5, 7)}`
 
-function Row({ tour, link, sheets, today, canEdit, pending, onPick }: { tour: Tour; link?: TourSheetLink; sheets: PriceSheet[]; today: string; canEdit: boolean; pending: boolean; onPick: (c: Choice | null) => void }) {
+function Row({ tour, link, sheets, today, canEdit, pending, onPick, onDrop }: { tour: Tour; link?: TourSheetLink; sheets: PriceSheet[]; today: string; canEdit: boolean; pending: boolean; onPick: (c: Choice | null) => void; onDrop: (row: SheetRowRef) => void }) {
   const [open, setOpen] = useState(false)
   const all: Choice[] = sheets.flatMap((sheet) => (sheet.programs ?? []).filter((p) => upcoming(p, today).length).map((program) => ({ sheet, program })))
-  const program = link && linkedProgram(link, sheets.find((s) => s.id === link.priceSheetId)?.programs ?? [])
+  const programs = sheets.find((s) => s.id === link?.priceSheetId)?.programs ?? []
+  const program = link && followedProgram(link, programs)
   const doubt = program && doubtfulLink(tour, program, today)
   const seats = program ? upcoming(program, today).filter((d) => d.seats) : []
   const suggestions = open ? suggestPrograms(tour, all.map((c) => c.program), today) : []
@@ -47,6 +48,12 @@ function Row({ tour, link, sheets, today, canEdit, pending, onPick }: { tour: To
           </div>
         )}
       </div>
+      {link?.also?.map((row) => (
+        <p key={`${row.programTab}|${row.programKey}`} className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>Theo thêm dòng: {row.programName} {linkedProgram(row, programs) ? `(${upcoming(linkedProgram(row, programs)!, today).map((d) => short(d.date)).join(', ') || 'chưa có ngày sắp tới'})` : <b className="text-red-700">không còn trong bảng</b>}</span>
+          {canEdit && <button type="button" disabled={pending} onClick={() => onDrop(row)} className="min-h-8 rounded-md border border-border px-2 hover:border-primary disabled:opacity-60">Bỏ dòng này</button>}
+        </p>
+      ))}
       {doubt && <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900">{doubt}{canEdit ? ' Kiểm tra lại, bấm Đổi nếu sai.' : ''}</p>}
       {program && (seats.length ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -88,9 +95,10 @@ export function TourSeatLinks({ supplierId, tours, sheets, links, today, canEdit
   const router = useRouter()
   const [message, setMessage] = useState<SheetActionResult | null>(null)
   const [pending, start] = useTransition()
-  const pick = (tourId: string, c: Choice | null) =>
+  const pick = (tourId: string, c: Choice | null) => run(() => linkTourProgramAction(supplierId, tourId, c && { priceSheetId: c.sheet.id, programKey: c.program.key, programTab: c.program.tab }))
+  const run = (work: () => Promise<SheetActionResult>) =>
     start(async () => {
-      const result = await linkTourProgramAction(supplierId, tourId, c && { priceSheetId: c.sheet.id, programKey: c.program.key, programTab: c.program.tab })
+      const result = await work()
       setMessage(result)
       if (result.ok) router.refresh()
     })
@@ -103,7 +111,7 @@ export function TourSeatLinks({ supplierId, tours, sheets, links, today, canEdit
         <p className="mt-3 text-sm text-muted-foreground">Chưa có tour ghép nào đang đăng gắn với nhà cung cấp này. <Link href="/admin/nha-cung-cap/gan-san-pham" className="font-medium text-primary hover:underline">Gắn tour</Link> trước rồi quay lại đây.</p>
       ) : (
         <ul className="mt-2 divide-y divide-border">
-          {tours.map((t) => <Row key={t.id} tour={t} link={links.find((l) => l.tourId === t.id)} sheets={sheets} today={today} canEdit={canEdit} pending={pending} onPick={(c) => pick(t.id, c)} />)}
+          {tours.map((t) => <Row key={t.id} tour={t} link={links.find((l) => l.tourId === t.id)} sheets={sheets} today={today} canEdit={canEdit} pending={pending} onPick={(c) => pick(t.id, c)} onDrop={(row) => run(() => dropTourRowAction(supplierId, t.id, { programKey: row.programKey, programTab: row.programTab }))} />)}
         </ul>
       )}
     </section>

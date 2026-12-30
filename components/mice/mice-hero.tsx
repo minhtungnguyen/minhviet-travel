@@ -17,8 +17,8 @@ export function MiceHero({ hero }: { hero: MiceLandingContent['hero'] }) {
     <section className="relative overflow-hidden bg-deep">
       <div className="absolute inset-0">
         <Image src={hero.image.src} alt={hero.image.alt} fill priority sizes="100vw" className="object-cover object-center" />
-        <div className="absolute inset-0 bg-gradient-to-r from-deep/92 via-deep/70 to-deep/45" />
-        <div className="absolute inset-0 bg-gradient-to-t from-deep via-transparent to-deep/40" />
+        <div className="absolute inset-0 bg-gradient-to-r from-deep/90 via-deep/60 to-deep/10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-deep/80 via-transparent to-deep/25" />
       </div>
 
       <div className="container-mv relative flex flex-col justify-center pt-36 pb-14 sm:pt-48 lg:min-h-[680px] lg:pt-56 lg:pb-20">

@@ -13,13 +13,14 @@ import { cn } from '@/lib/utils'
 
 /**
  * Running offers from Admin → Ưu đãi, right after the service grid. Ended
- * offers leave on their own and the section disappears when none is left.
+ * offers leave on their own; the section hides while fewer than `minDeals`
+ * offers run (Admin → Trang chủ → Ưu đãi) and returns when there are enough.
  * With fewer than three offers the Zalo deals group takes the free place,
  * so the row never looks half empty. Headings: Trang chủ → Ưu đãi.
  */
 export async function DealsSection() {
   const [{ deals: texts }, board] = await Promise.all([getHomepageContent(), getDealBoard()])
-  const items = texts.show && !board.usingSamples ? pickHomepageDeals(board.deals) : []
+  const items = texts.show && !board.usingSamples ? pickHomepageDeals(board.deals, texts.minDeals) : []
   if (items.length === 0) return null
 
   const serverNow = new Date().toISOString()

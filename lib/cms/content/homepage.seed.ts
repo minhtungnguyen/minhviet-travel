@@ -488,6 +488,7 @@ export const homepageContentSeed: HomepageContent = {
   },
   deals: {
     show: true,
+    minDeals: 2,
     eyebrow: 'Ưu đãi',
     title: 'Ưu đãi đang chạy',
     description: 'Mỗi ưu đãi ghi rõ hạn chót, quyền lợi và điều kiện áp dụng.',

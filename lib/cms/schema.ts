@@ -330,6 +330,8 @@ export const homepageContentSchema = z.object({
   /** Texts around the running offers (the offers come from Admin → Ưu đãi). */
   deals: z.object({
     show: z.boolean(),
+    /** The block hides while fewer offers than this are running. */
+    minDeals: z.number().int().min(1).max(3),
     eyebrow: z.string().min(1),
     title: z.string().min(1),
     description: z.string().min(1),

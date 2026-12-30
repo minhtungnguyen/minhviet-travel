@@ -417,7 +417,7 @@ export const groupTourPageSeeds: Record<'tour-ghep-quoc-te' | 'tour-ghep-trong-n
 const sectionLabels = {
   seo: 'SEO (tiêu đề, mô tả khi chia sẻ)',
   hero: 'Ảnh bìa và tiêu đề đầu trang',
-  homeSection: 'Khối trên trang chủ (tiêu đề, nút, khi chưa có tour)',
+  homeSection: 'Khối Tour ghép trên trang chủ (dòng nhỏ phía trên = tên nút chọn, tiêu đề, nút, khi chưa có tour)',
   listing: 'Tiêu đề danh sách tour',
   benefits: 'Vì sao đặt qua Minh Việt',
   compare: 'So sánh tour (ô trên thẻ tour, câu hướng dẫn, thanh cuối màn hình)',

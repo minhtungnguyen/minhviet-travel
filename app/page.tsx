@@ -46,10 +46,9 @@ export default function HomePage() {
       <CoreServicesSection />
       <DealsSection />
       <PromoSlot placement="HOME_TOP" />
-      <GroupToursSection market="INTERNATIONAL" />
+      <GroupToursSection />
       <TrustStripSection />
       <EnterpriseMiceSection />
-      <GroupToursSection market="DOMESTIC" />
       <DestinationsSection />
       <PromoSlot placement="HOME_MIDDLE" />
       <ConsultationInspirationSection />

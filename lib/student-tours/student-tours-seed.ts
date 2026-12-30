@@ -766,7 +766,20 @@ export const studentToursContentSeed: StudentToursContent = {
       real(2, 'Đoàn học sinh chụp ảnh tập thể giữa rừng thông'),
     ],
   },
-  videos: { enabled: true, eyebrow: 'Video thực tế', title: 'Xem các chuyến đi của học sinh', description: '', clips: [] },
+  videos: {
+    enabled: true,
+    eyebrow: 'Video thực tế',
+    title: 'Đi cùng các em trong một ngày trải nghiệm',
+    description: 'Quay trong chuyến đi Minh Việt Travel đã tổ chức cho học sinh THCS.',
+    clips: [
+      {
+        youtubeUrl: 'https://youtu.be/9TuvvcxJBkQ',
+        clipTitle: 'Một ngày trưởng thành',
+        description: 'Thăm Lăng Chủ tịch Hồ Chí Minh, vui chơi ngoài trời và lưu lại kỷ niệm cùng thầy cô, bạn bè.',
+        cover: { src: '/images/hoc-sinh/video-mot-ngay-truong-thanh.webp', alt: 'Đoàn học sinh áo đỏ sao vàng chụp ảnh trước Lăng Chủ tịch Hồ Chí Minh' },
+      },
+    ],
+  },
   legal: {
     enabled: false,
     title: 'Năng lực pháp lý',

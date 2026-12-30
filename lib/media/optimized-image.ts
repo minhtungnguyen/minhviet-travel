@@ -26,6 +26,16 @@ export function optimizedSrc(src: string, width: 256 | 640 | 828 | 1200 | 1920):
 }
 
 /**
+ * One resized file of any photo the site shows with `<Image>` (Library, site
+ * files, supplier sites): the full-screen viewer needs the photo's real pixel
+ * size, which a srcSet hides. Unchanged while IMAGE_OPTIMIZATION is off.
+ */
+export function photoFile(src: string, width: 256 | 640 | 1200 | 1920 | 2560): string {
+  const { props } = getImageProps({ src, alt: '', width, height: width })
+  return props.srcSet?.split(' ')[0] ?? props.src
+}
+
+/**
  * Photo for a link preview or structured data. Facebook and Google fetch it
  * again and again (47 times in a day for one 5.4 MB photo, 27/12/2026); 1200
  * px is what Facebook asks for. Crawlers that do not accept WebP get JPEG.

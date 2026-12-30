@@ -6,7 +6,7 @@ describe('viewerPhotos', () => {
     const [named, file, auto, own] = viewerPhotos(
       [
         { src: '/a.jpg', alt: 'Cầu Vàng trong sương' },
-        { src: '/b.jpg', alt: 'IMG_2559' },
+        { src: '/b.jpg', alt: 'HI L0059' },
         { src: '/c.jpg', alt: 'Đà Nẵng – ảnh 3' },
         { src: '/d.jpg', alt: 'Bãi biển Mỹ Khê', caption: 'Đoàn tại Mỹ Khê' },
       ],

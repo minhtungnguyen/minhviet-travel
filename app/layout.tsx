@@ -22,6 +22,7 @@ import { ConsentProvider } from '@/components/consent/consent-provider'
 import { getConsentContent } from '@/lib/consent/get-consent'
 import { getMascotContent } from '@/lib/mascot/get-mascot'
 import { MascotProvider } from '@/components/mascot/mascot-provider'
+import { EARLY_PHOTO_CLICK_SCRIPT } from '@/lib/media/early-photo-click'
 import './globals.css'
 
 const inter = Inter({
@@ -80,6 +81,8 @@ export default async function RootLayout({
       className={`${inter.variable} ${jakarta.variable} bg-background`}
     >
       <body className="font-sans antialiased">
+        {/* First in the body: photos clicked before the page is ready open as soon as it is. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_PHOTO_CLICK_SCRIPT }} />
         <ConsentProvider content={consent}>
         {/* Admin → Settings → Analytics: GTM container (GA4 runs inside it), only after "Đồng ý" on the consent bar. */}
         <GoogleTagManager config={tracking} />

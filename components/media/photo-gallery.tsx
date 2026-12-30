@@ -2,6 +2,7 @@
 
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Expand, Images } from 'lucide-react'
+import { clearEarlyPhotoClick, takeEarlyPhotoClick } from '@/lib/media/early-photo-click'
 import type { ViewerPhoto } from '@/lib/media/viewer-photos'
 import { cn } from '@/lib/utils'
 
@@ -21,9 +22,14 @@ export function usePhotoViewer({ photos, title, cta, history = true }: { photos:
   const [at, setAt] = useState<number | null>(null)
   const goTo = useRef<string | null>(null)
   const isOpen = at !== null
+  const opened = useRef(false)
 
   const open = useCallback(
     (index: number) => {
+      clearEarlyPhotoClick()
+      // One click can arrive twice while the page is starting: once from React, once remembered.
+      if (opened.current) return
+      opened.current = true
       // An extra history entry, so the phone's Back button closes the photo and stays on the page.
       if (history) window.history.pushState({ mvPhoto: true }, '')
       setAt(index)
@@ -33,7 +39,10 @@ export function usePhotoViewer({ photos, title, cta, history = true }: { photos:
 
   const close = useCallback(
     (targetId?: string) => {
-      if (!history) return setAt(null)
+      if (!history) {
+        opened.current = false
+        return setAt(null)
+      }
       goTo.current = targetId ?? null
       window.history.back() // → popstate below
     },
@@ -43,6 +52,7 @@ export function usePhotoViewer({ photos, title, cta, history = true }: { photos:
   useEffect(() => {
     if (!isOpen || !history) return
     const onPop = () => {
+      opened.current = false
       setAt(null)
       const id = goTo.current
       goTo.current = null
@@ -58,6 +68,23 @@ export function usePhotoViewer({ photos, title, cta, history = true }: { photos:
     </Suspense>
   )
   return { open, viewer }
+}
+
+/** For a button marked `data-photo-open`: opens it if it was clicked before the page was ready. */
+export function useEarlyPhotoClick(onOpen: () => void) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const latest = useRef(onOpen)
+  useEffect(() => {
+    latest.current = onOpen
+  })
+  useEffect(() => {
+    // After every effect of this commit: Next's router must take over `history` first, or Back would reload the page.
+    const timer = window.setTimeout(() => {
+      if (ref.current && takeEarlyPhotoClick(ref.current)) latest.current()
+    })
+    return () => window.clearTimeout(timer)
+  }, [])
+  return ref
 }
 
 /**
@@ -85,8 +112,11 @@ function useGallery() {
 /** Wraps one photo (an `<Image fill>`): slight zoom on hover, opens on click. */
 export function PhotoTrigger({ index, label, className, children }: { index: number; label: string; className?: string; children: React.ReactNode }) {
   const { open } = useGallery()
+  const ref = useEarlyPhotoClick(() => open(index))
   return (
     <button
+      ref={ref}
+      data-photo-open=""
       type="button"
       onClick={() => open(index)}
       aria-label={`Xem ảnh lớn: ${label}`}
@@ -112,9 +142,12 @@ export function PhotoTrigger({ index, label, className, children }: { index: num
 /** "Xem tất cả N ảnh", placed over a corner of the layout. */
 export function PhotoCountButton({ className }: { className?: string }) {
   const { open, count } = useGallery()
+  const ref = useEarlyPhotoClick(() => open(0))
   if (count < 2) return null
   return (
     <button
+      ref={ref}
+      data-photo-open=""
       type="button"
       onClick={() => open(0)}
       aria-haspopup="dialog"

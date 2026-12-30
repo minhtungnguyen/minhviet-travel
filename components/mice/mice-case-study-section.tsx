@@ -1,4 +1,6 @@
 import Image from 'next/image'
+import { PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
 import { SectionHeader } from '@/components/mv/section'
 import { Reveal } from '@/components/mv/reveal'
 import type { MicePageContent } from '@/lib/mice/mice-page-content'
@@ -19,11 +21,12 @@ export function MiceCaseStudySection({ study }: { study: CaseStudy }) {
       <div className="container-mv">
         <SectionHeader eyebrow={study.eyebrow} title={study.title} className="max-w-2xl" />
 
+        <PhotoGallery photos={viewerPhotos([study.coverImage, ...study.gallery], study.studyTitle)} title={study.studyTitle}>
         <Reveal>
           <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+            <PhotoTrigger index={0} label={study.coverImage.alt} className="aspect-[4/3] w-full rounded-2xl">
               <Image src={study.coverImage.src} alt={study.coverImage.alt} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
-            </div>
+            </PhotoTrigger>
 
             <div className="rounded-2xl bg-card p-7 shadow-soft">
               <h3 className="font-display text-xl font-bold text-mv-deep-navy">{study.studyTitle}</h3>
@@ -50,10 +53,10 @@ export function MiceCaseStudySection({ study }: { study: CaseStudy }) {
 
               {study.gallery.length > 0 && (
                 <div className="mt-5 grid grid-cols-3 gap-2">
-                  {study.gallery.map((img) => (
-                    <div key={img.src} className="relative aspect-square overflow-hidden rounded-xl">
+                  {study.gallery.map((img, i) => (
+                    <PhotoTrigger key={img.src} index={i + 1} label={img.alt} className="aspect-square rounded-xl">
                       <Image src={img.src} alt={img.alt} fill sizes="120px" className="object-cover" />
-                    </div>
+                    </PhotoTrigger>
                   ))}
                 </div>
               )}
@@ -62,6 +65,7 @@ export function MiceCaseStudySection({ study }: { study: CaseStudy }) {
             </div>
           </div>
         </Reveal>
+        </PhotoGallery>
       </div>
     </section>
   )

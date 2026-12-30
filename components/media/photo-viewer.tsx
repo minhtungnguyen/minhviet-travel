@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react'
-import type { ViewerCta, ViewerPhoto } from '@/components/media/photo-gallery'
+import type { ViewerCta } from '@/components/media/photo-gallery'
+import type { ViewerPhoto } from '@/lib/media/viewer-photos'
 import { photoFile } from '@/lib/media/optimized-image'
 import { clampZoom, fitPhoto, NO_ZOOM, zoomAt, type Size, type Zoom } from '@/lib/media/photo-zoom'
 import { cn } from '@/lib/utils'
@@ -286,7 +287,9 @@ export default function PhotoViewer({
                 className={cn('h-12 w-16 shrink-0 overflow-hidden rounded-lg transition focus-visible:outline-3 focus-visible:outline-mv-gold sm:h-16 sm:w-24', i === at ? 'ring-2 ring-white' : 'opacity-50 hover:opacity-90')}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- one small file, same address as below */}
-                <img src={photoFile(p.src, 256)} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
+                <img src={photoFile(p.src, 256)} alt="" loading="lazy" decoding="async" draggable={false} onError={(e) => {
+                    if (p.fallbackSrc && !e.currentTarget.src.endsWith(p.fallbackSrc)) e.currentTarget.src = p.fallbackSrc
+                  }} className="size-full object-cover" />
               </button>
             ))}
           </div>
@@ -297,7 +300,10 @@ export default function PhotoViewer({
 }
 
 /** Light file first (often already on the page), swapped for the sharp one once that has arrived. */
-function FullPhoto({ photo, room, zoom, still, onSize }: { photo: ViewerPhoto; room: Size; zoom: Zoom; still: boolean; onSize: (src: string, size: Size) => void }) {
+function FullPhoto({ photo: wanted, room, zoom, still, onSize }: { photo: ViewerPhoto; room: Size; zoom: Zoom; still: boolean; onSize: (src: string, size: Size) => void }) {
+  // A supplier's site can move or drop a photo: use the stand-in the page shows, else say so.
+  const [failed, setFailed] = useState(false)
+  const photo = failed && wanted.fallbackSrc ? { ...wanted, src: wanted.fallbackSrc } : wanted
   const [file, setFile] = useState<{ src: string; size?: Size; sharp: boolean }>({ src: photoFile(photo.src, 640), sharp: false })
   const zoomed = zoom.scale > 1
   const native = file.sharp ? file.size : undefined
@@ -312,23 +318,29 @@ function FullPhoto({ photo, room, zoom, still, onSize }: { photo: ViewerPhoto; r
       if (!live) return
       const size = { width: loader.naturalWidth, height: loader.naturalHeight }
       setFile({ src: loader.src, size, sharp: true })
-      onSize(photo.src, size)
+      onSize(wanted.src, size)
     }
     loader.src = photoFile(photo.src, width)
     return () => {
       live = false
     }
-  }, [photo.src, zoomed, native, onSize])
+  }, [photo.src, wanted.src, zoomed, native, onSize])
 
   // Until the sharp file is here only the proportions are known, so the light one fills the stage.
   const size = native ?? (file.size && (file.size.width < 640 ? file.size : { width: file.size.width * 10, height: file.size.height * 10 }))
   const fit = size && room.width ? fitPhoto(size, room) : undefined
+  if (failed && !wanted.fallbackSrc) return <p className="px-6 text-center text-white/80">Ảnh này chưa tải được, mời quý khách xem ảnh khác.</p>
   return (
     // eslint-disable-next-line @next/next/no-img-element -- the photo's own pixel size decides how large it is shown
     <img
       src={file.src}
       alt={photo.alt}
       draggable={false}
+      onError={() => {
+        if (failed) return
+        setFailed(true)
+        if (wanted.fallbackSrc) setFile({ src: photoFile(wanted.fallbackSrc, 640), sharp: false })
+      }}
       onLoad={(e) => {
         const el = e.currentTarget
         setFile((f) => (f.size ? f : { ...f, size: { width: el.naturalWidth, height: el.naturalHeight } }))

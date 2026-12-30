@@ -6,6 +6,8 @@ import { notFound } from 'next/navigation'
 import { ArrowUpRight, BedDouble, Bus, Check, ChevronRight, Clock, MapPin, Users, UsersRound, Utensils, X } from 'lucide-react'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { MVButton } from '@/components/mv/mv-button'
+import { PhotoCountButton, PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
 import { SampleProgramCover } from '@/components/custom-tour/sample-program-cover'
 import { SampleProgramCard } from '@/components/custom-tour/sample-program-card'
 import { SampleProgramForm, SAMPLE_PROGRAM_FORM_ID } from '@/components/custom-tour/sample-program-form'
@@ -104,6 +106,11 @@ export default async function SampleProgramPage({ params }: { params: Promise<{ 
     provider: { '@type': 'TravelAgency', name: 'Minh Việt Travel', url: SITE_URL },
   }
 
+  // The drawn stand-in cover (no photo yet) has nothing to enlarge.
+  const photos = viewerPhotos([...(program.image.src ? [program.image] : []), ...program.gallery], program.title)
+  const firstOfGallery = program.image.src ? 1 : 0
+  const coverClass = `h-[240px] rounded-3xl sm:row-span-2 sm:h-[420px] ${program.gallery.length > 0 ? 'sm:col-span-2' : 'sm:col-span-4'}`
+
   return (
     <SiteChrome>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
@@ -136,42 +143,48 @@ export default async function SampleProgramPage({ params }: { params: Promise<{ 
             <MapPin className="mt-0.5 size-4 shrink-0" /> {program.route}
           </p>
 
-          <div className="mt-6 grid gap-2 sm:grid-cols-4 sm:grid-rows-2 sm:gap-3">
-            <SampleProgramCover
-              program={program}
-              priority
-              sizes="(min-width: 640px) 50vw, 100vw"
-              className={`h-[240px] rounded-3xl sm:row-span-2 sm:h-[420px] ${program.gallery.length > 0 ? 'sm:col-span-2' : 'sm:col-span-4'}`}
-            />
+          <PhotoGallery photos={photos} title={program.title}>
+          <div className="relative mt-6 grid gap-2 sm:grid-cols-4 sm:grid-rows-2 sm:gap-3">
+            {program.image.src ? (
+              <PhotoTrigger index={0} label={program.image.alt} className={coverClass}>
+                <SampleProgramCover program={program} priority sizes="(min-width: 640px) 50vw, 100vw" className="absolute inset-0" />
+              </PhotoTrigger>
+            ) : (
+              <SampleProgramCover program={program} priority sizes="(min-width: 640px) 50vw, 100vw" className={coverClass} />
+            )}
             {program.gallery.slice(0, 4).map((img, i) => (
-              <div
+              <PhotoTrigger
                 key={img.src}
-                className={`relative hidden overflow-hidden rounded-2xl sm:block ${program.gallery.length === 1 ? 'sm:col-span-2 sm:row-span-2' : program.gallery.length === 2 ? 'sm:col-span-2' : program.gallery.length === 3 && i === 0 ? 'sm:col-span-2' : ''}`}
+                index={firstOfGallery + i}
+                label={img.alt}
+                className={`hidden rounded-2xl sm:block ${program.gallery.length === 1 ? 'sm:col-span-2 sm:row-span-2' : program.gallery.length === 2 ? 'sm:col-span-2' : program.gallery.length === 3 && i === 0 ? 'sm:col-span-2' : ''}`}
               >
                 <Image src={img.src} alt={img.alt} fill sizes="25vw" className="object-cover" />
-              </div>
+              </PhotoTrigger>
             ))}
+            {photos.length > 1 && <PhotoCountButton />}
           </div>
 
           {program.gallery.length > 4 && (
             <div className="mt-3 hidden gap-3 sm:grid sm:grid-cols-4">
-              {program.gallery.slice(4).map((img) => (
-                <div key={img.src} className="relative h-48 overflow-hidden rounded-2xl">
+              {program.gallery.slice(4).map((img, i) => (
+                <PhotoTrigger key={img.src} index={firstOfGallery + 4 + i} label={img.alt} className="h-48 rounded-2xl">
                   <Image src={img.src} alt={img.alt} fill sizes="25vw" className="object-cover" />
-                </div>
+                </PhotoTrigger>
               ))}
             </div>
           )}
 
           {program.gallery.length > 0 && (
             <div className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:hidden">
-              {program.gallery.map((img) => (
-                <div key={img.src} className="relative h-36 w-52 shrink-0 snap-start overflow-hidden rounded-2xl">
+              {program.gallery.map((img, i) => (
+                <PhotoTrigger key={img.src} index={firstOfGallery + i} label={img.alt} className="h-36 w-52 shrink-0 snap-start rounded-2xl">
                   <Image src={img.src} alt={img.alt} fill sizes="208px" className="object-cover" />
-                </div>
+                </PhotoTrigger>
               ))}
             </div>
           )}
+          </PhotoGallery>
 
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {facts.map((f) => (

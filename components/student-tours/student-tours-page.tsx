@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ArrowRight, ChevronRight, Clock } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
+import { PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
 import { ServiceVideos } from '@/components/content/service-videos'
@@ -445,16 +447,20 @@ export async function StudentToursPage() {
               <Title className="mt-4" text={c.gallery.title} accentClass="" />
               {c.gallery.description && <p className="mt-3 text-mv-slate">{c.gallery.description}</p>}
             </Reveal>
+            <PhotoGallery photos={viewerPhotos(c.gallery.images, c.gallery.title)} title={c.gallery.title}>
             <div className="mt-8 grid grid-flow-row-dense auto-rows-[140px] grid-cols-2 gap-3 md:auto-rows-[190px] md:grid-cols-4">
               {c.gallery.images.map((img, i) => (
-                <div
+                <PhotoTrigger
                   key={img.src}
-                  className={cn('group relative overflow-hidden rounded-2xl', i === 0 && 'col-span-2 row-span-2')}
+                  index={i}
+                  label={img.alt}
+                  className={cn('rounded-2xl', i === 0 && 'col-span-2 row-span-2')}
                 >
-                  <Image src={img.src} alt={img.alt} fill sizes="(min-width: 1024px) 40vw, 50vw" className="object-cover transition duration-700 group-hover:scale-105" />
-                </div>
+                  <Image src={img.src} alt={img.alt} fill sizes="(min-width: 1024px) 40vw, 50vw" className="object-cover" />
+                </PhotoTrigger>
               ))}
             </div>
+            </PhotoGallery>
           </div>
         </section>
       )}

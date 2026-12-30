@@ -3,6 +3,8 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { PhotoCountButton, PhotoGallery, PhotoTrigger } from '@/components/media/photo-gallery'
+import { viewerPhotos } from '@/lib/media/viewer-photos'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Breadcrumbs } from '@/components/showroom/showroom-ui'
 import { SectionHeading } from '@/components/homepage/section-heading'
@@ -105,7 +107,8 @@ export default async function ScheduledComboPage({ params }: Props) {
   }))
   const services = coreServices.groups.flatMap((g) => g.services).map((s) => ({ value: s.id, label: s.title }))
   const own = { value: page.serviceValue, label: page.label }
-  const [cover, second] = combo.gallery
+  const photos = viewerPhotos(combo.gallery, combo.name)
+  const [cover, second] = photos
   const tags = [...combo.components.map((c) => components[c]), combo.carrier, listing.perPerson].filter(Boolean)
 
   return (
@@ -116,13 +119,16 @@ export default async function ScheduledComboPage({ params }: Props) {
         <div className="container-mv pb-14 pt-32 lg:pt-52">
           <Breadcrumbs items={[{ label: 'Trang chủ', href: '/' }, { label: page.label, href: '/combo' }, { label: combo.destination }]} />
           {cover && (
-            <div className={`grid gap-3.5 ${second ? 'sm:grid-cols-[2fr_1fr]' : ''}`}>
+            <PhotoGallery photos={photos} title={combo.name}>
+            <div className={`relative grid gap-3.5 ${second ? 'sm:grid-cols-[2fr_1fr]' : ''}`}>
               {[cover, second].filter(Boolean).map((img, i) => (
-                <div key={img.src} className={`relative h-56 overflow-hidden rounded-3xl sm:h-[300px] ${i ? 'hidden sm:block' : ''}`}>
+                <PhotoTrigger key={img.src} index={i} label={img.alt} className={`h-56 rounded-3xl sm:h-[300px] ${i ? 'hidden sm:block' : ''}`}>
                   <Image src={img.src} alt={img.alt} fill priority={i === 0} sizes={i ? '400px' : '(min-width: 1024px) 800px, 100vw'} className="object-cover" />
-                </div>
+                </PhotoTrigger>
               ))}
+              <PhotoCountButton />
             </div>
+            </PhotoGallery>
           )}
           <h1 className="mt-6 text-balance font-display text-3xl font-extrabold leading-tight text-mv-deep-navy sm:text-[40px]">{combo.name}</h1>
           {combo.summary && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-mv-slate">{combo.summary}</p>}

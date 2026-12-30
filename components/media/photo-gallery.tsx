@@ -2,40 +2,46 @@
 
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Expand, Images } from 'lucide-react'
+import type { ViewerPhoto } from '@/lib/media/viewer-photos'
 import { cn } from '@/lib/utils'
 
 // Its code is downloaded on the first click, so pages stay as light as before.
 const PhotoViewer = lazy(() => import('@/components/media/photo-viewer'))
 
-export type ViewerPhoto = { src: string; alt: string; caption?: string }
 /** Button in the viewer that closes it and goes to a block of the same page (id). */
 export type ViewerCta = { label: string; targetId: string }
 
 const GalleryContext = createContext<{ open: (index: number) => void; count: number } | null>(null)
 
 /**
- * Makes the photos of any page open full screen. The page keeps its own
- * layout and wraps each photo in `<PhotoTrigger index>`; the full list goes
- * in `photos`, including photos the layout has no room for.
+ * The viewer's open/close state, for components that draw their own photos.
+ * `history` off: no Back-button step (inside Admin forms).
  */
-export function PhotoGallery({ photos, title, cta, children }: { photos: ViewerPhoto[]; title: string; cta?: ViewerCta; children: React.ReactNode }) {
+export function usePhotoViewer({ photos, title, cta, history = true }: { photos: ViewerPhoto[]; title: string; cta?: ViewerCta; history?: boolean }) {
   const [at, setAt] = useState<number | null>(null)
   const goTo = useRef<string | null>(null)
   const isOpen = at !== null
 
-  const open = useCallback((index: number) => {
-    // An extra history entry, so the phone's Back button closes the photo and stays on the page.
-    window.history.pushState({ mvPhoto: true }, '')
-    setAt(index)
-  }, [])
+  const open = useCallback(
+    (index: number) => {
+      // An extra history entry, so the phone's Back button closes the photo and stays on the page.
+      if (history) window.history.pushState({ mvPhoto: true }, '')
+      setAt(index)
+    },
+    [history],
+  )
 
-  const close = useCallback((targetId?: string) => {
-    goTo.current = targetId ?? null
-    window.history.back() // → popstate below
-  }, [])
+  const close = useCallback(
+    (targetId?: string) => {
+      if (!history) return setAt(null)
+      goTo.current = targetId ?? null
+      window.history.back() // → popstate below
+    },
+    [history],
+  )
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || !history) return
     const onPop = () => {
       setAt(null)
       const id = goTo.current
@@ -44,17 +50,28 @@ export function PhotoGallery({ photos, title, cta, children }: { photos: ViewerP
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [isOpen])
+  }, [isOpen, history])
 
+  const viewer = isOpen && (
+    <Suspense fallback={null}>
+      <PhotoViewer photos={photos} start={at} title={title} cta={cta} onClose={close} />
+    </Suspense>
+  )
+  return { open, viewer }
+}
+
+/**
+ * Makes the photos of any page open full screen. The page keeps its own
+ * layout and wraps each photo in `<PhotoTrigger index>`; the full list goes
+ * in `photos`, including photos the layout has no room for.
+ */
+export function PhotoGallery({ photos, title, cta, children }: { photos: ViewerPhoto[]; title: string; cta?: ViewerCta; children: React.ReactNode }) {
+  const { open, viewer } = usePhotoViewer({ photos, title, cta })
   const value = useMemo(() => ({ open, count: photos.length }), [open, photos.length])
   return (
     <GalleryContext.Provider value={value}>
       {children}
-      {isOpen && (
-        <Suspense fallback={null}>
-          <PhotoViewer photos={photos} start={at} title={title} cta={cta} onClose={close} />
-        </Suspense>
-      )}
+      {viewer}
     </GalleryContext.Provider>
   )
 }

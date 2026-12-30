@@ -9,7 +9,10 @@ describe('fitPhoto', () => {
     expect(fitPhoto({ width: 1000, height: 1600 }, stage)).toEqual({ width: 500, height: 800 })
   })
   it('enlarges a small photo at most 1.5 times', () => {
-    expect(fitPhoto({ width: 400, height: 200 }, stage)).toEqual({ width: 600, height: 300 })
+    expect(fitPhoto({ width: 600, height: 300 }, stage)).toEqual({ width: 900, height: 450 })
+  })
+  it('still shows a tiny photo at a useful size', () => {
+    expect(fitPhoto({ width: 160, height: 80 }, stage)).toEqual({ width: 640, height: 320 })
   })
 })
 

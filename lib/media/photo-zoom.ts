@@ -7,10 +7,13 @@ export const NO_ZOOM: Zoom = { scale: 1, x: 0, y: 0 }
 export const MAX_ZOOM = 4
 /** A small photo is enlarged at most this much on open: beyond that it only gets blurrier. */
 export const MAX_ENLARGE = 1.5
+/** …but always to at least this long, so opening a tiny photo never shows it smaller than on the page. */
+export const MIN_SHOWN = 640
 
 /** Largest size that shows the whole photo on the stage, without blowing up a small one. */
 export function fitPhoto(photo: Size, stage: Size): Size {
-  const k = Math.min(stage.width / photo.width, stage.height / photo.height, MAX_ENLARGE)
+  const enlarge = Math.max(MAX_ENLARGE, MIN_SHOWN / Math.max(photo.width, photo.height))
+  const k = Math.min(stage.width / photo.width, stage.height / photo.height, enlarge)
   return { width: photo.width * k, height: photo.height * k }
 }
 

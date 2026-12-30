@@ -124,6 +124,20 @@ export const teamBuildingSeed: AudiencePageContent = {
       { src: `${TB}/flycam-xep-chu-quang-truong.webp`, alt: 'Ảnh flycam đoàn xếp chữ trên quảng trường cạnh sân khấu' },
     ],
   },
+  videos: {
+    enabled: true,
+    eyebrow: 'Video thực tế',
+    title: 'Xem không khí một buổi team building',
+    description: 'Quay tại chương trình Minh Việt Travel đã tổ chức ở Cát Bà.',
+    clips: [
+      {
+        youtubeUrl: 'https://youtu.be/moimih577_U',
+        clipTitle: 'Tour du lịch kết hợp team building tại Cát Bà',
+        description: 'Khởi động ngoài trời, chơi theo đội và khoảnh khắc cả đoàn bên nhau.',
+        cover: { src: `${TB}/video-cat-ba-khoi-dong.webp`, alt: 'Các đội áo vàng và áo xanh khởi động trước trò chơi' },
+      },
+    ],
+  },
   process: {
     eyebrow: 'Cách làm việc',
     title: 'Chuẩn bị kỹ để ngày chơi trọn vẹn',

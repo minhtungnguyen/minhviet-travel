@@ -766,6 +766,7 @@ export const studentToursContentSeed: StudentToursContent = {
       real(2, 'Đoàn học sinh chụp ảnh tập thể giữa rừng thông'),
     ],
   },
+  videos: { enabled: true, eyebrow: 'Video thực tế', title: 'Xem các chuyến đi của học sinh', description: '', clips: [] },
   legal: {
     enabled: false,
     title: 'Năng lực pháp lý',

@@ -3,6 +3,7 @@ import { ArrowRight, ChevronRight, Clock } from 'lucide-react'
 import { SafeImage as Image } from '@/components/showroom/safe-image'
 import { SiteChrome } from '@/components/site/site-chrome'
 import { Reveal } from '@/components/mv/reveal'
+import { ServiceVideos } from '@/components/content/service-videos'
 import { PromoSlot } from '@/components/promo/promo-slot'
 import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import { StudentConsultationForm } from '@/components/student-tours/student-consultation-form'
@@ -457,6 +458,8 @@ export async function StudentToursPage() {
           </div>
         </section>
       )}
+
+      <ServiceVideos videos={c.videos} />
 
       {/* ───── Pháp lý ───── */}
       {c.legal.enabled && c.legal.items.length > 0 && (

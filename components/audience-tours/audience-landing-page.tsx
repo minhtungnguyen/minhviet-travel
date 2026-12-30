@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { shareImage } from '@/lib/media/optimized-image'
 import { FaqSideRails } from '@/components/promo/faq-side-rails'
 import Link from 'next/link'
+import { ServiceVideos } from '@/components/content/service-videos'
 import {
   ArrowRight,
   Award,
@@ -393,6 +394,8 @@ export async function AudienceLandingPage({ pageKey }: { pageKey: AudiencePageKe
           </div>
         </section>
       )}
+
+      <ServiceVideos videos={c.videos} />
 
       {/* Process */}
       <section className={cn('section-py-lg', mood.softBg)}>

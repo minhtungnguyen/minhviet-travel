@@ -97,7 +97,7 @@ export const siteFooterSeed: SiteFooter = {
         { label: 'Tour đoàn', href: '/tour-thiet-ke' },
         { label: 'Sự kiện & MICE', href: '/mice' },
         { label: 'Vé máy bay', href: '/ve-may-bay' },
-        { label: 'Du thuyền cao cấp', href: '/cruises' },
+        { label: 'Du thuyền', href: '/cruises' },
         { label: 'Tour du lịch trong và ngoài nước', href: '/tours' },
         { label: 'Khách sạn & resort', href: '/hotels' },
         { label: 'Vé vui chơi giải trí', href: '/ve-vui-choi' },

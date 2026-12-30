@@ -29,7 +29,7 @@ describe('service catalog (brief mục 13)', () => {
   it('lists the 9 travel services of the brief, in order', () => {
     expect(travel.map((s) => s.title)).toEqual([
       'Vé máy bay',
-      'Du thuyền cao cấp',
+      'Du thuyền',
       'Tour du lịch trong và ngoài nước',
       'Khách sạn & resort',
       'Vé vui chơi giải trí',

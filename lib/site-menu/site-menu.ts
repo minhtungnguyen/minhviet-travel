@@ -137,7 +137,7 @@ export const siteMenuSeed: SiteMenu = {
             heading: 'Đặt dịch vụ',
             links: [
               { label: 'Vé máy bay', href: '/ve-may-bay' },
-              { label: 'Du thuyền cao cấp', href: '/cruises' },
+              { label: 'Du thuyền', href: '/cruises' },
               { label: 'Khách sạn & resort', href: '/hotels' },
               { label: 'Vé vui chơi giải trí', href: '/ve-vui-choi' },
               { label: 'Combo du lịch', href: '/combo' },

@@ -4,11 +4,12 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ExternalLink, FileText, Lock, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { readPriceSheetAction, savePriceSheetAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
+import { DailyTourTable } from '@/components/admin/suppliers/daily-tour-table'
 import { SeatBadge } from '@/components/admin/suppliers/seat-badge'
 import { DaysLeft } from '@/components/admin/suppliers/supplier-sheets-overview'
 import { formatVnDate } from '@/lib/suppliers/documents/model'
 import { categoryName, type SupplierCategory } from '@/lib/suppliers/groups'
-import { costOf, daysBetween, lastDate, REMIND_DAYS_DEFAULT, REMIND_DAYS_LAST, sheetUrl, upcoming, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetDeparture, type SheetProgram } from '@/lib/supplier-sheets/model'
+import { costOf, daysBetween, lastDate, REMIND_DAYS_DEFAULT, REMIND_DAYS_LAST, running, sheetUrl, upcoming, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetDeparture, type SheetProgram } from '@/lib/supplier-sheets/model'
 import { cn } from '@/lib/utils'
 
 const INPUT = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary'
@@ -94,11 +95,12 @@ function changeText(c: ProgramChange) {
   if (c.kind === 'GONE') return 'không còn trong bảng'
   const parts = [
     c.kind === 'NEW' && 'chương trình mới',
+    ...(c.lines ?? []),
     c.added.length && `thêm ${c.added.length} ngày (${shortDates(c.added.map((d) => d.date))})`,
     c.removed.length && `bỏ ${c.removed.length} ngày (${shortDates(c.removed)})`,
     ...c.prices.map((v) => `giá ${money(v.from)} → ${money(v.to)} (${shortDates(v.dates)})`),
     ...c.coms.map((v) => `Com ${money(v.from)} → ${money(v.to)} (${shortDates(v.dates)})`),
-    c.newLinks.length && c.kind !== 'NEW' && 'file chương trình mới',
+    c.newLinks.length && c.kind !== 'NEW' && (c.lines ? 'link chương trình mới' : 'file chương trình mới'),
     c.transport && 'đổi phương tiện hoặc giờ đi',
     c.note && `ghi chú: ${c.note}`,
   ]
@@ -137,7 +139,7 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
         )}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Chỉ người được xem giá vốn thấy mục này. Hệ thống đọc bảng lúc 7 giờ sáng mỗi ngày, có thay đổi thì báo nhóm Telegram. Giá vốn = giá bán lẻ trong bảng trừ Com.
+        Chỉ người được xem giá vốn thấy mục này. Hệ thống đọc bảng lúc 7 giờ sáng mỗi ngày, có thay đổi thì báo nhóm Telegram. Giá vốn = giá bán lẻ trừ Com, hoặc giá đại lý khi bảng ghi sẵn.
       </p>
       {canEdit && !serviceTypes.length && <p className="mt-2 text-sm text-amber-800">Chọn nhóm cho nhà cung cấp trước, rồi mới thêm link được.</p>}
       {message && <p role="status" className={cn('mt-3 rounded-lg p-3 text-sm', message.ok ? 'bg-success/10 text-success' : 'bg-red-50 text-red-800')}>{message.message}</p>}
@@ -187,8 +189,9 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
 
       {sheets.length === 0 && !draft && <p className="mt-3 text-sm text-muted-foreground">Chưa có link bảng nào.</p>}
       {sheets.map((s) => {
-        const programs = [...(s.programs ?? [])].sort((a, b) => Number(!upcoming(a, today).length) - Number(!upcoming(b, today).length))
+        const programs = [...(s.programs ?? [])].sort((a, b) => Number(!running(a, today)) - Number(!running(b, today)))
         const groups = s.tabs.filter((t) => programs.some((p) => p.tab === t))
+        const unread = programs.find((p) => p.daily)?.daily?.table.unreadTabs ?? []
         const news = history.filter((h) => h.priceSheetId === s.id)
         return (
           <div key={s.id} className="mt-4 rounded-xl border border-border p-3 sm:p-4">
@@ -203,6 +206,7 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
               {s.changedAt && ` · Bảng đổi gần nhất ${moment(s.changedAt)}`}
             </p>
             {s.error && <p role="alert" className="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">{s.error}</p>}
+            {unread.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Chưa đọc (giá theo số khách hoặc không có cột giá đại lý): {unread.join(', ')}</p>}
             {news.length > 0 && (
               <details className="mt-3 rounded-lg bg-muted/50 p-3 text-sm">
                 <summary className="cursor-pointer font-medium">Thay đổi gần đây ({news.length} lần)</summary>
@@ -219,12 +223,12 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
                   const mine = programs.filter((p) => p.tab === tab)
                   return (
                     <details key={tab} className="mt-3 rounded-lg border border-border px-3 py-2">
-                      <summary className="cursor-pointer text-sm font-semibold">{tab} <span className="font-normal text-muted-foreground">({mine.filter((p) => upcoming(p, today).length).length} chương trình đang chạy)</span></summary>
-                      <div className="mt-2">{mine.map((p) => <Program key={p.key} p={p} today={today} remindDays={s.remindDays} />)}</div>
+                      <summary className="cursor-pointer text-sm font-semibold">{tab} <span className="font-normal text-muted-foreground">{mine[0].daily ? `(${mine.length} tour hằng ngày)` : `(${mine.filter((p) => running(p, today)).length} chương trình đang chạy)`}{mine[0].daily?.table.validTo && mine[0].daily.table.validTo < today && <span className="ml-1.5 whitespace-nowrap text-xs font-semibold text-red-700">Giá hết hạn</span>}</span></summary>
+                      <div className="mt-2">{mine[0].daily ? <DailyTourTable programs={mine} today={today} /> : mine.map((p) => <Program key={p.key} p={p} today={today} remindDays={s.remindDays} />)}</div>
                     </details>
                   )
                 })
-              : programs.length > 0 && <div className="mt-3">{programs.map((p) => <Program key={p.key} p={p} today={today} remindDays={s.remindDays} />)}</div>}
+              : programs.length > 0 && <div className="mt-3">{programs[0].daily ? <DailyTourTable programs={programs} today={today} /> : programs.map((p) => <Program key={p.key} p={p} today={today} remindDays={s.remindDays} />)}</div>}
           </div>
         )
       })}

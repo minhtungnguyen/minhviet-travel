@@ -35,8 +35,7 @@ function List({ title, note, items }: { title: string; note: string; items: Runn
                 <Link href={i.href} className="font-medium hover:text-primary hover:underline">{i.name}</Link>
                 <p className="text-xs text-muted-foreground">{i.supplierName}</p>
               </div>
-              <span className="tabular-nums">Ngày cuối {formatVnDate(i.lastDate)}</span>
-              <DaysLeft days={i.daysLeft} />
+              {i.unchangedDays ? <span className="text-amber-800">{i.unchangedDays} ngày không đổi, cần hỏi lại giá</span> : <><span className="tabular-nums">Ngày cuối {formatVnDate(i.lastDate)}</span><DaysLeft days={i.daysLeft} /></>}
             </li>
           ))}
         </ul>
@@ -69,7 +68,7 @@ export function SupplierSheetsOverview({ groupTitle, canEdit, items, sheets }: {
       </section>
 
       <List title="Tour trên web sắp hết lịch" note="Tour ghép đang đăng. Tour chạy hàng ngày, hàng tuần không tính." items={items.filter((i) => i.source === 'WEB')} />
-      <List title="Chương trình trong bảng nhà cung cấp sắp hết lịch" note="Kể cả chương trình chưa đăng lên web." items={items.filter((i) => i.source === 'SHEET')} />
+      <List title="Chương trình trong bảng nhà cung cấp sắp hết lịch" note="Kể cả chương trình chưa đăng lên web, và bảng giá tour hằng ngày sắp hết hạn hoặc lâu chưa đổi." items={items.filter((i) => i.source === 'SHEET')} />
 
       <section className={CARD}>
         <h2 className="font-semibold">Bảng đang theo dõi ({sheets.filter((s) => s.enabled).length})</h2>

@@ -124,6 +124,7 @@ export function suggestPrograms(tour: { name: string; dates: string[] }, program
   const mine = placeWords(tour.name)
   const dates = new Set(tour.dates.filter((d) => d >= today))
   return programs
+    .filter((program) => !program.daily)
     .map((program) => {
       const shared = [...placeWords(program.name)].filter((w) => mine.has(w)).length
       return { program, shared, sameDates: program.departures.filter((d) => dates.has(d.date)).length }

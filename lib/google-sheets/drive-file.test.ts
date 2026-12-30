@@ -24,6 +24,8 @@ describe('tải file từ Drive', () => {
     vi.stubGlobal('fetch', vi.fn(async () => file('TẾT NHẬT.docx')))
     expect(await downloadDriveFile({ id: ID, type: 'file' })).toMatchObject({ name: 'TẾT NHẬT.docx', mime: 'application/x-docx', data: Buffer.from('PK..') })
     expect(fileNameOf('attachment; filename="../a.docx"')).toBe('.. a.docx')
+    // What Drive really sends for a file uploaded by hand: raw UTF-8 bytes, no filename*.
+    expect(fileNameOf(`attachment; filename="${Buffer.from('MÙA LÁ ĐỎ.docx').toString('latin1')}"`)).toBe('MÙA LÁ ĐỎ.docx')
   })
   it('asks Google for a Word copy of a page written in Google Docs', async () => {
     const urls: string[] = []

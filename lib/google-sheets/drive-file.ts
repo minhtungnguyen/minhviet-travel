@@ -13,6 +13,11 @@ export type DownloadedFile = { name: string; mime: string; data: Buffer }
 export function fileNameOf(disposition: string | null): string | undefined {
   const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition ?? '')?.[1]
   let name = /filename="([^"]+)"/i.exec(disposition ?? '')?.[1]
+  // Drive writes Vietnamese as raw UTF-8 bytes, which fetch hands over one letter per byte.
+  if (name && !/[^\u0000-\u00ff]/.test(name)) {
+    const utf8 = Buffer.from(name, 'latin1').toString('utf8')
+    if (!utf8.includes('\ufffd')) name = utf8
+  }
   if (encoded) {
     try {
       name = decodeURIComponent(encoded.trim())
@@ -20,7 +25,7 @@ export function fileNameOf(disposition: string | null): string | undefined {
       // Keep the plain name.
     }
   }
-  return name?.replace(/[\\/\u0000-\u001f]/g, ' ').trim().slice(-200) || undefined
+  return name?.normalize('NFC').replace(/[\\/\u0000-\u001f]/g, ' ').trim().slice(-200) || undefined
 }
 
 /**

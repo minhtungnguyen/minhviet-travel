@@ -213,7 +213,7 @@ export const miceLandingContentSeed: MiceLandingContent = {
       coverImage: '/images/ho-so-nang-luc/hero.webp', coverImageAlt: 'Đoàn khách doanh nghiệp tham gia team building bãi biển',
       gallery: [
         { src: '/images/ho-so-nang-luc/doanh-nghiep-1.webp', alt: 'Team building trên bãi cỏ', width: 615, height: 410 },
-        { src: '/images/ho-so-nang-luc/doanh-nghiep-4.webp', alt: 'Gala dinner tổng kết chương trình', width: 383, height: 287 },
+        { src: '/images/su-kien/khach-moi-tiec-toi-tren-du-thuyen.webp', alt: 'Khách mời dùng tiệc tối trên du thuyền', width: 1800, height: 1007 },
         { src: '/images/ho-so-nang-luc/doi-tac-1.webp', alt: 'Hội trường sự kiện doanh nghiệp', width: 701, height: 406 },
       ],
       order: 1, isActive: true, locale: 'vi', createdAt: NOW, updatedAt: NOW,

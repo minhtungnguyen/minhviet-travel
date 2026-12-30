@@ -188,14 +188,14 @@ export const homepageContentSeed: HomepageContent = {
     // tên khách hàng; đã bỏ ảnh lộ rõ tên/logo khách.
     moments: {
       show: true,
-      label: 'Khoảnh khắc team building',
-      cta: { label: 'Xem thêm', href: '/team-building' },
+      label: 'Khoảnh khắc sự kiện thật',
+      cta: { label: 'Xem thêm', href: '/mice' },
       images: [
         { src: '/images/team-building/flycam-vong-tron-hang-dua.webp', alt: 'Ảnh flycam các đội xếp vòng tròn giữa sân chơi cổng hơi trên bãi cát hàng dừa' },
         { src: '/images/team-building/bong-khong-lo-bai-bien.webp', alt: 'Các đội đỡ bóng khổng lồ trên bãi biển' },
-        { src: '/images/team-building/vuot-chuong-ngai-cong-hoi.webp', alt: 'Vượt chướng ngại vật cổng hơi trên bãi cát' },
-        { src: '/images/team-building/flycam-leo-tuong-hoi.webp', alt: 'Ảnh flycam người chơi leo tường hơi trên bãi cát' },
-        { src: '/images/team-building/khoi-dong-bai-bien.webp', alt: 'Cả đoàn giơ tay khởi động trên bãi biển hàng dừa' },
+        { src: '/images/su-kien/tiec-tat-nien-toan-canh-hoi-truong.webp', alt: 'Toàn cảnh hội trường tiệc tất niên doanh nghiệp' },
+        { src: '/images/su-kien/phao-hoa-dem-tren-du-thuyen-anh-dung.webp', alt: 'Đoàn doanh nghiệp xem pháo hoa trên boong du thuyền' },
+        { src: '/images/su-kien/nhom-dong-nghiep-bai-bien-ha-long.webp', alt: 'Nhóm đồng nghiệp tạo dáng trên bãi biển Hạ Long' },
       ],
     },
   },

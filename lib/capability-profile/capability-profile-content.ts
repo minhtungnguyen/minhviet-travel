@@ -280,7 +280,7 @@ export const capabilityProfileContentSeed: CapabilityProfileContent = {
       { src: `${IMG}/doanh-nghiep-1.webp`, alt: 'Trò chơi team building trên bãi cỏ' },
       { src: `${IMG}/doanh-nghiep-2.webp`, alt: 'Hoạt động team building ngoài trời' },
       { src: `${IMG}/doanh-nghiep-3.webp`, alt: 'Đội chơi team building cổ vũ' },
-      { src: `${IMG}/doanh-nghiep-4.webp`, alt: 'Đoàn doanh nghiệp dự gala dinner' },
+      { src: '/images/su-kien/le-ky-niem-tren-du-thuyen-ha-long.webp', alt: 'Lễ kỷ niệm thành lập công ty trên du thuyền Hạ Long' },
     ],
     quote: 'Chúng tôi giúp doanh nghiệp không chỉ "đi chơi", mà "đi để cùng nhau phát triển".',
   },

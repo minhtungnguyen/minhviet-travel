@@ -107,7 +107,7 @@ export const tourDoanhNghiepSeed: AudiencePageContent = {
       { src: `${HS}/tuyen-diem-2.webp`, alt: 'Đoàn khách áo đỏ tham quan khu di tích tại Hà Nội' },
       { src: `${TT}/doan-trung-quoc-1.webp`, alt: 'Đoàn khách Minh Việt Travel tham quan Trung Quốc' },
       { src: `${HS}/tuyen-diem-3.webp`, alt: 'Đoàn khách đông người chụp ảnh giữa núi đá vôi' },
-      { src: `${HS}/doanh-nghiep-4.webp`, alt: 'Gala dinner của đoàn doanh nghiệp' },
+      { src: '/images/su-kien/anh-tap-the-tiec-tat-nien.webp', alt: 'Cả công ty chụp ảnh trước sân khấu tiệc tất niên' },
       { src: `${HS}/khach-hang-4.webp`, alt: 'Đoàn khách chụp ảnh trước tháp Chăm' },
     ],
   },

@@ -3,6 +3,7 @@ import { getHomepageContent } from '@/lib/cms/client'
 import type { Metadata, Viewport } from 'next'
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import { SkipLink } from '@/components/layout/skip-link'
+import { SmoothAnchorScroll } from '@/components/layout/smooth-anchor-scroll'
 import { AnnouncementModal } from '@/components/site/announcement-modal'
 import { SITE_URL } from '@/constants/seo'
 import { SiteInfoProvider } from '@/components/site/site-info-provider'
@@ -98,6 +99,7 @@ export default async function RootLayout({
         </SiteInfoProvider>
         <SiteJsonLd />
         <AttributionCapture />
+        <SmoothAnchorScroll />
         {process.env.NODE_ENV === 'production' && <Analytics />}
         </ConsentProvider>
       </body>

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock, FileCheck2, FilePen, Inbox, Send, Sparkles, UserPlus, Users } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, Clock, FileCheck2, FilePen, Inbox, Send, Sparkles, UserPlus, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { MyWorkGroup, MyWorkGroupKey } from '@/lib/my-work/my-work'
 
@@ -8,6 +8,7 @@ const ICON: Record<MyWorkGroupKey, typeof Inbox> = {
   publish: Send,
   returned: FilePen,
   ai_import: Sparkles,
+  promises: ClipboardCheck,
   leads_due: Users,
   leads_new: UserPlus,
   leads_unassigned: Inbox,

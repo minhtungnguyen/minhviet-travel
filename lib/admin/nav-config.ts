@@ -175,7 +175,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: 'Booking', group: 'sales', href: '/admin/bookings', icon: 'bookings', permission: null, comingSoon: true },
   { label: 'Chăm sóc khách', group: 'sales', href: '/admin/cham-soc', icon: 'aftercare', permission: null, comingSoon: true },
 
-  { label: 'Việc & nhắc hạn', group: 'operations', href: '/admin/viec', icon: 'tasks', permission: null, comingSoon: true },
+  { label: 'Lời hứa & việc cần làm', group: 'operations', href: '/admin/viec', icon: 'tasks', permission: 'forms.submission.read' },
   { label: 'Quy trình mẫu', group: 'operations', href: '/admin/quy-trinh', icon: 'workflows', permission: null, comingSoon: true },
   { label: 'Mẫu văn bản', group: 'operations', href: '/admin/mau-van-ban', icon: 'templates', permission: null, comingSoon: true },
   { label: 'Điều hành đoàn', group: 'operations', href: '/admin/dieu-hanh', icon: 'tourOps', permission: null, comingSoon: true },

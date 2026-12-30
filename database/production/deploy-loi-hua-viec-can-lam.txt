@@ -1,0 +1,17 @@
+LỜI HỨA & VIỆC CẦN LÀM (migration 0082, policies 0056)
+
+Chỉ THÊM một bảng work_items, một trigger trên form_submissions (việc đang chờ đi theo khách khi đổi người phụ trách) và quyền xem. Không đổi dữ liệu đang có.
+
+Thứ tự:
+1. Supabase SQL Editor: chạy 1-loi-hua-viec-can-lam.sql (gồm 0082 và 0056, chạy lại an toàn).
+   Bộ file dán: /mnt/project-files/ai-nhom-zalo/buoc-1/sql/   Quay lui: 9-quay-lui.sql (xóa cả các việc đã ghi)
+2. Merge PR; web tự lên máy chủ. Merge trước SQL vẫn an toàn: màn hình báo "chưa được bật", Yêu cầu tư vấn và tin nhắc Telegram chạy như cũ.
+
+Kiểm tra:
+   select count(*) from pg_policies where tablename = 'work_items';                                   -- 3
+   select count(*) from pg_trigger where tgname in ('work_items_touch','work_items_guard','work_items_follow_lead');  -- 3
+   select has_table_privilege('anon', 'work_items', 'select');                                        -- false
+
+Sau khi lên web: Admin → Vận hành → Lời hứa & việc cần làm, ghi một việc hạn 1 giờ nữa, chờ tin "SẮP ĐẾN HẠN" trong nhóm Telegram, rồi bấm Xong.
+
+Biến môi trường mới: không có. Quyền mới: không có (dùng forms.submission.read và forms.submission.assign).

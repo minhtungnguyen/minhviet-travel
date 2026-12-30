@@ -7,6 +7,8 @@ import { cmsWebsiteId } from '@/lib/cms/page-content'
 import { isSelfApprovalExempt } from '@/lib/pipelines/evaluate'
 import { readLatestStepActions } from '@/modules/pipelines/infrastructure/pipeline-history'
 import { OPEN_STAGES } from '@/lib/leads/admin-leads'
+import { isMissingWorkTable } from '@/app/admin/viec/load'
+import { rowToWorkItem, WORK_PATH } from '@/lib/work-items/work-items'
 import {
   buildGroup,
   endOfVnDay,
@@ -150,6 +152,36 @@ export async function loadMyWork(actor: ActorContext, now: Date = new Date()): P
         .neq('status', 'SPAM')
         .is('duplicate_of', null)
         .filter('sales_stage', 'in', open)
+
+    // Promises and tasks of mine: due today, overdue, or with no date (migration 0082).
+    groups.push(
+      await safe(
+        'promises',
+        async () => {
+          const { data, error } = await db
+            .from('work_items')
+            .select('id, title, customer_name, source_label, due_at, lead:form_submissions(full_name)')
+            .eq('website_id', cmsWebsiteId())
+            .eq('status', 'open')
+            .eq('assigned_to', actor.userId)
+            .or(`due_at.is.null,due_at.lte.${endOfVnDay(now).toISOString()}`)
+            .order('due_at')
+            .limit(200)
+          if (isMissingWorkTable(error)) return null
+          if (error) throw error
+          const items: MyWorkItem[] = ((data ?? []) as Row[]).map(rowToWorkItem).map((w) => ({
+            id: w.id,
+            title: w.title,
+            href: `${WORK_PATH}?phu_trach=me&q=${encodeURIComponent(w.title.slice(0, 80))}`,
+            dueAt: w.dueAt || null,
+            overdue: isOverdue(w.dueAt, now),
+            note: [w.customerName, w.sourceLabel].filter(Boolean).join(' · ') || undefined,
+          }))
+          return buildGroup('promises', `${WORK_PATH}?phu_trach=me`, items)
+        },
+        null,
+      ),
+    )
 
     // Care steps due today or overdue, assigned to me.
     groups.push(

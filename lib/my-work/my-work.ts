@@ -10,7 +10,7 @@ import { addWorkingDays } from '@/lib/pipelines/evaluate'
  * there is yours to handle today.
  */
 
-export type MyWorkGroupKey = 'review' | 'publish' | 'returned' | 'ai_import' | 'leads_due' | 'leads_new' | 'leads_unassigned'
+export type MyWorkGroupKey = 'review' | 'publish' | 'returned' | 'ai_import' | 'promises' | 'leads_due' | 'leads_new' | 'leads_unassigned'
 
 export type MyWorkItem = {
   id: string
@@ -36,6 +36,7 @@ export const MY_WORK_LABELS: Record<MyWorkGroupKey, string> = {
   publish: 'Bài đã duyệt, chờ đăng',
   returned: 'Bài của bạn bị trả lại',
   ai_import: 'Nhập bằng AI chờ duyệt',
+  promises: 'Lời hứa, việc đến hạn',
   leads_due: 'Khách đến hạn chăm sóc',
   leads_new: 'Khách mới chưa liên hệ',
   leads_unassigned: 'Khách mới chưa giao',

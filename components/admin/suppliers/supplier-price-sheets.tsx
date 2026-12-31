@@ -7,6 +7,7 @@ import { readPriceSheetAction, savePriceSheetAction, type SheetActionResult } fr
 import { AddRowDates } from '@/components/admin/suppliers/add-row-dates'
 import { AutoRefresh } from '@/components/admin/ai-import/auto-refresh'
 import { ProgramFile, RowStateBadge } from '@/components/admin/suppliers/program-file'
+import { RouteGroup } from '@/components/admin/suppliers/route-group'
 import { DailyTourTable } from '@/components/admin/suppliers/daily-tour-table'
 import { SeatBadge } from '@/components/admin/suppliers/seat-badge'
 import { DaysLeft } from '@/components/admin/suppliers/supplier-sheets-overview'
@@ -15,6 +16,7 @@ import { categoryName, type SupplierCategory } from '@/lib/suppliers/groups'
 import { costOf, daysBetween, lastDate, REMIND_DAYS_DEFAULT, REMIND_DAYS_LAST, running, sheetUrl, upcoming, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetDeparture, type SheetProgram } from '@/lib/supplier-sheets/model'
 import { rowState, type FileImport } from '@/lib/supplier-sheets/file-imports'
 import { addTargets } from '@/lib/supplier-sheets/add-dates'
+import { isSpread, routeGroups } from '@/lib/supplier-sheets/groups'
 import { linkRows, sameSheetRow, type TourSheetLink } from '@/lib/supplier-sheets/seats'
 import type { DatesTarget } from '@/lib/supplier-sheets/store'
 import { cn } from '@/lib/utils'
@@ -106,6 +108,11 @@ function Program({ p, today, sheet, imports }: { p: SheetProgram; today: string;
       </div>
     </details>
   )
+}
+
+/** Rows of one programme stand together, whatever date or month the supplier split them by. */
+function Programs({ programs, today, ...rest }: { programs: SheetProgram[]; today: string; sheet: PriceSheet; imports: ProgramImports }) {
+  return routeGroups(programs, today).map((g) => (isSpread(g, today) ? <RouteGroup key={g.key} group={g} today={today} {...rest} /> : <Program key={g.key} p={g.whole} today={today} {...rest} />))
 }
 
 function changeText(c: ProgramChange) {
@@ -241,12 +248,12 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
                   const mine = programs.filter((p) => p.tab === tab)
                   return (
                     <details key={tab} className="mt-3 rounded-lg border border-border px-3 py-2">
-                      <summary className="cursor-pointer text-sm font-semibold">{tab} <span className="font-normal text-muted-foreground">{mine[0].daily ? `(${mine.length} tour hằng ngày)` : `(${mine.filter((p) => running(p, today)).length} chương trình đang chạy)`}{mine[0].daily?.table.validTo && mine[0].daily.table.validTo < today && <span className="ml-1.5 whitespace-nowrap text-xs font-semibold text-red-700">Giá hết hạn</span>}</span></summary>
-                      <div className="mt-2">{mine[0].daily ? <DailyTourTable programs={mine} today={today} /> : mine.map((p) => <Program key={p.key} p={p} today={today} sheet={s} imports={imports} />)}</div>
+                      <summary className="cursor-pointer text-sm font-semibold">{tab} <span className="font-normal text-muted-foreground">{mine[0].daily ? `(${mine.length} tour hằng ngày)` : `(${routeGroups(mine.filter((p) => running(p, today)), today).length} chương trình đang chạy)`}{mine[0].daily?.table.validTo && mine[0].daily.table.validTo < today && <span className="ml-1.5 whitespace-nowrap text-xs font-semibold text-red-700">Giá hết hạn</span>}</span></summary>
+                      <div className="mt-2">{mine[0].daily ? <DailyTourTable programs={mine} today={today} /> : <Programs programs={mine} today={today} sheet={s} imports={imports} />}</div>
                     </details>
                   )
                 })
-              : programs.length > 0 && <div className="mt-3">{programs[0].daily ? <DailyTourTable programs={programs} today={today} /> : programs.map((p) => <Program key={p.key} p={p} today={today} sheet={s} imports={imports} />)}</div>}
+              : programs.length > 0 && <div className="mt-3">{programs[0].daily ? <DailyTourTable programs={programs} today={today} /> : <Programs programs={programs} today={today} sheet={s} imports={imports} />}</div>}
           </div>
         )
       })}

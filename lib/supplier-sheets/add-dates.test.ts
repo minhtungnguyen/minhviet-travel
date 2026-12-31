@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addTargets, rowDays } from '@/lib/supplier-sheets/add-dates'
+import { addTargets, pickDates, rowDays } from '@/lib/supplier-sheets/add-dates'
 import type { SheetProgram } from '@/lib/supplier-sheets/model'
 import { followedProgram } from '@/lib/supplier-sheets/seats'
 import { reviewTour } from '@/lib/supplier-sheets/review'
@@ -44,5 +44,15 @@ describe('thêm ngày vào tour đã có', () => {
     const main = { programKey: 'a', programName: 'A' }
     expect(reviewTour(onWeb, followedProgram(main, rows), {}, TODAY).rows.map((r) => r.kind)).toEqual(['GONE'])
     expect(reviewTour(onWeb, followedProgram({ ...main, also: [{ programKey: 'b', programName: 'B' }] }, rows), {}, TODAY).rows).toEqual([])
+  })
+  it('adds the ticked dates of several rows and remembers the unticked ones', () => {
+    const web = { name: 'Tour Bắc Kinh Thượng Hải', kept: { '2027-03-06': 12_000_000, '2027-05-01': 'GONE' as const }, departures: [{ departureDate: '2027-01-05', priceAdult: 12_000_000, status: 'OPEN' as const }] }
+    const rows = [
+      { program: row('a', [['2027-01-05', 12_000_000], ['2027-02-06', 12_500_000]]), skip: ['2027-02-06'] },
+      { program: row('b', [['2027-03-06', 12_000_000], ['2027-04-06', 20_000_000], ['2027-04-09']]), skip: [] },
+    ]
+    const { add, wait, left, kept } = pickDates(web, rows, TODAY)
+    expect([add.map((r) => r.date), wait, left]).toEqual([['2027-03-06'], 1, 1])
+    expect(kept).toEqual({ '2027-02-06': 12_500_000, '2027-05-01': 'GONE' })
   })
 })

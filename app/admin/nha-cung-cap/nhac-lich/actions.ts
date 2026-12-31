@@ -18,7 +18,7 @@ import { GroupTourService } from '@/modules/group-tours/application/group-tour.s
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import { GroupTourCostRepository } from '@/lib/group-tour-costs/repository'
 import { GroupTourCostService } from '@/lib/group-tour-costs/service'
-import { rowDays } from '@/lib/supplier-sheets/add-dates'
+import { pickDates, rowDays } from '@/lib/supplier-sheets/add-dates'
 import { approvedDepartures, costInputs, nextKept, reviewCosts, reviewTour, sameRow } from '@/lib/supplier-sheets/review'
 import { doubtfulLink, followedProgram, linkedProgram, linkRows, namesDiffer, routeDiffers, sameSheetRow } from '@/lib/supplier-sheets/seats'
 import { readSheetNow, refreshTourSeats } from '@/lib/supplier-sheets/run'
@@ -97,55 +97,72 @@ export async function linkTourProgramAction(supplierId: string, tourId: string, 
 }
 
 const rowRefSchema = z.object({ priceSheetId: z.string().uuid(), programKey: z.string().min(1), programTab: z.string().optional() })
-const seenSchema = z.array(z.object({ date: z.string(), price: z.number().optional() })).min(1).max(400)
+const addRowsSchema = z.object({
+  priceSheetId: z.string().uuid(),
+  rows: z
+    .array(
+      rowRefSchema.omit({ priceSheetId: true }).extend({
+        /** The row's dates and prices as the person saw them. */
+        seen: z.array(z.object({ date: z.string(), price: z.number().optional() })).min(1).max(400),
+        /** Dates left unticked: another flight, another programme. */
+        skip: z.array(z.string()).max(400).default([]),
+      }),
+    )
+    .min(1)
+    .max(60),
+})
 
 /**
- * "Thêm ngày vào tour đã có": the tour follows this row from now on, and the
- * row's new dates go into it at once, with the prices the person just saw.
- * No AI. Dates the tour already has, or with an odd price, wait in "Chờ duyệt lên web".
+ * "Thêm ngày vào tour đã có": the tour follows these rows from now on, and
+ * their ticked dates go into it at once, with the prices the person just saw.
+ * No AI. Dates the tour already has, or with an odd price, wait in "Chờ duyệt lên web";
+ * unticked dates are remembered as "Giữ như web", so nobody is asked about them until their price changes.
  */
-export async function addRowDatesAction(supplierId: string, tourId: string, rawRow: unknown, rawSeen: unknown): Promise<SheetActionResult> {
+export async function addRowDatesAction(supplierId: string, tourId: string, raw: unknown): Promise<SheetActionResult> {
   return run(async (actor) => {
-    const target = rowRefSchema.parse(rawRow)
-    const seen = seenSchema.parse(rawSeen)
+    const input = addRowsSchema.parse(raw)
     const today = todayInVietnam()
     const { store, supplier } = await supplierOf(supplierId)
     const [sheets, targets, links] = await Promise.all([store.list({ supplierId }), store.datesTargets(supplierId, today), store.tourLinks({ tourId })])
-    const program = linkedProgram(target, sheets?.find((s) => s.id === target.priceSheetId)?.programs ?? [])
+    const programs = sheets?.find((s) => s.id === input.priceSheetId)?.programs ?? []
     const tour = targets.find((t) => t.id === tourId)
     if (!tour) throw new Error('Tour này không thuộc nhà cung cấp, hoặc bán theo lịch lặp hay theo hạng nên không thêm ngày từ bảng được.')
     if (!hasPermission(actor, 'group_tour.manage') || (tour.status === 'PUBLISHED' && !hasPermission(actor, 'group_tour.publish'))) throw new Error('Bạn chưa có quyền sửa tour này.')
-    if (!program || program.daily || JSON.stringify(upcoming(program, today).map((d) => [d.date, d.price])) !== JSON.stringify(seen.map((d) => [d.date, d.price]))) throw new Error('Bảng vừa thay đổi. Tải lại trang rồi xem lại ngày và giá.')
-    if (namesDiffer(tour.name, program)) throw new Error('Tên chương trình không giống tên tour. Chọn lại tour.')
-    if (routeDiffers(tour.name, program)) throw new Error('Dòng này đi theo thứ tự khác với tour đã chọn. Chọn lại tour.')
-    const days = rowDays(program)
-    if (days && days !== tour.days) throw new Error(`Chương trình này ${days} ngày, tour đã chọn ${tour.days} ngày. Chọn lại tour.`)
+    const chosen = input.rows.map(({ seen, skip, ...ref }) => {
+      const program = linkedProgram(ref, programs)
+      if (!program || program.daily || JSON.stringify(upcoming(program, today).map((d) => [d.date, d.price])) !== JSON.stringify(seen.map((d) => [d.date, d.price]))) throw new Error('Bảng vừa thay đổi. Tải lại trang rồi xem lại ngày và giá.')
+      if (namesDiffer(tour.name, program)) throw new Error('Tên chương trình không giống tên tour. Chọn lại tour.')
+      if (routeDiffers(tour.name, program)) throw new Error('Dòng này đi theo thứ tự khác với tour đã chọn. Chọn lại tour.')
+      const days = rowDays(program)
+      if (days && days !== tour.days) throw new Error(`Chương trình này ${days} ngày, tour đã chọn ${tour.days} ngày. Chọn lại tour.`)
+      return { program, skip, row: { programKey: program.key, programTab: program.tab, programName: program.name } }
+    })
 
     const [link] = links ?? []
-    if (link && link.priceSheetId !== target.priceSheetId) throw new Error('Tour này đang theo một bảng khác của nhà cung cấp.')
-    const row = { programKey: program.key, programTab: program.tab, programName: program.name }
-    if (!link || !linkRows(link).some((r) => sameSheetRow(r, row))) await store.linkTour(tourId, link ? { ...link, also: [...(link.also ?? []), row] } : { ...row, priceSheetId: target.priceSheetId })
+    if (link && link.priceSheetId !== input.priceSheetId) throw new Error('Tour này đang theo một bảng khác của nhà cung cấp.')
+    const fresh = chosen.map((c) => c.row).filter((row, i, all) => !(link && linkRows(link).some((r) => sameSheetRow(r, row))) && all.findIndex((r) => sameSheetRow(r, row)) === i)
+    if (fresh.length) await store.linkTour(tourId, link ? { ...link, also: [...(link.also ?? []), ...fresh] } : { ...fresh[0], priceSheetId: input.priceSheetId, also: fresh.slice(1) })
 
     const { client, tour: full } = await reviewed(tourId)
-    const { rows } = reviewTour(full, program, full.kept, today)
-    const add = rows.filter((r) => r.kind === 'NEW' && !r.far)
-    const wait = rows.filter((r) => r.kind === 'PRICE' || (r.kind === 'NEW' && r.far)).length
+    const { add, wait, left, kept: nowKept } = pickDates(full, chosen, today)
     // Dates the tour had from elsewhere: nothing is taken off, but the person should know why they get asked.
-    const others = full.published ? reviewTour(full, followedProgram(full.link, sheets?.find((s) => s.id === target.priceSheetId)?.programs ?? []), full.kept, today).rows.filter((r) => r.kind === 'GONE').length : 0
+    const others = full.published ? reviewTour(full, followedProgram(full.link, programs), full.kept, today).rows.filter((r) => r.kind === 'GONE').length : 0
     if (add.length) {
       await new GroupTourService(new GroupTourRepository(client), client, recordAuditLog).mergeApprovedDates(actor, tourId, approvedDepartures(full, add.map((r) => ({ ...r, prices: r.suggested }))), newRequestId())
       if (full.published) revalidatePublicTours()
       await saveCosts(actor, tourId, add.map((r) => r.date)).catch(() => 0)
     }
+    if (JSON.stringify(nowKept) !== JSON.stringify(full.kept)) await store.saveKept(tourId, nowKept)
     await refreshTourSeats(supplier.websiteId, tourId)
-    await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: supplier.websiteId, action: 'group_tour.sheet_row.added', entityType: 'group_tour', entityId: tourId, requestId: newRequestId(), source: 'admin-ui', reason: `${program.name}: ${add.map((r) => r.date).join(', ')}`.slice(0, 500) })
+    await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: supplier.websiteId, action: 'group_tour.sheet_row.added', entityType: 'group_tour', entityId: tourId, requestId: newRequestId(), source: 'admin-ui', reason: `${chosen[0].program.name}: ${add.map((r) => r.date).join(', ')}`.slice(0, 500) })
     revalidatePath('/admin/tour-ghep', 'layout')
     return {
       message: [
-        add.length ? `Đã thêm ${add.length} ngày vào tour "${full.name}"${full.published ? ', web cập nhật ngay' : ' (bản nháp)'}.` : `Tour "${full.name}" đã có đủ ngày của dòng này.`,
+        add.length ? `Đã thêm ${add.length} ngày vào tour "${full.name}"${full.published ? ', web cập nhật ngay' : ' (bản nháp)'}.` : `Không có ngày mới nào vào tour "${full.name}".`,
         wait ? (full.published ? `${wait} ngày có giá khác tour, đang chờ duyệt ở trang Nhắc lịch.` : `${wait} ngày có giá khác tour: mở tour để sửa.`) : '',
+        left ? `${left} ngày không chọn được để riêng, chỉ hỏi lại khi họ đổi giá.` : '',
         others ? `${others} ngày khác của tour không có trong các dòng đang theo: nếu bảng ghi ở dòng khác thì thêm dòng đó, trang Nhắc lịch sẽ thôi hỏi bỏ ngày.` : '',
-        'Từ giờ tour theo cả dòng này trong bảng.',
+        chosen.length > 1 ? `Từ giờ tour theo ${chosen.length} dòng này trong bảng.` : 'Từ giờ tour theo cả dòng này trong bảng.',
       ].filter(Boolean).join(' '),
     }
   })

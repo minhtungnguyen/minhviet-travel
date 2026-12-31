@@ -1,3 +1,4 @@
+import { nextKept, reviewTour, type Kept, type ReviewRow, type ReviewTour } from '@/lib/supplier-sheets/review'
 import { upcoming, type SheetProgram } from '@/lib/supplier-sheets/model'
 import { followedProgram, namesDiffer, routeDiffers, suggestPrograms, type TourSheetLink } from '@/lib/supplier-sheets/seats'
 import type { DatesTarget } from '@/lib/supplier-sheets/store'
@@ -29,4 +30,26 @@ export function addTargets(p: SheetProgram, priceSheetId: string, tours: DatesTa
     })
     .sort((a, b) => b.alike - a.alike || a.tour.name.localeCompare(b.tour.name, 'vi'))
     .map(({ tour, newDates }) => ({ tour, newDates }))
+}
+
+/**
+ * Ticked dates against the tour: what goes in now, how many wait for another
+ * look at the price, and which unticked ones are remembered as decided. Pure, tested.
+ */
+export function pickDates(tour: ReviewTour & { kept: Kept }, rows: { program: SheetProgram; skip: string[] }[], today: string): { add: ReviewRow[]; wait: number; left: number; kept: Kept } {
+  const wanted = new Set(rows.flatMap(({ program, skip }) => upcoming(program, today).map((d) => d.date).filter((d) => !skip.includes(d))))
+  // A date ticked now counts, whatever was decided about it before.
+  const before = Object.fromEntries(Object.entries(tour.kept).filter(([date]) => !wanted.has(date)))
+  const picked = new Map<string, ReviewRow>()
+  const left: ReviewRow[] = []
+  for (const { program, skip } of rows) {
+    for (const r of reviewTour(tour, program, before, today).rows) {
+      if (r.kind === 'GONE') continue
+      if (!skip.includes(r.date)) {
+        if (!picked.has(r.date)) picked.set(r.date, r)
+      } else if (r.kind === 'NEW' && !wanted.has(r.date)) left.push(r)
+    }
+  }
+  const add = [...picked.values()].filter((r) => r.kind === 'NEW' && !r.far)
+  return { add, wait: picked.size - add.length, left: left.length, kept: nextKept(before, left, [], today) }
 }

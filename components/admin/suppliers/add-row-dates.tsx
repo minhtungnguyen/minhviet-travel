@@ -23,7 +23,7 @@ export function AddRowDates({ supplierId, priceSheetId, program, targets, today 
   const target = targets.find((t) => t.tour.id === tourId)
   const add = () =>
     start(async () => {
-      const r = await addRowDatesAction(supplierId, tourId, { priceSheetId, programKey: program.key, programTab: program.tab }, dates.map(({ date, price }) => ({ date, price }))).catch((): SheetActionResult => ({ ok: false, message: 'Mất kết nối. Tải lại trang rồi thử lại.' }))
+      const r = await addRowDatesAction(supplierId, tourId, { priceSheetId, rows: [{ programKey: program.key, programTab: program.tab, seen: dates.map(({ date, price }) => ({ date, price })) }] }).catch((): SheetActionResult => ({ ok: false, message: 'Mất kết nối. Tải lại trang rồi thử lại.' }))
       setResult(r)
       if (r.ok) {
         setOpen(false)

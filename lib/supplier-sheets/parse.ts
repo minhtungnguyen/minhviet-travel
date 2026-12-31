@@ -4,9 +4,9 @@ import { looksLikeTourCodes, readDailySheet } from '@/lib/supplier-sheets/daily'
 import { fold, money } from '@/lib/supplier-sheets/text'
 import { rowSeats } from '@/lib/supplier-sheets/seats'
 
-type Column = 'name' | 'duration' | 'transport' | 'month' | 'dates' | 'price' | 'com' | 'link' | 'note' | 'seats' | 'state'
+type Column = 'name' | 'duration' | 'transport' | 'month' | 'dates' | 'price' | 'com' | 'link' | 'note' | 'seats' | 'state' | 'check'
 const HEADINGS: [Column, RegExp][] = [
-  ['state', /^link check cho/],
+  ['check', /^link check cho/],
   ['link', /^(link|file)\b/],
   ['name', /^(hanh trinh|cung duong|ten (tour|chuong trinh)|chuong trinh|tuyen|tour)\b/],
   ['dates', /^(ngay|lich) ?(kh\b|khoi hanh|di\b)|^khoi hanh/],
@@ -25,14 +25,15 @@ type Columns = Partial<Record<Column, number>>
 /** A long heading counts by its first line: "LINK CHƯƠNG TRÌNH⏎(Click vào link dưới để…)". */
 const headingText = (cell: string) => ((text) => (text.length > 40 ? fold(cell.split('\n')[0]) : text))(fold(cell))
 
-function headerOf(cells: string[]): Columns | null {
+/** `hidden`: a seat count in a hidden column is an old one, nobody keeps it up to date. */
+function headerOf(cells: string[], hidden: number[] = []): Columns | null {
   const found: Columns = {}
   let namesWithLink: number | undefined
   cells.forEach((cell, i) => {
     const text = headingText(cell)
     if (!text || text.length > 40) return
     const hit = HEADINGS.find(([key, re]) => found[key] === undefined && re.test(text))
-    if (hit) found[hit[0]] = i
+    if (hit && !((hit[0] === 'state' || hit[0] === 'seats') && hidden.includes(i))) found[hit[0]] = i
     if (hit?.[0] === 'link' && /^link (chuong trinh|tour)\b/.test(text)) namesWithLink = i
   })
   // The programme's name is itself the link, there is no other name column.
@@ -287,7 +288,7 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
     }
 
     sheet.rows.forEach((cells, r) => {
-      const header = headerOf(cells)
+      const header = headerOf(cells, sheet.hiddenColumns)
       if (header) {
         open = null
         table = tableOf(sheet.rows, r, header)
@@ -346,7 +347,7 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
       const com = money(comText.replace(/^.*?\bNL\b\s*:?/i, ''), table.inThousands ? 100_000 : 10_000)
       const plain = /^[\d.,\s]+(k|đ|₫|vnd|vnđ)?$/i.test(comText)
       const sane = com !== undefined && com >= 10_000 && (price === undefined || com < price / 2)
-      entries.push({ days, inOrder: columns.month === undefined || label !== null, price, com: sane ? com : undefined, comNote: comText && !(plain && sane) ? comText.slice(0, 120) : undefined, seats: rowSeats({ seats: at('seats'), state: [at(swapped ? 'com' : 'state'), ...table.unnamed.map((i) => cells[i] ?? '').filter((c) => CLOSED_ALONE.test(fold(c)))].filter(Boolean).slice(-1)[0] ?? '', date: at('dates') }, days.length) })
+      entries.push({ days, inOrder: columns.month === undefined || label !== null, price, com: sane ? com : undefined, comNote: comText && !(plain && sane) ? comText.slice(0, 120) : undefined, seats: rowSeats({ seats: at('seats'), state: [at(swapped ? 'com' : 'state') || at('check'), ...[at('check'), ...table.unnamed.map((i) => cells[i] ?? '')].filter((c) => CLOSED_ALONE.test(fold(c)))].filter(Boolean).slice(-1)[0] ?? '', date: at('dates') }, days.length) })
     })
     groups.forEach(finish)
   }

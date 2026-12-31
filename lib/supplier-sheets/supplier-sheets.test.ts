@@ -202,6 +202,15 @@ describe('bảng đặt tên tour ở cột link', () => {
     const [b] = table([head, ['MẪU', '04/01/2027', '4N3Đ', '6.190.000', '400.000', '7']])
     expect([b.departures[0].com, b.departures[0].seats?.left, b.doubts]).toEqual([400_000, 7, undefined])
   })
+  it('"FULL ĐOÀN" beside a seat count closes the date; a count in a hidden column is not used', () => {
+    const rows = [['TOUR', 'KHỞI HÀNH', 'GIÁ', 'CÒN NHẬN', 'LINK CHECK CHỖ TẠI ĐÂY'], ['MẪU', '05/01', '9.190.000', '24', 'full đoàn'], ['MẪU', '12/01', '9.190.000', '24', '']]
+    const seats = (hiddenColumns?: number[]) => {
+      const r = parseSupplierSheets([{ name: 'T', rows, links: rows.map(() => []), hiddenColumns }], TODAY)
+      return r.ok && r.programs[0].departures.map((d) => [d.seats?.status, d.seats?.left])
+    }
+    expect(seats()).toEqual([['FULL', undefined], ['OPEN', 24]])
+    expect(seats([3])).toEqual([['FULL', undefined], [undefined, undefined]])
+  })
   it('a weekday is not a day of the month, a Com written in words is kept as words', () => {
     const [a] = table([['TOUR', 'KHỞI HÀNH', 'GIÁ', 'CHỖ CÒN', 'COM'], ['MẪU', 'THỨ 7 HÀNG TUẦN\nTẾT DƯƠNG LỊCH 1/1/2027', '1.550.000', '2 sao COM 100, 3 sao COM 200', '20']])
     expect(a.departures).toEqual([{ date: '2027-01-01', price: 1_550_000, com: undefined, comNote: '2 sao COM 100, 3 sao COM 200', seats: { status: 'OPEN', left: 20, text: '20' } }])

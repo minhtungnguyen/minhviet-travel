@@ -137,7 +137,7 @@ type Merge = { r1: number; c1: number; r2: number; c2: number }
 
 export type SheetData = { name: string; rows: string[][] }
 /** `links[r][c]` is the address behind `rows[r][c]`. */
-export type LinkedSheet = SheetData & { links: (string | undefined)[][] }
+export type LinkedSheet = SheetData & { links: (string | undefined)[][]; /** Columns a person does not see. Their cells are still in `rows`. */ hiddenColumns?: number[] }
 
 /** "As a person sees it": day lists as typed, line breaks kept, hidden rows left out, links read. */
 type AsShown = { codes: string[]; links: Map<string, string> }
@@ -149,7 +149,7 @@ export function readSheet(xml: string, shared: string[], styles: CellStyle[], da
   return readGrid(xml, shared, styles, date1904).rows
 }
 
-function readGrid(xml: string, shared: string[], styles: CellStyle[], date1904: boolean, shown?: AsShown): { rows: string[][]; links: (string | undefined)[][] } {
+function readGrid(xml: string, shared: string[], styles: CellStyle[], date1904: boolean, shown?: AsShown): { rows: string[][]; links: (string | undefined)[][]; hiddenColumns: number[] } {
   const grid: string[][] = []
   const urls: (string | undefined)[][] = []
   const hidden = new Set<number>()
@@ -210,7 +210,12 @@ function readGrid(xml: string, shared: string[], styles: CellStyle[], date1904: 
     rows.push(cells)
     links.push(urls[r] ?? [])
   }
-  return { rows, links }
+  const hiddenColumns = [...xml.matchAll(/<col\b[^>]*>/g)].flatMap((m) => {
+    if (!/^(1|true)$/.test(attr(m[0], 'hidden') ?? '')) return []
+    const from = Number(attr(m[0], 'min')) - 1
+    return Array.from({ length: Math.max(0, Math.min(Number(attr(m[0], 'max')), XLSX_MAX_COLS) - from) }, (_, i) => from + i)
+  })
+  return { rows, links, hiddenColumns }
 }
 
 /** Cell reference → web address, from the sheet's <hyperlinks> and its .rels file. */

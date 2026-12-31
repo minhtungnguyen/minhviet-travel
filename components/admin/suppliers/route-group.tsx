@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { AlertTriangle, Loader2, Plane, RefreshCw } from 'lucide-react'
 import { compareFilesAction, type FileReading } from '@/app/admin/nha-cung-cap/[id]/compare-files-action'
 import { addRowDatesAction, type SheetActionResult } from '@/app/admin/nha-cung-cap/nhac-lich/actions'
-import { ProgramFile } from '@/components/admin/suppliers/program-file'
+import { ProgramFile, RowStateBadge } from '@/components/admin/suppliers/program-file'
 import { SeatBadge } from '@/components/admin/suppliers/seat-badge'
 import type { ProgramImports } from '@/components/admin/suppliers/supplier-price-sheets'
 import { driveFileOf } from '@/lib/google-sheets/drive-link'
@@ -14,6 +14,7 @@ import { addTargets } from '@/lib/supplier-sheets/add-dates'
 import type { Flight } from '@/lib/supplier-sheets/file-facts'
 import { flightGroups, groupDates, judgeDates, type DateVerdict, type GroupDate, type RouteGroup as Group } from '@/lib/supplier-sheets/groups'
 import { costOf, upcoming, type PriceSheet } from '@/lib/supplier-sheets/model'
+import { rowState } from '@/lib/supplier-sheets/file-imports'
 import { linkRows, sameSheetRow } from '@/lib/supplier-sheets/seats'
 import { cn } from '@/lib/utils'
 
@@ -104,6 +105,7 @@ export function RouteGroup({ group, today, sheet, imports }: { group: Group; tod
     })
 
   const onTour = followed ? dates.filter((d) => followed.tour.dates.includes(d.departure.date)).length : 0
+  const state = imports && rowState(whole, imports.files, false, today)
   const done = Object.keys(files).length
   const oneRemark = rows.every((r) => r.remark === whole.remark)
   const notes = [...new Set(rows.flatMap((r) => (r.note ? [r.note] : [])))]
@@ -118,6 +120,7 @@ export function RouteGroup({ group, today, sheet, imports }: { group: Group; tod
         <span className="text-xs text-muted-foreground">{dates.length} ngày: {dates.slice(0, 6).map((d) => short(d.departure.date)).join(', ')}{dates.length > 6 && '...'}</span>
         {rows.length > 1 && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900">Gộp {rows.length} dòng</span>}
         {onTour > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900">{onTour}/{dates.length} ngày đã có trong tour</span>}
+        {state && !onTour && <RowStateBadge state={state} />}
       </summary>
       <div className="mt-3 space-y-3 text-sm">
         {(readable.length > 0 || ways.length > 0) && (
@@ -143,7 +146,7 @@ export function RouteGroup({ group, today, sheet, imports }: { group: Group; tod
           </label>
         )}
 
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
           {dates.map((d) => {
             const verdict = verdicts.get(d.id)!
             const { facts, departure, row } = d
@@ -164,7 +167,7 @@ export function RouteGroup({ group, today, sheet, imports }: { group: Group; tod
                   {label && <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium sm:ml-auto', label.className)}>{label.text}</span>}
                 </div>
                 <div className="mt-1 space-y-1 text-xs text-muted-foreground">
-                  {facts && facts.flights.length > 0 && <p><Plane className="mr-1 inline size-3.5" aria-hidden />{flightText(facts.flights)}</p>}
+                  {facts && facts.flights.length > 0 && !facts.clash && <p><Plane className="mr-1 inline size-3.5" aria-hidden />{flightText(facts.flights)}</p>}
                   {facts?.clash && (
                     <p className="text-red-800"><AlertTriangle className="mr-1 inline size-3.5" aria-hidden />Bảng giờ bay ghi {flightText(facts.clash.table)}, nhưng lịch trình ghi {flightText(facts.clash.text)}. Hỏi lại nhà cung cấp trước khi bán.</p>
                   )}

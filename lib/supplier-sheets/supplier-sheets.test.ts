@@ -171,6 +171,53 @@ describe('đọc bảng tổng hợp', () => {
   })
 })
 
+describe('bảng đặt tên tour ở cột link', () => {
+  const HOW = 'LINK CHƯƠNG TRÌNH\n(Click vào link dưới để lấy chương trình bản word)'
+  const table = (rows: string[][], links: (string | undefined)[][] = []) => {
+    const r = parseSupplierSheets([{ name: 'T', rows, links: rows.map((_, i) => links[i] ?? []) }], TODAY)
+    if (!r.ok) throw new Error(r.error)
+    return r.programs
+  }
+  it('takes the name from the link column, prices in thousands, seats sold of total', () => {
+    const [a] = table([['STT', HOW, 'KHỞI HÀNH', '', 'THỜI GIAN', 'HÀNG KHÔNG', 'GIÁ', 'TÌNH TRẠNG CHỖ', 'COM'], ['1', 'TOUR MẪU A.docx', '04/02 (28 TẾT)', 'HAN', '11N10Đ', 'XX', '93.900', '0/25', '6.000'], ['1', 'TOUR MẪU A.docx', '26/08', 'HAN', '11N10Đ', 'XX', '108.900', '15/25', '5.000']], [[], [undefined, DOC]])
+    expect(a).toMatchObject({ name: 'TOUR MẪU A', duration: '11N10Đ', links: [cleanLink(DOC)] })
+    expect(a.departures).toMatchObject([{ date: '2027-02-04', price: 93_900_000, com: 6_000_000, seats: { status: 'OPEN', total: 25 } }, { date: '2027-08-26', price: 108_900_000, com: 5_000_000, seats: { left: 10 } }])
+    expect(a.departures[0].seats?.left).toBeUndefined()
+  })
+  it('a day tour under one million stays in đồng', () => {
+    const [a] = table([['TOUR', 'KHỞI HÀNH', 'GIÁ', 'COM'], ['MẪU', '05/01', '950.000', '100.000'], ['MẪU', '06/01', '850.000', '100.000']])
+    expect(a.departures.map((d) => [d.price, d.com])).toEqual([[950_000, 100_000], [850_000, 100_000]])
+  })
+  it('one heading over a month and a day column', () => {
+    const [a] = table([['STT', HOW, 'THỜI GIAN', 'KHỞI HÀNH', '', 'GIÁ', 'COM', 'LINK WEB'], ['1', 'MẪU', '7N6Đ', 'THÁNG 2', '07 (M2 Tết)', '29.590.000 ₫', '1 TRIỆU', ''], ['1', 'MẪU', '7N6Đ', 'THÁNG 3', '07, 09', '24.990.000 ₫', '700.000 ₫', '']])
+    expect(dates(a)).toEqual(['2027-02-07', '2027-03-07', '2027-03-09'])
+    expect(a.departures.map((d) => d.com)).toEqual([1_000_000, 700_000, 700_000])
+  })
+  it('puts Com and seats back when the supplier typed them under each other, and says so', () => {
+    const head = ['TOUR', 'KHỞI HÀNH', 'THỜI GIAN', 'GIÁ BÁN ( VNĐ )', 'COM ĐẠI LÝ', 'CÒN CHỖ']
+    const [a] = table([head, ['MẪU', 'THÁNG 1', '', '', '', ''], ['MẪU', '04/01/2027', '4N3Đ', '6.190.000', '0', '400.000'], ['MẪU', '08/01/2027', '4N3Đ', '6.690.000', '7', '400.000']])
+    expect(a.departures).toMatchObject([{ com: 400_000, seats: { status: 'FULL' } }, { com: 400_000, seats: { left: 7 } }])
+    expect(a.duration).toBe('4N3Đ')
+    expect(a.doubts?.[0]).toContain('nhầm cột')
+    const [b] = table([head, ['MẪU', '04/01/2027', '4N3Đ', '6.190.000', '400.000', '7']])
+    expect([b.departures[0].com, b.departures[0].seats?.left, b.doubts]).toEqual([400_000, 7, undefined])
+  })
+  it('a weekday is not a day of the month, a Com written in words is kept as words', () => {
+    const [a] = table([['TOUR', 'KHỞI HÀNH', 'GIÁ', 'CHỖ CÒN', 'COM'], ['MẪU', 'THỨ 7 HÀNG TUẦN\nTẾT DƯƠNG LỊCH 1/1/2027', '1.550.000', '2 sao COM 100, 3 sao COM 200', '20']])
+    expect(a.departures).toEqual([{ date: '2027-01-01', price: 1_550_000, com: undefined, comNote: '2 sao COM 100, 3 sao COM 200', seats: { status: 'OPEN', left: 20, text: '20' } }])
+  })
+  it('several prices in one cell: none is taken, never two joined into one', () => {
+    const [a, b, c] = table([['TOUR', 'KHỞI HÀNH', 'GIÁ'], ['MẪU A', '05/01', 'Khách sạn 2 sao: 5.290.000\nKhách sạn 3 sao: 5.690.000'], ['MẪU B', '05/01', '24.990.000\n22.990.000'], ['MẪU C', '05/01', 'NL: 7.990.000 TE: 5.990.000']])
+    expect([a, b, c].map((p) => p.departures[0].price)).toEqual([undefined, undefined, 7_990_000])
+    expect(a.doubts?.[0]).toContain('nhiều mức')
+  })
+  it('"ĐÓNG ĐOÀN" in a column without a heading closes the date; a label before the route is not the name', () => {
+    const [a] = table([['STT', HOW, 'TIME', 'NGÀY KHỞI HÀNH', 'GIÁ TOUR', 'ĐIỂM NHẤN', '', 'LINK CHECK CHỖ TẠI ĐÂY'], ['1', 'CHƯƠNG TRÌNH TẾT:\nOSAKA - TOKYO', '6N5Đ', '08/02', '47.900.000', 'Tặng quà', 'ĐÓNG ĐOÀN', ''], ['1', 'CHƯƠNG TRÌNH TẾT:\nOSAKA - TOKYO', '6N5Đ', '10/02', '45.900.000', 'Tặng quà', '', '']])
+    expect(a.name).toBe('OSAKA - TOKYO')
+    expect(a.departures.map((d) => d.seats?.status)).toEqual(['FULL', undefined])
+  })
+})
+
 describe('so với lần trước', () => {
   const before = read([['A', 'Tháng 1', '5, 12', '8.000.000', '600', DOC], ['B', 'Tháng 2', '9', '5.000.000', '500']])
   it('is silent when nothing changed, also when a date has simply passed', () => {

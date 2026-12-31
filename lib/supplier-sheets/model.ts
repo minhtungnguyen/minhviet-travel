@@ -60,6 +60,8 @@ export const sheetProgramSchema = z.object({
   duration: z.string().optional(),
   transport: z.string().optional(),
   note: z.string().optional(),
+  /** What the system could not take as written, for a person to look at. Not the supplier's words. */
+  doubts: z.array(z.string()).optional(),
   /** Word programmes. */
   links: z.array(z.string()),
   /** The sheet writes "Tháng 12" without a year: the year given to the first date, kept for the next reading. */

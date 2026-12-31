@@ -25,7 +25,7 @@ export function readSeats(raw: string, cell: SeatCell): SheetSeats | undefined {
     if (/\btam (full|het|day|dung|ngung)\b/.test(text)) return { status: 'PAUSED' }
     if (/\bsap (day|full|het|kin)\b/.test(text)) return { status: 'LIMITED' }
     // A cancelled flight takes nobody either; the supplier's own words stay visible in Admin.
-    if (/\b(full|het (cho|ve)|kin cho|du (cho|khach)|huy (chuyen|tour|doan))\b/.test(text)) return { status: 'FULL' }
+    if (/\b(full|het (cho|ve)|kin cho|du (cho|khach)|huy (chuyen|tour|doan)|dong (doan|cho))\b/.test(text)) return { status: 'FULL' }
     const left = /\bcon (?:nhan |lai |trong |khoang )?:?\s*(\d{1,3})\s*(?:s|cho|khach|pax|slot|ghe|ve)?(?![\d/])\b/.exec(text)
     if (left) return { status: byLeft(Number(left[1])), left: Number(left[1]) }
     if (cell === 'date') return undefined

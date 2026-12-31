@@ -4,7 +4,7 @@ import { hasPermission, type ActorContext } from '@/shared/auth/guards'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
 import type { ImportSource } from '@/lib/ai-import/job-model'
 import { refreshTourSeats } from '@/lib/supplier-sheets/run'
-import { linkedProgram } from '@/lib/supplier-sheets/seats'
+import { linkedProgram, linkRows, sameSheetRow } from '@/lib/supplier-sheets/seats'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { GROUP_PERMISSION } from '@/lib/supplier-sheets/telegram-group'
 
@@ -23,12 +23,16 @@ export async function linkImportedTour(client: SupabaseClient, actor: ActorConte
     const store = new PriceSheetStore(client)
     const [sheet, links] = await Promise.all([store.byId(source.priceSheetId), store.tourLinks({ tourId })])
     if (!links) return ''
-    if (links.length) return links[0].programKey === source.programKey && links[0].programTab === source.programTab ? '' : 'Tour đã theo một dòng khác trong bảng nên giữ nguyên.'
+    const [link] = links
+    if (link && link.priceSheetId !== source.priceSheetId) return 'Tour đã theo một bảng khác nên giữ nguyên.'
     const programs = sheet?.programs ?? []
     // The table may have been read again since: a renamed row still holds the same file.
     const program = linkedProgram(source, programs) ?? programs.find((p) => p.links.includes(source.link))
     if (!program) return `Dòng này không còn trong bảng nhà cung cấp nên chưa nối. ${byHand}`
-    await store.linkTour(tourId, { priceSheetId: source.priceSheetId, programKey: program.key, programTab: program.tab, programName: program.name })
+    const row = { programKey: program.key, programTab: program.tab, programName: program.name }
+    if (link && linkRows(link).some((r) => sameSheetRow(r, row))) return ''
+    // A tour that already follows a row takes this one as well: its dates were just merged in.
+    await store.linkTour(tourId, link ? { ...link, also: [...(link.also ?? []), row] } : { ...row, priceSheetId: source.priceSheetId })
     await refreshTourSeats(websiteId, tourId)
     await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId, action: 'group_tour.seats.linked', entityType: 'group_tour', entityId: tourId, requestId, source: 'admin-ui', reason: `AI Import: ${program.name}`.slice(0, 200) })
     return 'Đã nối tour với bảng nhà cung cấp.'

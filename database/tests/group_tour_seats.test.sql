@@ -1,5 +1,5 @@
 -- group_tour_seats.test.sql
--- Tests for migrations/0072 and 0073, policies/0052 and 0053. Throw-away local Postgres only. Fake data only.
+-- Tests for migrations/0072, 0073 and 0083, policies/0052, 0053 and 0057. Throw-away local Postgres only. Fake data only.
 \set ON_ERROR_STOP 1
 set client_min_messages = warning;
 
@@ -93,6 +93,15 @@ select from pg_temp.check_sql('CEO keeps a web price', 'authenticated', 6, $$upd
 select from pg_temp.check_sql('SALES cannot', 'authenticated', 4, $$update group_tour_sheet_links set kept = '{}'$$, false);
 select from pg_temp.check_sql('PRODUCT cannot', 'authenticated', 5, $$update group_tour_sheet_links set kept = '{}'$$, false);
 select from pg_temp.check_sql('kept is an object', 'authenticated', 6, $$update group_tour_sheet_links set kept = '[]'$$, false);
+
+-- Many rows, one tour (migrations/0083) ------------------------------------------------
+select from pg_temp.check_sql('CEO adds a row', 'authenticated', 6, $$update group_tour_sheet_links set also = '[{"key": "b", "name": "B"}]'$$, true);
+select from pg_temp.check_sql('CEO links with rows', 'authenticated', 6,
+  $$insert into group_tour_sheet_links (tour_id, price_sheet_id, program_key, program_name, also) values ('75000000-0000-4000-8000-000000000002', '74000000-0000-4000-8000-000000000001', 'b', 'B', '[{"key": "c", "name": "C"}]')$$, true);
+select from pg_temp.check_sql('SALES cannot add a row', 'authenticated', 4, $$update group_tour_sheet_links set also = '[]'$$, false);
+select from pg_temp.check_sql('PRODUCT cannot add a row', 'authenticated', 5, $$update group_tour_sheet_links set also = '[]'$$, false);
+select from pg_temp.check_sql('anon cannot read rows', 'anon', null, $$select also from group_tour_sheet_links$$, false);
+select from pg_temp.check_sql('also is a list', 'authenticated', 6, $$update group_tour_sheet_links set also = '{}'$$, false);
 
 -- Another supplier: link and seats go.
 update group_tours set name = 'Tour thử 1b' where id = '75000000-0000-4000-8000-000000000001';

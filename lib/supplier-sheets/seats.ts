@@ -1,5 +1,5 @@
 import { diffPairs } from '@/lib/supplier-sheets/diff'
-import { upcoming, type SheetProgram, type SheetSeats, type SeatStatus } from '@/lib/supplier-sheets/model'
+import { upcoming, type SheetDeparture, type SheetProgram, type SheetSeats, type SeatStatus } from '@/lib/supplier-sheets/model'
 
 /**
  * "Số chỗ" of a supplier's table → the status of one departure (owner
@@ -80,21 +80,40 @@ export function rowSeats(cells: { seats: string; state: string; date: string }, 
 
 // Programme ↔ tour on the website ------------------------------------------------
 
-export type TourSheetLink = { tourId: string; priceSheetId: string; programKey: string; programTab?: string; programName: string }
+export type SheetRowRef = { programKey: string; programTab?: string; programName: string }
+/** `also`: more rows of the same table for the same tour. Suppliers often give each departure date its own row. */
+export type TourSheetLink = SheetRowRef & { tourId: string; priceSheetId: string; also?: SheetRowRef[] }
 export type TourSeats = { date: string; status?: SeatStatus; total?: number; left?: number; text: string; checkedAt: string }
 
 /** The programme a link points at. Another tab under the same key is another tour of the same name. */
 export const linkedProgram = (link: Pick<TourSheetLink, 'programKey' | 'programTab'>, programs: SheetProgram[]) => programs.find((p) => p.key === link.programKey && p.tab === link.programTab)
+
+export const linkRows = (link: SheetRowRef & { also?: SheetRowRef[] }): SheetRowRef[] => [link, ...(link.also ?? [])]
+export const sameSheetRow = (a: Pick<SheetRowRef, 'programKey' | 'programTab'>, b: Pick<SheetRowRef, 'programKey' | 'programTab'>) => a.programKey === b.programKey && a.programTab === b.programTab
+
+/** All rows a tour follows, read as one programme. On a date two rows share, the first with a price counts. */
+export function followedProgram(link: SheetRowRef & { also?: SheetRowRef[] }, programs: SheetProgram[]): SheetProgram | undefined {
+  const found = linkRows(link).flatMap((row) => linkedProgram(row, programs) ?? [])
+  if (found.length < 2) return found[0]
+  const dates = new Map<string, SheetDeparture>()
+  for (const d of found.flatMap((p) => p.departures)) if (dates.get(d.date)?.price === undefined) dates.set(d.date, d)
+  return { ...found[0], links: [...new Set(found.flatMap((p) => p.links))], departures: [...dates.values()].sort((a, b) => a.date.localeCompare(b.date)) }
+}
 
 /** Keys follow the row's name and number: a renamed or moved row keeps its tour. */
 export function followLinks(links: TourSheetLink[], before: SheetProgram[] | undefined, after: SheetProgram[]): TourSheetLink[] {
   if (!before) return links
   const { match, joined } = diffPairs(before, after)
   const next = new Map([...[...match].map(([now, old]) => [old, now] as const), ...joined])
-  return links.map((link) => {
-    const old = linkedProgram(link, before)
+  const follow = <T extends SheetRowRef>(row: T): T => {
+    const old = linkedProgram(row, before)
     const now = old && next.get(old)
-    return now ? { ...link, programKey: now.key, programTab: now.tab, programName: now.name } : link
+    return now ? { ...row, programKey: now.key, programTab: now.tab, programName: now.name } : row
+  }
+  return links.map((link) => {
+    const main = follow(link)
+    // Two rows the supplier joined into one stay in the list once.
+    return link.also?.length ? { ...main, also: link.also.map(follow).filter((r, i, all) => !sameSheetRow(r, main) && all.findIndex((x) => sameSheetRow(x, r)) === i) } : main
   })
 }
 

@@ -48,7 +48,11 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
   const seatLinks = sheets?.some((s) => s.programs?.some((p) => !p.daily)) ? await sheetStore.tourLinks({ sheetIds: sheets.map((s) => s.id) }) : null
   const seatTours = seatLinks ? await sheetStore.supplierTours(id, vietnamToday()) : []
 
-  const imports = sheets && hasPermission(actor, 'ai_import.run') ? { files: await listFileImports(client as never, id), links: seatLinks ?? [] } : null
+  const imports = sheets && hasPermission(actor, 'ai_import.run') ? {
+    files: await listFileImports(client as never, id),
+    links: seatLinks ?? [],
+    tours: seatLinks && ['group_tour.cost.update', 'group_tour.manage'].every((p) => hasPermission(actor, p)) ? await sheetStore.datesTargets(id, vietnamToday()) : [],
+  } : null
 
   const canDocs = SupplierDocService.canRead(actor)
   const docs = canDocs ? await service.list(actor, id) : []

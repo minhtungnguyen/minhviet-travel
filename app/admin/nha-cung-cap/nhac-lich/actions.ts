@@ -12,14 +12,15 @@ import { connectBot } from '@/lib/ai-marketing/telegram/webhook'
 import { makeStartCode } from '@/lib/ai-marketing/telegram/card'
 import { sheetIdFrom } from '@/lib/scheduled-combos/sheet-sync'
 import { SHAREPOINT_LINK } from '@/lib/google-sheets/download'
-import { priceSheetInputSchema } from '@/lib/supplier-sheets/model'
+import { priceSheetInputSchema, upcoming } from '@/lib/supplier-sheets/model'
 import { revalidatePublicTours } from '@/lib/group-tours/revalidate'
 import { GroupTourService } from '@/modules/group-tours/application/group-tour.service'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
 import { GroupTourCostRepository } from '@/lib/group-tour-costs/repository'
 import { GroupTourCostService } from '@/lib/group-tour-costs/service'
+import { rowDays } from '@/lib/supplier-sheets/add-dates'
 import { approvedDepartures, costInputs, nextKept, reviewCosts, reviewTour, sameRow } from '@/lib/supplier-sheets/review'
-import { doubtfulLink, linkedProgram } from '@/lib/supplier-sheets/seats'
+import { doubtfulLink, followedProgram, linkedProgram, linkRows, namesDiffer, sameSheetRow } from '@/lib/supplier-sheets/seats'
 import { readSheetNow, refreshTourSeats } from '@/lib/supplier-sheets/run'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { GROUP_CODE, GROUP_PERMISSION } from '@/lib/supplier-sheets/telegram-group'
@@ -95,6 +96,75 @@ export async function linkTourProgramAction(supplierId: string, tourId: string, 
   })
 }
 
+const rowRefSchema = z.object({ priceSheetId: z.string().uuid(), programKey: z.string().min(1), programTab: z.string().optional() })
+const seenSchema = z.array(z.object({ date: z.string(), price: z.number().optional() })).min(1).max(400)
+
+/**
+ * "Thêm ngày vào tour đã có": the tour follows this row from now on, and the
+ * row's new dates go into it at once, with the prices the person just saw.
+ * No AI. Dates the tour already has, or with an odd price, wait in "Chờ duyệt lên web".
+ */
+export async function addRowDatesAction(supplierId: string, tourId: string, rawRow: unknown, rawSeen: unknown): Promise<SheetActionResult> {
+  return run(async (actor) => {
+    const target = rowRefSchema.parse(rawRow)
+    const seen = seenSchema.parse(rawSeen)
+    const today = todayInVietnam()
+    const { store, supplier } = await supplierOf(supplierId)
+    const [sheets, targets, links] = await Promise.all([store.list({ supplierId }), store.datesTargets(supplierId, today), store.tourLinks({ tourId })])
+    const program = linkedProgram(target, sheets?.find((s) => s.id === target.priceSheetId)?.programs ?? [])
+    const tour = targets.find((t) => t.id === tourId)
+    if (!tour) throw new Error('Tour này không thuộc nhà cung cấp, hoặc bán theo lịch lặp hay theo hạng nên không thêm ngày từ bảng được.')
+    if (!hasPermission(actor, 'group_tour.manage') || (tour.status === 'PUBLISHED' && !hasPermission(actor, 'group_tour.publish'))) throw new Error('Bạn chưa có quyền sửa tour này.')
+    if (!program || program.daily || JSON.stringify(upcoming(program, today).map((d) => [d.date, d.price])) !== JSON.stringify(seen.map((d) => [d.date, d.price]))) throw new Error('Bảng vừa thay đổi. Tải lại trang rồi xem lại ngày và giá.')
+    if (namesDiffer(tour.name, program)) throw new Error('Tên chương trình không giống tên tour. Chọn lại tour.')
+    const days = rowDays(program)
+    if (days && days !== tour.days) throw new Error(`Chương trình này ${days} ngày, tour đã chọn ${tour.days} ngày. Chọn lại tour.`)
+
+    const [link] = links ?? []
+    if (link && link.priceSheetId !== target.priceSheetId) throw new Error('Tour này đang theo một bảng khác của nhà cung cấp.')
+    const row = { programKey: program.key, programTab: program.tab, programName: program.name }
+    if (!link || !linkRows(link).some((r) => sameSheetRow(r, row))) await store.linkTour(tourId, link ? { ...link, also: [...(link.also ?? []), row] } : { ...row, priceSheetId: target.priceSheetId })
+
+    const { client, tour: full } = await reviewed(tourId)
+    const { rows } = reviewTour(full, program, full.kept, today)
+    const add = rows.filter((r) => r.kind === 'NEW' && !r.far)
+    const wait = rows.filter((r) => r.kind === 'PRICE' || (r.kind === 'NEW' && r.far)).length
+    // Dates the tour had from elsewhere: nothing is taken off, but the person should know why they get asked.
+    const others = full.published ? reviewTour(full, followedProgram(full.link, sheets?.find((s) => s.id === target.priceSheetId)?.programs ?? []), full.kept, today).rows.filter((r) => r.kind === 'GONE').length : 0
+    if (add.length) {
+      await new GroupTourService(new GroupTourRepository(client), client, recordAuditLog).mergeApprovedDates(actor, tourId, approvedDepartures(full, add.map((r) => ({ ...r, prices: r.suggested }))), newRequestId())
+      if (full.published) revalidatePublicTours()
+      await saveCosts(actor, tourId, add.map((r) => r.date)).catch(() => 0)
+    }
+    await refreshTourSeats(supplier.websiteId, tourId)
+    await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: supplier.websiteId, action: 'group_tour.sheet_row.added', entityType: 'group_tour', entityId: tourId, requestId: newRequestId(), source: 'admin-ui', reason: `${program.name}: ${add.map((r) => r.date).join(', ')}`.slice(0, 500) })
+    revalidatePath('/admin/tour-ghep', 'layout')
+    return {
+      message: [
+        add.length ? `Đã thêm ${add.length} ngày vào tour "${full.name}"${full.published ? ', web cập nhật ngay' : ' (bản nháp)'}.` : `Tour "${full.name}" đã có đủ ngày của dòng này.`,
+        wait ? (full.published ? `${wait} ngày có giá khác tour, đang chờ duyệt ở trang Nhắc lịch.` : `${wait} ngày có giá khác tour: mở tour để sửa.`) : '',
+        others ? `${others} ngày khác của tour không có trong các dòng đang theo: nếu bảng ghi ở dòng khác thì thêm dòng đó, trang Nhắc lịch sẽ thôi hỏi bỏ ngày.` : '',
+        'Từ giờ tour theo cả dòng này trong bảng.',
+      ].filter(Boolean).join(' '),
+    }
+  })
+}
+
+/** The tour stops following one of its extra rows. Its dates stay until someone approves taking them off. */
+export async function dropTourRowAction(supplierId: string, tourId: string, rawRow: unknown): Promise<SheetActionResult> {
+  return run(async (actor) => {
+    const row = rowRefSchema.omit({ priceSheetId: true }).parse(rawRow)
+    const { store, supplier } = await supplierOf(supplierId)
+    if (!(await store.datesTargets(supplierId, todayInVietnam())).some((t) => t.id === tourId)) throw new Error('Tour này không thuộc nhà cung cấp.')
+    const [link] = (await store.tourLinks({ tourId })) ?? []
+    if (!link?.also?.some((r) => sameSheetRow(r, row))) throw new Error('Tour không còn theo dòng này. Tải lại trang.')
+    await store.linkTour(tourId, { ...link, also: link.also.filter((r) => !sameSheetRow(r, row)) })
+    await refreshTourSeats(supplier.websiteId, tourId)
+    await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: supplier.websiteId, action: 'group_tour.sheet_row.removed', entityType: 'group_tour', entityId: tourId, requestId: newRequestId(), source: 'admin-ui', reason: row.programKey.slice(0, 200) })
+    return { message: 'Tour không theo dòng đó nữa. Ngày của dòng đó vẫn còn trên web; trang Nhắc lịch sẽ hỏi có bỏ hay không.' }
+  })
+}
+
 /** Opens Telegram's own "add the bot to a group" screen; the group is saved when Telegram sends the code back. */
 export async function linkSupplierGroupAction(): Promise<SheetActionResult> {
   return run(async (actor) => {
@@ -117,7 +187,7 @@ async function reviewed(tourId: string) {
   const tour = (await store.linkedTours({ tourId }))?.[0]
   const sheet = tour && (await store.byId(tour.link.priceSheetId))
   if (!tour || !sheet) throw new Error('Tour này không còn nối với bảng nào. Tải lại trang.')
-  return { client, store, tour, sheet, program: linkedProgram(tour.link, sheet.programs ?? []), today: todayInVietnam() }
+  return { client, store, tour, sheet, program: followedProgram(tour.link, sheet.programs ?? []), today: todayInVietnam() }
 }
 
 const CHANGED = 'Bảng hoặc tour vừa thay đổi. Tải lại trang rồi xem lại trước khi duyệt.'

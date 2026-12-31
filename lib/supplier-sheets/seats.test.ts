@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseSupplierSheets } from '@/lib/supplier-sheets/parse'
 import type { SheetProgram } from '@/lib/supplier-sheets/model'
-import { doubtfulLink, followLinks, linkedProgram, mergeSeats, readSeats, rowSeats, seatRows, suggestPrograms, withSeatStatus, type TourSheetLink } from '@/lib/supplier-sheets/seats'
+import { doubtfulLink, followedProgram, followLinks, linkedProgram, mergeSeats, readSeats, rowSeats, seatRows, suggestPrograms, withSeatStatus, type TourSheetLink } from '@/lib/supplier-sheets/seats'
 
 // Fake suppliers and tours; the wording copies the ways suppliers really write seats.
 const TODAY = '2026-12-28'
@@ -105,6 +105,28 @@ describe('nối tour với chương trình', () => {
     const list = [program('1', 'BẮC KINH - THƯỢNG HẢI', ['2027-01-01']), program('2', 'BẮC KINH - THƯỢNG HẢI', ['2027-02-01', '2027-02-08']), program('3', 'PHÚ QUỐC', ['2027-02-01'])]
     const found = suggestPrograms({ name: 'Tour Bắc Kinh Thượng Hải 5N4Đ', dates: ['2027-02-01', '2027-02-08'] }, list, TODAY)
     expect(found.map((f) => [f.program.key, f.sameDates])).toEqual([['2', 2], ['1', 0]])
+  })
+})
+
+describe('một tour theo nhiều dòng', () => {
+  const many: TourSheetLink = { ...link, programKey: 'a', also: [{ programKey: 'b', programName: 'B' }, { programKey: 'x', programName: 'X' }] }
+  it('reads the rows as one programme, dates in order, rows that are gone left out', () => {
+    const rows = [program('a', 'A', ['2027-03-01']), program('b', 'B', ['2027-01-01', '2027-03-01']), program('c', 'C', ['2027-02-01'])]
+    expect(followedProgram(many, rows)).toMatchObject({ key: 'a', departures: [{ date: '2027-01-01' }, { date: '2027-03-01' }] })
+    expect(followedProgram(many, rows.slice(1))?.key).toBe('b')
+    expect(followedProgram(many, [])).toBeUndefined()
+  })
+  it('on a date two rows share, the first with a price counts', () => {
+    const at = (key: string, price?: number): SheetProgram => ({ key, name: key, links: [], departures: [{ date: '2027-01-01', price }] })
+    expect(followedProgram(many, [at('a'), at('b', 5), at('x', 6)])?.departures).toEqual([{ date: '2027-01-01', price: 5 }])
+    expect(followedProgram(many, [at('a', 4), at('b', 5)])?.departures[0].price).toBe(4)
+  })
+  it('every row is followed when the table moves; two rows joined into one stay once', () => {
+    const doc = (id: string) => [`https://docs.google.com/document/d/${id}/edit`]
+    const before = [program('a', 'A', ['2027-01-01'], undefined, doc('A')), program('b', 'B', ['2027-02-01'], undefined, doc('B'))]
+    const two = { ...many, also: [{ programKey: 'b', programName: 'B' }] }
+    expect(followLinks([two], before, [before[0], program('b2', 'B2', ['2027-02-01'], undefined, doc('B'))])[0].also).toEqual([{ programKey: 'b2', programTab: undefined, programName: 'B2' }])
+    expect(followLinks([{ ...two, also: [{ programKey: 'a', programName: 'A' }] }], before, before)[0].also).toEqual([])
   })
 })
 

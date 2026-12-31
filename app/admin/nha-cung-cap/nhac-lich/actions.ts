@@ -20,7 +20,7 @@ import { GroupTourCostRepository } from '@/lib/group-tour-costs/repository'
 import { GroupTourCostService } from '@/lib/group-tour-costs/service'
 import { rowDays } from '@/lib/supplier-sheets/add-dates'
 import { approvedDepartures, costInputs, nextKept, reviewCosts, reviewTour, sameRow } from '@/lib/supplier-sheets/review'
-import { doubtfulLink, followedProgram, linkedProgram, linkRows, namesDiffer, sameSheetRow } from '@/lib/supplier-sheets/seats'
+import { doubtfulLink, followedProgram, linkedProgram, linkRows, namesDiffer, routeDiffers, sameSheetRow } from '@/lib/supplier-sheets/seats'
 import { readSheetNow, refreshTourSeats } from '@/lib/supplier-sheets/run'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { GROUP_CODE, GROUP_PERMISSION } from '@/lib/supplier-sheets/telegram-group'
@@ -117,6 +117,7 @@ export async function addRowDatesAction(supplierId: string, tourId: string, rawR
     if (!hasPermission(actor, 'group_tour.manage') || (tour.status === 'PUBLISHED' && !hasPermission(actor, 'group_tour.publish'))) throw new Error('Bạn chưa có quyền sửa tour này.')
     if (!program || program.daily || JSON.stringify(upcoming(program, today).map((d) => [d.date, d.price])) !== JSON.stringify(seen.map((d) => [d.date, d.price]))) throw new Error('Bảng vừa thay đổi. Tải lại trang rồi xem lại ngày và giá.')
     if (namesDiffer(tour.name, program)) throw new Error('Tên chương trình không giống tên tour. Chọn lại tour.')
+    if (routeDiffers(tour.name, program)) throw new Error('Dòng này đi theo thứ tự khác với tour đã chọn. Chọn lại tour.')
     const days = rowDays(program)
     if (days && days !== tour.days) throw new Error(`Chương trình này ${days} ngày, tour đã chọn ${tour.days} ngày. Chọn lại tour.`)
 

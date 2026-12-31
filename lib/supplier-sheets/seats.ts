@@ -123,12 +123,22 @@ export const seatRows = (program: SheetProgram | undefined, today: string, check
 
 /** Words that name a place, not "6N5Đ", "bay thẳng" or "chương trình cao cấp", which every tour has. */
 const COMMON = new Set('tour bay thang hang khong chuong trinh cao cap tiet kiem khoi hanh ngay dem tron khach san tai tang mien phi gia tet duong lich nguyen dan cung hon ngoc dao quoc the gioi kham pha hanh trinh mua airlines'.split(' '))
-const placeWords = (text: string) => new Set(fold(text).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/^\d/.test(w) && !COMMON.has(w)))
+const placeList = (text: string) => fold(text).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/^\d/.test(w) && !COMMON.has(w))
+const placeWords = (text: string) => new Set(placeList(text))
 
 /** Not one place in common: Dubai linked to a Japan programme. */
 export function namesDiffer(tourName: string, program: SheetProgram): boolean {
   const mine = placeWords(tourName)
   return mine.size > 0 && ![...placeWords([program.name, program.remark].filter(Boolean).join(' '))].some((w) => mine.has(w))
+}
+
+/** The same places in another order: Osaka → Tokyo is not Tokyo → Osaka, the flights and every day differ. */
+export function routeDiffers(tourName: string, program: Pick<SheetProgram, 'name' | 'remark'>): boolean {
+  // A word said twice ("Hải Phòng – … – Thượng Hải") says nothing about the order.
+  const once = (text: string) => placeList(text).filter((w, _, all) => all.indexOf(w) === all.lastIndexOf(w))
+  const mine = once(tourName)
+  const order = once([program.name, program.remark].filter(Boolean).join(' ')).map((w) => mine.indexOf(w)).filter((i) => i >= 0)
+  return order.some((at, i) => i > 0 && at < order[i - 1])
 }
 
 /** Why a link looks wrong, in words for staff; nothing when it looks right. */

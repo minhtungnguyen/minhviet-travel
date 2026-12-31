@@ -12,12 +12,22 @@ const tour = (id: string, name: string, more: Partial<DatesTarget> = {}): DatesT
 
 describe('thêm ngày vào tour đã có', () => {
   it('reads the number of days', () => {
+    expect([rowDays({ section: 'CUNG ĐƯỜNG VÀNG (06 NGÀY 05 ĐÊM)' }), rowDays({ remark: 'OSAKA - TOKYO · 6 Ngày 5 Đêm - Bay thẳng' }), rowDays({ section: 'HÀN QUỐC 2026 - MÙA HÈ' })]).toEqual([6, 6, undefined])
     expect([rowDays({ duration: '6N5Đ' }), rowDays({ duration: '6 ngày 5 đêm' }), rowDays({ duration: 'hỏi' }), rowDays({})]).toEqual([6, 6, undefined, undefined])
   })
   it('offers tours to the same places with the same length, and only the dates they lack', () => {
     const tours = [tour('t1', 'Tour Bắc Kinh Thượng Hải', { dates: ['2027-01-05'] }), tour('t2', 'Tour Bắc Kinh Thượng Hải dài ngày', { days: 7 }), tour('t3', 'Tour Dubai Abu Dhabi')]
     const found = addTargets(row('a', [['2027-01-05', 10], ['2027-02-06', 12], ['2027-03-06'], ['2026-12-01', 9]]), 's', tours, [], [], TODAY)
     expect(found.map((t) => [t.tour.id, t.newDates])).toEqual([['t1', ['2027-02-06']]])
+  })
+  it('never offers a tour that visits the places in another order', () => {
+    const tours = [tour('t1', 'Nhật Bản 5N4Đ: Osaka – Kyoto – Nagoya – Núi Phú Sĩ – Tokyo'), tour('t2', 'Nhật Bản 5N4Đ: Tokyo – Núi Phú Sĩ – Nagoya – Kyoto – Osaka')]
+    const ids = (name: string) => addTargets(row('a', [['2027-01-05', 10]], { name }), 's', tours, [], [], TODAY).map((t) => t.tour.id)
+    expect(ids('OSAKA – KYOTO – NAGOYA – NÚI PHÚ SĨ – TOKYO')).toEqual(['t1'])
+    expect(ids('TOKYO – NÚI PHÚ SĨ – NAGOYA – KYOTO – OSAKA')).toEqual(['t2'])
+    expect(ids('NAGOYA - OSAKA - KYOTO - PHÚ SĨ - TOKYO')).toEqual([])
+    const china = addTargets(row('a', [['2027-01-05', 10]], { name: 'HẢI PHÒNG - BẮC KINH - THƯỢNG HẢI' }), 's', [tour('t3', 'Tour Bắc Kinh Thượng Hải 5N4Đ')], [], [], TODAY)
+    expect(china).toHaveLength(1)
   })
   it('leaves out tours of another table, daily tours and rows without a price', () => {
     const tours = [tour('t1', 'Tour Bắc Kinh Thượng Hải')]

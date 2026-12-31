@@ -105,6 +105,8 @@ export function buildProgramModel(
     texts: GroupTourPageContent['program']
     giftTexts: GroupTourPageContent['gifts']
     pickupTexts: GroupTourPageContent['pickup']
+    /** "Liên hệ để biết chỗ", printed beside dates whose seats must be asked. */
+    askLabel?: string
   },
 ): ProgramModel {
   const { today } = input
@@ -152,7 +154,7 @@ export function buildProgramModel(
       returnDate: returnDateOf(d, tour.durationDays, tour.durationNights),
       priceAdult: d.priceAdult,
       priceChild: kids.child,
-      note: d.note,
+      note: [d.askSeats && effectiveStatus(d) !== 'FULL' ? input.askLabel : undefined, d.note].filter(Boolean).join('. ') || undefined,
       full: effectiveStatus(d) === 'FULL',
     }
   })

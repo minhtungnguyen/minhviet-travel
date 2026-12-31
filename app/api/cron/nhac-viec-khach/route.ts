@@ -18,6 +18,7 @@ import {
 import { buildWorkflowDigestTelegram } from '@/lib/my-work/workflow-digest'
 import { endOfVnDay, isOverdue, sortWork, stepDue, type MyWorkItem } from '@/lib/my-work/my-work'
 import { CHANNEL_SPECS, isShareChannel } from '@/lib/share-kit/share-kit'
+import { remindSeatRequests } from '@/lib/seat-requests/notify'
 import { readLatestStepActions } from '@/modules/pipelines/infrastructure/pipeline-history'
 
 export const dynamic = 'force-dynamic'
@@ -112,7 +113,12 @@ export async function GET(req: NextRequest) {
       await admin.from('form_submissions').update({ next_action_reminded_for: l.dueAt }).eq('id', l.id)
       sent.soon += 1
     }
-    return NextResponse.json({ ok: true, mode: 'sap-han', telegramConfigured: Boolean(telegram), ...sent })
+    // Seats asked from a supplier, still no answer after 4 working hours.
+    const seats = await remindSeatRequests(db.websiteId, now).catch((e) => {
+      console.error('[nhac-viec-khach] seat reminders failed', { message: e instanceof Error ? e.message : 'unknown' })
+      return 0
+    })
+    return NextResponse.json({ ok: true, mode: 'sap-han', telegramConfigured: Boolean(telegram), ...sent, seats })
   }
 
   const digest = buildDigestTelegram(overdue, today, names, appUrl())

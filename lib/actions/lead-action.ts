@@ -128,6 +128,8 @@ export async function submitLeadAction(
     groupSize: textOrUndefined(formData.get('groupSize'), 120),
     guestType: textOrUndefined(formData.get('guestType'), 120),
     extraInterests: textOrUndefined(formData.get('extraInterests'), 300),
+    // Tour ghép: the picked date, so the server can tell whether the supplier must be asked for seats.
+    departureDate: isoDateOrUndefined(formData.get('departureDate')),
     // Hotel quote (audit 20/12, mục G): stay dates, rooms and guests. Kept in
     // the lead's payload JSON like the MICE fields above (no new column).
     stayCheckIn: isoDateOrUndefined(formData.get('stayCheckIn')),

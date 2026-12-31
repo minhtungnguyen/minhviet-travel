@@ -15,6 +15,8 @@ export type DeparturePickedDetail = {
   label: string
   /** YYYY-MM-DD */
   date: string
+  /** Seats unknown: the request also becomes a question to the supplier. */
+  ask?: boolean
   /** Standard price of that day; missing = not priced, or by the option table. */
   prices?: GuestPrices
 }
@@ -31,6 +33,7 @@ export function GroupTourQuoteTabs({
   booking,
   pickups = [],
   pickupText,
+  askSeats = false,
 }: {
   content: FinalCtaContent
   serviceOptions: { value: string; label: string }[]
@@ -40,8 +43,11 @@ export function GroupTourQuoteTabs({
   booking?: GroupTourPageContent['quote']['booking']
   pickups?: PublicPickup[]
   pickupText: PickupText
+  /** Seats must be asked: the form also asks how many people go. */
+  askSeats?: boolean
 }) {
-  const [departure, setDeparture] = useState<string>()
+  const [picked, setPicked] = useState<DeparturePickedDetail>()
+  const departure = picked?.label
   const [comparing, setComparing] = useState<string[]>([])
   const [pickupId, choosePickup] = usePickupChoice(pickups)
   const priceDiffers = hasPriceDifference(pickups)
@@ -49,7 +55,7 @@ export function GroupTourQuoteTabs({
   const pickupLabel = pickup ? pickupLeadLabel(pickup, pickupText, priceDiffers) : pickupId === OTHER_PICKUP ? pickupText.formOther : undefined
 
   useEffect(() => {
-    const onPick = (event: Event) => setDeparture((event as CustomEvent<DeparturePickedDetail>).detail.label)
+    const onPick = (event: Event) => setPicked((event as CustomEvent<DeparturePickedDetail>).detail)
     const onAdvice = (event: Event) => setComparing((event as CustomEvent<CompareAdviceDetail>).detail.tours.slice(0, 4))
     window.addEventListener(DEPARTURE_PICKED_EVENT, onPick)
     window.addEventListener(COMPARE_ADVICE_EVENT, onAdvice)
@@ -110,12 +116,14 @@ export function GroupTourQuoteTabs({
         content={content}
         serviceOptions={serviceOptions}
         defaultTab="individual"
+        groupSize={askSeats}
         prefill={{
           source: 'GROUP_TOUR',
           landingIntent: market === 'INTERNATIONAL' ? 'GROUP_TOUR_INTERNATIONAL' : 'GROUP_TOUR_DOMESTIC',
           serviceType: 'GROUP_TOUR',
           defaultServiceInterest: serviceValue,
           aiContext: context || undefined,
+          departureDate: picked?.date,
           submitLabel: booking?.submitLabel,
           successMessage: booking?.successMessage,
           // The homepage line under the button promises a quote; a priced tour says what happens to the hold request.

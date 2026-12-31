@@ -22,6 +22,7 @@ export async function GroupTourQuoteForm({
   tourName,
   booking,
   pickups,
+  askSeats,
 }: {
   market: GroupTourMarket
   title: string
@@ -31,6 +32,7 @@ export async function GroupTourQuoteForm({
   booking?: GroupTourPageContent['quote']['booking']
   /** The tour's pickup points: the form then has a "Điểm đón" box. */
   pickups?: PublicPickup[]
+  askSeats?: boolean
 }) {
   const [{ finalCta, coreServices }, page] = await Promise.all([
     getHomepageContent(),
@@ -54,6 +56,7 @@ export async function GroupTourQuoteForm({
             booking={booking}
             pickups={pickups}
             pickupText={page.pickup}
+            askSeats={askSeats}
           />
         </div>
       </div>

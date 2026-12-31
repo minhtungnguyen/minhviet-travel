@@ -42,6 +42,7 @@ export function ConsultationTabs({
   defaultTab = 'organization',
   prefill,
   homepageFields = false,
+  groupSize = false,
 }: {
   content: FinalCtaContent
   serviceOptions: { value: string; label: string }[]
@@ -57,6 +58,8 @@ export function ConsultationTabs({
     showEventDetails?: boolean
     /** Forwarded straight to `LeadForm`'s own `aiContext` prop — e.g. the /insurance calculator's computed zone/plan/fee summary. */
     aiContext?: string
+    /** Tour ghép: the date picked in the calendar (YYYY-MM-DD). */
+    departureDate?: string
     /** Hotel pages: stay boxes (dates, rooms, guests). */
     stayFields?: StayFieldsText
     /** Replaces the default submit button text / thank-you message (tour ghép: hold request, not a confirmed seat). */
@@ -71,6 +74,8 @@ export function ConsultationTabs({
    * `content.title` above the tabs.
    */
   homepageFields?: boolean
+  /** Only the group size box of `homepageFields` (tour ghép whose seats must be asked: the supplier wants the number). */
+  groupSize?: boolean
 }) {
   const heading = homepageFields ? content.title?.trim() : undefined
   const titleAs = heading ? 'h3' : 'h2'
@@ -114,7 +119,9 @@ export function ConsultationTabs({
                   extraInterestsLabel: corporate.extraInterestsLabel,
                   extraInterests: corporate.extraInterests,
                 }
-              : undefined
+              : groupSize
+                ? { groupSizeLabel: corporate.groupSizeLabel, groupSizePlaceholder: corporate.groupSizePlaceholder }
+                : undefined
           }
           phone={phone}
           zaloHref={zaloHref}
@@ -127,7 +134,7 @@ export function ConsultationTabs({
           serviceOptions={homepageFields ? individual.serviceOptions : serviceOptions}
           titleAs={titleAs}
           groupProfile={
-            homepageFields
+            homepageFields || groupSize
               ? { groupSizeLabel: individual.groupSizeLabel, groupSizePlaceholder: individual.groupSizePlaceholder }
               : undefined
           }

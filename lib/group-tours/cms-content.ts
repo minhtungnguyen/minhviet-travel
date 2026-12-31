@@ -77,6 +77,19 @@ export const groupTourPageSchema = z.object({
       submitLabel: z.string().min(1),
       successMessage: z.string().min(1),
     }),
+    /** Nhà cung cấp không cho xem số chỗ: mời khách hỏi, Minh Việt hỏi lại họ (owner 31/12/2026). */
+    ask: z.object({
+      label: z.string().min(1),
+      dateButton: z.string().min(1),
+      zaloButton: z.string().min(1),
+      dateHint: z.string().min(1),
+      buttonNote: z.string().min(1),
+      title: z.string().min(1),
+      eyebrow: z.string().min(1),
+      formNote: z.string().min(1),
+      submitLabel: z.string().min(1),
+      successMessage: z.string().min(1),
+    }),
   }),
   faq: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).max(12),
   /** Chữ quanh "Quà tặng đặc biệt" và "bữa chính" (owner 14/12/2026). Quà của từng tour sửa trong Admin → Tour ghép. */
@@ -259,6 +272,19 @@ const COMPARE_LABELS: GroupTourPageContent['compare'] = {
 }
 
 /** Chữ dùng chung cho hai trang; `{date}` được thay bằng ngày khách chọn. */
+export const GROUP_TOUR_ASK_LABELS: GroupTourPageContent['quote']['ask'] = {
+  label: 'Liên hệ để biết chỗ',
+  dateButton: 'Hỏi chỗ ngày {date}',
+  zaloButton: 'Nhắn Zalo hỏi chỗ',
+  dateHint: 'Chọn ngày để hỏi chỗ.',
+  buttonNote: 'Tư vấn viên kiểm tra chỗ rồi báo lại anh/chị. Chưa cần đặt cọc ở bước này.',
+  title: 'Hỏi chỗ tour này',
+  eyebrow: 'Hỏi chỗ',
+  formNote: 'Chỗ của tour thay đổi mỗi ngày. Tư vấn viên kiểm tra rồi báo lại anh/chị.',
+  submitLabel: 'Gửi câu hỏi về chỗ',
+  successMessage: 'Đã nhận câu hỏi. Tư vấn viên kiểm tra chỗ rồi liên hệ báo lại anh/chị.',
+}
+
 const QUOTE_LABELS = {
   dateButton: 'Nhận báo giá ngày {date}',
   dateHint: 'Chọn ngày để nhận báo giá.',
@@ -272,6 +298,7 @@ const QUOTE_LABELS = {
     submitLabel: 'Gửi yêu cầu giữ chỗ',
     successMessage: 'Đã nhận yêu cầu. Đây chưa phải là xác nhận giữ chỗ, tư vấn viên sẽ liên hệ báo còn chỗ hay không.',
   },
+  ask: GROUP_TOUR_ASK_LABELS,
 } satisfies Partial<GroupTourPageContent['quote']>
 
 const programText = (marketLabel: string): GroupTourPageContent['program'] => ({
@@ -421,7 +448,7 @@ const sectionLabels = {
   listing: 'Tiêu đề danh sách tour',
   benefits: 'Vì sao đặt qua Minh Việt',
   compare: 'So sánh tour (ô trên thẻ tour, câu hướng dẫn, thanh cuối màn hình)',
-  quote: 'Nút và form trang chi tiết (các ô đầu: tour chưa có giá; khung dưới: tour đã có giá)',
+  quote: 'Nút và form trang chi tiết (các ô đầu: tour chưa có giá; khung dưới: tour đã có giá; khung "ask": nhà cung cấp phải hỏi mới biết còn chỗ)',
   faq: 'Hỏi đáp',
   gifts: 'Quà tặng đặc biệt và số bữa chính (chữ trên thẻ tour, trang chi tiết)',
   pickup: 'Điểm đón (trang tour, thẻ tour, bộ lọc, form giữ chỗ, PDF). Giữ nguyên {area}, {date}, {count}: web tự thay',

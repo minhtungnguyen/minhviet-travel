@@ -32,7 +32,7 @@ type Draft = { id: string | null; categoryKey: string; label: string; link: stri
 function priceLines(list: SheetDeparture[]) {
   const groups = new Map<string, { first: SheetDeparture; dates: string[] }>()
   for (const d of list) {
-    const key = `${d.price}|${d.com}|${d.comNote}`
+    const key = `${d.price}|${d.com}|${d.comNote}|${d.line}|${d.check}`
     const group = groups.get(key) ?? { first: d, dates: [] }
     group.dates.push(d.date)
     groups.set(key, group)
@@ -67,7 +67,8 @@ function Program({ p, today, sheet, imports }: { p: SheetProgram; today: string;
         </span>
         <span className="text-xs text-muted-foreground">{dates.length ? `${dates.length} ngày, đến ${formatVnDate(last)}` : 'Chưa có ngày sắp tới'}</span>
         {dates.length > 0 && left !== undefined && left <= remindDays && <DaysLeft days={left} />}
-        {p.doubts && dates.length > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Cần xem lại</span>}
+        {p.stopped && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Họ đã dừng bán</span>}
+        {p.doubts && (dates.length > 0 || sheet.sourceType === 'DOC') && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Cần xem lại</span>}
         {state && <RowStateBadge state={state} />}
       </summary>
       <div className="mt-2 space-y-2 text-sm">
@@ -80,7 +81,11 @@ function Program({ p, today, sheet, imports }: { p: SheetProgram; today: string;
               <tbody>
                 {priceLines(dates).map(({ first, dates: days }) => (
                   <tr key={days[0]} className="border-t border-border/60 align-top tabular-nums">
-                    <td className="py-1.5 pr-1.5 sm:pr-3">{shortDates(days)}</td>
+                    <td className="py-1.5 pr-1.5 sm:pr-3">
+                      {shortDates(days)}
+                      {first.check && <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Cần xem lại</span>}
+                      {first.line && <span className="mt-0.5 block max-w-md font-normal whitespace-pre-line text-muted-foreground">Họ viết: {first.line}</span>}
+                    </td>
                     <td className="px-1.5 sm:px-3 py-1.5 text-right">{first.price === undefined ? <span className="font-semibold text-amber-700">Chưa có giá</span> : money(first.price)}</td>
                     <td className="px-1.5 sm:px-3 py-1.5 text-right">{first.com === undefined && first.comNote ? first.comNote : money(first.com)}{first.com !== undefined && first.comNote && <span className="block text-xs text-muted-foreground">{first.comNote}</span>}</td>
                     <td className="py-1.5 pl-1.5 sm:pl-3 text-right font-semibold">{money(costOf(first))}</td>
@@ -152,7 +157,7 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
     })
   const edit = (s?: PriceSheet) => {
     setMessage(null)
-    setDraft({ id: s?.id ?? null, categoryKey: s?.categoryKey ?? serviceTypes[0] ?? '', label: s?.label ?? '', link: s ? sheetUrl(s.sheetId) : '', enabled: s?.enabled ?? true, remindDays: String(s?.remindDays ?? REMIND_DAYS_DEFAULT), tabs: s?.tabs ?? [], skippedTabs: s?.skippedTabs ?? [] })
+    setDraft({ id: s?.id ?? null, categoryKey: s?.categoryKey ?? serviceTypes[0] ?? '', label: s?.label ?? '', link: s ? sheetUrl(s.sheetId, s.sourceType) : '', enabled: s?.enabled ?? true, remindDays: String(s?.remindDays ?? REMIND_DAYS_DEFAULT), tabs: s?.tabs ?? [], skippedTabs: s?.skippedTabs ?? [] })
   }
 
   return (
@@ -175,8 +180,8 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
         <form className="mt-3 grid gap-4 rounded-xl border-2 border-primary/30 p-4 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); run(() => savePriceSheetAction(supplierId, draft.id, draft), true) }}>
           <label className="block space-y-1 text-sm sm:col-span-3">
             <span className="font-medium">Link bảng tổng hợp *</span>
-            <input required type="url" className={INPUT} value={draft.link} placeholder="https://docs.google.com/spreadsheets/d/..." onChange={(e) => setDraft({ ...draft, link: e.target.value })} />
-            <span className="block text-xs text-muted-foreground">Google Sheet hoặc Excel trên SharePoint, mở được bằng link mà không cần đăng nhập. File nhiều tab chỉ cần một link, không cần link từng tab.</span>
+            <input required type="url" className={INPUT} value={draft.link} placeholder="https://docs.google.com/..." onChange={(e) => setDraft({ ...draft, link: e.target.value })} />
+            <span className="block text-xs text-muted-foreground">Google Sheet, Google Tài liệu (danh sách chữ) hoặc Excel trên SharePoint, mở được bằng link mà không cần đăng nhập. File nhiều tab chỉ cần một link, không cần link từng tab.</span>
           </label>
           <label className="block space-y-1 text-sm">
             <span className="font-medium">Mảng dịch vụ</span>
@@ -216,7 +221,7 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
 
       {sheets.length === 0 && !draft && <p className="mt-3 text-sm text-muted-foreground">Chưa có link bảng nào.</p>}
       {sheets.map((s) => {
-        const programs = [...(s.programs ?? [])].sort((a, b) => Number(!running(a, today)) - Number(!running(b, today)))
+        const programs = [...(s.programs ?? [])].sort((a, b) => Number(!running(a, today)) - Number(!running(b, today)) || (s.sourceType === 'DOC' ? Number(!a.doubts) - Number(!b.doubts) : 0))
         const groups = s.tabs.filter((t) => programs.some((p) => p.tab === t))
         const unread = programs.find((p) => p.daily)?.daily?.table.unreadTabs ?? []
         const news = history.filter((h) => h.priceSheetId === s.id)
@@ -224,7 +229,7 @@ export function SupplierPriceSheets({ supplierId, serviceTypes, sheets, history,
           <div key={s.id} className="mt-4 rounded-xl border border-border p-3 sm:p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="min-w-0 flex-1 basis-48 text-sm font-semibold">{s.label || categoryName(categories, s.categoryKey)}</h3>
-              <a href={sheetUrl(s.sheetId)} target="_blank" rel="noreferrer noopener" className={SMALL}><ExternalLink className="size-3.5" aria-hidden /> Mở bảng</a>
+              <a href={sheetUrl(s.sheetId, s.sourceType)} target="_blank" rel="noreferrer noopener" className={SMALL}><ExternalLink className="size-3.5" aria-hidden /> Mở bảng</a>
               {canEdit && <button type="button" disabled={pending} onClick={() => run(() => readPriceSheetAction(supplierId, s.id))} className={SMALL}><RefreshCw className={cn('size-3.5', pending && 'animate-spin')} aria-hidden /> Đọc ngay</button>}
               {canEdit && <button type="button" onClick={() => edit(s)} className={SMALL}><Pencil className="size-3.5" aria-hidden /> Sửa</button>}
             </div>

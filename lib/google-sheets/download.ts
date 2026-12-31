@@ -48,6 +48,23 @@ export async function downloadSheetFile(sheetId: string): Promise<Buffer> {
   return readFile(res, 'Google')
 }
 
+/** A Google Doc shared by link, as the phone page shows it. Read only. */
+export async function downloadDocHtml(docId: string): Promise<string> {
+  let res: Response
+  let html: string
+  try {
+    res = await fetch(`https://docs.google.com/document/d/${docId}/mobilebasic`, { cache: 'no-store', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+    // A private file ends on Google's sign-in page.
+    if ([401, 403, 404].includes(res.status) || (res.url && new URL(res.url).host !== 'docs.google.com')) throw new Error(NO_ACCESS)
+    html = res.ok ? await res.text() : ''
+  } catch (e) {
+    throw e instanceof Error && e.message === NO_ACCESS ? e : new Error('Không tải được danh sách từ Google.')
+  }
+  if (!res.ok) throw new Error(`Google trả lỗi ${res.status} khi tải danh sách.`)
+  if (html.length > MAX_BYTES) throw new Error('Danh sách lớn hơn 10 MB.')
+  return html
+}
+
 async function readFile(res: Response, from: string): Promise<Buffer> {
   if ([401, 403, 404].includes(res.status)) throw new Error(NO_ACCESS)
   if (!res.ok) throw new Error(`${from} trả lỗi ${res.status} khi tải bảng.`)

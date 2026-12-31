@@ -18,7 +18,14 @@ export const sheetSeatsSchema = z.object({ status: seatStatusSchema.optional(), 
 export type SheetSeats = z.infer<typeof sheetSeatsSchema>
 
 /** One departure date. No price = the supplier has not priced it yet. */
-export const sheetDepartureSchema = z.object({ date: z.string(), price: z.number().optional(), com: z.number().optional(), comNote: z.string().optional(), seats: sheetSeatsSchema.optional() })
+export const sheetDepartureSchema = z.object({ date: z.string(), price: z.number().optional(), com: z.number().optional(), comNote: z.string().optional(), seats: sheetSeatsSchema.optional(),
+  /** Danh sách chữ: the supplier's own line this date was read from. */
+  line: z.string().optional(),
+  /** Why this date must be looked at first. Such a date is never offered for approval. */
+  check: z.string().optional(),
+  /** "Mùng 1 Tết", "Giỗ tổ": shown with the date on the website. */
+  dayNote: z.string().optional(),
+})
 export type SheetDeparture = z.infer<typeof sheetDepartureSchema>
 
 /** What one tab says for all its daily tours. */
@@ -63,6 +70,8 @@ export const sheetProgramSchema = z.object({
   /** What the system could not take as written, for a person to look at. Not the supplier's words. */
   doubts: z.array(z.string()).optional(),
   /** Word programmes. */
+  /** Moved to "Sản phẩm dừng bán": no dates any more. */
+  stopped: z.boolean().optional(),
   links: z.array(z.string()),
   /** The sheet writes "Tháng 12" without a year: the year given to the first date, kept for the next reading. */
   firstDay: z.string().optional(),
@@ -100,8 +109,11 @@ export const upcoming = (p: Pick<SheetProgram, 'departures'>, today: string) => 
 export const running = (p: Pick<SheetProgram, 'departures' | 'daily'>, today: string) => Boolean(p.daily) || upcoming(p, today).length > 0
 export const lastDate = (p: Pick<SheetProgram, 'departures'>) => p.departures.at(-1)?.date
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
-/** Google Sheet: its id. SharePoint: the share link without its query. */
-export const sheetUrl = (sheetId: string) => (sheetId.startsWith('https://') ? sheetId : `https://docs.google.com/spreadsheets/d/${sheetId}/edit`)
+/** SHEET: Google Sheet or Excel. DOC: a list typed into a Google Doc (migrations/0084). */
+export type SourceType = 'SHEET' | 'DOC'
+/** Google Sheet, Google Doc: its id. SharePoint: the share link without its query. */
+export const sheetUrl = (sheetId: string, source: SourceType = 'SHEET') => (sheetId.startsWith('https://') ? sheetId : `https://docs.google.com/${source === 'DOC' ? 'document' : 'spreadsheets'}/d/${sheetId}/edit`)
+export const docIdFrom = (link: string) => /docs\.google\.com\/document\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,100})/.exec(link)?.[1]
 
 export const priceSheetInputSchema = z.object({
   categoryKey: z.string().min(1, 'Chọn mảng dịch vụ'),
@@ -120,6 +132,7 @@ export type PriceSheet = {
   categoryKey: string
   label?: string
   sheetId: string
+  sourceType: SourceType
   /** Tabs with a price table seen by the last reading. */
   tabs: string[]
   skippedTabs: string[]

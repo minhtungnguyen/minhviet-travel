@@ -23,6 +23,8 @@ type FormPrefill = {
   showEventDetails?: boolean
   /** Forwarded straight to `LeadForm`'s own `aiContext` prop — e.g. the /insurance calculator's computed zone/plan/fee summary. */
   aiContext?: string
+  /** Tour ghép: the date picked in the calendar (YYYY-MM-DD). */
+  departureDate?: string
   /** Hotel pages: stay boxes (dates, rooms, guests). */
   stayFields?: StayFieldsText
   /** Replaces the default submit button text / thank-you message (tour ghép: hold request, not a confirmed seat). */

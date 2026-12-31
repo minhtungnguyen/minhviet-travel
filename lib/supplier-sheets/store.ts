@@ -2,7 +2,7 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import type { SupabaseClientLike } from '@/shared/supabase/types'
 import { mapDatabaseError } from '@/shared/errors/db-error-mapper'
 import { AppError } from '@/shared/errors/app-error'
-import { programChangesSchema, sheetProgramsSchema, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetProgram } from '@/lib/supplier-sheets/model'
+import { programChangesSchema, type SourceType, sheetProgramsSchema, type PriceSheet, type ProgramChange, type SheetChangeRow, type SheetProgram } from '@/lib/supplier-sheets/model'
 import { mapCostRow } from '@/lib/group-tour-costs/repository'
 import type { GroupTourCost } from '@/lib/group-tour-costs/schema'
 import type { Kept, ReviewTour } from '@/lib/supplier-sheets/review'
@@ -12,6 +12,8 @@ import { forgetBefore, stepOf, type RunningOut, type SentReminder, type WebTour 
 
 type Row = Record<string, unknown>
 const COLUMNS = 'id, website_id, supplier_id, category_key, label, sheet_id, tabs, skipped_tabs, enabled, remind_days, programs, checked_at, changed_at, created_at, error, alerted_at'
+/** Before migration 0084 every source is a table. */
+const COLUMN_SETS = [`${COLUMNS}, source_type`, COLUMNS]
 /** Migration 0071 is not on this database yet. */
 const missing = (e: PostgrestError | null) => e?.code === '42P01' || e?.code === 'PGRST205'
 /** Migration 0073 is not there yet. */
@@ -25,6 +27,7 @@ const toSheet = (r: Row): PriceSheet => ({
   categoryKey: String(r.category_key),
   label: text(r.label),
   sheetId: String(r.sheet_id),
+  sourceType: r.source_type === 'DOC' ? 'DOC' : 'SHEET',
   tabs: (r.tabs as string[] | null) ?? [],
   skippedTabs: (r.skipped_tabs as string[] | null) ?? [],
   enabled: r.enabled === true,
@@ -52,7 +55,7 @@ const toLink = (r: Row): TourSheetLink => ({
 /** A tour of this supplier that dates of a row can be added to. */
 export type DatesTarget = { id: string; name: string; status: 'DRAFT' | 'PUBLISHED'; days: number; dates: string[] }
 
-export type PriceSheetConfig = Pick<PriceSheet, 'categoryKey' | 'label' | 'sheetId' | 'skippedTabs' | 'enabled' | 'remindDays'>
+export type PriceSheetConfig = Pick<PriceSheet, 'categoryKey' | 'label' | 'sheetId' | 'skippedTabs' | 'enabled' | 'remindDays'> & { sourceType: SourceType }
 
 export type LinkedTour = ReviewTour & { id: string; published: boolean; link: TourSheetLink; kept: Kept; costs: GroupTourCost[] }
 
@@ -66,24 +69,34 @@ export class PriceSheetStore {
   /** null = migration 0071 is not on this database yet. */
   async list(where: { websiteId: string } | { supplierId: string }): Promise<PriceSheet[] | null> {
     const [column, value] = 'websiteId' in where ? ['website_id', where.websiteId] : ['supplier_id', where.supplierId]
-    const { data, error } = await this.db.from('supplier_price_sheets').select(COLUMNS).eq(column, value).order('created_at')
+    const read = (columns: string) => this.db.from('supplier_price_sheets').select(columns).eq(column, value).order('created_at')
+    let { data, error } = await read(COLUMN_SETS[0])
+    if (missingColumn(error)) ({ data, error } = await read(COLUMN_SETS[1]))
     if (missing(error)) return null
     if (error) throw mapDatabaseError(error, 'PriceSheet')
-    return ((data ?? []) as Row[]).map(toSheet)
+    return ((data ?? []) as unknown as Row[]).map(toSheet)
   }
 
   async byId(id: string): Promise<PriceSheet | undefined> {
-    const { data, error } = await this.db.from('supplier_price_sheets').select(COLUMNS).eq('id', id).maybeSingle()
+    const read = (columns: string) => this.db.from('supplier_price_sheets').select(columns).eq('id', id).maybeSingle()
+    let { data, error } = await read(COLUMN_SETS[0])
+    if (missingColumn(error)) ({ data, error } = await read(COLUMN_SETS[1]))
     if (error) throw mapDatabaseError(error, 'PriceSheet')
-    return data ? toSheet(data as Row) : undefined
+    return data ? toSheet(data as unknown as Row) : undefined
   }
 
   async save(websiteId: string, supplierId: string, id: string | null, c: PriceSheetConfig): Promise<string> {
     const values = { category_key: c.categoryKey, label: c.label ?? null, sheet_id: c.sheetId, skipped_tabs: c.skippedTabs, enabled: c.enabled, remind_days: c.remindDays }
-    const query = id
-      ? this.db.from('supplier_price_sheets').update(values).eq('id', id).eq('supplier_id', supplierId)
-      : this.db.from('supplier_price_sheets').insert({ ...values, website_id: websiteId, supplier_id: supplierId })
-    const { data, error } = await query.select('id')
+    const write = (row: Row) =>
+      (id
+        ? this.db.from('supplier_price_sheets').update(row).eq('id', id).eq('supplier_id', supplierId)
+        : this.db.from('supplier_price_sheets').insert({ ...row, website_id: websiteId, supplier_id: supplierId })
+      ).select('id')
+    let { data, error } = await write({ ...values, source_type: c.sourceType })
+    if (missingColumn(error)) {
+      if (c.sourceType === 'DOC') throw AppError.validation('Chưa đọc được danh sách Google Tài liệu: cần chạy SQL 0084 trên database.')
+      ;({ data, error } = await write(values))
+    }
     if (error?.code === '23505') throw AppError.validation('Link này đã có trong hồ sơ nhà cung cấp.')
     if (error) throw mapDatabaseError(error, 'PriceSheet')
     const saved = (data as Row[] | null)?.[0]

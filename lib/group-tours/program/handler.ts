@@ -26,6 +26,7 @@ export async function programPdfResponse(tour: GroupTour & WithPickups, options:
       site: { legalName: site.legalName, address: site.address, hotline: site.hotline.display, email: site.email, website: site.websiteDisplay },
       texts: content.program,
       giftTexts: content.gifts,
+      askLabel: content.quote.ask.label,
       pickupTexts: content.pickup,
       today: todayInVietnam(),
     },

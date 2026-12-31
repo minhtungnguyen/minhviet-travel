@@ -67,6 +67,7 @@ function Program({ p, today, sheet, imports }: { p: SheetProgram; today: string;
         </span>
         <span className="text-xs text-muted-foreground">{dates.length ? `${dates.length} ngày, đến ${formatVnDate(last)}` : 'Chưa có ngày sắp tới'}</span>
         {dates.length > 0 && left !== undefined && left <= remindDays && <DaysLeft days={left} />}
+        {p.doubts && dates.length > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Cần xem lại</span>}
         {state && <RowStateBadge state={state} />}
       </summary>
       <div className="mt-2 space-y-2 text-sm">
@@ -97,6 +98,7 @@ function Program({ p, today, sheet, imports }: { p: SheetProgram; today: string;
         )}
         {p.transport && <p className="text-xs text-muted-foreground">{p.transport}</p>}
         {p.note && <p className="text-xs text-muted-foreground">Ghi chú của họ: {p.note}</p>}
+        {p.doubts?.map((d) => <p key={d} className="rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">Cần xem lại: {d}</p>)}
         {p.links.length > 0 && (
           <div className="space-y-2">
             {p.links.map((l, i) => (

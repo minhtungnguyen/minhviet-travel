@@ -6,10 +6,11 @@ import { rowSeats } from '@/lib/supplier-sheets/seats'
 
 type Column = 'name' | 'duration' | 'transport' | 'month' | 'dates' | 'price' | 'com' | 'link' | 'note' | 'seats' | 'state'
 const HEADINGS: [Column, RegExp][] = [
+  ['state', /^link check cho/],
   ['link', /^(link|file)\b/],
   ['name', /^(hanh trinh|cung duong|ten (tour|chuong trinh)|chuong trinh|tuyen|tour)\b/],
   ['dates', /^(ngay|lich) ?(kh\b|khoi hanh|di\b)|^khoi hanh/],
-  ['duration', /^(thoi gian|so ngay|thoi luong)/],
+  ['duration', /^(thoi gian|so ngay|thoi luong|time$)/],
   ['transport', /^(phuong tien|hang (hang khong|bay)|chuyen bay)/],
   ['month', /^thang\b/],
   ['com', /^(com\b|hoa hong|chiet khau)/],
@@ -21,15 +22,71 @@ const HEADINGS: [Column, RegExp][] = [
 
 type Columns = Partial<Record<Column, number>>
 
+/** A long heading counts by its first line: "LINK CHƯƠNG TRÌNH⏎(Click vào link dưới để…)". */
+const headingText = (cell: string) => ((text) => (text.length > 40 ? fold(cell.split('\n')[0]) : text))(fold(cell))
+
 function headerOf(cells: string[]): Columns | null {
   const found: Columns = {}
+  let namesWithLink: number | undefined
   cells.forEach((cell, i) => {
-    const text = fold(cell)
+    const text = headingText(cell)
     if (!text || text.length > 40) return
     const hit = HEADINGS.find(([key, re]) => found[key] === undefined && re.test(text))
     if (hit) found[hit[0]] = i
+    if (hit?.[0] === 'link' && /^link (chuong trinh|tour)\b/.test(text)) namesWithLink = i
   })
+  // The programme's name is itself the link, there is no other name column.
+  if (found.name === undefined && namesWithLink !== undefined) found.name = namesWithLink
   return found.name !== undefined && found.dates !== undefined && found.price !== undefined ? found : null
+}
+
+/** What the headings alone do not tell; read from the rows under them. */
+type Table = { heading: string[]; columns: Columns; /** "93.900" = 93.900.000. */ inThousands: boolean; /** Seats stand under Com and Com under seats. */ swapped: boolean; /** No heading above them. */ unnamed: number[] }
+
+const MONTH_ALONE = /^thang\s*\d{1,2}(\s*[/.-]\s*\d{4})?$/
+const CLOSED_ALONE = /^(full|het cho|kin cho|dong)( (doan|cho))?$/
+const digits = (text: string) => (/^[\d.,\s]+(đ|₫|vnd|vnđ)?$/i.test(text.trim()) ? Number(text.replace(/\D/g, '')) : undefined)
+
+/** Seats and Com of one row: true = typed under each other's heading, false = right, undefined = cannot tell. */
+function rowSwapped(state: string, com: string): boolean | undefined {
+  const [s, c] = [digits(state), digits(com)]
+  if (/\bcom\b/.test(fold(state))) return true
+  if (s !== undefined && c !== undefined && state && com) {
+    if (s >= 10_000 && c < 100) return true
+    // Com in thousands: "200" beside "20" seats.
+    if (s >= 100 && s < 1000 && s % 50 === 0 && c > 0 && c < 60) return true
+    if (c >= 10_000 && s < 1000) return false
+  }
+  return undefined
+}
+
+function tableOf(rows: string[][], at: number, columns: Columns): Table {
+  const end = rows.findIndex((cells, r) => r > at && headerOf(cells) !== null)
+  const body = rows.slice(at + 1, end < 0 ? undefined : end)
+  const column = (i?: number) => (i === undefined ? [] : body.map((cells) => cells[i] ?? '').filter(Boolean))
+  const cols = { ...columns }
+  const heading = rows[at]
+  // One heading "KHỞI HÀNH" over two columns: "THÁNG 2" and "07, 14".
+  const d = columns.dates!
+  if (columns.month === undefined && !heading[d + 1]) {
+    const months = body.filter((cells) => MONTH_ALONE.test(fold(cells[d] ?? '')) && /\d/.test(cells[d + 1] ?? ''))
+    if (months.length > column(d).length / 2) {
+      cols.month = d
+      cols.dates = d + 1
+    }
+  }
+  // Only when at least half of the prices are too small to be đồng: a day tour at 950.000 stays 950.000.
+  const prices = column(columns.price).flatMap((c) => digits(c) ?? [])
+  const inThousands = prices.length > 0 && prices.every((n) => n < 1_000_000) && prices.filter((n) => n < 100_000).length >= prices.length / 2
+  const told = columns.state === undefined || columns.com === undefined ? [] : body.flatMap((cells) => rowSwapped(cells[columns.state!] ?? '', cells[columns.com!] ?? '') ?? [])
+  const width = Math.max(heading.length, ...body.map((cells) => cells.length))
+  return { heading, columns: cols, inThousands, swapped: told.length > 0 && told.every(Boolean), unnamed: Array.from({ length: width }, (_, i) => i).filter((i) => !heading[i] && i !== cols.dates) }
+}
+
+/** One cell with several full prices, by hotel class or an old and a new one: which one counts is a person's choice. */
+function severalPrices(text: string): boolean {
+  if (/\b(nl|te|nguoi lon|tre em|em be)\b/.test(fold(text))) return false
+  return new Set((text.match(/(?<![\d.,])\d{1,3}(?:[.,]\d{3}){1,2}(?![\d.,]*\d)/g) ?? []).map((t) => t.replace(/\D/g, ''))).size > 1
 }
 
 type Day = { day: number; month: number; year?: number }
@@ -66,6 +123,7 @@ export function parseDays(raw: string, label: { month: number; year?: number } |
     // Clock times, counts and lunar days are not departure dates.
     .replace(/(?<!thang\s*)\b\d{1,2}\s*(?:h\b|h\d{2}|:\d{2}|g\d{2})/g, ' ')
     .replace(/\b\d+\s*(?:cho|khach|pax|xe|sao|slot)\b/g, ' ')
+    .replace(/\bthu\s*[2-7]\b(?!\s*\/)/g, ' ')
     .replace(/\b(?:mung|m|al)\s*\d{1,2}\b/g, ' ')
   // "NGÀY KH - KẾT THÚC": only the first date is a departure.
   if (endsToo) text = text.replace(/(\d{1,2})\s*(?:-|den)\s*\d{1,2}(\/\d{1,2}(?:\/\d{4})?)/g, '$1$2').replace(/(\d{1,2}\/\d{1,2}(?:\/\d{4})?)\s*(?:-|den)\s*\d{1,2}\/\d{1,2}(?:\/\d{4})?/g, '$1')
@@ -136,6 +194,12 @@ function dated(entries: Entry[], today: string, firstYear?: number): { departure
 
 const keyOf = (name: string, duration?: string) => fold(`${name} ${duration ?? ''}`).replace(/[^a-z0-9]+/g, ' ').trim()
 
+const nameOf = (line: string) => line.replace(/\.(docx?|pdf)$/i, '').trim()
+
+const doubt = (program: Omit<SheetProgram, 'departures'>, text: string) => {
+  if (!program.doubts?.includes(text)) program.doubts = [...(program.doubts ?? []), text].slice(0, 5)
+}
+
 /** Two rows of one name stay apart: by tab first, then by number. */
 function freeKey(key: string, tab: string, used: Map<string, string>): string {
   const owner = used.get(key)
@@ -176,15 +240,19 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
     if (skippedTabs.includes(tabs.at(-1)!)) continue
 
     let columns: Columns | null = null
+    let table: Table | null = null
     let endsToo = false
     let section: string | undefined
     type Group = { cell: string; stt: string; program: Omit<SheetProgram, 'departures'>; entries: Entry[] }
     let open: Group | null = null
     const groups: Group[] = []
 
+    /** Without a column of links the name itself often carries the file. */
+    const linkOf = (r: number) => (columns ? sheet.links[r]?.[columns.link ?? columns.name!] : undefined)
+
     /** Some suppliers number every date, not every programme: same name, same file, another date. */
     const continues = (o: Group, r: number) => {
-      const url = columns?.link === undefined ? undefined : sheet.links[r]?.[columns.link]
+      const url = linkOf(r)
       if (url && o.program.links.length && !o.program.links.includes(cleanLink(url))) return false
       const cells = sheet.rows[r]
       const days = parseDays(cells[columns!.dates!] ?? '', monthIn(fold(columns!.month === undefined ? '' : (cells[columns!.month] ?? ''))), endsToo)
@@ -222,12 +290,15 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
       const header = headerOf(cells)
       if (header) {
         open = null
-        columns = header
+        table = tableOf(sheet.rows, r, header)
+        columns = table.columns
         endsToo = /ket thuc|ngay ve/.test(fold(cells[header.dates!] ?? ''))
         return
       }
-      if (!columns) return
+      if (!columns || !table) return
       const at = (c: Column) => (columns![c] === undefined ? '' : (cells[columns![c]!] ?? ''))
+      // Headings merged over two rows stand there twice.
+      if (cells.filter((c, i) => c && c === table!.heading[i]).length >= 3) return
       const filled = cells.filter(Boolean)
       // A title across the table: "QUẢNG ĐÔNG".
       if (filled.length === 1 && !at('dates')) {
@@ -238,21 +309,26 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
       const cell = at('name')
       const stt = cells[0] ?? ''
       if (cell && (!open || open.cell !== cell || (open.stt !== stt && !continues(open, r)))) {
-        const [name, ...rest] = cell.split('\n').map((l) => l.trim()).filter(Boolean)
+        const lines = cell.split('\n').map((l) => l.trim()).filter(Boolean)
+        // "CHƯƠNG TRÌNH TẾT:" is a label, the route stands on the next line.
+        if (lines.length > 1 && /^chuong trinh\b.*:$/.test(fold(lines[0]))) lines.push(lines.shift()!.replace(/\s*:$/, ''))
+        const [name, ...rest] = lines
         const duration = at('duration').replace(/\n/g, ' ') || undefined
         const known = earlier(cell, duration, r)
         if (known) known.stt = stt
         open = known ?? {
           cell,
           stt,
-          program: { key: keyOf(cell, duration), name: name.slice(0, 200), tab: sheets.length > 1 ? sheet.name.slice(0, 100) : undefined, remark: rest.join(' · ').slice(0, 300) || undefined, section, duration, transport: at('transport').replace(/\n/g, ' · ').slice(0, 300) || undefined, links: [], note: undefined },
+          program: { key: keyOf(cell, duration), name: nameOf(name).slice(0, 200), tab: sheets.length > 1 ? sheet.name.slice(0, 100) : undefined, remark: rest.join(' · ').slice(0, 300) || undefined, section, duration, transport: at('transport').replace(/\n/g, ' · ').slice(0, 300) || undefined, links: [], note: undefined },
           entries: [],
         }
         if (!known) groups.push(open)
       }
       if (!open) return
       const { program, entries } = open
-      const url = columns.link === undefined ? undefined : sheet.links[r]?.[columns.link]
+      // A "THÁNG 2" row between the dates has the name only.
+      program.duration ??= at('duration').replace(/\n/g, ' ') || undefined
+      const url = linkOf(r)
       if (url && /^https:\/\//.test(url) && !program.links.includes(cleanLink(url))) program.links.push(cleanLink(url))
       const note = at('note').replace(/\n/g, ' ')
       if (note && !program.note?.includes(note)) program.note = [program.note, note].filter(Boolean).join(' · ').slice(0, 500)
@@ -260,13 +336,17 @@ export function parseSupplierSheets(sheets: LinkedSheet[], today: string, previo
       const label = monthIn(fold(at('month')))
       const days = parseDays(at('dates'), label, endsToo)
       if (!days.length) return
-      const price = money(at('price'), 100_000)
-      const comText = at('com').replace(/\n/g, ' ')
+      const several = severalPrices(at('price'))
+      const price = several ? undefined : money(at('price'), table.inThousands ? 1_000_000 : 100_000)
+      if (several) doubt(program, `Ô giá có nhiều mức, chưa lấy giá nào: ${at('price').replace(/\s+/g, ' ').slice(0, 160)}`)
+      const swapped = rowSwapped(at('state'), at('com')) ?? table.swapped
+      if (swapped) doubt(program, 'Họ ghi nhầm cột Com và cột số chỗ cho nhau, hệ thống đã đổi lại')
+      const comText = at(swapped ? 'state' : 'com').replace(/\n/g, ' ')
       // "NL: 700k. TE: 600k": the adult one counts, the whole text is kept.
-      const com = money(comText.replace(/^.*?\bNL\b\s*:?/i, ''), 10_000)
-      const plain = /^[\d.,\s]+(k|đ|vnd|vnđ)?$/i.test(comText)
-      const sane = com !== undefined && (price === undefined || com < price / 2)
-      entries.push({ days, inOrder: columns.month === undefined || label !== null, price, com: sane ? com : undefined, comNote: comText && !(plain && sane) ? comText.slice(0, 120) : undefined, seats: rowSeats({ seats: at('seats'), state: at('state'), date: at('dates') }, days.length) })
+      const com = money(comText.replace(/^.*?\bNL\b\s*:?/i, ''), table.inThousands ? 100_000 : 10_000)
+      const plain = /^[\d.,\s]+(k|đ|₫|vnd|vnđ)?$/i.test(comText)
+      const sane = com !== undefined && com >= 10_000 && (price === undefined || com < price / 2)
+      entries.push({ days, inOrder: columns.month === undefined || label !== null, price, com: sane ? com : undefined, comNote: comText && !(plain && sane) ? comText.slice(0, 120) : undefined, seats: rowSeats({ seats: at('seats'), state: [at(swapped ? 'com' : 'state'), ...table.unnamed.map((i) => cells[i] ?? '').filter((c) => CLOSED_ALONE.test(fold(c)))].filter(Boolean).slice(-1)[0] ?? '', date: at('dates') }, days.length) })
     })
     groups.forEach(finish)
   }

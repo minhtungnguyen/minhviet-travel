@@ -8,7 +8,8 @@ import type {
   GroupTourRecurrence,
   TransportMode,
 } from '@/modules/group-tours/schemas/group-tour.schema'
-import { GROUP_TOUR_GIFT_LABELS, GROUP_TOUR_PICKUP_LABELS, type GroupTourPageContent } from '@/lib/group-tours/cms-content'
+import type { WithSeatAsks } from '@/lib/supplier-sheets/seats'
+import { GROUP_TOUR_ASK_LABELS, GROUP_TOUR_GIFT_LABELS, GROUP_TOUR_PICKUP_LABELS, type GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import { cardPickupAreas, type CardPickupArea, type WithPickups } from '@/lib/group-tour-pickups/public'
 import type { PickupKind } from '@/lib/group-tour-pickups/schema'
 import { mainMealsOf } from '@/lib/group-tours/meals'
@@ -194,6 +195,11 @@ export function effectiveStatus(departure: GroupTourDeparture, limitedThreshold 
   return 'OPEN'
 }
 
+/** Some date still on sale has no known seats, so the visitor is invited to ask. */
+export function asksForSeats(tour: Pick<GroupTour, 'departures' | 'recurrence'> & WithSeatAsks, today: string): boolean {
+  return Boolean(tour.askSeats && (upcomingDepartures(tour.departures, today).some((d) => d.askSeats) || (tour.recurrence && recurringDates(tour.recurrence, today).length)))
+}
+
 // Listing view model -----------------------------------------------------------
 
 export interface TourCardDeparture {
@@ -235,6 +241,8 @@ export interface TourCardModel {
   images: { src: string; alt: string }[]
   priceFrom?: number
   departures: TourCardDeparture[]
+  /** "Liên hệ để biết chỗ" (CMS mục quote): a date still on sale has no known seats. */
+  askSeats?: string
   /** Set for daily/weekly tours: "Khởi hành hàng ngày", "Thứ 6 hàng tuần". */
   recurrence?: { label: string; next?: string; note?: string }
   months: string[]
@@ -256,10 +264,11 @@ export function cardPerks(tour: GroupTour, labels: GroupTourPageContent['gifts']
 }
 
 export function toCardModel(
-  tour: GroupTour & WithPickups,
+  tour: GroupTour & WithPickups & WithSeatAsks,
   today: string,
   giftLabels?: GroupTourPageContent['gifts'],
   pickupText: GroupTourPageContent['pickup'] = GROUP_TOUR_PICKUP_LABELS,
+  askLabel: string = GROUP_TOUR_ASK_LABELS.label,
 ): TourCardModel {
   const upcoming = upcomingDepartures(tour.departures, today)
   const rec = tour.recurrence
@@ -298,6 +307,7 @@ export function toCardModel(
       status: effectiveStatus(d),
       note: d.note,
     })),
+    askSeats: asksForSeats(tour, today) ? askLabel : undefined,
     recurrence: rec && repeating.length > 0 ? { label: recurrenceLabel(rec), next: repeating[0], note: rec.note } : undefined,
     months: [...new Set(allDates.map(monthKey))].sort(),
     seasons: [...new Set(allDates.map(seasonOf))],
@@ -452,8 +462,8 @@ export function sortTours(tours: TourCardModel[], sort: SortId = 'goi-y'): TourC
 }
 
 /** The tours a homepage section shows: bookable or featured, best suggestions first. */
-export const homepageTourCards = (tours: GroupTour[], today: string, giftLabels?: GroupTourPageContent['gifts'], limit = 8, pickupText?: GroupTourPageContent['pickup']): TourCardModel[] =>
-  sortTours(tours.map((t) => toCardModel(t, today, giftLabels, pickupText)).filter((t) => hasDates(t) || t.isFeatured)).slice(0, limit)
+export const homepageTourCards = (tours: GroupTour[], today: string, giftLabels?: GroupTourPageContent['gifts'], limit = 8, pickupText?: GroupTourPageContent['pickup'], askLabel?: string): TourCardModel[] =>
+  sortTours(tours.map((t) => toCardModel(t, today, giftLabels, pickupText, askLabel)).filter((t) => hasDates(t) || t.isFeatured)).slice(0, limit)
 
 export function applyFilters(tours: TourCardModel[], filters: TourFilters): TourCardModel[] {
   return sortTours(

@@ -262,7 +262,7 @@ describe('so với lần trước', () => {
 })
 
 describe('nhắc hết lịch', () => {
-  const priceSheet: PriceSheet = { id: 's1', websiteId: 'w', supplierId: 'n1', categoryKey: 'GROUP_TOUR', sheetId: 'x', tabs: [], skippedTabs: [], enabled: true, remindDays: 45, programs: read([['Hong Kong', 'Tháng 2', '9', '1.000.000'], ['Thượng Hải', 'Tháng 11', '20', '1.000.000']], '2027-01-01') }
+  const priceSheet: PriceSheet = { id: 's1', websiteId: 'w', supplierId: 'n1', categoryKey: 'GROUP_TOUR', sheetId: 'x', sourceType: 'SHEET', tabs: [], skippedTabs: [], enabled: true, remindDays: 45, programs: read([['Hong Kong', 'Tháng 2', '9', '1.000.000'], ['Thượng Hải', 'Tháng 11', '20', '1.000.000']], '2027-01-01') }
   const at = (today: string, extra = {}) => runningOut([{ id: 't1', name: 'Tour web', supplierId: 'n1', supplierName: 'NCC', lastDate: '2027-02-10', recurrence: null }], [{ ...priceSheet, ...extra }], { n1: 'NCC' }, today)
 
   it('counts each programme by itself: 45 days before its own last date', () => {

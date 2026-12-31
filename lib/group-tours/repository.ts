@@ -9,7 +9,7 @@ import { todayInVietnam } from '@/lib/group-tours/derive'
 import type { SeatStatus } from '@/lib/supplier-sheets/model'
 import { publicSpec } from '@/lib/group-tours/compare'
 import { PickupRepository } from '@/lib/group-tour-pickups/repository'
-import { withSeatStatus } from '@/lib/supplier-sheets/seats'
+import { withSeatStatus, type SeatAsks, type WithSeatAsks } from '@/lib/supplier-sheets/seats'
 import { withPickups, type PublicPickup, type WithPickups } from '@/lib/group-tour-pickups/public'
 
 /**
@@ -32,7 +32,7 @@ export interface GroupTourData {
 }
 
 /** A published tour with its pickup points (none when the tour has no points yet). */
-export type PublicGroupTour = GroupTour & WithPickups
+export type PublicGroupTour = GroupTour & WithPickups & WithSeatAsks
 
 function fromSeed(market: GroupTourMarket): GroupTourData {
   return {
@@ -59,6 +59,28 @@ async function publicSeats(client: SupabaseClient): Promise<Map<string, { date: 
   }
 }
 
+type AskRow = { tour_id: string; departure_date: string | null; status: 'ASK' | 'OPEN' | 'FULL'; answered_at: string | null; valid_until: string | null }
+
+/** Tours whose supplier must be asked for seats, and what they answered. Before migration 0084 there are none. */
+async function publicSeatAsks(client: SupabaseClient): Promise<Map<string, SeatAsks>> {
+  const byTour = new Map<string, SeatAsks>()
+  // One row per tour and per answered date still ahead: far below the 1,000 rows of one answer, checked all the same.
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client.rpc('group_tour_seat_asks', {}, { get: true }).order('tour_id').order('departure_date').range(from, from + 999)
+    if (error) {
+      if (error.code !== '42883' && error.code !== 'PGRST202') console.error('[group-tours] seat asks not read:', error.message)
+      return byTour
+    }
+    const rows = (data ?? []) as AskRow[]
+    for (const r of rows) {
+      const asks = byTour.get(r.tour_id) ?? { asking: true, answers: [] }
+      if (r.status !== 'ASK' && r.departure_date && r.answered_at) asks.answers.push({ date: r.departure_date, status: r.status, at: r.answered_at, until: r.valid_until ?? undefined })
+      byTour.set(r.tour_id, asks)
+    }
+    if (rows.length < 1000) return byTour
+  }
+}
+
 async function fromDatabase(market: GroupTourMarket): Promise<GroupTourData | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -81,9 +103,9 @@ async function fromDatabase(market: GroupTourMarket): Promise<GroupTourData | nu
         console.error('[group-tours] pickup points not read:', error instanceof Error ? error.message : error)
         return new Map<string, PublicPickup[]>()
       })
-    const seats = await publicSeats(client)
+    const [seats, asks] = await Promise.all([publicSeats(client), publicSeatAsks(client)])
     const now = Date.now()
-    return { market, source: 'database', tours: tours.map((t) => withPickups(withSeatStatus(t, seats.get(t.id) ?? [], now), pickups.get(t.id) ?? [])) }
+    return { market, source: 'database', tours: tours.map((t) => withPickups(withSeatStatus(t, seats.get(t.id) ?? [], now, asks.get(t.id)), pickups.get(t.id) ?? [])) }
   } catch (error) {
     // Most likely migration 0031 is not applied on this database yet.
     console.warn('[group-tours] falling back to the code seed:', error instanceof Error ? error.message : error)

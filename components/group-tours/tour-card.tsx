@@ -183,7 +183,7 @@ export function TourCard({
               {next.map((d) => (
                 <li
                   key={d.date}
-                  title={DEPARTURE_STATUS_LABELS[d.status]}
+                  title={d.status === 'OPEN' && tour.askSeats ? tour.askSeats : DEPARTURE_STATUS_LABELS[d.status]}
                   className={cn(
                     'rounded-lg px-2 py-1 text-xs font-semibold tabular-nums',
                     d.status === 'FULL'
@@ -216,6 +216,7 @@ export function TourCard({
             ) : (
               <p className="font-display text-base font-bold text-mv-deep-navy">Liên hệ báo giá</p>
             )}
+            {tour.askSeats && <p className="mt-1.5 text-xs font-semibold text-mv-royal">{tour.askSeats}</p>}
           </div>
           <Link
             href={tour.href}

@@ -10,7 +10,7 @@ import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
 import type { WithPickups } from '@/lib/group-tour-pickups/public'
 import { libraryStoragePath } from '@/lib/media/library-url'
 import { readLibraryFile } from '@/lib/media/media-store'
-import type { GroupTour } from '@/modules/group-tours/schemas/group-tour.schema'
+import type { GroupTour, GroupTourDeparture } from '@/modules/group-tours/schemas/group-tour.schema'
 
 /**
  * Server side of the "Chương trình tour chi tiết" PDF: fonts, photos (WebP →
@@ -77,6 +77,7 @@ export type ProgramInput = {
   texts: GroupTourPageContent['program']
   giftTexts: GroupTourPageContent['gifts']
   pickupTexts: GroupTourPageContent['pickup']
+  askLabel?: string
   today: string
 }
 
@@ -85,7 +86,7 @@ const CACHE_MAX = 40
 
 /** Same tour version + same pickup points + same texts + same day = same file. */
 function cacheKey(input: ProgramInput) {
-  return JSON.stringify([input.tour.id, input.tour.updatedAt ?? '', input.today, input.site, input.texts, input.giftTexts, input.pickupTexts, input.tour.pickups, input.zaloUrl, input.tourUrl, input.tour.internalCode])
+  return JSON.stringify([input.tour.id, input.tour.updatedAt ?? '', input.today, input.site, input.texts, input.giftTexts, input.pickupTexts, input.tour.pickups, input.zaloUrl, input.tourUrl, input.tour.internalCode, input.askLabel, input.tour.departures.map((d) => [d.status, (d as GroupTourDeparture).askSeats])])
 }
 
 export async function renderProgramPdf(input: ProgramInput, options: { useCache?: boolean } = {}): Promise<Buffer> {
@@ -95,7 +96,7 @@ export async function renderProgramPdf(input: ProgramInput, options: { useCache?
     if (hit) return hit
   }
   registerFonts()
-  const model = buildProgramModel(input.tour, { today: input.today, site: input.site, texts: input.texts, giftTexts: input.giftTexts, pickupTexts: input.pickupTexts })
+  const model = buildProgramModel(input.tour, { today: input.today, site: input.site, texts: input.texts, giftTexts: input.giftTexts, pickupTexts: input.pickupTexts, askLabel: input.askLabel })
   const [logo, cover, side1, side2, qrZalo, qrTour] = await Promise.all([
     // PNG kept as PNG: the logo is transparent (JPEG would paint it black).
     readFile(path.join(PUBLIC_DIR, 'logo-minhviet.png')).then((b) => `data:image/png;base64,${b.toString('base64')}`),

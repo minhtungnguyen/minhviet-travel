@@ -12,7 +12,7 @@ import { connectBot } from '@/lib/ai-marketing/telegram/webhook'
 import { makeStartCode } from '@/lib/ai-marketing/telegram/card'
 import { sheetIdFrom } from '@/lib/scheduled-combos/sheet-sync'
 import { SHAREPOINT_LINK } from '@/lib/google-sheets/download'
-import { priceSheetInputSchema, upcoming } from '@/lib/supplier-sheets/model'
+import { docIdFrom, priceSheetInputSchema, upcoming } from '@/lib/supplier-sheets/model'
 import { revalidatePublicTours } from '@/lib/group-tours/revalidate'
 import { GroupTourService } from '@/modules/group-tours/application/group-tour.service'
 import { GroupTourRepository } from '@/modules/group-tours/infrastructure/group-tour.repository'
@@ -24,6 +24,7 @@ import { doubtfulLink, followedProgram, linkedProgram, linkRows, namesDiffer, ro
 import { readSheetNow, refreshTourSeats } from '@/lib/supplier-sheets/run'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { GROUP_CODE, GROUP_PERMISSION } from '@/lib/supplier-sheets/telegram-group'
+import { SeatRequestStore } from '@/lib/seat-requests/store'
 import { SupplierRepository } from '@/lib/suppliers/repository'
 
 export type SheetActionResult = { ok: true; message: string; url?: string } | { ok: false; message: string }
@@ -59,11 +60,12 @@ export async function savePriceSheetAction(supplierId: string, id: string | null
   return run(async (actor) => {
     const input = priceSheetInputSchema.parse(raw)
     const plain = input.link.split(/[?#]/)[0]
-    const sheetId = SHAREPOINT_LINK.test(plain) ? plain : sheetIdFrom(input.link)
-    if (!sheetId) throw new Error('Chưa nhận ra link. Dùng link Google Sheet (https://docs.google.com/spreadsheets/d/...) hoặc link Excel trên SharePoint (https://....sharepoint.com/:x:/...).')
+    const docId = docIdFrom(input.link)
+    const sheetId = docId ?? (SHAREPOINT_LINK.test(plain) ? plain : sheetIdFrom(input.link))
+    if (!sheetId) throw new Error('Chưa nhận ra link. Dùng link Google Sheet (https://docs.google.com/spreadsheets/d/...), Google Tài liệu (https://docs.google.com/document/d/...) hoặc link Excel trên SharePoint (https://....sharepoint.com/:x:/...).')
     const { store, supplier } = await supplierOf(supplierId)
     if (!supplier.serviceTypes.includes(input.categoryKey)) throw new Error('Nhà cung cấp này chưa thuộc mảng đó. Chọn nhóm cho nhà cung cấp trước.')
-    const savedId = await store.save(supplier.websiteId, supplierId, id, { ...input, sheetId })
+    const savedId = await store.save(supplier.websiteId, supplierId, id, { ...input, sheetId, sourceType: docId ? 'DOC' : 'SHEET' })
     await recordAuditLog({ actorUserId: actor.userId, organizationId: actor.organizationId, websiteId: supplier.websiteId, action: id ? 'supplier.price_sheet.updated' : 'supplier.price_sheet.created', entityType: 'supplier', entityId: supplierId, requestId: newRequestId(), source: 'admin-ui', reason: `${supplier.code} ${input.categoryKey}` })
     return { message: input.enabled ? await readAndTell(supplier.websiteId, savedId, 'Đã lưu. ') : 'Đã lưu, đang tạm dừng theo dõi.' }
   })
@@ -92,6 +94,8 @@ export async function linkTourProgramAction(supplierId: string, tourId: string, 
     if (!target) return { message: 'Đã bỏ nối. Tour trở lại cách ghi như trước.' }
     const doubt = program && doubtfulLink(tour, program, todayInVietnam())
     if (doubt) return { message: `Đã nối, nhưng cần xem lại. ${doubt}` }
+    const asks = await new SeatRequestStore(await getServerSupabaseClient()).supplierAsks(supplierId)
+    if (asks && !rows.length) return { message: 'Đã nối. Bảng này không ghi số chỗ, web ghi "Liên hệ để biết chỗ" và mời khách hỏi.' }
     return { message: rows.length ? `Đã nối. Có tình trạng chỗ của ${rows.length} ngày, web cập nhật ngay.` : 'Đã nối. Bảng này chưa ghi số chỗ cho chương trình, web vẫn ghi "Nhận khách".' }
   })
 }
@@ -148,7 +152,7 @@ export async function addRowDatesAction(supplierId: string, tourId: string, raw:
     // Dates the tour had from elsewhere: nothing is taken off, but the person should know why they get asked.
     const others = full.published ? reviewTour(full, followedProgram(full.link, programs), full.kept, today).rows.filter((r) => r.kind === 'GONE').length : 0
     if (add.length) {
-      await new GroupTourService(new GroupTourRepository(client), client, recordAuditLog).mergeApprovedDates(actor, tourId, approvedDepartures(full, add.map((r) => ({ ...r, prices: r.suggested }))), newRequestId())
+      await new GroupTourService(new GroupTourRepository(client), client, recordAuditLog).mergeApprovedDates(actor, tourId, approvedDepartures(full, add.map((r) => ({ ...r, prices: r.suggested })), followedProgram(full.link, programs)), newRequestId())
       if (full.published) revalidatePublicTours()
       await saveCosts(actor, tourId, add.map((r) => r.date)).catch(() => 0)
     }
@@ -236,15 +240,17 @@ export async function decideReviewAction(tourId: string, raw: unknown): Promise<
     const { approve, keep } = decisionSchema.parse(raw)
     if (!approve.length && !keep.length) throw new Error('Chọn ít nhất một ngày.')
     if (approve.some((a) => a.kind !== 'GONE' && !a.prices.adult)) throw new Error('Giá người lớn chưa có ở một ngày đã chọn.')
-    const { client, store, tour, program, today } = await reviewed(tourId)
+    const { client, store, tour, sheet, program, today } = await reviewed(tourId)
     const { rows } = reviewTour(tour, program, tour.kept, today)
     if ([...approve, ...keep].some((d) => !rows.some((r) => sameRow(r, d)))) throw new Error(CHANGED)
     if (approve.length) {
-      await new GroupTourService(new GroupTourRepository(client), client, recordAuditLog).mergeApprovedDates(actor, tourId, approvedDepartures(tour, approve), newRequestId())
+      await new GroupTourService(new GroupTourRepository(client), client, recordAuditLog).mergeApprovedDates(actor, tourId, approvedDepartures(tour, approve, program), newRequestId())
       revalidatePublicTours()
     }
     const kept = nextKept(tour.kept, keep, approve, today)
     if (JSON.stringify(kept) !== JSON.stringify(tour.kept)) await store.saveKept(tourId, kept)
+    // "Giữ như web" opens a date again that was closed because the list dropped it.
+    if (sheet.sourceType === 'DOC') await refreshTourSeats(sheet.websiteId, tourId)
     // The new dates have an id only now. The website is right already: a failure here just leaves the cost waiting in the list.
     const dates = approve.filter((a) => a.kind !== 'GONE').map((a) => a.date)
     const costs = dates.length ? await saveCosts(actor, tourId, dates).catch(() => 0) : 0

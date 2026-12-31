@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { CalendarClock } from 'lucide-react'
+import { Armchair, CalendarClock } from 'lucide-react'
 import { hasPermission, resolveActor } from '@/shared/auth/session'
 import { AdminUnauthorized } from '@/components/admin/admin-unauthorized'
 import { loadGroupTourAdmin } from '@/app/admin/tour-ghep/load'
 import { getServerSupabaseClient } from '@/shared/supabase/server-client'
 import { recordAuditLog } from '@/modules/audit/application/audit.service'
+import { SeatRequestStore } from '@/lib/seat-requests/store'
 import { SupplierRepository } from '@/lib/suppliers/repository'
 import { SupplierService } from '@/lib/suppliers/service'
 import { SupplierManager } from '@/components/admin/suppliers/supplier-manager'
@@ -34,6 +35,9 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       ? docReminders(await new SupplierDocRepository(client).listDated(websiteId), vietnamToday())
       : []
 
+  // null = no permission, or SQL 0084 has not run.
+  const asking = websiteId && hasPermission(actor, 'supplier.read') ? await new SeatRequestStore(client).waiting(websiteId, vietnamToday()) : null
+
   return (
     <div className="max-w-6xl space-y-6">
       <div>
@@ -48,11 +52,19 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
             nữa khi đã có tour / khách sạn mang mã đó. Nhà cung cấp không xóa, chỉ chuyển sang &quot;Ngừng dùng&quot;.
           </p>
         </details>
-        {hasPermission(actor, 'group_tour.cost.read') && (
-          <Link href="/admin/nha-cung-cap/nhac-lich" className="mt-3 inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold hover:border-primary">
-            <CalendarClock className="size-4" aria-hidden /> Nhắc lịch nhà cung cấp
-          </Link>
-        )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {hasPermission(actor, 'group_tour.cost.read') && (
+            <Link href="/admin/nha-cung-cap/nhac-lich" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold hover:border-primary">
+              <CalendarClock className="size-4" aria-hidden /> Nhắc lịch nhà cung cấp
+            </Link>
+          )}
+          {asking && (
+            <Link href="/admin/nha-cung-cap/hoi-cho" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold hover:border-primary">
+              <Armchair className="size-4" aria-hidden /> Cần hỏi chỗ
+              {asking.length > 0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{asking.length}</span>}
+            </Link>
+          )}
+        </div>
       </div>
       {!websiteId || !lookups || suppliers === null ? (
         <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">

@@ -65,6 +65,8 @@ export type Offer = {
   from: number | null
   /** "Tạm tính" for this customer's party, worked out by code; null when an age or a price is missing. */
   total: { label: string; amount: number } | null
+  /** The supplier must be asked for seats first; the message says we are checking. */
+  ask?: boolean
   /** Something staff must know about this date. */
   note: string
 }

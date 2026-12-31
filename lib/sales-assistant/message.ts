@@ -25,6 +25,7 @@ export function assembleMessage(input: { opening: string; closing: string; optio
       lines.push(...offer.prices.filter((p) => p.label !== SINGLE_ROOM).slice(0, PRICES_SHOWN).map((p) => `- Giá ${p.label}: ${formatVnd(p.amount)}`))
       if (offer.total && offer.total.label.includes(',')) lines.push(`- Tạm tính ${offer.total.label}: ${formatVnd(offer.total.amount)}`)
     } else lines.push('- Giá: em báo theo ngày anh/chị đi')
+    if (offer?.ask) lines.push('- Chỗ: để em kiểm tra rồi báo lại anh/chị')
     if (o.pitch) lines.push(`- ${o.pitch}`)
     lines.push(`- Xem chi tiết: ${SITE_URL}${o.path}`)
     if (o.pdfPath) lines.push(`- Chương trình đầy đủ (PDF): ${SITE_URL}${o.pdfPath}`)

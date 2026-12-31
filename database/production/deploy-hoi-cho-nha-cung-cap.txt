@@ -1,0 +1,17 @@
+DANH SÁCH CHỮ CỦA NHÀ CUNG CẤP + "LIÊN HỆ ĐỂ BIẾT CHỖ"
+
+Thứ tự: SQL trước, merge sau.
+1. Chạy database/migrations/0084_supplier_seat_requests.sql
+2. Chạy database/policies/0058_supplier_seat_requests_policies.sql
+3. Kiểm tra: bảng supplier_seat_requests bật RLS, anon không đọc được bảng nhưng gọi được hàm group_tour_seat_asks().
+4. Merge PR (tự deploy lên VPS).
+
+Cần sẵn: 0071, 0072, 0073. Không có biến môi trường mới. Nhắc sau 4 giờ dùng chung lịch 15 phút/lần
+của /api/cron/nhac-viec-khach?kieu=sap-han.
+Merge trước SQL không làm hỏng trang: web ghi như cũ, trang Cần hỏi chỗ báo cần chạy SQL 0084.
+
+Sau khi lên web (chủ dự án hoặc nhân viên được quyền):
+- Hồ sơ nhà cung cấp → tích "Phải hỏi nhà cung cấp mới biết số chỗ".
+- Nhà cung cấp gửi danh sách chữ: hồ sơ của họ → Thêm link bảng → dán link Google Tài liệu.
+
+Quay lui: đưa code về bản trước, rồi chạy phần Rollback của policies/0058, sau đó phần Rollback của migrations/0084.

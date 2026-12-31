@@ -2,7 +2,7 @@ import 'server-only'
 import { SITE_URL } from '@/constants/seo'
 import { readWorkbookAsShown } from '@/lib/ai-import/xlsx'
 import { sendHtml } from '@/lib/ai-marketing/telegram/bot'
-import { downloadSharePointFile, downloadSheetFile } from '@/lib/google-sheets/download'
+import { downloadDocHtml, downloadSharePointFile, downloadSheetFile } from '@/lib/google-sheets/download'
 import { todayInVietnam } from '@/lib/group-tours/derive'
 import { expirePublicData } from '@/shared/cache/public-data'
 import { getAdminSupabaseClient } from '@/shared/supabase/admin-client'
@@ -10,9 +10,10 @@ import { diffPrograms, looksHalfDone } from '@/lib/supplier-sheets/diff'
 import { changeMessages, readErrorMessage, reminderMessages, waitingMessages } from '@/lib/supplier-sheets/messages'
 import type { PriceSheet, SheetProgram } from '@/lib/supplier-sheets/model'
 import { parseSupplierSheets } from '@/lib/supplier-sheets/parse'
+import { docHtmlToText, parseTextList } from '@/lib/supplier-sheets/text-list'
 import { dueReminders, runningOut } from '@/lib/supplier-sheets/reminders'
 import { reviewCosts, reviewTour } from '@/lib/supplier-sheets/review'
-import { followedProgram, followLinks, seatRows } from '@/lib/supplier-sheets/seats'
+import { droppedDates, followedProgram, followLinks, seatRows, type TourSheetLink } from '@/lib/supplier-sheets/seats'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 import { linkedGroup } from '@/lib/supplier-sheets/telegram-group'
 
@@ -26,18 +27,31 @@ const message = (e: unknown) => (e instanceof Error ? e.message : 'Lỗi không 
 
 export type SheetOutcome = { id: string; ok: boolean; changes: number; error?: string }
 
+/**
+ * What the website should know about one tour's dates. A text list has no seat
+ * numbers, but a date (or the whole tour) that left it is closed until a
+ * person decides (owner 31/12/2026).
+ */
+async function rowsFor(store: PriceSheetStore, sheet: Pick<PriceSheet, 'sourceType'>, link: TourSheetLink, programs: SheetProgram[], today: string, at: string) {
+  const program = followedProgram(link, programs)
+  const rows = seatRows(program, today, at)
+  if (sheet.sourceType !== 'DOC') return rows
+  const tour = (await store.linkedTours({ tourId: link.tourId }))?.[0]
+  return tour ? [...rows, ...droppedDates(program, tour, today, at)] : rows
+}
+
 /** Seats of the linked tours. The reading itself is already kept: a failure here waits for the next one. */
-async function refreshSeats(store: PriceSheetStore, sheetId: string, before: SheetProgram[] | undefined, programs: SheetProgram[], today: string, at: string) {
+async function refreshSeats(store: PriceSheetStore, sheet: PriceSheet, before: SheetProgram[] | undefined, programs: SheetProgram[], today: string, at: string) {
   try {
-    const links = await store.tourLinks({ sheetIds: [sheetId] })
+    const links = await store.tourLinks({ sheetIds: [sheet.id] })
     if (!links?.length) return
     for (const [i, link] of followLinks(links, before, programs).entries()) {
       if (link !== links[i] && JSON.stringify(link) !== JSON.stringify(links[i])) await store.linkTour(link.tourId, link)
-      await store.saveSeats(link.tourId, seatRows(followedProgram(link, programs), today, at))
+      await store.saveSeats(link.tourId, await rowsFor(store, sheet, link, programs, today, at))
     }
     expirePublicData('group-tours')
   } catch (e) {
-    console.error('[nhac-lich-ncc] seats not saved', sheetId, message(e))
+    console.error('[nhac-lich-ncc] seats not saved', sheet.id, message(e))
   }
 }
 
@@ -46,7 +60,7 @@ export async function refreshTourSeats(websiteId: string, tourId: string) {
   const store = new PriceSheetStore(getAdminSupabaseClient())
   const [link] = (await store.tourLinks({ tourId })) ?? []
   const sheet = link && (await store.list({ websiteId }))?.find((s) => s.id === link.priceSheetId)
-  const rows = sheet?.programs && sheet.checkedAt ? seatRows(followedProgram(link, sheet.programs), todayInVietnam(), sheet.checkedAt) : []
+  const rows = sheet?.programs && sheet.checkedAt ? await rowsFor(store, sheet, link, sheet.programs, todayInVietnam(), sheet.checkedAt) : []
   await store.saveSeats(tourId, rows)
   expirePublicData('group-tours')
   return rows
@@ -56,7 +70,10 @@ export async function refreshTourSeats(websiteId: string, tourId: string) {
 async function readOne(store: PriceSheetStore, sheet: PriceSheet, today: string): Promise<SheetOutcome> {
   try {
     const before = sheet.programs
-    const reading = parseSupplierSheets(await readWorkbookAsShown(await (sheet.sheetId.startsWith('https://') ? downloadSharePointFile : downloadSheetFile)(sheet.sheetId)), today, before, sheet.skippedTabs)
+    const reading =
+      sheet.sourceType === 'DOC'
+        ? parseTextList(docHtmlToText(await downloadDocHtml(sheet.sheetId)), today)
+        : parseSupplierSheets(await readWorkbookAsShown(await (sheet.sheetId.startsWith('https://') ? downloadSharePointFile : downloadSheetFile)(sheet.sheetId)), today, before, sheet.skippedTabs)
     if (!reading.ok) throw new Error(reading.error)
     // Seen twice in a row = the supplier really did cut the table.
     if (before && sheet.error !== HALF_DONE && looksHalfDone(before, reading.programs, today)) throw new Error(HALF_DONE)
@@ -65,7 +82,7 @@ async function readOne(store: PriceSheetStore, sheet: PriceSheet, today: string)
     const changes = before ? diffPrograms(before, reading.programs, today) : []
     if (before && !changes.length && JSON.stringify([before, sheet.tabs]) === JSON.stringify([reading.programs, reading.tabs])) await store.saveChecked(sheet, at)
     else await store.saveReading(sheet, reading.programs, changes, reading.tabs, at)
-    await refreshSeats(store, sheet.id, before, reading.programs, today, at)
+    await refreshSeats(store, sheet, before, reading.programs, today, at)
     return { id: sheet.id, ok: true, changes: changes.length }
   } catch (e) {
     const error = message(e)

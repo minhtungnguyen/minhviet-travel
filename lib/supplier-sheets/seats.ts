@@ -97,7 +97,7 @@ export function followedProgram(link: SheetRowRef & { also?: SheetRowRef[] }, pr
   if (found.length < 2) return found[0]
   const dates = new Map<string, SheetDeparture>()
   for (const d of found.flatMap((p) => p.departures)) if (dates.get(d.date)?.price === undefined) dates.set(d.date, d)
-  return { ...found[0], links: [...new Set(found.flatMap((p) => p.links))], departures: [...dates.values()].sort((a, b) => a.date.localeCompare(b.date)) }
+  return { ...found[0], ...(found[0].stopped && { stopped: found.every((p) => p.stopped) }), links: [...new Set(found.flatMap((p) => p.links))], departures: [...dates.values()].sort((a, b) => a.date.localeCompare(b.date)) }
 }
 
 /** Keys follow the row's name and number: a renamed or moved row keeps its tour. */
@@ -120,6 +120,20 @@ export function followLinks(links: TourSheetLink[], before: SheetProgram[] | und
 /** What to keep for one tour: only dates ahead that say something about seats. */
 export const seatRows = (program: SheetProgram | undefined, today: string, checkedAt: string): TourSeats[] =>
   program ? upcoming(program, today).flatMap((d) => (d.seats ? [{ date: d.date, ...d.seats, checkedAt }] : [])) : []
+
+/**
+ * Text list: dates on the website that the supplier took off, closed until
+ * staff take them off too or choose "Giữ như web". A tour with an unclear line
+ * closes nothing: the missing date may be the one nobody could read.
+ */
+export function droppedDates(program: SheetProgram | undefined, tour: { departures: { departureDate: string; status: string }[]; kept: Record<string, number | 'GONE'> }, today: string, checkedAt: string): TourSeats[] {
+  if (!program || program.doubts?.length) return []
+  const listed = new Set(program.departures.map((d) => d.date))
+  const text = program.stopped ? 'Chuyển sang mục dừng bán' : 'Không còn ngày này trong danh sách'
+  return tour.departures
+    .filter((d) => d.departureDate >= today && d.status !== 'CANCELLED' && !listed.has(d.departureDate) && tour.kept[d.departureDate] !== 'GONE')
+    .map((d) => ({ date: d.departureDate, status: 'PAUSED', text, checkedAt }))
+}
 
 /** Words that name a place, not "6N5Đ", "bay thẳng" or "chương trình cao cấp", which every tour has. */
 const COMMON = new Set('tour bay thang hang khong chuong trinh cao cap tiet kiem khoi hanh ngay dem tron khach san tai tang mien phi gia tet duong lich nguyen dan cung hon ngoc dao quoc the gioi kham pha hanh trinh mua airlines'.split(' '))
@@ -169,18 +183,30 @@ export function suggestPrograms(tour: { name: string; dates: string[] }, program
 type WebDeparture = { departureDate: string; status: 'OPEN' | 'LIMITED' | 'FULL' | 'CANCELLED'; seatsTotal?: number; seatsAvailable?: number }
 export const isFresh = (checkedAt: string, now: number) => now - Date.parse(checkedAt) <= SEATS_FRESH_DAYS * 86_400_000
 
+/** What staff were told when they asked the supplier. "Còn chỗ" ends at `until`. */
+export type SeatAnswer = { date: string; status: 'OPEN' | 'FULL'; at: string; until?: string }
+/** asking: this supplier shows no seats, every date without a known status must be asked first (owner 31/12/2026). */
+export type SeatAsks = { asking: boolean; answers: SeatAnswer[] }
+/** Tour-wide, for daily and weekly tours whose days are not listed one by one. */
+export type WithSeatAsks = { askSeats?: boolean; seatAnswers?: Record<string, 'OPEN' | 'FULL'> }
+
 /**
  * Status only (owner 28/12/2026): the numbers never leave Admin. A status typed
- * by staff wins; an old reading counts for nothing.
+ * by staff wins, then the newer of the supplier's table and their answer to us;
+ * an old reading counts for nothing.
  */
-export function withSeatStatus<T extends { departures: D[] }, D extends WebDeparture>(tour: T, seats: Pick<TourSeats, 'date' | 'status' | 'checkedAt'>[], now: number): T {
-  const byDate = new Map(seats.filter((s) => isFresh(s.checkedAt, now)).map((s) => [s.date, s.status]))
+export function withSeatStatus<T extends { departures: D[] }, D extends WebDeparture>(tour: T, seats: Pick<TourSeats, 'date' | 'status' | 'checkedAt'>[], now: number, asks?: SeatAsks): T & WithSeatAsks {
+  const table = new Map(seats.filter((s) => s.status && isFresh(s.checkedAt, now)).map((s) => [s.date, s]))
+  const answers = new Map(asks?.asking ? asks.answers.filter((a) => a.status === 'FULL' || (a.until && Date.parse(a.until) > now)).map((a) => [a.date, a]) : [])
   return {
     ...tour,
     departures: tour.departures.map((d) => {
       const own = d.status !== 'OPEN' ? d.status : d.seatsAvailable !== undefined ? byLeft(d.seatsAvailable) : undefined
-      const told = byDate.get(d.departureDate)
-      return { ...d, status: own ?? (told === 'PAUSED' ? 'FULL' : told) ?? 'OPEN', seatsTotal: undefined, seatsAvailable: undefined }
+      const [read, answer] = [table.get(d.departureDate), answers.get(d.departureDate)]
+      const told = answer && !(read && Date.parse(read.checkedAt) > Date.parse(answer.at)) ? answer.status : read?.status
+      const status = own ?? (told === 'PAUSED' ? 'FULL' : told)
+      return { ...d, status: status ?? 'OPEN', ...(asks?.asking && !status && { askSeats: true }), seatsTotal: undefined, seatsAvailable: undefined }
     }),
+    ...(asks?.asking && { askSeats: true, seatAnswers: Object.fromEntries([...answers].map(([date, a]) => [date, a.status])) }),
   }
 }

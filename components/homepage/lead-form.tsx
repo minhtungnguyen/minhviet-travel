@@ -88,6 +88,7 @@ export function LeadForm({
   intent,
   serviceOptions,
   aiContext,
+  departureDate,
   source,
   landingIntent,
   serviceType,
@@ -103,6 +104,8 @@ export function LeadForm({
   intent: 'corporate' | 'individual'
   serviceOptions: { value: string; label: string }[]
   aiContext?: string
+  /** Tour ghép: the date picked in the calendar (YYYY-MM-DD). */
+  departureDate?: string
   /** CRM origin tag, e.g. "CUSTOM_TOUR_LANDING". Defaults server-side to "homepage" when omitted. */
   source?: string
   /** CRM routing tag distinct from `intent` (which is the corporate/individual panel choice), e.g. "CUSTOM_DESIGN". */
@@ -190,6 +193,7 @@ export function LeadForm({
       <input type="hidden" name="intent" value={intent} />
       <LeadTrapField />
       {aiContext && <input type="hidden" name="aiContext" value={aiContext} />}
+      {departureDate && <input type="hidden" name="departureDate" value={departureDate} />}
       {source && <input type="hidden" name="source" value={source} />}
       {landingIntent && <input type="hidden" name="landingIntent" value={landingIntent} />}
       {serviceType && <input type="hidden" name="serviceType" value={serviceType} />}

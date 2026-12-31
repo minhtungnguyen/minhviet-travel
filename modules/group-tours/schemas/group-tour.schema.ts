@@ -99,7 +99,8 @@ export const departureSchema = z.object({
   status: departureStatusSchema.default('OPEN'),
   note: optionalText,
 })
-export type GroupTourDeparture = z.infer<typeof departureSchema>
+/** askSeats: public site only, the supplier must be asked first (lib/supplier-sheets/seats.ts). Never stored. */
+export type GroupTourDeparture = z.infer<typeof departureSchema> & { askSeats?: boolean }
 
 /**
  * Repeating departures for tours that leave every day or every week

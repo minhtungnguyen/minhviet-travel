@@ -14,8 +14,10 @@ import { GroupTags } from '@/components/admin/suppliers/group-tags'
 import { SupplierWorkInfo } from '@/components/admin/suppliers/supplier-work-info'
 import { SupplierPriceSheets } from '@/components/admin/suppliers/supplier-price-sheets'
 import { TourSeatLinks } from '@/components/admin/suppliers/tour-seat-links'
+import { SupplierAskSeats } from '@/components/admin/suppliers/supplier-ask-seats'
 import { SupplierProfile } from '@/components/admin/suppliers/supplier-profile'
 import { listFileImports } from '@/lib/supplier-sheets/file-imports'
+import { SeatRequestStore } from '@/lib/seat-requests/store'
 import { PriceSheetStore } from '@/lib/supplier-sheets/store'
 
 export const metadata: Metadata = { title: 'Hồ sơ nhà cung cấp | Minh Việt Travel Admin' }
@@ -53,6 +55,9 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
     links: seatLinks ?? [],
     tours: seatLinks && ['group_tour.cost.update', 'group_tour.manage'].every((p) => hasPermission(actor, p)) ? await sheetStore.datesTargets(id, vietnamToday()) : [],
   } : null
+
+  // null = SQL 0084 has not run.
+  const askSeats = await new SeatRequestStore(client).supplierAsks(id)
 
   const canDocs = SupplierDocService.canRead(actor)
   const docs = canDocs ? await service.list(actor, id) : []
@@ -94,6 +99,7 @@ export default async function SupplierProfilePage({ params }: { params: Promise<
         canReadTerms={canReadTerms}
         canEditTerms={SupplierService.canEditTerms(actor)}
       />
+      {askSeats !== null && <SupplierAskSeats supplierId={supplier.id} asks={askSeats} canManage={canManage} />}
       {sheets && (
         <SupplierPriceSheets
           supplierId={supplier.id}

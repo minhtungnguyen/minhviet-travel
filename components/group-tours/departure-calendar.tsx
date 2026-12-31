@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ArrowRight, CalendarDays } from 'lucide-react'
 import { DEPARTURE_PICKED_EVENT, type DeparturePickedDetail } from '@/components/group-tours/group-tour-quote-tabs'
 import type { GroupTourPageContent } from '@/lib/group-tours/cms-content'
-import { dateButtonText } from '@/lib/group-tours/quote-labels'
+import { DateRequest } from '@/components/group-tours/date-request'
 import { DEPARTURE_STATUS_LABELS, formatDate, formatVnd, monthLabel } from '@/lib/group-tours/derive'
 import type { DepartureStatus } from '@/modules/group-tours/schemas/group-tour.schema'
 import { cn } from '@/lib/utils'
@@ -19,6 +19,8 @@ export interface CalendarDeparture {
   priceInfantNote?: string
   singleSupplement?: number
   status: DepartureStatus
+  /** Seats unknown: the supplier must be asked first. */
+  ask?: boolean
   note?: string
 }
 
@@ -31,13 +33,15 @@ const priceText = (amount?: number, note?: string) => (amount ? formatVnd(amount
 export function DepartureCalendar({
   months,
   quote,
+  zaloHref,
 }: {
   months: { month: string; items: CalendarDeparture[] }[]
   quote: GroupTourPageContent['quote']
+  zaloHref: string
 }) {
   const [active, setActive] = useState(months[0]?.month)
   const [picked, setPicked] = useState<string>()
-  const pickedPriced = months.some((m) => m.items.some((d) => d.date === picked && d.priceAdult))
+  const chosen = months.flatMap((m) => m.items).find((d) => d.date === picked)
   const current = months.find((m) => m.month === active) ?? months[0]
 
   if (!current) {
@@ -58,6 +62,7 @@ export function DepartureCalendar({
         detail: {
           label,
           date: d.date,
+          ask: d.ask,
           ...(d.priceAdult && { prices: { adult: d.priceAdult, child: d.priceChild, childNote: d.priceChildNote, infant: d.priceInfant, infantNote: d.priceInfantNote } }),
         },
       }),
@@ -136,10 +141,12 @@ export function DepartureCalendar({
                           ? 'bg-mv-soldout-bg text-mv-soldout-text'
                           : d.status === 'LIMITED'
                             ? 'bg-mv-limited-bg text-mv-limited-text'
-                            : 'bg-emerald-50 text-emerald-700',
+                            : d.ask
+                              ? 'bg-mv-ice-blue text-mv-royal'
+                              : 'bg-emerald-50 text-emerald-700',
                       )}
                     >
-                      {DEPARTURE_STATUS_LABELS[d.status]}
+                      {d.ask ? quote.ask.label : DEPARTURE_STATUS_LABELS[d.status]}
                     </span>
                     {d.note && <span className="text-[11px] font-semibold text-mv-gold-deep">{d.note}</span>}
                   </span>
@@ -150,17 +157,7 @@ export function DepartureCalendar({
         })}
       </ul>
 
-      {picked && (
-        <>
-          <a
-            href="#bao-gia"
-            className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-mv-offer-red px-5 py-3 font-semibold text-white shadow-md hover:opacity-95"
-          >
-            {dateButtonText(quote, pickedPriced, formatDate(picked).dmy)} <ArrowRight className="size-4 shrink-0" />
-          </a>
-          {pickedPriced && <p className="mt-2 text-center text-xs text-foreground/75">{quote.booking.buttonNote}</p>}
-        </>
-      )}
+      {chosen && <DateRequest quote={quote} date={chosen.date} priced={Boolean(chosen.priceAdult)} ask={chosen.ask} zaloHref={zaloHref} className="mt-4" />}
     </div>
   )
 }

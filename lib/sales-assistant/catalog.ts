@@ -3,6 +3,7 @@ import type { ShowroomArea, ShowroomItem } from '@/modules/showroom/schemas/show
 import type { Combo } from '@/lib/scheduled-combos/schema'
 import { addDays, durationLabel, effectiveStatus, formatDate, recurrenceLabel, recurringDates, returnDateOf, tourHref, upcomingDepartures } from '@/lib/group-tours/derive'
 import { ageBands, effectiveKidPrices } from '@/lib/group-tours/pricing'
+import type { WithSeatAsks } from '@/lib/supplier-sheets/seats'
 import { mainMealsOf } from '@/lib/group-tours/meals'
 import { adultBand, bookableDepartures, comboHref, nightsOf } from '@/lib/scheduled-combos/derive'
 import { fold } from '@/lib/leads/admin-leads'
@@ -63,6 +64,9 @@ function nearest<T extends { date: string }>(dates: T[], need: Need, today: stri
   return [...dates].sort((a, b) => gap(a.date) - gap(b.date)).slice(0, 2).sort((a, b) => a.date.localeCompare(b.date))
 }
 
+/** The supplier shows no seats: staff must ask before anyone says there is room (owner 31/12/2026). */
+export const ASK_NOTE = 'Chưa biết còn chỗ, phải kiểm tra trước khi báo khách'
+
 function tourOffer(tour: GroupTour, need: Need, id: string, date: string | null, returnDate: string | null, price: { priceAdult?: number; priceChild?: number; priceInfant?: number; singleSupplement?: number }, note: string): Offer {
   const adult = price.priceAdult || undefined
   const kids = effectiveKidPrices(tour, price)
@@ -85,10 +89,10 @@ function tourOffer(tour: GroupTour, need: Need, id: string, date: string | null,
     }
   }
   const adults = prices.filter((p) => p.label.startsWith('người lớn')).map((p) => p.amount)
-  return { id, date, returnDate, prices, from: adults.length ? Math.min(...adults) : null, total, note }
+  return { id, date, returnDate, prices, from: adults.length ? Math.min(...adults) : null, total, note, ...(note.startsWith(ASK_NOTE) && { ask: true }) }
 }
 
-export function tourEntry(tour: GroupTour): CatalogEntry {
+export function tourEntry(tour: GroupTour & WithSeatAsks): CatalogEntry {
   const ref = `group_tour:${tour.slug}`
   const rec = tour.recurrence
   const stars = tour.hotelStarsMin ? `Khách sạn ${tour.hotelStarsMin}${tour.hotelStarsMax && tour.hotelStarsMax !== tour.hotelStarsMin ? `–${tour.hotelStarsMax}` : ''} sao` : undefined
@@ -116,19 +120,19 @@ export function tourEntry(tour: GroupTour): CatalogEntry {
     offers(need, today) {
       const dated = upcomingDepartures(tour.departures, addDays(today, 1)).map((d) => {
         const status = effectiveStatus(d)
-        return { date: d.departureDate, full: status === 'FULL', offer: tourOffer(tour, need, `${ref}@${d.departureDate}`, d.departureDate, returnDateOf(d, tour.durationDays, tour.durationNights), d, uniq([status === 'LIMITED' ? 'Sắp hết chỗ' : null, d.note]).join('. ')) }
+        return { date: d.departureDate, full: status === 'FULL', offer: tourOffer(tour, need, `${ref}@${d.departureDate}`, d.departureDate, returnDateOf(d, tour.durationDays, tour.durationNights), d, uniq([d.askSeats ? ASK_NOTE : status === 'LIMITED' ? 'Sắp hết chỗ' : null, d.note]).join('. ')) }
       })
       const own = new Set(dated.map((d) => d.date))
       const { from, to } = windowOf(need, today)
       const repeating = rec
         ? recurringDates(rec, from, Math.min(366, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)), 4)
-            .filter((date) => !own.has(date))
-            .map((date) => ({ date, full: false, offer: tourOffer(tour, need, `${ref}@${date}`, date, returnDateOf({ departureDate: date }, tour.durationDays, tour.durationNights), rec, rec.note ?? '') }))
+            .filter((date) => !own.has(date) && tour.seatAnswers?.[date] !== 'FULL')
+            .map((date) => ({ date, full: false, offer: tourOffer(tour, need, `${ref}@${date}`, date, returnDateOf({ departureDate: date }, tour.durationDays, tour.durationNights), rec, uniq([tour.askSeats && !tour.seatAnswers?.[date] ? ASK_NOTE : null, rec.note]).join('. ')) }))
         : []
       const open = [...dated.filter((d) => !d.full), ...repeating].sort((a, b) => a.date.localeCompare(b.date))
       const picked = nearest(open, need, today).map((d) => d.offer)
       // A tour with a price list but no date on the web is still worth offering.
-      return picked.length || dated.length ? picked : [tourOffer(tour, need, `${ref}@`, null, null, rec ?? {}, rec?.note ?? '')]
+      return picked.length || dated.length ? picked : [tourOffer(tour, need, `${ref}@`, null, null, rec ?? {}, uniq([tour.askSeats ? ASK_NOTE : null, rec?.note]).join('. '))]
     },
   }
 }

@@ -59,7 +59,7 @@ export const pricesFor = (adult: number, ref: Prices): Prices => ({ adult, child
 export function reviewTour(tour: ReviewTour, program: SheetProgram | undefined, kept: Kept, today: string): Review {
   if (!program) return { doubt: 'Không còn thấy chương trình đã nối trong bảng. Chọn lại chương trình.', rows: [], unpriced: 0 }
   const forLink = { name: tour.name, dates: tour.departures.filter(live).map((d) => d.departureDate) }
-  const doubt = doubtfulLink(forLink, program, today)
+  const doubt = program.stopped ? 'Nhà cung cấp đã chuyển tour này sang mục dừng bán. Web đang ghi "Hết chỗ" cho các ngày còn lại.' : doubtfulLink(forLink, program, today)
   // Another country's dates and prices must not be one click away from the website.
   if (namesDiffer(tour.name, program)) return { doubt, rows: [], unpriced: 0 }
 
@@ -69,6 +69,8 @@ export function reviewTour(tour: ReviewTour, program: SheetProgram | undefined, 
   let unpriced = 0
   for (const d of ahead) {
     const { date, price } = d
+    // Not clear in their own words: a person asks first, then it is typed in by hand.
+    if (d.check) continue
     const on = web.get(date)
     if ((on && !live(on)) || (price !== undefined && (price === on?.priceAdult || price === kept[date]))) continue
     if (price === undefined) {
@@ -81,7 +83,7 @@ export function reviewTour(tour: ReviewTour, program: SheetProgram | undefined, 
     rows.push({ date, kind: on ? 'PRICE' : 'NEW', web: on?.priceAdult, sheet: price, cost: costOf(d), ref, suggested: pricesFor(price, ref), far: off > FAR, near: on?.priceAdult !== undefined && off < NEAR })
   }
   const inSheet = new Set(ahead.map((d) => d.date))
-  for (const d of ahead.length ? tour.departures : []) {
+  for (const d of ahead.length || program.stopped ? tour.departures : []) {
     if (d.departureDate >= today && live(d) && !inSheet.has(d.departureDate) && kept[d.departureDate] !== 'GONE') rows.push({ date: d.departureDate, kind: 'GONE', web: d.priceAdult, ref: {}, suggested: {}, far: false, near: false })
   }
   return { doubt, rows: rows.sort((a, b) => a.date.localeCompare(b.date)), unpriced }
@@ -92,12 +94,13 @@ export const sameRow = (a: Pick<ReviewRow, 'date' | 'kind' | 'web' | 'sheet'>, b
 const plusDays = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
 
 /** The dates to write for what was approved; everything not about price stays as staff set it. */
-export function approvedDepartures(tour: ReviewTour, approvals: Approval[]): GroupTourDeparture[] {
+export function approvedDepartures(tour: ReviewTour, approvals: Approval[], program?: SheetProgram): GroupTourDeparture[] {
   return approvals.map(({ date, kind, prices }) => {
     const on = tour.departures.find((d) => d.departureDate === date)
     const next = { priceAdult: prices.adult, priceChild: prices.child, priceInfant: prices.infant }
     if (on) return kind === 'GONE' ? { ...on, status: 'CANCELLED' as const } : { ...on, ...next }
     const like = nearest(tour, date)
+    const dayNote = program?.departures.find((d) => d.date === date)?.dayNote
     return {
       departureDate: date,
       returnDate: like?.returnDate && plusDays(date, dayNumber(like.returnDate) - dayNumber(like.departureDate)),
@@ -106,6 +109,7 @@ export function approvedDepartures(tour: ReviewTour, approvals: Approval[]): Gro
       priceInfantNote: like?.priceInfantNote,
       singleSupplement: like?.singleSupplement,
       status: 'OPEN' as const,
+      ...(dayNote && { note: dayNote }),
     }
   })
 }

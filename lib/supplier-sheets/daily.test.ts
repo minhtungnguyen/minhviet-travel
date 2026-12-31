@@ -98,7 +98,7 @@ describe('thay đổi của bảng hằng ngày', () => {
 
 describe('nhắc hạn bảng giá', () => {
   const at = (today: string, programs: SheetProgram[], extra: Partial<PriceSheet> = {}) =>
-    runningOut([], [{ id: 's', websiteId: 'w', supplierId: 'n', categoryKey: 'GROUP_TOUR', label: 'Bảng A', sheetId: 'x', tabs: [], skippedTabs: [], enabled: true, remindDays: 45, createdAt: '2026-12-31T01:00:00Z', programs, ...extra }], { n: 'NCC' }, today)
+    runningOut([], [{ id: 's', websiteId: 'w', supplierId: 'n', categoryKey: 'GROUP_TOUR', label: 'Bảng A', sheetId: 'x', sourceType: 'SHEET', tabs: [], skippedTabs: [], enabled: true, remindDays: 45, createdAt: '2026-12-31T01:00:00Z', programs, ...extra }], { n: 'NCC' }, today)
   it('counts down to the end date of the table, once for all its tours', () => {
     const p = read(TOURS, title('Áp dụng từ 11/10/2026 đến 31/03/2027'))
     expect(at('2027-02-13', p)).toEqual([])

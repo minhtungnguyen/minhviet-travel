@@ -11,6 +11,7 @@ import { buildLeadEmail } from '@/lib/leads/lead-email'
 import { ResendEmailProvider } from '@/integrations/email/providers/resend-provider'
 import type { LeadFormInput } from '@/lib/cms/schema'
 import type { Attribution } from '@/lib/attribution/attribution'
+import { askSeatsForLead } from '@/lib/seat-requests/notify'
 import { buildLeadTelegramMessage, getTelegramConfig, sendTelegramMessage, type TelegramConfig } from '@/lib/telegram'
 
 /** The form catalog row seeded in database/seeds/0005_cms_navigation_forms_seo.sql. */
@@ -68,7 +69,7 @@ function databaseChannel(websiteId: string, context: LeadServerContext = {}): De
       const consented = consentMarketing === true
       const last = attribution?.last
       const service = new FormsService(repository, admin, recordAuditLog)
-      await service.submitPublic(
+      const saved = await service.submitPublic(
         organizationId,
         websiteId,
         form.id,
@@ -112,6 +113,8 @@ function databaseChannel(websiteId: string, context: LeadServerContext = {}): De
         `lead-${crypto.randomUUID()}`,
         { markSpam: spam },
       )
+      // The supplier of this tour shows no seats: staff get a task to ask them.
+      if (!spam) await askSeatsForLead(websiteId, lead, saved.submissionId)
     },
   }
 }

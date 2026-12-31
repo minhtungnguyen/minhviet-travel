@@ -17,7 +17,7 @@ export type AddTarget = { tour: DatesTarget; newDates: string[] }
  */
 export function addTargets(p: SheetProgram, priceSheetId: string, tours: DatesTarget[], links: TourSheetLink[], programs: SheetProgram[], today: string): AddTarget[] {
   const days = rowDays(p)
-  const priced = upcoming(p, today).filter((d) => d.price !== undefined)
+  const priced = upcoming(p, today).filter((d) => d.price !== undefined && !d.check)
   if (p.daily || !priced.length) return []
   return tours
     .flatMap((tour) => {
